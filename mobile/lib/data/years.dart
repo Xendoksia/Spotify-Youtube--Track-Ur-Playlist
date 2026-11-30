@@ -8,7 +8,11 @@ import 'stats.dart';
 
 /// The same song under its versions' names, as the desktop app's years.song_key: the main artist and the title
 /// without version notes
-String yearKey(String artist, String name) => '${textKey(creditParts(artist).first)}|${textKey(plainTitle(name))}';
+String yearKey(String artist, String name) => '${_fold(creditParts(artist).first)}|${_fold(plainTitle(name))}';
+
+/// As Python's casefold, which makes the dotted capital İ an i with a combining dot above, where Dart's
+/// toLowerCase gives something else; "SENİ GÖRDÜĞÜM AN" must give the desktop app's key
+String _fold(String text) => textKey(text.replaceAll('İ', 'i̇'));
 
 class DecadeColumn {
   final int decade;

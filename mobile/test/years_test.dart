@@ -17,6 +17,8 @@ void main() {
     expect(yearKey('Metallica', 'One - Remastered'), 'metallica|one');
     expect(yearKey('Pera, Işıl Ayman', 'Uyanmayalım'), yearKey('Pera', 'Uyanmayalım'));
     expect(yearKey('Evanescence', 'Lacrymosa (Remastered 2026)'), 'evanescence|lacrymosa');
+    // Python's 'SELIN'.casefold() and 'SENİ GÖRDÜĞÜM AN'.casefold()
+    expect(yearKey('SELIN , Canozan', 'SENİ GÖRDÜĞÜM AN'), 'selin|seni̇ gördüğüm an');
   });
 
   test('the median year, the decades and each decade\'s most played song', () {
