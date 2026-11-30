@@ -51,6 +51,9 @@ let info: AppInfo | null = null;
 let recording = false;
 let quitting = false;
 let trayHintShown = false;
+// The "summary ready" notifications on display: held, or a click from the notification centre hours later finds
+// them collected, and taken off at midnight with the summary
+const summaryNotices = new Set<Notification>();
 
 const t = (key: string) => info?.strings[key] ?? key;
 
@@ -212,11 +215,18 @@ function onBackendEvent(message: BackendEvent): void {
       if (Notification.isSupported()) {
         // A click shows the window and opens the summary that is ready, while its day lasts
         const notification = new Notification({ title: t("app.title"), body: String(message.message), icon: ICON });
+        summaryNotices.add(notification);
         notification.on("click", () => {
           showWindow();
           window?.webContents.send("backend-event", { event: "open-summary" });
         });
         notification.show();
+        const midnight = new Date();
+        midnight.setHours(24, 0, 0, 0);
+        setTimeout(() => {
+          notification.close();
+          summaryNotices.delete(notification);
+        }, midnight.getTime() - Date.now());
       }
       break;
     case "appearance":
