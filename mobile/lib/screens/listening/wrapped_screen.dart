@@ -887,8 +887,12 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
     final peak = List.generate(24, (h) => h).reduce((a, b) => hours[b] > hours[a] ? b : a);
     String hour(int h) => '${(h % 24).toString().padLeft(2, '0')}:00';
     final now = DateTime.now();
-    final end = data.range.end.isBefore(now) ? data.range.end : now;
-    final days = end.difference(data.range.start).inDays + 1;
+    // A period gone by has all its days, one still going those up to today (rounded, a day of a clock change
+    // having 23 or 25 hours)
+    final over = !data.range.end.isAfter(now);
+    final days = over
+        ? (data.range.end.difference(data.range.start).inHours / 24).round()
+        : now.difference(data.range.start).inDays + 1;
     final (busiest, busiestPlays) = data.busiest!;
     // Monday first, as the statistics' calendar
     final monday = DateTime(2024, 1, 1);

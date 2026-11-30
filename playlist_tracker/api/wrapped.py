@@ -282,7 +282,9 @@ def summary(value: str) -> dict:
         weekdays = t("stats.weekdays").split(",")
         hours = listening.hours(start, end)
         peak = max(range(24), key=lambda hour: hours[hour])
-        length = (min(end, datetime.now().astimezone()) - start).days + 1
+        # A period gone by has all its days, one still going those up to today
+        now = datetime.now().astimezone()
+        length = (end - start).days if now >= end else (now - start).days + 1
         if year:
             months = listening.timeline(start, end, "month")
             calendar = {"type": "calendar", "columns": 6, "blank": 0, "headers": [],
