@@ -94,7 +94,8 @@ class BarItem {
   const BarItem(this.icon, this.selectedIcon, this.label);
 }
 
-/// The bottom bar, its highlight sliding under the chosen page's icon
+/// The bottom bar: a capsule floating above the page's foot, the chosen page's icon widening into a pill with its
+/// name, the others only icons
 class SlidingNavigationBar extends StatelessWidget {
   final List<BarItem> items;
   final int selected;
@@ -102,73 +103,76 @@ class SlidingNavigationBar extends StatelessWidget {
 
   const SlidingNavigationBar({super.key, required this.items, required this.selected, required this.onSelected});
 
-  static const _pill = Size(64, 32);
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = Palette.of(context);
-    final accent = theme.colorScheme.primary;
-    return Material(
-      color: theme.colorScheme.surfaceContainer,
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 68,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final width = constraints.maxWidth / items.length;
-              return Stack(
-                children: [
-                  TweenAnimationBuilder<double>(
-                    tween: Tween(end: selected.toDouble()),
-                    duration: _slide,
-                    curve: _slideCurve,
-                    builder: (context, at, child) =>
-                        Transform.translate(offset: Offset(at * width + (width - _pill.width) / 2, 10), child: child),
-                    child: Container(
-                      width: _pill.width,
-                      height: _pill.height,
+    final surface = theme.colorScheme.surfaceContainer;
+    final pill = Color.lerp(surface, theme.colorScheme.onSurface, 0.07)!;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+        child: Container(
+          height: 64,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          decoration: BoxDecoration(
+            color: surface,
+            borderRadius: BorderRadius.circular(32),
+            border: Border.all(color: palette.border),
+            boxShadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 24, offset: Offset(0, 8))],
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (final (i, item) in items.indexed)
+                Semantics(
+                  button: true,
+                  selected: i == selected,
+                  label: item.label,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(24),
+                    onTap: () => onSelected(i),
+                    child: AnimatedContainer(
+                      duration: _slide,
+                      curve: _slideCurve,
+                      height: 48,
+                      padding: EdgeInsets.symmetric(horizontal: i == selected ? 16 : 13),
                       decoration: BoxDecoration(
-                        color: accent.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(16),
+                        color: i == selected ? pill : pill.withValues(alpha: 0),
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: i == selected ? palette.border : palette.border.withValues(alpha: 0)),
+                      ),
+                      child: AnimatedSize(
+                        duration: _slide,
+                        curve: _slideCurve,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              i == selected ? item.selectedIcon : item.icon,
+                              color: i == selected ? palette.chart : palette.muted,
+                              size: 22,
+                            ),
+                            if (i == selected) ...[
+                              const SizedBox(width: 8),
+                              Text(
+                                item.label,
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: theme.colorScheme.onSurface,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                  Row(
-                    children: [
-                      for (final (i, item) in items.indexed)
-                        Expanded(
-                          child: InkResponse(
-                            onTap: () => onSelected(i),
-                            highlightShape: BoxShape.rectangle,
-                            containedInkWell: true,
-                            child: Column(
-                              children: [
-                                const SizedBox(height: 14),
-                                Icon(
-                                  i == selected ? item.selectedIcon : item.icon,
-                                  color: i == selected ? accent : palette.muted,
-                                  size: 24,
-                                ),
-                                const SizedBox(height: 10),
-                                Text(
-                                  item.label,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: i == selected ? theme.colorScheme.onSurface : palette.muted,
-                                    fontWeight: i == selected ? FontWeight.w700 : FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              );
-            },
+                ),
+            ],
           ),
         ),
       ),

@@ -152,7 +152,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
             _shown.forward(from: 0);
           },
           items: [
-            BarItem(Icons.headphones_outlined, Icons.headphones, context.t('nav.listening')),
+            BarItem(Icons.bar_chart_outlined, Icons.bar_chart, context.t('nav.listening')),
             BarItem(Icons.queue_music_outlined, Icons.queue_music, context.t('nav.playlists')),
             BarItem(Icons.explore_outlined, Icons.explore, context.t('nav.discover')),
             BarItem(Icons.person_outline, Icons.person, context.t('nav.account')),

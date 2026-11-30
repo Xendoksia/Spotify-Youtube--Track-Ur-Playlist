@@ -105,6 +105,25 @@ class _MiniPlayerState extends State<MiniPlayer> {
         : duration == null
         ? context.length(position)
         : '${context.length(position)} / ${context.length(duration)}';
+    // A card floating over the page's foot, above the bottom bar's capsule
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: palette.border),
+          boxShadow: const [BoxShadow(color: Color(0x4D000000), blurRadius: 20, offset: Offset(0, 6))],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(15),
+          child: _card(context, song, surface, mood, position, duration, time),
+        ),
+      ),
+    );
+  }
+
+  Widget _card(BuildContext context, Song song, Color surface, Color mood, int? position, int? duration, String time) {
+    final palette = Palette.of(context);
     return TweenAnimationBuilder<Color?>(
       tween: ColorTween(end: mood),
       duration: const Duration(milliseconds: 600),
@@ -119,7 +138,6 @@ class _MiniPlayerState extends State<MiniPlayer> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Divider(height: 1, thickness: 1, color: palette.border),
                 LinearProgressIndicator(
                   value: position != null && duration != null && duration > 0 ? position / duration : 0,
                   minHeight: 3,

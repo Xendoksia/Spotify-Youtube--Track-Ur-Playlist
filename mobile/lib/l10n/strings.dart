@@ -16,7 +16,7 @@ const _strings = <String, Map<String, String>>{
     'login.failed': 'Could not log in: {error}',
     'login.not_configured': 'The app was built without the Supabase settings. Run it with '
         '--dart-define-from-file=config.json (see mobile/README.md).',
-    'nav.listening': 'Listening',
+    'nav.listening': 'Statistics',
     'nav.playlists': 'Playlists',
     'nav.account': 'Account',
     'nav.discover': 'Discover',
@@ -540,7 +540,7 @@ const _strings = <String, Map<String, String>>{
     'login.failed': 'Giriş yapılamadı: {error}',
     'login.not_configured': 'Uygulama Supabase ayarları olmadan derlenmiş. --dart-define-from-file=config.json ile '
         'çalıştır (mobile/README.md\'ye bak).',
-    'nav.listening': 'Dinleme',
+    'nav.listening': 'İstatistik',
     'nav.playlists': 'Listeler',
     'nav.account': 'Hesap',
     'nav.discover': 'Keşfet',
