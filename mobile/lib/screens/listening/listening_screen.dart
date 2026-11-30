@@ -346,7 +346,7 @@ class _ListeningScreenState extends State<ListeningScreen> {
                       gap,
                       CollageCard(store: widget.store, plays: plays),
                       gap,
-                      MusicAgeCard(store: widget.store, plays: plays),
+                      MusicAgeCard(store: widget.store, plays: plays, period: _period, offset: _offset, range: range),
                     ])
               .indexed)
         card is SizedBox

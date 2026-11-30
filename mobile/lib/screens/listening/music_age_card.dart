@@ -19,8 +19,18 @@ class MusicAgeCard extends StatelessWidget {
 
   /// The period's plays
   final List<Play> plays;
+  final Period period;
+  final int offset;
+  final DateRange range;
 
-  const MusicAgeCard({super.key, required this.store, required this.plays});
+  const MusicAgeCard({
+    super.key,
+    required this.store,
+    required this.plays,
+    required this.period,
+    required this.offset,
+    required this.range,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -28,9 +38,12 @@ class MusicAgeCard extends StatelessWidget {
     if (age.total == 0) return const SizedBox.shrink();
     final palette = Palette.of(context);
     final theme = Theme.of(context);
+    final when = ageWhen(period, offset);
+    // All time is told in this year's terms
+    final reference = period == Period.all ? DateTime.now().year : range.start.year;
     String percent(int plays) => context.t('stats.percent', {'value': context.number(shareOf(plays, age.found))});
     return SectionCard(
-      title: context.t('stats.age'),
+      title: context.t('stats.age.title.$when'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -47,17 +60,23 @@ class MusicAgeCard extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${age.median}', style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w700, height: 1)),
+                    Text(
+                      '${(reference - age.median!).clamp(0, 9999)}',
+                      style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w700, height: 1),
+                    ),
                     const SizedBox(height: 4),
-                    Text(context.t('stats.age.median'), style: TextStyle(color: palette.muted, fontSize: 12)),
+                    Text(
+                      context.t('stats.age.born', {'year': '${age.median}'}),
+                      style: TextStyle(color: palette.muted, fontSize: 12),
+                    ),
                   ],
                 ),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Text(
-                    '${context.t('stats.age.sentence', {
+                    '${context.t('stats.age.sentence.$when', {
                       'share': percent(age.topPlays),
-                      'decade': context.t(decadeKey(age.topDecade)),
+                      'decade': context.t(decadeKey(age.topDecade, of: true)),
                     })} ${context.t('stats.age.oldest', {'name': age.oldest!.title, 'year': '${age.oldestYear}'})}',
                     style: const TextStyle(height: 1.5),
                   ),

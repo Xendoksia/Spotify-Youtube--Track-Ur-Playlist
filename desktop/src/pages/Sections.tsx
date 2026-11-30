@@ -61,7 +61,7 @@ export interface GenresData {
   };
   /** When the period's songs first came out (api/sections.py music_age) */
   age: {
-    available: boolean; title: string; summary: string; empty: string; median: number | null;
+    available: boolean; title: string; summary: string; empty: string; median: number | null; age?: number;
     median_caption?: string; sentence?: string; songs_title?: string;
     columns: { label: string; share: string; height: number; top: boolean }[];
     songs: { decade: string; key: string; name: string; artist: string; year: number; plays: string; top: boolean }[];
@@ -288,7 +288,7 @@ export function MusicAge({ data }: { data: GenresData["age"] | null }) {
           <div className="age-main">
             <div className="age-head">
               <div className="age-median">
-                <span className="age-year">{data.median}</span>
+                <span className="age-year">{data.age}</span>
                 <span className="muted">{data.median_caption}</span>
               </div>
               <p>{data.sentence}</p>

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playlist_tracker/data/models.dart';
+import 'package:playlist_tracker/data/stats.dart';
 import 'package:playlist_tracker/data/years.dart';
 
 Play play(String artist, String name, int minute) => Play(
@@ -40,5 +41,7 @@ void main() {
   test('decade names follow the desktop app\'s keys', () {
     expect(decadeKey(1980), 'stats.age.decade.80');
     expect(decadeKey(2010), 'stats.age.decade.2010');
+    expect(decadeKey(2010, of: true), 'stats.age.decade_of.2010');
+    expect([ageWhen(Period.month, 0), ageWhen(Period.week, 1), ageWhen(Period.all, 0)], ['this_month', 'that_week', 'all']);
   });
 }

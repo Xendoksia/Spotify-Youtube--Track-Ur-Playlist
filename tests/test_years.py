@@ -33,6 +33,10 @@ class YearsTest(unittest.TestCase):
         i18n.set_language("tr")
         self.assertEqual((sections.decade_name(1980), sections.decade_name(1990), sections.decade_name(2010)),
                          ("80'ler", "90'lar", "2010'lar"))
+        self.assertEqual((sections.decade_name(1980, of=True), sections.decade_name(2010, of=True)),
+                         ("80'lerin", "2010'ların"))
+        self.assertEqual((sections.age_when("month", 0), sections.age_when("week", 1), sections.age_when("all", 0)),
+                         ("this_month", "that_week", "all"))
         i18n.set_language("en")
         self.assertEqual(sections.decade_name(2000), "2000s")
 

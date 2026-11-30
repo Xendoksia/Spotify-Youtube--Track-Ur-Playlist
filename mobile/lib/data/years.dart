@@ -112,5 +112,10 @@ class MusicAge {
 /// The share of [part] in [whole], rounded, as the desktop app's share
 int shareOf(int part, int whole) => whole == 0 ? 0 : (100 * part / whole).round();
 
-/// The text key of a decade's name ("80s", "2000s"; "80'ler", "2000'ler" in Turkish)
-String decadeKey(int decade) => 'stats.age.decade.${decade < 2000 ? decade % 100 : decade}';
+/// The text key of a decade's name ("80s", "2000s"; "80'ler", "2000'ler" in Turkish); of: as in "songs of the
+/// 80s" ("80'lerin", "2010'ların")
+String decadeKey(int decade, {bool of = false}) =>
+    'stats.age.decade${of ? '_of' : ''}.${decade < 2000 ? decade % 100 : decade}';
+
+/// Which of the card's texts speak of the period, as the desktop app's age_when: "this_month", "that_week", "all"
+String ageWhen(Period period, int offset) => period == Period.all ? 'all' : '${offset == 0 ? 'this' : 'that'}_${period.name}';

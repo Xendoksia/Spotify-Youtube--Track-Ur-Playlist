@@ -349,24 +349,32 @@ def genres(period: str, offset: int, arrived: Callable[[], None]) -> dict:
     period, offset, start, end = period_bounds(period, offset)
     previous = None if period == "all" else listening.period_range(period, offset + 1)
     return {"genres": genre_share(start, end, arrived, period, previous), "shift": genre_shift(period, start, end),
-            "age": music_age(start, end, arrived)}
+            "age": music_age(start, end, arrived, period, offset)}
 
 
-def decade_name(decade: int) -> str:
-    """"80s", "2000s" ("80'ler", "2000'ler" in Turkish, whose ending follows the number)."""
-    return t(f"stats.age.decade.{decade % 100 if decade < 2000 else decade}")
+def decade_name(decade: int, of: bool = False) -> str:
+    """"80s", "2000s" ("80'ler", "2000'ler" in Turkish, whose ending follows the number); of: as in "songs of the
+    80s" ("80'lerin", "2010'ların")."""
+    return t(f"stats.age.decade{'_of' if of else ''}.{decade % 100 if decade < 2000 else decade}")
 
 
-def music_age(start: datetime, end: datetime, arrived: Callable[[], None]) -> dict:
-    """When the period's songs first came out (music/years.py): the median year of the plays, their shares by
-    decade and each decade's most played song. Years are looked up in the background, arrived() is called as
-    each is found."""
+def age_when(period: str, offset: int) -> str:
+    """"this_month", "that_week", "all": which of the card's texts speak of the period."""
+    return "all" if period == "all" else f"{'this' if offset == 0 else 'that'}_{period}"
+
+
+def music_age(start: datetime, end: datetime, arrived: Callable[[], None], period: str = "all",
+              offset: int = 0) -> dict:
+    """When the period's songs first came out (music/years.py), told as an age: how old the plays' median year
+    is in the period's year, their shares by decade and each decade's most played song. Years are looked up in
+    the background, arrived() is called as each is found."""
     tracks = listening.top_tracks(start, end, ALL_ROWS)
     waiting = years.request([(row["artist"], row["name"], row["plays"]) for row in tracks], arrived)
     total = sum(row["plays"] for row in tracks)
     dated = [(row, year) for row in tracks if (year := years.cached(row["artist"], row["name"]))]
     found = sum(row["plays"] for row, _ in dated)
-    card = {"available": bool(total), "title": t("stats.age"), "empty": t("stats.age.none"),
+    when = age_when(period, offset)
+    card = {"available": bool(total), "title": t(f"stats.age.title.{when}"), "empty": t("stats.age.none"),
             "summary": t("stats.age.loading", count=number(waiting)) if waiting
             else t("stats.age.coverage", found=number(found), total=number(total)),
             "median": None, "columns": [], "songs": []}
@@ -384,11 +392,15 @@ def music_age(start: datetime, end: datetime, arrived: Callable[[], None]) -> di
     highest = by_decade[top]
     oldest_row, oldest_year = min(dated, key=lambda item: (item[1], -item[0]["plays"]))
     decades = range(min(by_decade), max(by_decade) + 10, 10)
+    median = plays_years[len(plays_years) // 2]
+    # All time is told in this year's terms
+    reference = (datetime.now() if period == "all" else start).year
     card.update({
-        "median": plays_years[len(plays_years) // 2],
-        "median_caption": t("stats.age.median"),
+        "median": median,
+        "age": max(reference - median, 0),
+        "median_caption": t("stats.age.born", year=median),
         "sentence": " ".join([
-            t("stats.age.sentence", share=percent(share(highest, found)), decade=decade_name(top)),
+            t(f"stats.age.sentence.{when}", share=percent(share(highest, found)), decade=decade_name(top, of=True)),
             t("stats.age.oldest", name=oldest_row["name"], year=oldest_year)]),
         "columns": [{"label": decade_name(decade), "share": percent(share(by_decade.get(decade, 0), found)),
                      "height": by_decade.get(decade, 0) / highest, "top": decade == top} for decade in decades],
