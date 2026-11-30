@@ -26,6 +26,12 @@ class Repository {
     return withoutDuplicates(rows.map(Play.fromRow).toList());
   }
 
+  /// The songs' release years the desktop app found (music/years.py), by its song key
+  Future<Map<String, int?>> songYears() async {
+    final rows = await _all((from, to) => _db.from('song_years').select('song_key,year').order('song_key').range(from, to));
+    return {for (final row in rows) row['song_key'] as String: row['year'] as int?};
+  }
+
   /// Every playlist the desktop app knows: tracked, found in an account, or neither
   Future<List<TrackedPlaylist>> playlists() async {
     final rows = await _db.from('tracked_playlists').select('service,playlist_id,name,tracked,seen,size,found_at');

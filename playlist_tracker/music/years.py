@@ -4,7 +4,7 @@ The year each played song first came out, for the "music age" card: its first re
 gives reissues their own dates. Looked up one song at a time on a background thread. Found years and misses are
 kept in artwork/years.json: Deezer's year comes first, as MusicBrainz often answers slowly, and MusicBrainz is then
 asked about each song in turn (again after a week when it did not answer). A miss is tried again after a week. The
-phone does the same (mobile/lib/data/years.dart).
+phone reads them from the account (core/sync.py push_years, the song_years table).
 """
 
 from __future__ import annotations
@@ -124,6 +124,8 @@ def _confirm(entry: dict) -> bool:
     entry["confirmed"] = True
     if first and first != entry.get("year"):
         entry["year"] = first
+        # Sent to the phone again (core/sync.py push_years)
+        entry["synced"] = False
         return True
     return False
 
@@ -192,3 +194,26 @@ def request(songs: list[tuple[str, str, int]], done: Callable[[], None]) -> int:
             _worker = threading.Thread(target=_work, name="years", daemon=True)
             _worker.start()
     return missing
+
+
+def unsynced(limit: int) -> list[tuple[str, int | None]]:
+    """Song keys and years not sent to the account yet (the phone reads them from there)."""
+    with _lock:
+        return [(key, entry.get("year")) for key, entry in _load().items() if not entry.get("synced")][:limit]
+
+
+def mark_synced(keys: list[str]) -> None:
+    with _lock:
+        cache = _load()
+        for key in keys:
+            if key in cache:
+                cache[key]["synced"] = True
+        _save()
+
+
+def mark_all_unsynced() -> None:
+    """Another account logged in: it gets every year."""
+    with _lock:
+        for entry in _load().values():
+            entry["synced"] = False
+        _save()

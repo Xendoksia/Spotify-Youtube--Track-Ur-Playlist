@@ -14,6 +14,7 @@ import '../../widgets/hour_clock.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/sparkline.dart';
 import 'collage_card.dart';
+import 'music_age_card.dart';
 import 'detail_screen.dart';
 import 'discoveries.dart';
 import 'genre_cards.dart';
@@ -344,6 +345,8 @@ class _ListeningScreenState extends State<ListeningScreen> {
                       GenreShiftCard(period: _period, range: range, plays: plays),
                       gap,
                       CollageCard(store: widget.store, plays: plays),
+                      gap,
+                      MusicAgeCard(store: widget.store, plays: plays),
                     ])
               .indexed)
         card is SizedBox

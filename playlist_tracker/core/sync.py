@@ -19,7 +19,7 @@ from typing import Callable
 from playlist_tracker.core import account
 from playlist_tracker.core.config import load_config, save_config
 from playlist_tracker.core.errors import TrackerError
-from playlist_tracker.music import listening
+from playlist_tracker.music import listening, years
 from playlist_tracker.playlists import auto_check, history, spotify, youtube
 
 # Not right at startup, while the app and Windows are still busy starting
@@ -291,8 +291,24 @@ def sync_now() -> dict:
     settings = pull_settings(client)
     push_status(client, user["id"])
     check = pull_check_request(client)
+    try:
+        push_years(client, user["id"])
+    except Exception:  # the song_years table missing (before its migration) must not stop the rest of the sync
+        pass
     return {"sent": sent, "received": received, "playlists": playlists, "events": events, "settings": settings,
             "check": check}
+
+
+def push_years(client: account.AccountClient, user_id: str) -> int:
+    """Send the songs' release years found or changed here (music/years.py), for the phone's music age card;
+    return how many."""
+    sent = 0
+    while found := years.unsynced(BATCH):
+        rows = [{"user_id": user_id, "song_key": key, "year": year} for key, year in found]
+        client.rest("POST", "song_years?on_conflict=user_id,song_key", rows, "resolution=merge-duplicates,return=minimal")
+        years.mark_synced([key for key, _ in found])
+        sent += len(found)
+    return sent
 
 
 def push_status(client: account.AccountClient, user_id: str) -> bool:
@@ -325,6 +341,7 @@ def forget() -> None:
     """Another account logged in: it gets every play, playlist, event and the settings, and fetches from the
     start."""
     listening.mark_all_unsynced()
+    years.mark_all_unsynced()
     for db_path in PLAYLIST_DATABASES.values():
         history.mark_all_playlists_unsynced(db_path)
         history.mark_all_events_unsynced(db_path)

@@ -12,6 +12,8 @@ class DataStore extends ChangeNotifier {
   List<TrackedPlaylist> playlists = [];
   List<PlaylistEvent> events = [];
   PlaylistStatus playlistStatus = const PlaylistStatus();
+  /// The songs' release years the desktop app found, by song key (data/years.dart)
+  Map<String, int?> songYears = {};
   bool loading = false;
   bool loaded = false;
   Object? error;
@@ -32,6 +34,7 @@ class DataStore extends ChangeNotifier {
       playlists = results[1] as List<TrackedPlaylist>;
       events = results[2] as List<PlaylistEvent>;
       playlistStatus = await _status();
+      songYears = await _years();
       loaded = true;
       loadedAt = DateTime.now();
     } catch (e) {
@@ -50,6 +53,15 @@ class DataStore extends ChangeNotifier {
       return await repository.playlistStatus();
     } catch (_) {
       return const PlaylistStatus();
+    }
+  }
+
+  /// The release years; empty until the server has their table
+  Future<Map<String, int?>> _years() async {
+    try {
+      return await repository.songYears();
+    } catch (_) {
+      return songYears;
     }
   }
 
