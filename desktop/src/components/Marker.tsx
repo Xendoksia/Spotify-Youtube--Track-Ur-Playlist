@@ -5,8 +5,9 @@
 import { useLayoutEffect, useRef } from "react";
 
 /** Put inside the row; it follows the row's child with the class "selected" (`watch` changes when that does).
- * `underline` stretches a line to the item's width, otherwise the marker takes the item's size. */
-export default function Marker({ watch, underline = false }: { watch: unknown; underline?: boolean }) {
+ * `underline` stretches a line to the item's width, `bar` is a short line on the item's left edge (the sidebar),
+ * otherwise the marker takes the item's size. */
+export default function Marker({ watch, underline = false, bar = false }: { watch: unknown; underline?: boolean; bar?: boolean }) {
   const marker = useRef<HTMLSpanElement>(null);
 
   useLayoutEffect(() => {
@@ -26,6 +27,10 @@ export default function Marker({ watch, underline = false }: { watch: unknown; u
       const { offsetLeft: x, offsetTop: y, offsetWidth: width, offsetHeight: height } = target;
       if (underline) {
         element.style.transform = `translate(${x}px, ${y + height - 2}px) scaleX(${width / 100})`;
+      } else if (bar) {
+        // 3 px wide, 8 px in from the item's top and bottom
+        element.style.height = `${height - 16}px`;
+        element.style.transform = `translate(${x}px, ${y + 8}px)`;
       } else {
         element.style.width = `${width}px`;
         element.style.height = `${height}px`;
@@ -43,7 +48,7 @@ export default function Marker({ watch, underline = false }: { watch: unknown; u
     const observer = new ResizeObserver(() => place(false));
     observer.observe(row);
     return () => observer.disconnect();
-  }, [watch, underline]);
+  }, [watch, underline, bar]);
 
-  return <span ref={marker} className={`marker${underline ? " underline" : ""}`} aria-hidden />;
+  return <span ref={marker} className={`marker${underline ? " underline" : ""}${bar ? " bar" : ""}`} aria-hidden />;
 }

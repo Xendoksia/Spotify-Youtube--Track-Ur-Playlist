@@ -19,7 +19,9 @@ STRINGS: dict[str, dict[str, str]] = {
         "app.title": "Songlog",
         "tab.history": "History",
         "nav.playlists": "Playlist tracking",
-        "nav.listening": "Listening",
+        "nav.listening": "Statistics",
+        "nav.narrow": "Narrow the menu",
+        "nav.widen": "Widen the menu",
         "nav.help": "How it works",
         "nav.account": "Account",
 
@@ -849,7 +851,9 @@ STRINGS: dict[str, dict[str, str]] = {
         "app.title": "Songlog",
         "tab.history": "Geçmiş",
         "nav.playlists": "Playlist takibi",
-        "nav.listening": "Dinleme",
+        "nav.listening": "İstatistik",
+        "nav.narrow": "Menüyü daralt",
+        "nav.widen": "Menüyü genişlet",
         "nav.help": "Nasıl çalışır?",
         "nav.account": "Hesap",
 

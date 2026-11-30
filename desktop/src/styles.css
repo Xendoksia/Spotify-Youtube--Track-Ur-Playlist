@@ -257,7 +257,44 @@ button {
 }
 
 .nav-item.selected .icon {
-  color: var(--focus);
+  color: var(--chart);
+}
+
+/* The sidebar's marker is a short green line on the selected item's left edge, no fill */
+.marker.bar {
+  width: 3px;
+  border-radius: 2px;
+  background: var(--chart);
+}
+
+.icon .drawn {
+  display: block;
+  width: 1em;
+  height: 1em;
+}
+
+.narrow-toggle {
+  margin-top: 6px;
+  color: var(--muted);
+}
+
+/* Narrowed to its icons; at once, as a width animation drops frames on the laptop's graphics */
+.shell.narrow {
+  grid-template-columns: 74px 1fr;
+}
+
+.shell.narrow .sidebar .label {
+  display: none;
+}
+
+.shell.narrow .nav-item,
+.shell.narrow .brand {
+  justify-content: center;
+}
+
+.shell.narrow .brand {
+  padding-left: 0;
+  padding-right: 0;
 }
 
 .nav-item:disabled {

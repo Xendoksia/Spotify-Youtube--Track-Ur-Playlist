@@ -18,13 +18,24 @@ type Section = "listening" | "playlists" | "discover" | "account" | "settings" |
 
 // The sections of the sidebar, as in the Tk window: the app's own at the top, the rest at the bottom
 const SECTIONS: { name: Section; label: string; icon: IconName; bottom?: boolean }[] = [
-  { name: "listening", label: "nav.listening", icon: "music" },
+  { name: "listening", label: "nav.listening", icon: "stats" },
   { name: "playlists", label: "nav.playlists", icon: "list" },
   { name: "discover", label: "nav.discover", icon: "discover" },
   { name: "account", label: "nav.account", icon: "account", bottom: true },
   { name: "help", label: "nav.help", icon: "help", bottom: true },
   { name: "settings", label: "settings.title", icon: "settings", bottom: true },
 ];
+
+// Whether the sidebar is narrowed to its icons, kept for the next start (a per-window convenience)
+const NARROW_KEY = "sidebar-narrow";
+
+function storedNarrow() {
+  try {
+    return localStorage.getItem(NARROW_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 // After a language or theme change the window is built again on the section it was on (?section=settings)
 const START_SECTION = new URLSearchParams(location.search).get("section") as Section | null;
@@ -39,6 +50,15 @@ export default function App() {
     setSection("settings");
   }, []);
   const [request, setRequest] = useState<OpenRequest | null>(null);
+  const [narrow, setNarrow] = useState(storedNarrow);
+  const toggleNarrow = () => {
+    setNarrow(!narrow);
+    try {
+      localStorage.setItem(NARROW_KEY, narrow ? "0" : "1");
+    } catch {
+      // Remembered only while the window is open
+    }
+  };
   const now = useNowPlayingPoll();
   const account = useAccountState();
   // The login screen covers the window when it opens logged out, once the account is known (not in the tray)
@@ -105,25 +125,33 @@ export default function App() {
       <OpenSettingsContext.Provider value={openSettings}>
       {/* Moves the window, along the top where Windows' title bar was; its buttons sit on the right */}
       <div className="title-bar" />
-      <div className="shell">
+      <div className={`shell${narrow ? " narrow" : ""}`}>
         <nav className="sidebar">
-          <Marker watch={section} />
+          <Marker watch={`${section}${narrow}`} bar />
           <div className="brand">
             <Logo size={30} />
-            {t("app.title")}
+            <span className="label">{t("app.title")}</span>
           </div>
-          {SECTIONS.map((item, index) => (
-            <button
-              key={item.name}
-              className={`nav-item${section === item.name ? " selected" : ""}${
-                item.bottom && !SECTIONS[index - 1]?.bottom ? " first-bottom" : ""}`}
-              onClick={() => item.name === "settings" ? openSettings() : setSection(item.name)}
-            >
-              <Icon name={item.icon} />
-              {/* The account item shows the logged-in user's first name */}
-              <span>{item.name === "account" && account.data?.profile ? account.data.profile.first_name : t(item.label)}</span>
-            </button>
-          ))}
+          {SECTIONS.map((item, index) => {
+            // The account item shows the logged-in user's first name
+            const label = item.name === "account" && account.data?.profile ? account.data.profile.first_name : t(item.label);
+            return (
+              <button
+                key={item.name}
+                className={`nav-item${section === item.name ? " selected" : ""}${
+                  item.bottom && !SECTIONS[index - 1]?.bottom ? " first-bottom" : ""}`}
+                title={narrow ? label : undefined}
+                onClick={() => item.name === "settings" ? openSettings() : setSection(item.name)}
+              >
+                <Icon name={item.icon} />
+                <span className="label">{label}</span>
+              </button>
+            );
+          })}
+          <button className="nav-item narrow-toggle" title={narrow ? t("nav.widen") : undefined} onClick={toggleNarrow}>
+            <Icon name="panel" />
+            <span className="label">{t(narrow ? "nav.widen" : "nav.narrow")}</span>
+          </button>
         </nav>
         <main className="main">
           <div className="content">

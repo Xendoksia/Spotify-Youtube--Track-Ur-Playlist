@@ -10,8 +10,24 @@ const GLYPHS = {
   music: "", check: "", link: "", add: "", download: "", play: "", pause: "", share: "", hide: "", volume: "\ue767", mute: "\ue74f",
 } as const;
 
-export type IconName = keyof typeof GLYPHS;
+// Icons the font has no glyph for, drawn as strokes in the text's color at the font's size
+const DRAWN = {
+  stats: "M4 20V10M10 20V4M16 20v-7M22 20H2",
+  panel: "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 4v16",
+} as const;
+
+export type IconName = keyof typeof GLYPHS | keyof typeof DRAWN;
 
 export default function Icon({ name, className = "" }: { name: IconName; className?: string }) {
-  return <span className={`icon ${className}`} aria-hidden="true">{GLYPHS[name]}</span>;
+  if (name in DRAWN) {
+    return (
+      <span className={`icon ${className}`} aria-hidden="true">
+        <svg className="drawn" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}
+             strokeLinecap="round" strokeLinejoin="round">
+          <path d={DRAWN[name as keyof typeof DRAWN]} />
+        </svg>
+      </span>
+    );
+  }
+  return <span className={`icon ${className}`} aria-hidden="true">{GLYPHS[name as keyof typeof GLYPHS]}</span>;
 }
