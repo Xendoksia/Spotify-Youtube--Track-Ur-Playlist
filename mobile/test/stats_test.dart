@@ -413,6 +413,12 @@ void main() {
       expect(dayPart(hours({0: 2, 5: 2, 6: 1})), 'night');
       expect(dayPart(hours({1: 1, 7: 1, 13: 1, 19: 1})), isNull);
       expect(dayPart(List.filled(24, 0)), isNull);
+      // Two close parts side by side, the most played hour never left out (as the desktop's tests)
+      final snuff = {10: 1, 11: 2, 12: 5, 13: 4, 14: 1, 15: 3, 16: 5, 17: 5, 18: 8, 19: 9, 21: 1, 22: 1, 23: 1};
+      expect(dayPart(hours(snuff)), 'afternoon_evening');
+      expect(dayPart(hours({1: 4, 22: 3})), 'evening_night');
+      expect(dayPart(hours({7: 2, 8: 2, 9: 2, 13: 4})), 'morning_afternoon');
+      expect(dayPart(hours({7: 2, 8: 2, 9: 2, 20: 4})), isNull);
     });
 
     test('this time last year is the same month a year back', () {

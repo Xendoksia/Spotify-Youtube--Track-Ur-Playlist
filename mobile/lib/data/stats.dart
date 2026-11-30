@@ -692,18 +692,34 @@ List<int> playsPerWeekday(List<Play> plays) {
 /// The parts of the day, six hours each from midnight, as the desktop app's day_part
 const dayParts = ['night', 'morning', 'afternoon', 'evening'];
 
-/// The part of the day with the most of [hours]' plays, or null when none has a clear lead (40% of the plays), so
-/// an even spread is not called "mostly"
+/// The part of the day with the most of [hours]' plays, or two parts side by side when they are close
+/// ("afternoon_evening"), or null when nothing has a clear lead, so an even spread is not called "mostly". It never
+/// leaves out the part of the most played hour, which the curve shows. As the desktop app's day_part.
 String? dayPart(List<int> hours) {
   final parts = [
     for (var start = 0; start < 24; start += 6) hours.sublist(start, start + 6).fold<int>(0, (a, b) => a + b),
   ];
   final total = parts.fold<int>(0, (a, b) => a + b);
+  if (total == 0) return null;
   var best = 0;
   for (var part = 1; part < 4; part++) {
     if (parts[part] > parts[best]) best = part;
   }
-  return total > 0 && parts[best] / total >= 0.4 ? dayParts[best] : null;
+  var peakHour = 0;
+  for (var hour = 1; hour < 24; hour++) {
+    if (hours[hour] > hours[peakHour]) peakHour = hour;
+  }
+  final peak = peakHour ~/ 6;
+  final before = (best + 3) % 4, after = (best + 1) % 4;
+  final neighbour = parts[after] > parts[before] ? after : before;
+  if (peak != best && peak != neighbour) return null;
+  final both = (parts[best] + parts[neighbour]) / total;
+  if ((parts[neighbour] >= parts[best] * 0.6 && both >= 0.6) || peak == neighbour) {
+    // In the day's order, the evening before the night
+    final (first, second) = neighbour == after ? (best, neighbour) : (neighbour, best);
+    return both >= 0.6 ? '${dayParts[first]}_${dayParts[second]}' : null;
+  }
+  return parts[best] / total >= 0.4 ? dayParts[best] : null;
 }
 
 /// A track or artist heard for the first time ever in a period, or one not played lately

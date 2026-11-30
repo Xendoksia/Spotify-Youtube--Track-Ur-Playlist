@@ -29,6 +29,10 @@ COLUMNS = ("track_key", "artist_key", listening.ALBUM)
 DAY_PARTS = ("night", "morning", "afternoon", "evening")
 # Share of the plays a part of the day needs to be called the usual one
 DAY_PART_LEAD = 0.4
+# Two parts side by side are named together when the smaller has this much of the bigger's plays and both hold
+# this share of all plays ("in the afternoon and evening")
+DAY_PAIR_CLOSE = 0.6
+DAY_PAIR_LEAD = 0.6
 # An artist's last days compared with as many days before them
 TREND_DAYS = 7
 # The track's climb marks the day it first reached this place or better
@@ -195,12 +199,26 @@ def trend(column: str, key: str) -> dict | None:
 
 
 def day_part(hours: list[int]) -> str | None:
-    """The part of the day with the most plays: night (0-6), morning, afternoon or evening (18-24); None when no
-    part has a clear lead, so the page does not say "mostly" of an even spread."""
+    """The part of the day with the most plays: night (0-6), morning, afternoon or evening (18-24), or two parts
+    side by side when they are close ("afternoon_evening"); None when nothing has a clear lead, so the page does
+    not say "mostly" of an even spread. It never leaves out the part of the most played hour, which the curve
+    shows (a song played most at 19:00 is not only an afternoon one)."""
     parts = [sum(hours[start:start + 6]) for start in range(0, 24, 6)]
     total = sum(parts)
+    if not total:
+        return None
     best = max(range(4), key=lambda part: parts[part])
-    return DAY_PARTS[best] if total and parts[best] / total >= DAY_PART_LEAD else None
+    peak = max(range(24), key=lambda hour: hours[hour]) // 6
+    neighbour = max(((best - 1) % 4, (best + 1) % 4), key=lambda part: parts[part])
+    if peak not in (best, neighbour):
+        return None
+    if (parts[neighbour] >= parts[best] * DAY_PAIR_CLOSE and
+            (parts[best] + parts[neighbour]) / total >= DAY_PAIR_LEAD) or peak == neighbour:
+        # In the day's order, the evening before the night
+        first, second = (best, neighbour) if neighbour == (best + 1) % 4 else (neighbour, best)
+        pair = f"{DAY_PARTS[first]}_{DAY_PARTS[second]}"
+        return pair if (parts[best] + parts[neighbour]) / total >= DAY_PAIR_LEAD else None
+    return DAY_PARTS[best] if parts[best] / total >= DAY_PART_LEAD else None
 
 
 def day_curve(hours: list[int]) -> dict:
