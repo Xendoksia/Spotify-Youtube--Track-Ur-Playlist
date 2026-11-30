@@ -4000,7 +4000,8 @@ select.field {
 
 .login-screen {
   position: fixed;
-  inset: var(--title-bar) 0 0;
+  /* Under the title bar too, or the sidebar's logo shows cut in the strip above (the bar stays on top to drag) */
+  inset: 0;
   z-index: 10;
   display: grid;
   place-items: center;

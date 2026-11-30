@@ -842,7 +842,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "youtube.invalid_link": "Not a valid YouTube playlist link: {link}",
     },
     "tr": {
-        "app.title": "Playlist Takipçisi",
+        "app.title": "Songlog",
         "tab.history": "Geçmiş",
         "nav.playlists": "Playlist takibi",
         "nav.listening": "Dinleme",
