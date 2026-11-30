@@ -7242,3 +7242,146 @@ a.trk-list-name:hover {
   gap: 12px;
   font-variant-numeric: tabular-nums;
 }
+
+/* Music age: the median year, the plays' shares by decade and each decade's song (Sections.tsx MusicAge) */
+
+.music-age .age-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.age-median {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+}
+
+.age-year {
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.age-median .muted {
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.music-age .age-head p {
+  margin: 0;
+  flex: 1 1 0;
+  line-height: 1.5;
+}
+
+.age-columns {
+  display: grid;
+  gap: 10px;
+  height: 190px;
+  margin-top: 16px;
+}
+
+.age-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-height: 0;
+}
+
+.age-share {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.age-bar {
+  width: 100%;
+  max-width: 64px;
+  border-radius: 6px 6px 3px 3px;
+  background: color-mix(in srgb, var(--muted) 35%, var(--surface));
+}
+
+.age-label {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.age-column.top .age-share {
+  font-weight: 700;
+  color: var(--chart);
+}
+
+.age-column.top .age-bar {
+  background: var(--chart);
+}
+
+.age-column.top .age-label {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.music-age .age-body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+}
+
+.age-songs {
+  display: flex;
+  flex-direction: column;
+  padding-left: 32px;
+  border-left: 1px solid var(--border);
+}
+
+.age-songs-title {
+  margin-bottom: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.age-song {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 38px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.age-song:hover {
+  background: var(--hover);
+}
+
+.age-song-decade {
+  flex: none;
+  width: 72px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.age-song.top .age-song-decade {
+  color: var(--chart);
+  font-weight: 600;
+}
+
+.age-song-name {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.age-song > .muted:last-child {
+  font-size: 13px;
+}

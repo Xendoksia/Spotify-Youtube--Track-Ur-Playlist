@@ -14,7 +14,7 @@ import { Mood, moodStyle } from "../mood";
 import { useOpenDetail } from "../navigation";
 import SearchBox from "../components/SearchBox";
 import {
-  Collage, Discoveries, Diversity, Genres, GenresData, GenreShift, Milestones, SectionsData, Streak, YearAgo,
+  Collage, Discoveries, Diversity, Genres, GenresData, GenreShift, Milestones, MusicAge, SectionsData, Streak, YearAgo,
 } from "./Sections";
 
 type Period = "week" | "month" | "year" | "all";
@@ -173,6 +173,7 @@ export default function Overview({ hidden, openSummary, inboxVersion }: {
                 <Genres data={genres?.genres ?? null} />
                 <Collage data={sections.collage} />
               </div>
+              <MusicAge data={genres?.age ?? null} />
             </>
           )}
         </div>

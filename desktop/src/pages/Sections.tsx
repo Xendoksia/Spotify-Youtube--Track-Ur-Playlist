@@ -59,6 +59,13 @@ export interface GenresData {
     title: string; summary: string; empty: string;
     legend: { series: Series; text: string }[]; columns: StackedColumn[];
   };
+  /** When the period's songs first came out (api/sections.py music_age) */
+  age: {
+    available: boolean; title: string; summary: string; empty: string; median: number | null;
+    median_caption?: string; sentence?: string; songs_title?: string;
+    columns: { label: string; share: string; height: number; top: boolean }[];
+    songs: { decade: string; key: string; name: string; artist: string; year: number; plays: string; top: boolean }[];
+  };
 }
 
 export function Discoveries({ data }: { data: SectionsData }) {
@@ -262,6 +269,51 @@ export function Genres({ data }: { data: GenresData["genres"] | null }) {
         <div className="genre-wheel">
           <GenreRing slices={data.ring} />
           <FamilyWeb data={data.families} />
+        </div>
+      )}
+    </Card>
+  );
+}
+
+export function MusicAge({ data }: { data: GenresData["age"] | null }) {
+  const open = useOpenDetail();
+  if (!data) return <CardSkeleton />;
+  if (!data.available) return null;
+  return (
+    <Card icon="calendar" title={data.title} summary={data.summary} className="music-age">
+      {data.median === null ? (
+        <p className="empty">{data.empty}</p>
+      ) : (
+        <div className="age-body">
+          <div className="age-main">
+            <div className="age-head">
+              <div className="age-median">
+                <span className="age-year">{data.median}</span>
+                <span className="muted">{data.median_caption}</span>
+              </div>
+              <p>{data.sentence}</p>
+            </div>
+            <div className="age-columns" style={{ gridTemplateColumns: `repeat(${data.columns.length}, minmax(0, 1fr))` }}>
+              {data.columns.map((column) => (
+                <div key={column.label} className={`age-column${column.top ? " top" : ""}`}>
+                  <span className="age-share">{column.share}</span>
+                  <span className="age-bar" style={{ height: `${Math.max(column.height * 100, 2)}%` }} />
+                  <span className="age-label">{column.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="age-songs">
+            <span className="age-songs-title">{data.songs_title}</span>
+            {data.songs.map((song) => (
+              <button key={song.decade} className={`age-song clickable${song.top ? " top" : ""}`}
+                      onClick={() => open?.("track_key", song.key)}>
+                <span className="age-song-decade">{song.decade}</span>
+                <span className="age-song-name">{song.name} <span className="muted">· {song.artist}, {song.year}</span></span>
+                <span className="muted">{song.plays}</span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </Card>
