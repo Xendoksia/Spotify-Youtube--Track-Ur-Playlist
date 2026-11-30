@@ -58,7 +58,9 @@ class _WhyBar extends StatelessWidget {
       borderRadius: BorderRadius.circular(height / 2),
       child: SizedBox(
         height: height,
+        // Stretched, as a ColoredBox without a child is as low as it may be, nothing
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (final (index, w) in why.indexed) ...[
               if (index > 0) const SizedBox(width: 2),
@@ -408,7 +410,8 @@ class _TopPick extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
                           const SizedBox(height: 2),
-                          Text(_because(context, _names(artist)), maxLines: 2, style: const TextStyle(fontSize: 13)),
+                          Text(_because(context, _names(artist)),
+                              maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
                         ],
                       ),
                     ),
