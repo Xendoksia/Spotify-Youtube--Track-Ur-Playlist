@@ -43,50 +43,38 @@ void main() {
     expect(WrappedData.of(november, month).firstMonth, isTrue);
   });
 
-  test('the month before opens by itself once, only on the first days of a month', () async {
-    SharedPreferences.setMockInitialValues({});
-    final all = [...october, ...november];
-    expect(await wrappedDue(all, DateTime(2026, 11, 5)), isNull);
-    final due = await wrappedDue(all, DateTime(2026, 12, 1, 10));
-    expect(due?.start, DateTime(2026, 11));
-    expect(await wrappedDue(all, DateTime(2026, 12, 2)), isNull);
-    // A month without plays has no summary: in January only the year's opens
-    expect(isYear((await wrappedDue(all, DateTime(2027, 1, 1)))!), isTrue);
-    expect(await wrappedDue(all, DateTime(2027, 1, 1)), isNull);
+  test('a summary is there only on the first day of a month from 10:00, never at midnight', () {
+    expect(wrappedShowing(DateTime(2026, 12, 1, 0, 5)), isFalse);
+    expect(wrappedShowing(DateTime(2026, 12, 1, 9, 59)), isFalse);
+    expect(wrappedShowing(DateTime(2026, 12, 1, 10)), isTrue);
+    expect(wrappedShowing(DateTime(2026, 12, 1, 23, 59)), isTrue);
+    expect(wrappedShowing(DateTime(2026, 12, 2, 10)), isFalse);
   });
 
-  test('in January the year before opens first, then its last month', () async {
-    SharedPreferences.setMockInitialValues({});
-    final december = [play('Band', 'One', DateTime(2026, 12, 20, 21))];
-    final all = [...october, ...november, ...december];
-    final year = await wrappedDue(all, DateTime(2027, 1, 1, 10));
-    expect((year?.start, year?.end), (DateTime(2026), DateTime(2027)));
-    expect(isYear(year!), isTrue);
-    final month = await wrappedDue(all, DateTime(2027, 1, 1, 11));
-    expect((month?.start, isYear(month!)), (DateTime(2026, 12), false));
-    expect(await wrappedDue(all, DateTime(2027, 1, 2)), isNull);
-    // It covers the whole year
-    expect(WrappedData.of(all, year).summary.plays, 6);
-  });
-
-  test('the box keeps a summary not seen yet all month, until it is opened', () async {
+  test('the box keeps a summary not seen yet for the rest of its day, until it is opened', () async {
     SharedPreferences.setMockInitialValues({});
     final inbox = WrappedInbox.instance;
     final december = [play('Band', 'One', DateTime(2026, 12, 20, 21))];
     final all = [...october, ...november, ...december];
-    await inbox.update(all, DateTime(2026, 12, 20));
+    await inbox.update(all, DateTime(2026, 12, 1, 0, 30));
+    expect(inbox.items, isEmpty);
+    await inbox.update(all, DateTime(2026, 12, 1, 10));
     expect(inbox.items.map((r) => r.start), [DateTime(2026, 11)]);
-    await inbox.update(all, DateTime(2027, 1, 25));
+    await inbox.update(all, DateTime(2026, 12, 2, 0, 1));
+    expect(inbox.items, isEmpty);
+    // In January the year's first, then its last month
+    await inbox.update(all, DateTime(2027, 1, 1, 11));
     expect(inbox.items.map((r) => (r.start, isYear(r))), [(DateTime(2026), true), (DateTime(2026, 12), false)]);
+    expect(WrappedData.of(all, inbox.items.first).summary.plays, 6);
     await inbox.seen(inbox.items.first);
     expect(inbox.items.map((r) => r.start), [DateTime(2026, 12)]);
-    await inbox.update(all, DateTime(2027, 1, 26));
+    await inbox.update(all, DateTime(2027, 1, 1, 12));
     expect(inbox.items.map((r) => r.start), [DateTime(2026, 12)]);
     // Opening another month's summary leaves the box as it is
     await inbox.seen(periodRange(Period.month, 0, DateTime(2026, 11, 3)));
     expect(inbox.items.length, 1);
     // A month without plays has none
-    await inbox.update(all, DateTime(2027, 2, 3));
+    await inbox.update(all, DateTime(2027, 2, 1, 10));
     expect(inbox.items, isEmpty);
   });
 

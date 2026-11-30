@@ -90,6 +90,8 @@ export default function App() {
   // A new language or theme, here or from another device: built again with its texts and colors
   useEffect(() => window.tracker.onEvent((message) => {
     if (message.event === "appearance") location.search = `?section=${section}`;
+    // The summary a notification opens shows in the Listening section
+    if (message.event === "open-summary") setSection("listening");
   }), [section]);
 
   // The mini player's song and Discover's artists open in the Listening section, from any section, and closing

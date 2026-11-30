@@ -15,9 +15,9 @@ import java.util.Calendar
 import java.util.Locale
 
 /**
- * "Your October in review is ready": on the first days of a month, a notification for the summary of the month
- * before (wrapped_screen.dart), and in January one for the year before too, while the app is closed. Checked by
- * ListenerKeeper's job every 15 minutes; tapping it opens the app on the summary (MainActivity).
+ * "Your October in review is ready": on the first day of a month from 10:00, a notification for the summary of the
+ * month before (wrapped_screen.dart), and in January one for the year before too. Checked by ListenerKeeper's job
+ * every 15 minutes; tapping it opens the app on the summary (MainActivity), and at midnight it goes away.
  *
  * Sent once each, only when the month (year) had plays and its summary was not seen yet. What it reads Flutter
  * keeps in its shared preferences: WRAPPED_SHOWN / WRAPPED_YEAR_SHOWN (the month / year last seen), PLAY_MONTHS
@@ -27,8 +27,7 @@ object WrappedNotice {
     /** The summary's month ("2026-10") or year ("2026") in the intent of a tapped notification */
     const val EXTRA = "wrapped_month"
 
-    /** As wrappedDays in Flutter; on the first day not before this hour, not to wake anyone at midnight */
-    private val DAYS = setOf(1, 2)
+    /** As wrappedShowing in Flutter: the first day of a month from this hour, not to wake anyone at midnight */
     private const val FROM_HOUR = 10
     private const val CHANNEL = "wrapped"
 
@@ -42,8 +41,7 @@ object WrappedNotice {
 
     fun check(context: Context) {
         val now = Calendar.getInstance()
-        val day = now.get(Calendar.DAY_OF_MONTH)
-        if (day !in DAYS || (day == 1 && now.get(Calendar.HOUR_OF_DAY) < FROM_HOUR)) return
+        if (now.get(Calendar.DAY_OF_MONTH) != 1 || now.get(Calendar.HOUR_OF_DAY) < FROM_HOUR) return
         if (!allowed(context)) return
         val thisMonth = (now.clone() as Calendar).apply {
             set(Calendar.DAY_OF_MONTH, 1)
@@ -101,8 +99,17 @@ object WrappedNotice {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(context, CHANNEL)
-        else @Suppress("DEPRECATION") Notification.Builder(context)
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            // Only for its day: gone at midnight, with the summary
+            val midnight = Calendar.getInstance().apply {
+                add(Calendar.DAY_OF_MONTH, 1)
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            Notification.Builder(context, CHANNEL).setTimeoutAfter(midnight.timeInMillis - System.currentTimeMillis())
+        } else @Suppress("DEPRECATION") Notification.Builder(context)
         notifications.notify(
             summary.id,
             builder.setSmallIcon(R.drawable.ic_notification)

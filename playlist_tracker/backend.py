@@ -87,18 +87,21 @@ def watch_plays(tracker: nowplaying.LocalTracker) -> None:
 
 
 def notify_summaries() -> None:
-    """On the first days of a month, say once that the summary of the month before (and in January, of the year
-    before) is ready, as the earlier window did; looked at every 10 minutes, so it also comes when the month turns."""
+    """On the first day of a month from 10:00, say once that the summary of the month before (and in January, of
+    the year before) is ready; looked at every 10 minutes, so the bell also empties when its day is over."""
     time.sleep(SUMMARY_FIRST_SECONDS)
+    waiting: list[dict] | None = None
     while True:
         try:
             messages = api_wrapped.notices()
+            now_waiting = api_wrapped.inbox()["items"]
         except Exception:  # never a reason to stop looking
-            messages = []
+            messages, now_waiting = [], waiting
         for message in messages:
             emit("notify", message=message, open="summary")
-        if messages:
+        if messages or (waiting is not None and now_waiting != waiting):
             emit("inbox")
+        waiting = now_waiting
         time.sleep(SUMMARY_LOOK_SECONDS)
 
 

@@ -42,6 +42,9 @@ class _ListeningScreenState extends State<ListeningScreen> {
   var _recentShown = recentFirst;
   var _wrappedChecked = false;
 
+  /// Coming back to the app on another hour or day: the bell fills at 10:00 on the first and empties at midnight
+  late final AppLifecycleListener _lifecycle;
+
   /// The plays the summaries waiting behind the bell were last looked for in
   List<Play>? _inboxOf;
 
@@ -58,11 +61,15 @@ class _ListeningScreenState extends State<ListeningScreen> {
     super.initState();
     WrappedNotice.listen();
     WrappedNotice.tapped.addListener(_noticeTapped);
+    _lifecycle = AppLifecycleListener(onResume: () {
+      if (_inboxOf != null) WrappedInbox.instance.update(widget.store.plays, DateTime.now());
+    });
   }
 
   @override
   void dispose() {
     WrappedNotice.tapped.removeListener(_noticeTapped);
+    _lifecycle.dispose();
     _mood.dispose();
     super.dispose();
   }
@@ -75,8 +82,7 @@ class _ListeningScreenState extends State<ListeningScreen> {
     openWrapped(context, widget.store, month);
   }
 
-  /// On the first days of a month the summary of the month before opens by itself, once, or the one of the
-  /// notification the app was opened from
+  /// The summary of the notification the app was opened from, never one by itself
   void _checkWrapped() {
     if (_wrappedChecked) return;
     _wrappedChecked = true;
@@ -86,8 +92,8 @@ class _ListeningScreenState extends State<ListeningScreen> {
       await WrappedNotice.remember(plays, now);
       final tapped = WrappedNotice.tapped.value;
       WrappedNotice.tapped.value = null;
-      final month = tapped ?? await WrappedNotice.takeTapped() ?? await wrappedDue(plays, now);
-      // After the summary opened by itself was marked as seen
+      final month = tapped ?? await WrappedNotice.takeTapped();
+      // After the summary of the notification was marked as seen
       await WrappedInbox.instance.update(plays, now);
       _inboxOf = plays;
       if (!mounted) return;

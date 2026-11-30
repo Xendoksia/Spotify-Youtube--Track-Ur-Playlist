@@ -21,8 +21,11 @@ import 'genre_cards.dart' show capitalized;
 import 'wrapped_stage.dart';
 import 'wrapped_visuals.dart';
 
-/// Days of the month on which the summary of the month before opens by itself, once, as in the desktop app
-const wrappedDays = {1, 2};
+/// The summary of the month before is there only on the first day of a month from this hour to midnight, as in
+/// the desktop app: the notification opens it, never the app by itself, and the next day it is gone
+const wrappedFromHour = 10;
+
+bool wrappedShowing(DateTime now) => now.day == 1 && now.hour >= wrappedFromHour;
 
 /// A month in review, slide by slide, as the desktop app's monthly summary: time listened, the song and artist of
 /// the month, the top five of each, discoveries, the busiest day and hour, genres and a closing summary
@@ -121,24 +124,6 @@ class WrappedData {
   }
 }
 
-/// The summary to open by itself: on the first days of a month, the month before when it has plays and its summary
-/// was not shown yet; in January the year before first
-Future<DateRange?> wrappedDue(List<Play> all, DateTime now) async {
-  if (!wrappedDays.contains(now.day)) return null;
-  final prefs = await SharedPreferences.getInstance();
-  for (final range in [
-    if (now.month == DateTime.january) periodRange(Period.year, 1, now),
-    periodRange(Period.month, 1, now),
-  ]) {
-    if (!all.any((p) => range.contains(p.playedAt))) continue;
-    final setting = _shownSetting(range);
-    if (prefs.getString(setting) == _key(range)) continue;
-    await prefs.setString(setting, _key(range));
-    return range;
-  }
-  return null;
-}
-
 /// A whole calendar year rather than a month
 bool isYear(DateRange range) =>
     range.start.month == 1 && range.end.month == 1 && range.end.year == range.start.year + 1;
@@ -150,7 +135,7 @@ String _key(DateRange range) => isYear(range) ? '${range.start.year}' : _monthKe
 
 String _shownSetting(DateRange range) => isYear(range) ? 'WRAPPED_YEAR_SHOWN' : 'WRAPPED_SHOWN';
 
-/// The phone's "your month in review is ready" notification (WrappedNotice.kt), sent on the first days of a month
+/// The phone's "your month in review is ready" notification (WrappedNotice.kt), sent on the first day of a month
 /// while the app is closed, and in January one for the year. It is told here which months have plays; tapping it
 /// opens the summary
 class WrappedNotice {
@@ -214,9 +199,9 @@ class WrappedNotice {
   }
 }
 
-/// The summaries ready and not seen yet, behind the bell on the listening page: last month's all through this
-/// month and in January last year's too, so one whose notification was missed or swiped away is still there.
-/// Opening one takes it out: besides opening by itself, this is the only way to a summary, to keep it special
+/// The summaries ready and not seen yet, behind the bell on the listening page for the rest of their day: last
+/// month's and in January last year's too, so one whose notification was missed or swiped away is still there.
+/// Opening one takes it out: besides the notification, this is the only way to a summary, to keep it special
 class WrappedInbox extends ChangeNotifier {
   static final instance = WrappedInbox._();
 
@@ -227,6 +212,7 @@ class WrappedInbox extends ChangeNotifier {
   Future<void> update(List<Play> all, DateTime now) async {
     final prefs = await SharedPreferences.getInstance();
     items = [
+      if (wrappedShowing(now))
       for (final range in [
         if (now.month == DateTime.january) periodRange(Period.year, 1, now),
         periodRange(Period.month, 1, now),

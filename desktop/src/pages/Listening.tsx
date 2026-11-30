@@ -48,24 +48,21 @@ export default function Listening({ request }: { request: OpenRequest | null }) 
   // Opened: the backend took it out of the box, so the bell counts again
   const summarySeen = useCallback(() => setInboxVersion((version) => version + 1), []);
 
-  // On the first days of a month the summary of the month before opens by itself the first time the window is
-  // seen (in January the year's first), as in the Tk window; "?summary" opens the last month's on any day
+  // The summary opens only from the "ready" notification (the one waiting, while its day lasts) or the bell, never
+  // by itself; "?summary" opens the last month's on any day
   useEffect(() => {
-    let forced = new URLSearchParams(location.search).has("summary");
-    const look = async () => {
-      if (document.hidden) return;
-      const force = forced;
-      forced = false;
+    const open = async (force: boolean) => {
       try {
         const due = await get<{ id: string | null }>("/api/wrapped/due", force ? { force: 1 } : {});
         if (due.id) openSummary(due.id);
       } catch {
-        // The backend is starting: looked at again when the window is shown next
+        // The backend is starting
       }
     };
-    look();
-    document.addEventListener("visibilitychange", look);
-    return () => document.removeEventListener("visibilitychange", look);
+    if (new URLSearchParams(location.search).has("summary")) open(true);
+    return window.tracker.onEvent((message) => {
+      if (message.event === "open-summary") open(false);
+    });
   }, [openSummary]);
 
   const scroller = () => document.querySelector(".content");

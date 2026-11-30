@@ -210,9 +210,12 @@ function onBackendEvent(message: BackendEvent): void {
       break;
     case "notify":
       if (Notification.isSupported()) {
-        // A click shows the window, where a summary that is ready opens by itself
+        // A click shows the window and opens the summary that is ready, while its day lasts
         const notification = new Notification({ title: t("app.title"), body: String(message.message), icon: ICON });
-        notification.on("click", showWindow);
+        notification.on("click", () => {
+          showWindow();
+          window?.webContents.send("backend-event", { event: "open-summary" });
+        });
         notification.show();
       }
       break;

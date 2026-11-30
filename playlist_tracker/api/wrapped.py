@@ -47,15 +47,12 @@ def inbox() -> dict:
 
 
 def due(force: bool = False) -> dict:
-    """The summary to open by itself now, once (marked seen); force gives the last month with plays on any day,
-    without marking it (the window's --summary)."""
+    """The summary a click on the "ready" notification opens: the first one waiting (the year's in January), or
+    none once its day is over; force gives the last month with plays on any day (the window's --summary)."""
     if force:
         return {"id": summary_id(wrapped.month_to_show())}
-    summary = wrapped.auto_open_due()
-    if summary is None:
-        return {"id": None}
-    wrapped.mark_shown(summary)
-    return {"id": summary_id(summary)}
+    waiting = wrapped.inbox()
+    return {"id": summary_id(waiting[0]) if waiting else None}
 
 
 def notices() -> list[str]:
