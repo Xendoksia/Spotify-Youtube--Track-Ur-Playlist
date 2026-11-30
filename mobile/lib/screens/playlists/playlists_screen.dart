@@ -34,7 +34,7 @@ class PlaylistsScreen extends StatelessWidget {
       builder: (context, _) {
         if (!store.loaded) {
           if (store.error == null) {
-            return ListView(padding: const EdgeInsets.all(16), children: const [PlaylistsSkeleton()]);
+            return ListView(padding: pagePadding(context), children: const [PlaylistsSkeleton()]);
           }
           return Center(
             child: MessageView(
@@ -106,7 +106,7 @@ class _TrackingState extends State<_Tracking> {
     return RefreshIndicator(
       onRefresh: widget.onRefresh,
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: pagePadding(context),
         children: [
           if (store.playlists.isEmpty) ...[
             const _NoPlaylists(),

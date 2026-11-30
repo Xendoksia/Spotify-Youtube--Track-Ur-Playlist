@@ -136,7 +136,10 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
       AccountScreen(store: _store, nowPlaying: _nowPlaying),
     ];
     return Scaffold(
+      // The pages run on behind the floating bottom bar and mini player (their lists pad with pagePadding)
+      extendBody: true,
       body: SafeArea(
+        bottom: false,
         child: FadeTransition(
           opacity: _fade,
           child: SlideTransition(position: _rise, child: IndexedStack(index: _page, children: pages)),

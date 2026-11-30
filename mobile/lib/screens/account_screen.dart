@@ -27,7 +27,7 @@ class AccountScreen extends StatelessWidget {
     final muted = Palette.of(context).muted;
     const gap = SizedBox(height: 12);
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: pagePadding(context),
       children: [
         Card(
           child: Padding(

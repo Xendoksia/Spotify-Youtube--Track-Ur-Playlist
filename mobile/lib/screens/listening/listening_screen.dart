@@ -107,7 +107,7 @@ class _ListeningScreenState extends State<ListeningScreen> {
         final store = widget.store;
         if (!store.loaded) {
           if (store.error == null) {
-            return ListView(padding: const EdgeInsets.all(16), children: const [ListeningSkeleton()]);
+            return ListView(padding: pagePadding(context), children: const [ListeningSkeleton()]);
           }
           return Center(
             child: MessageView(
@@ -127,7 +127,7 @@ class _ListeningScreenState extends State<ListeningScreen> {
         final list = RefreshIndicator(
           onRefresh: widget.onRefresh,
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: pagePadding(context),
             children: store.plays.isEmpty
                 ? [MessageView(icon: Icons.headphones, text: context.t('stats.none_yet'))]
                 : _content(context, store.plays),

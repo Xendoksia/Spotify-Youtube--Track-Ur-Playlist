@@ -108,3 +108,8 @@ ThemeData buildTheme(Brightness brightness) {
     }),
   );
 }
+
+/// A main page's padding: 16 all round, and under its last row the room the floating bottom bar and mini player
+/// take, as the page runs on behind them (the home screen's extendBody)
+EdgeInsets pagePadding(BuildContext context) =>
+    EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom);
