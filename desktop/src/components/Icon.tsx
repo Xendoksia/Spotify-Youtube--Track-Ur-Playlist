@@ -13,7 +13,6 @@ const GLYPHS = {
 // Icons the font has no glyph for, drawn as strokes in the text's color at the font's size
 const DRAWN = {
   stats: "M4 20V10M10 20V4M16 20v-7M22 20H2",
-  panel: "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 4v16",
 } as const;
 
 export type IconName = keyof typeof GLYPHS | keyof typeof DRAWN;

@@ -20,8 +20,6 @@ STRINGS: dict[str, dict[str, str]] = {
         "tab.history": "History",
         "nav.playlists": "Playlist tracking",
         "nav.listening": "Statistics",
-        "nav.narrow": "Narrow the menu",
-        "nav.widen": "Widen the menu",
         "nav.help": "How it works",
         "nav.account": "Account",
 
@@ -752,6 +750,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "settings.language": "Language:",
         "settings.theme": "Theme:",
         "settings.restart_note": "Language and theme changes are applied when you save.",
+        "settings.narrow_sidebar": "Show only icons in the sidebar",
         "settings.close_to_tray": "Keep running in the system tray when the window is closed",
         "settings.autostart": "Start with Windows (in the tray)",
         "settings.auto_check": "Check tracked playlists:",
@@ -852,8 +851,6 @@ STRINGS: dict[str, dict[str, str]] = {
         "tab.history": "Geçmiş",
         "nav.playlists": "Playlist takibi",
         "nav.listening": "İstatistik",
-        "nav.narrow": "Menüyü daralt",
-        "nav.widen": "Menüyü genişlet",
         "nav.help": "Nasıl çalışır?",
         "nav.account": "Hesap",
 
@@ -1586,6 +1583,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "settings.language": "Dil:",
         "settings.theme": "Tema:",
         "settings.restart_note": "Dil ve tema değişiklikleri kaydettiğinde uygulanır.",
+        "settings.narrow_sidebar": "Kenar çubuğunda yalnız simgeleri göster",
         "settings.close_to_tray": "Pencere kapatılınca sistem tepsisinde çalışmaya devam et",
         "settings.autostart": "Windows ile başlat (tepside)",
         "settings.auto_check": "Takip edilen listeleri kontrol et:",

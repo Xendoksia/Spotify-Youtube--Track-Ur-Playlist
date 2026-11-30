@@ -273,11 +273,6 @@ button {
   height: 1em;
 }
 
-.narrow-toggle {
-  margin-top: 6px;
-  color: var(--muted);
-}
-
 /* Narrowed to its icons; at once, as a width animation drops frames on the laptop's graphics */
 .shell.narrow {
   grid-template-columns: 74px 1fr;

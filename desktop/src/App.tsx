@@ -12,7 +12,7 @@ import Account, { AccountContext, LoginScreen, useAccountState } from "./pages/A
 import { DialogProvider } from "./components/Dialog";
 import Marker from "./components/Marker";
 import Help from "./pages/Help";
-import Settings, { OpenSettingsContext } from "./pages/Settings";
+import Settings, { NarrowContext, OpenSettingsContext } from "./pages/Settings";
 
 type Section = "listening" | "playlists" | "discover" | "account" | "settings" | "help";
 
@@ -27,7 +27,7 @@ const SECTIONS: { name: Section; label: string; icon: IconName; bottom?: boolean
 ];
 
 // Whether the sidebar is narrowed to its icons, kept for the next start (a per-window convenience)
-const NARROW_KEY = "sidebar-narrow";
+const NARROW_KEY = "sidebar-icons-only";
 
 function storedNarrow() {
   try {
@@ -50,15 +50,19 @@ export default function App() {
     setSection("settings");
   }, []);
   const [request, setRequest] = useState<OpenRequest | null>(null);
-  const [narrow, setNarrow] = useState(storedNarrow);
-  const toggleNarrow = () => {
-    setNarrow(!narrow);
-    try {
-      localStorage.setItem(NARROW_KEY, narrow ? "0" : "1");
-    } catch {
-      // Remembered only while the window is open
-    }
-  };
+  const [narrow, setNarrowState] = useState(storedNarrow);
+  // Chosen in the settings, applied at once
+  const sidebar = useMemo(() => ({
+    narrow,
+    setNarrow: (value: boolean) => {
+      setNarrowState(value);
+      try {
+        localStorage.setItem(NARROW_KEY, value ? "1" : "0");
+      } catch {
+        // Remembered only while the window is open
+      }
+    },
+  }), [narrow]);
   const now = useNowPlayingPoll();
   const account = useAccountState();
   // The login screen covers the window when it opens logged out, once the account is known (not in the tray)
@@ -123,6 +127,7 @@ export default function App() {
       <DialogProvider>
       <AccountContext.Provider value={account}>
       <OpenSettingsContext.Provider value={openSettings}>
+      <NarrowContext.Provider value={sidebar}>
       {/* Moves the window, along the top where Windows' title bar was; its buttons sit on the right */}
       <div className="title-bar" />
       <div className={`shell${narrow ? " narrow" : ""}`}>
@@ -148,10 +153,6 @@ export default function App() {
               </button>
             );
           })}
-          <button className="nav-item narrow-toggle" title={narrow ? t("nav.widen") : undefined} onClick={toggleNarrow}>
-            <Icon name="panel" />
-            <span className="label">{t(narrow ? "nav.widen" : "nav.narrow")}</span>
-          </button>
         </nav>
         <main className="main">
           <div className="content">
@@ -166,6 +167,7 @@ export default function App() {
         </main>
       </div>
       {loginScreen && <LoginScreen onDone={closeLogin} />}
+      </NarrowContext.Provider>
       </OpenSettingsContext.Provider>
       </AccountContext.Provider>
       </DialogProvider>

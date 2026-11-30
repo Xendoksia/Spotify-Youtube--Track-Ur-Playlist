@@ -32,6 +32,9 @@ interface SettingsData {
 
 /** Opens the settings, on a service's tab for its missing credentials */
 export const OpenSettingsContext = createContext<(tab?: Tab) => void>(() => {});
+/** The sidebar narrowed to its icons: a choice of this window, applied at once (App.tsx keeps it) */
+export const NarrowContext = createContext<{ narrow: boolean; setNarrow: (narrow: boolean) => void }>(
+  { narrow: false, setNarrow: () => {} });
 export const useOpenSettings = () => useContext(OpenSettingsContext);
 
 function Field({ label, name, secret = false, data, setData }: {
@@ -85,6 +88,7 @@ function Switch({ label, checked, disabled = false, onChange }: {
 export default function Settings({ tab, setTab, hidden }: { tab: Tab; setTab: (tab: Tab) => void; hidden: boolean }) {
   const { t } = useTexts();
   const dialogs = useDialogs();
+  const sidebar = useContext(NarrowContext);
   const [data, setData] = useState<SettingsData | null>(null);
   const [message, setMessage] = useState("");
 
@@ -173,6 +177,7 @@ export default function Settings({ tab, setTab, hidden }: { tab: Tab; setTab: (t
               <Choice label={t("settings.theme")} options={data.themes} value={data.theme}
                       onChange={(theme) => setData({ ...data, theme })} />
               <p className="setting-note muted">{t("settings.restart_note")}</p>
+              <Switch label={t("settings.narrow_sidebar")} checked={sidebar.narrow} onChange={sidebar.setNarrow} />
             </Card>
             <Card icon="sync" title={t("settings.checking")} className="settings-card">
               <Choice label={t("settings.auto_check")} options={data.auto_checks} value={data.auto_check}
