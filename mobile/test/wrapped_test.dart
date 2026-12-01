@@ -109,10 +109,10 @@ void main() {
     // The sky theme's rules, the same numbers as the desktop app's tests (test_wrapped_scene.py)
     expect(bubbleSizes([46, 26, 19, 19, 17]), [170.0, 127.8, 109.3, 109.3, 103.3]);
     expect(bubbleSizes([10, 10]), [147.1, 147.1]);
-    expect(orbitRadius(0), 66.0);
-    expect(orbitRadius(1), 84.0);
+    expect(orbitRadius(0), 92.0);
+    expect(orbitRadius(1), 108.0);
     expect(orbitRadius(500), 176.0);
-    expect(orbitSpot(0, 1), (255.1, 169.5));
+    expect(orbitSpot(0, 1), (283.3, 177.0));
     expect(weathersOf(['metal', 'metal', 'rock', 'metal', 'metal']), ['storm', 'rain', 'wind', 'fog', 'lightning']);
     expect(weathersOf(['latin', 'latin', 'latin']), ['hot', 'sun', 'hot']);
     expect(albumTitle('Meteora (Bonus Edition)'), 'Meteora');
@@ -120,8 +120,6 @@ void main() {
     expect(albumTitle('From Zero (Deluxe Edition)'), 'From Zero');
     expect(albumTitle('One - Remastered'), 'One');
     expect(albumTitle('(Untitled)'), '(Untitled)');
-    expect(petalName('Somewhere I Belong'), 'Somewhere I Belong');
-    expect(petalName('The Emptiness Machine'), 'The Emptiness Mac…');
     expect(nameUpper('Linkin Park'), 'LINKIN PARK');
     expect(nameUpper('Kurşuni Renkler'), 'KURŞUNİ RENKLER');
     expect(upperIn('tr', 'teşekkürler, yine bekleriz'), 'TEŞEKKÜRLER, YİNE BEKLERİZ');

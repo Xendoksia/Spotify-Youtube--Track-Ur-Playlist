@@ -23,8 +23,8 @@ class WrappedSceneTest(unittest.TestCase):
         # November 2026's top five: the first as wide as a bubble gets, the others by their plays' root
         self.assertEqual(sky.bubble_sizes([46, 26, 19, 19, 17]), [170.0, 127.8, 109.3, 109.3, 103.3])
         self.assertEqual(sky.bubble_sizes([10, 10]), [147.1, 147.1])
-        self.assertEqual(sky.orbit_radius(0), 66.0)
-        self.assertEqual(sky.orbit_radius(1), 84.0)
+        self.assertEqual(sky.orbit_radius(0), 92.0)
+        self.assertEqual(sky.orbit_radius(1), 108.0)
         self.assertEqual(sky.orbit_radius(500), 176.0)
         self.assertEqual(sky.weathers(["metal", "metal", "rock", "metal", "metal"]),
                          ["storm", "rain", "wind", "fog", "lightning"])
@@ -34,8 +34,6 @@ class WrappedSceneTest(unittest.TestCase):
         self.assertEqual(sky.album_title("From Zero (Deluxe Edition)"), "From Zero")
         self.assertEqual(sky.album_title("One - Remastered"), "One")
         self.assertEqual(sky.album_title("(Untitled)"), "(Untitled)")
-        self.assertEqual(sky.petal_name("Somewhere I Belong"), "Somewhere I Belong")
-        self.assertEqual(sky.petal_name("The Emptiness Machine"), "The Emptiness Mac…")
 
     def test_capitals(self):
         self.assertEqual(scene.name_upper("Linkin Park"), "LINKIN PARK")

@@ -17,10 +17,10 @@ typedef Picture = Widget Function(double size);
 
 // The rules the slides are drawn by, the same as the desktop app's
 
-/// The most songs a flower has petals for, the albums with a color of their own and the longest name on a petal
+/// The most songs a flower has petals for, the albums with a color of their own and the songs numbered on it
 const flowerPetals = 24;
 const flowerAlbums = 4;
-const _petalName = 18;
+const flowerNamed = 5;
 
 /// Where the bubbles sit for two to five songs, in a box 358 wide and 390 high, and the widest one
 const bubbleSpots = {
@@ -33,7 +33,7 @@ const _bubbleMost = 170.0;
 
 /// The orbit's centre in a box 358 wide and 440 high and the turn of each artist after the first round it
 const orbitCenter = (179.0, 205.0);
-const orbitAngles = [-25.0, 205.0, -120.0, 80.0];
+const orbitAngles = [-15.0, 165.0, -95.0, 95.0];
 
 /// The most new songs in the garden and the most decades the cake has tiers for
 const gardenFlowers = 5;
@@ -73,7 +73,7 @@ List<double> bubbleSizes(List<int> plays) {
 }
 
 /// How far from the first an artist circles: the fewer plays behind, the nearer
-double orbitRadius(int behind) => _tenth(66 + math.min(math.sqrt(behind) * 18, 110));
+double orbitRadius(int behind) => _tenth(92 + math.min(math.sqrt(behind) * 16, 84));
 
 /// Where an artist circles, by its place after the first and the plays it is behind
 (double, double) orbitSpot(int index, int behind) {
@@ -107,9 +107,6 @@ String albumTitle(String album) {
   }
   return title.isEmpty ? album.trim() : title;
 }
-
-/// A song's name short enough for its petal
-String petalName(String name) => name.length <= _petalName ? name : '${name.substring(0, _petalName - 1).trimRight()}…';
 
 // Drawing
 
@@ -308,15 +305,20 @@ class _MoonPainter extends CustomPainter {
   bool shouldRepaint(_MoonPainter old) => old.shade != shade;
 }
 
-/// The artist of the month as a flower, a petal for each song as long as its plays, colored by its album
+/// The artist of the month as a flower, a petal for each song as long as its plays, colored by its album, its five
+/// most played numbered and listed under it
 class SkyFlower extends StatelessWidget {
   final Picture photo;
   final String name;
   final String title;
-  final List<({double value, int tone, String label})> petals;
+
+  /// rank: the song's place among the five most played, 0 for the others
+  final List<({double value, int tone, int rank})> petals;
+  final List<({int n, String title, String plays})> songs;
   final List<(String, int)> albums;
 
-  const SkyFlower({super.key, required this.photo, required this.name, required this.title, required this.petals, required this.albums});
+  const SkyFlower(
+      {super.key, required this.photo, required this.name, required this.title, required this.petals, required this.songs, required this.albums});
 
   @override
   Widget build(BuildContext context) {
@@ -361,7 +363,28 @@ class SkyFlower extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 14,
+            runSpacing: 4,
+            children: [
+              for (final song in songs)
+                SizedBox(
+                  width: (358 - 14) / 2,
+                  child: Text.rich(
+                    TextSpan(children: [
+                      TextSpan(text: '${song.n} ', style: const TextStyle(fontWeight: FontWeight.w700)),
+                      TextSpan(text: '${song.title} '),
+                      TextSpan(text: song.plays, style: const TextStyle(color: Color(0xB8FFFFFF))),
+                    ]),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
           Wrap(
             alignment: WrapAlignment.center,
             spacing: 12,
@@ -389,7 +412,7 @@ class SkyFlower extends StatelessWidget {
 }
 
 class _FlowerPainter extends CustomPainter {
-  final List<({double value, int tone, String label})> petals;
+  final List<({double value, int tone, int rank})> petals;
 
   /// Milliseconds since the flower started opening
   final double ms;
@@ -432,14 +455,19 @@ class _FlowerPainter extends CustomPainter {
       canvas.drawPath(_petal(i * step, half, 72, 92 + petal.value * 62), Paint()..color = color.withValues(alpha: t));
       canvas.restore();
     }
+    // The five most played numbered at their tips
     for (final (i, petal) in petals.indexed) {
       final t = _part(ms, 900 + i * 50.0, 400);
-      if (petal.label.isEmpty || t == 0) continue;
-      final angle = i * step;
-      final right = angle < 180;
-      _text(canvas, petal.label, _polar(92 + petal.value * 62 + 8, angle),
-          TextStyle(color: Colors.white.withValues(alpha: t), fontSize: 10.5, fontWeight: FontWeight.w700),
-          align: right ? TextAlign.left : TextAlign.right, angle: right ? angle - 90 : angle + 90);
+      if (petal.rank == 0 || t == 0) continue;
+      final at = _polar(92 + petal.value * 62 + 13, i * step);
+      canvas.save();
+      canvas.translate(at.dx, at.dy);
+      canvas.scale(0.3 + 0.7 * t);
+      canvas.drawCircle(Offset.zero, 11, Paint()..color = Colors.white.withValues(alpha: t));
+      _text(canvas, '${petal.rank}', Offset.zero,
+          TextStyle(color: oklchColor(0.3, 0.08, 280).withValues(alpha: t), fontSize: 12, fontWeight: FontWeight.w800),
+          align: TextAlign.center);
+      canvas.restore();
     }
     canvas.restore();
   }
@@ -1018,10 +1046,10 @@ class _SkyClockPainter extends CustomPainter {
     const light = TextStyle(color: Color(0xD9FFFFFF), fontSize: 10);
     const dark = TextStyle(color: Color(0x99000000), fontSize: 10);
     // As the desktop app's SVG text, whose y is its baseline
-    _text(canvas, '00', const Offset(0, -80), light, align: TextAlign.center);
-    _text(canvas, '06', const Offset(76, 0), dark, align: TextAlign.center);
-    _text(canvas, '12', const Offset(0, 80), dark, align: TextAlign.center);
-    _text(canvas, '18', const Offset(-76, 0), light, align: TextAlign.center);
+    _text(canvas, '00', const Offset(0, -44), light, align: TextAlign.center);
+    _text(canvas, '06', const Offset(46, 0), dark, align: TextAlign.center);
+    _text(canvas, '12', const Offset(0, 44), dark, align: TextAlign.center);
+    _text(canvas, '18', const Offset(-46, 0), light, align: TextAlign.center);
     canvas.restore();
   }
 
@@ -1235,9 +1263,10 @@ class SkyWeather extends StatelessWidget {
                             Text(other.share, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 4),
                             Text(other.name,
-                                maxLines: 1,
+                                maxLines: 2,
+                                textAlign: TextAlign.center,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+                                style: const TextStyle(color: Colors.white, fontSize: 12, height: 1.25, fontWeight: FontWeight.w600)),
                             const SizedBox(height: 4),
                             Text(other.word, textAlign: TextAlign.center, style: const TextStyle(color: _white80, fontSize: 11)),
                           ],

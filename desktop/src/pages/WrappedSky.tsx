@@ -13,7 +13,8 @@ export type SkyPart =
   | { type: "moons"; cover: string; name: string; by: string; title: string; text: string; columns: number;
       blank: number; headers: string[]; full: number; cells: { label: string; count: number; value: number }[] }
   | { type: "flower"; photo: string; name: string; title: string;
-      petals: { value: number; tone: number; label: string }[]; albums: { name: string; tone: number }[] }
+      petals: { value: number; tone: number; rank: number }[]; songs: { n: number; title: string; plays: string }[];
+      albums: { name: string; tone: number }[] }
   | { type: "bubbles"; ties: [number, number][];
       bubbles: { n: number; title: string; artist: string; plays: string; cover: string; size: number; x: number;
         y: number }[] }
@@ -213,20 +214,21 @@ export default function SkyPartView({ part }: { part: SkyPart }) {
                       fill={p.tone >= 0 ? SKY_TONES[p.tone] : OTHER_TONE} style={later(200 + i * 50)} />
               ))}
               {part.petals.map((p, i) => {
-                if (!p.label) return null;
-                const angle = i * step;
-                const [x, y] = polar(92 + p.value * 62 + 8, angle);
-                const right = angle < 180;
+                if (!p.rank) return null;
+                const [x, y] = polar(92 + p.value * 62 + 13, i * step);
                 return (
-                  <text key={`l${i}`} x={x} y={y} className="flower-label" textAnchor={right ? "start" : "end"}
-                        transform={`rotate(${right ? angle - 90 : angle + 90} ${x} ${y})`} style={later(900 + i * 50)}>
-                    {p.label}
-                  </text>
+                  <g key={`r${i}`} className="flower-rank" style={later(900 + i * 50)}>
+                    <circle cx={x} cy={y} r="11" />
+                    <text x={x} y={y}>{p.rank}</text>
+                  </g>
                 );
               })}
             </svg>
             <Picture src={part.photo} alt="" round className="flower-photo" />
           </div>
+          <ol className="bubbles-list flower-songs">
+            {part.songs.map((song) => <li key={song.n}><strong>{song.n}</strong> {song.title} <span>{song.plays}</span></li>)}
+          </ol>
           <div className="flower-albums">
             {part.albums.map((album) => (
               <span key={album.name} className={album.tone === 0 ? "first" : ""}>
@@ -340,7 +342,7 @@ export default function SkyPartView({ part }: { part: SkyPart }) {
               <g className="skyclock-sun" style={{ "--turn": `${angle(part.peak)}deg` } as CSSProperties}>
                 <circle cx="0" cy="-130" r="9" />
               </g>
-              {[["00", 0, -76], ["06", 76, 4], ["12", 0, 84], ["18", -76, 4]].map(([label, x, y]) => (
+              {[["00", 0, -40], ["06", 46, 4], ["12", 0, 48], ["18", -46, 4]].map(([label, x, y]) => (
                 <text key={label as string} x={x} y={y} className={`skyclock-hour h${label}`}>{label}</text>
               ))}
             </svg>

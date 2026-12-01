@@ -1156,7 +1156,7 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
           .toList();
       int tone(Ranked song) => colored.indexOf(albumTitle(song.album).toLowerCase());
       final most = songs.isEmpty ? 1 : songs.first.plays;
-      final labelled = songs.take(5).map((song) => song.key).toSet();
+      final ranks = {for (final (i, song) in songs.take(flowerNamed).indexed) song.key: i + 1};
       // Petals of an album together, the albums by their plays and the songs without a color last
       int place(Ranked song) => tone(song) >= 0 ? tone(song) : flowerAlbums;
       final ordered = List.of(songs)
@@ -1179,8 +1179,11 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
               (
                 value: song.plays / most,
                 tone: tone(song),
-                label: labelled.contains(song.key) ? '${petalName(song.title)} ${context.number(song.plays)}' : '',
+                rank: ranks[song.key] ?? 0,
               ),
+          ],
+          songs: [
+            for (final (i, song) in songs.take(flowerNamed).indexed) (n: i + 1, title: song.title, plays: context.number(song.plays)),
           ],
           albums: [
             for (final (i, key) in colored.indexed) (names[key]!, i),

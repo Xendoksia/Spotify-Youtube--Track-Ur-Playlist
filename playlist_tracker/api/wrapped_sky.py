@@ -16,10 +16,10 @@ from playlist_tracker.core.i18n import number, t
 from playlist_tracker.music import listening
 from playlist_tracker.music.text import month_name, plays_text
 
-# The most songs a flower has petals for, the albums with a color of their own and the longest name on a petal
+# The most songs a flower has petals for, the albums with a color of their own and the songs numbered on it
 FLOWER_PETALS = 24
 FLOWER_ALBUMS = 4
-PETAL_NAME = 18
+FLOWER_NAMED = 5
 # Where the bubbles sit for two to five songs, in a box 358 wide and 390 high, and the widest one
 BUBBLE_SPOTS = {
     2: [(115, 180), (255, 200)],
@@ -31,7 +31,7 @@ BUBBLE_MOST = 170
 # The orbit's centre in a box 358 wide and 440 high, the turn of each artist after the first round it and the
 # rings' radius: the nearer, the fewer plays behind
 ORBIT_CENTER = (179, 205)
-ORBIT_ANGLES = (-25, 205, -120, 80)
+ORBIT_ANGLES = (-15, 165, -95, 95)
 # The most new songs in the garden and its ground, 358 wide
 GARDEN_FLOWERS = 5
 # The most decades the cake has tiers for
@@ -83,14 +83,9 @@ def moons(start: datetime, end: datetime, track: dict, cover: str, year: bool) -
              "cells": [{**cell, "value": cell["count"] / cells[most]["count"]} for cell in cells]}]
 
 
-def petal_name(name: str) -> str:
-    """A song's name short enough for its petal (as the phone's petalName)."""
-    return name if len(name) <= PETAL_NAME else name[:PETAL_NAME - 1].rstrip() + "…"
-
-
 def flower(start: datetime, end: datetime, artist: dict, photo: str) -> list[dict]:
     """The artist of the period as a flower, a petal for each of its songs as long as its plays, colored by its
-    album, the most played album told under it."""
+    album, its five most played numbered and listed under it, and the most played album told."""
     songs = listening.top_tracks(start, end, FLOWER_PETALS, artist_key=artist["key"])
     albums: dict[str, int] = {}
     names: dict[str, str] = {}
@@ -106,16 +101,16 @@ def flower(start: datetime, end: datetime, artist: dict, photo: str) -> list[dic
         return colored.index(album) if album in colored else -1
 
     most = songs[0]["plays"] if songs else 1
-    labelled = {song["key"] for song in songs[:5]}
+    ranks = {song["key"]: i + 1 for i, song in enumerate(songs[:FLOWER_NAMED])}
     # Petals of an album together, the albums by their plays and the songs without a color last
     ordered = sorted(songs, key=lambda s: (tone(s) if tone(s) >= 0 else FLOWER_ALBUMS, -s["plays"]))
     total = sum(song["plays"] for song in songs)
     parts = [{"type": "flower", "photo": photo, "name": artist["name"],
               "title": (t("wrapped.flower.title.one") if len(songs) == 1
                         else t("wrapped.flower.title", count=number(len(songs)))),
-              "petals": [{"value": s["plays"] / most, "tone": tone(s),
-                          "label": f"{petal_name(s['name'])} {number(s['plays'])}" if s["key"] in labelled else ""}
-                         for s in ordered],
+              "petals": [{"value": s["plays"] / most, "tone": tone(s), "rank": ranks.get(s["key"], 0)} for s in ordered],
+              "songs": [{"n": i + 1, "title": s["name"], "plays": number(s["plays"])}
+                        for i, s in enumerate(songs[:FLOWER_NAMED])],
               "albums": [{"name": names[a], "tone": i} for i, a in enumerate(colored)]
                         + ([{"name": t("wrapped.flower.other"), "tone": -1}]
                            if colored and any(tone(s) < 0 for s in songs) else [])}]
@@ -157,7 +152,7 @@ def bubbles(tracks: list[dict], covers: list[str], story: dict) -> list[dict]:
 
 def orbit_radius(behind: int) -> float:
     """How far from the first an artist circles: the fewer plays behind, the nearer."""
-    return round(66 + min(math.sqrt(behind) * 18, 110), 1)
+    return round(92 + min(math.sqrt(behind) * 16, 84), 1)
 
 
 def orbit(artists: list[dict], photo) -> list[dict]:
