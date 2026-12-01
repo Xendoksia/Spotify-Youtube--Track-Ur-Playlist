@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playlist_tracker/data/models.dart';
 import 'package:playlist_tracker/data/stats.dart';
+import 'package:playlist_tracker/screens/listening/wrapped_scene.dart';
 import 'package:playlist_tracker/screens/listening/wrapped_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -95,6 +96,17 @@ void main() {
     expect(artistNote(84, 24, Ranked('g', 'Gone Forever', '', 7, 0), true).$1, 'widest');
     final best = artistNote(79, 13, Ranked('s', 'Sign Of Life', '', 26, 0), false);
     expect((best.$1, best.$2['song']), ('best', 'Sign Of Life'));
+  });
+
+  test('the stage theme reads the hours and writes capitals as the desktop app', () {
+    const hours = [14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 32, 124, 91, 66, 45, 108, 151, 142, 120, 15, 8, 19, 9];
+    expect(flatRun(hours), (1, 10));
+    expect(flatRun(List.filled(24, 1)), isNull);
+    expect(busiestWindow(hours), (14, 632));
+    expect(nameUpper('Linkin Park'), 'LINKIN PARK');
+    expect(nameUpper('Kurşuni Renkler'), 'KURŞUNİ RENKLER');
+    expect(upperIn('tr', 'teşekkürler, yine bekleriz'), 'TEŞEKKÜRLER, YİNE BEKLERİZ');
+    expect(upperIn('en', 'main stage'), 'MAIN STAGE');
   });
 
   test('a summary is there only on the first day of a month from 10:00, never at midnight', () {

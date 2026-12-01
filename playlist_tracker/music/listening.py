@@ -443,6 +443,15 @@ def top_artists(start: datetime, end: datetime, limit: int = 10, db_path: Path =
              "minutes": a["ms"] // 60000} for a in (ordered if limit < 0 else ordered[:limit])]
 
 
+def first_in(start: datetime, end: datetime, track_key: str | None = None, db_path: Path = DB_PATH) -> str | None:
+    """The time of the period's first play, or of one track's first play in it."""
+    where, params = ("track_key = ?", (track_key,)) if track_key else ("1", ())
+    with open_db(db_path) as db:
+        row = db.execute(f"SELECT MIN(played_at) FROM listens WHERE played_at >= ? AND played_at < ? AND {where}",
+                         (*_range(start, end), *params)).fetchone()
+    return row[0] if row else None
+
+
 def running_totals(start: datetime, end: datetime, keys: list[str], buckets: list[str], bucket: str,
                    db_path: Path = DB_PATH) -> dict[str, list[int]]:
     """Each artist's plays up to the end of each local day ('%Y-%m-%d') or month ('%Y-%m') of the period, a
