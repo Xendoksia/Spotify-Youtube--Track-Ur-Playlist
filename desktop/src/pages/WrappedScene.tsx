@@ -85,17 +85,20 @@ export default function ScenePartView({ part }: { part: ScenePart }) {
     case "ticket":
       return (
         <div className="scene scene-ticket">
-          <div className="ticket-photo">
-            <Picture src={part.photo} alt="" />
-            <span className="ticket-badge">{part.badge}</span>
+          {/* The ticket and its stub are two pieces, so nothing is left behind where the stub tears off */}
+          <div className="ticket-body">
+            <div className="ticket-photo">
+              <Picture src={part.photo} alt="" />
+              <span className="ticket-badge">{part.badge}</span>
+            </div>
+            <div className="ticket-head"><span className="ticket-tour">{part.tour}</span><span className="ticket-name">{part.name}</span></div>
+            <div className="ticket-fields">
+              {part.fields.map((field) => (
+                <span key={field.label}><span className="ticket-label">{field.label}</span><span className="ticket-value">{field.value}</span></span>
+              ))}
+            </div>
+            {part.line && <div className="ticket-line">{part.line}</div>}
           </div>
-          <div className="ticket-head"><span className="ticket-tour">{part.tour}</span><span className="ticket-name">{part.name}</span></div>
-          <div className="ticket-fields">
-            {part.fields.map((field) => (
-              <span key={field.label}><span className="ticket-label">{field.label}</span><span className="ticket-value">{field.value}</span></span>
-            ))}
-          </div>
-          {part.line && <div className="ticket-line">{part.line}</div>}
           <div className="ticket-stub">
             <Barcode text={part.name} />
           </div>

@@ -692,6 +692,8 @@ class AnalogRadio extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Container(
+                // The dial's painting takes its width from the box, which would shrink to nothing without one
+                width: double.infinity,
                 height: 110,
                 decoration: BoxDecoration(color: oklchColor(0.93, 0.05, 85), borderRadius: BorderRadius.circular(10)),
                 child: ScenePlay(

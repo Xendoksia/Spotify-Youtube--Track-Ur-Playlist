@@ -75,14 +75,16 @@ class ArtworkImage extends StatefulWidget {
             size: size,
             corner: corner);
 
-  ArtworkImage.artist({Key? key, required String artist, double size = 44, String? hero})
+  /// Round, unless [round] is false for a photo cut to a rectangle of its own (the summary's ticket, magazine...)
+  ArtworkImage.artist({Key? key, required String artist, double size = 44, String? hero, bool round = true})
       : this(
             key: key,
             find: (a) => a.artistPhoto(artist),
             which: 'artist|$artist',
             name: artist,
             size: size,
-            round: true,
+            round: round,
+            corner: round ? null : 0,
             hero: hero);
 
   @override

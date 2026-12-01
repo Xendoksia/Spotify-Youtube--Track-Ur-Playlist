@@ -548,6 +548,9 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
   /// How long a slide shows before the next comes by itself, unless held
   static const _slideTime = Duration(seconds: 15);
 
+  /// The story bars and the buttons above the slides
+  static const _headerHeight = 64.0;
+
   final _pages = PageController();
 
   /// Kept out of the state so that turning a page, halfway through the swipe, redraws only the bars above
@@ -804,6 +807,9 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
     ];
     _count = slides.length;
     final muted = Colors.white.withValues(alpha: 0.72);
+    // How far above and below the slides the screen goes: the status bar with the bars and buttons, the navigation bar
+    final reach = MediaQuery.paddingOf(context).top + _headerHeight;
+    final reachBelow = MediaQuery.paddingOf(context).bottom;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
@@ -815,102 +821,121 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
                 valueListenable: _index,
                 builder: (context, index, _) => StageBackdrop(hue: _hue(index)),
               ),
-              SafeArea(
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
-                      child: ValueListenableBuilder(
-                        valueListenable: _index,
-                        builder: (context, index, _) => StoryBars(count: slides.length, index: index, progress: _timer),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(left: 20, right: 4),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(context.t('wrapped.title', {'month': month}),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(color: muted, fontWeight: FontWeight.w600)),
-                          ),
-                          ValueListenableBuilder(
-                            valueListenable: _paused,
-                            builder: (context, paused, _) => AnimatedOpacity(
-                              opacity: paused ? 1 : 0,
-                              duration: const Duration(milliseconds: 150),
-                              child: Icon(Icons.pause, color: muted, size: 20),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: context.t(_sound ? 'wrapped.sound_off' : 'wrapped.sound_on'),
-                            icon: Icon(_sound ? Icons.volume_up : Icons.volume_off, color: Colors.white),
-                            onPressed: () {
-                              setState(() => _sound = !_sound);
-                              _playFor(_index.value);
+              Positioned.fill(
+                child: SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: _headerHeight),
+                    // A tap on the left third goes back and anywhere else on, as in stories, and holding keeps
+                    // the slide. Pictures and rows that open a page take their own taps first
+                    child: LayoutBuilder(
+                      builder: (context, box) => GestureDetector(
+                        behavior: HitTestBehavior.translucent,
+                        onTapUp: (tap) => _go(_index.value + (tap.localPosition.dx < box.maxWidth / 3 ? -1 : 1)),
+                        onLongPressStart: (_) => _pause(true),
+                        onLongPressEnd: (_) => _pause(false),
+                        child: PageView.builder(
+                          controller: _pages,
+                          // The first slide's wall reaches up behind the bars
+                          clipBehavior: Clip.none,
+                          itemCount: slides.length,
+                          onPageChanged: (index) {
+                            _index.value = index;
+                            _playFor(index);
+                            // The new slide runs again, even when the one before was held
+                            _paused.value = false;
+                            _timer.forward(from: 0);
+                          },
+                          // A slide shrinks and fades a little while it is swiped away
+                          itemBuilder: (context, index) => AnimatedBuilder(
+                            animation: _pages,
+                            builder: (context, child) {
+                              final page = _pages.hasClients && _pages.position.haveDimensions
+                                  ? _pages.page!
+                                  : _index.value.toDouble();
+                              final away = (page - index).abs().clamp(0.0, 1.0);
+                              return Opacity(
+                                opacity: 1 - away * 0.6,
+                                child: Transform.scale(scale: 1 - away * 0.12, child: child),
+                              );
                             },
-                          ),
-                          IconButton(
-                            tooltip: context.t('wrapped.share'),
-                            icon: const Icon(Icons.ios_share, color: Colors.white),
-                            onPressed: () => _chooseShare(context.t('wrapped.title', {'month': month})),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.close, color: Colors.white),
-                            onPressed: () => Navigator.of(context).pop(),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Expanded(
-                      // A tap on the left third goes back and anywhere else on, as in stories, and holding keeps
-                      // the slide. Pictures and rows that open a page take their own taps first
-                      child: LayoutBuilder(
-                        builder: (context, box) => GestureDetector(
-                          behavior: HitTestBehavior.translucent,
-                          onTapUp: (tap) => _go(_index.value + (tap.localPosition.dx < box.maxWidth / 3 ? -1 : 1)),
-                          onLongPressStart: (_) => _pause(true),
-                          onLongPressEnd: (_) => _pause(false),
-                          child: PageView.builder(
-                            controller: _pages,
-                            itemCount: slides.length,
-                            onPageChanged: (index) {
-                              _index.value = index;
-                              _playFor(index);
-                              // The new slide runs again, even when the one before was held
-                              _paused.value = false;
-                              _timer.forward(from: 0);
-                            },
-                            // A slide shrinks and fades a little while it is swiped away
-                            itemBuilder: (context, index) => AnimatedBuilder(
-                              animation: _pages,
-                              builder: (context, child) {
-                                final page = _pages.hasClients && _pages.position.haveDimensions
-                                    ? _pages.page!
-                                    : _index.value.toDouble();
-                                final away = (page - index).abs().clamp(0.0, 1.0);
-                                return Opacity(
-                                  opacity: 1 - away * 0.6,
-                                  child: Transform.scale(scale: 1 - away * 0.12, child: child),
-                                );
-                              },
-                              // Scaling and fading the slide reuses its last drawing instead of painting it again
-                              // every frame
-                              child: RepaintBoundary(
-                                key: _slideKeys.putIfAbsent(index, GlobalKey.new),
-                                child: _Slide(
-                                key: ValueKey(index),
-                                entrance: slides[index].$1,
-                                background: index == 0 ? _wall(data) : null,
-                                child: slides[index].$2()),
-                              ),
+                            // Scaling and fading the slide reuses its last drawing instead of painting it again
+                            // every frame
+                            child: RepaintBoundary(
+                              key: _slideKeys.putIfAbsent(index, GlobalKey.new),
+                              child: _Slide(
+                              key: ValueKey(index),
+                              entrance: slides[index].$1,
+                              background: index == 0 ? _wall(data) : null,
+                              reach: reach,
+                              reachBelow: reachBelow,
+                              child: slides[index].$2()),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ],
+                  ),
+                ),
+              ),
+              // Over the slides, so the first slide's wall of covers reaches the top of the screen behind it
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: SafeArea(
+                  bottom: false,
+                  child: SizedBox(
+                    height: _headerHeight,
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+                          child: ValueListenableBuilder(
+                            valueListenable: _index,
+                            builder: (context, index, _) => StoryBars(count: slides.length, index: index, progress: _timer),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(left: 20, right: 4),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(context.t('wrapped.title', {'month': month}),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(color: muted, fontWeight: FontWeight.w600)),
+                              ),
+                              ValueListenableBuilder(
+                                valueListenable: _paused,
+                                builder: (context, paused, _) => AnimatedOpacity(
+                                  opacity: paused ? 1 : 0,
+                                  duration: const Duration(milliseconds: 150),
+                                  child: Icon(Icons.pause, color: muted, size: 20),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: context.t(_sound ? 'wrapped.sound_off' : 'wrapped.sound_on'),
+                                icon: Icon(_sound ? Icons.volume_up : Icons.volume_off, color: Colors.white),
+                                onPressed: () {
+                                  setState(() => _sound = !_sound);
+                                  _playFor(_index.value);
+                                },
+                              ),
+                              IconButton(
+                                tooltip: context.t('wrapped.share'),
+                                icon: const Icon(Icons.ios_share, color: Colors.white),
+                                onPressed: () => _chooseShare(context.t('wrapped.title', {'month': month})),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.close, color: Colors.white),
+                                onPressed: () => Navigator.of(context).pop(),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -1211,7 +1236,7 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
       return [
         const SizedBox(height: 8),
         AnalogMagazine(
-          photo: (size) => ArtworkImage.artist(artist: artist.artist, size: size),
+          photo: (size) => ArtworkImage.artist(artist: artist.artist, size: size, round: false),
           issue: _upper(_periodName(context)),
           badge: _upper(context.t(_of('wrapped.artist.caption'))),
           name: nameUpper(artist.title),
@@ -1238,7 +1263,7 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
       return [
         const SizedBox(height: 8),
         SceneTicket(
-          photo: (size) => ArtworkImage.artist(artist: artist.artist, size: size),
+          photo: (size) => ArtworkImage.artist(artist: artist.artist, size: size, round: false),
           badge: _upper(context.t(_of('wrapped.artist.caption'))),
           tour: _upper(_year
               ? context.t('wrapped.ticket.tour.year', {'year': '${start.year}'})
@@ -1516,7 +1541,7 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
         _caption(context, 'wrapped.artists.caption'),
         _story(context, context.t('wrapped.shelf.title', {'name': rows.first.title}), context.t('wrapped.shelf.text')),
         AnalogShelf(
-          photo: (size) => ArtworkImage.artist(artist: rows.first.artist, size: size),
+          photo: (size) => ArtworkImage.artist(artist: rows.first.artist, size: size, round: false),
           spines: [for (final row in rows) (name: nameUpper(row.title), plays: context.number(row.plays), width: row.plays / most)],
         ),
         if (story?.kind == 'photo') _body(context, context.t('wrapped.artists.photo.text', {'plays': context.plays(story!.diff)}), muted: false, top: 14),
@@ -1644,7 +1669,7 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
             name: nameUpper(bright.row.title),
             badge: _upper(context.t(_year ? 'wrapped.cards.badge.year' : 'wrapped.cards.badge')),
             picture: best == null
-                ? (size) => ArtworkImage.artist(artist: bright.row.artist, size: size)
+                ? (size) => ArtworkImage.artist(artist: bright.row.artist, size: size, round: false)
                 : (size) => ArtworkImage.cover(artist: best.artist, album: best.album, name: best.title, size: size, corner: 0),
             lines: [
               context.t('wrapped.cards.met', {'date': day.format(bright.at)}),
@@ -1658,7 +1683,7 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
             for (final found in artists.where((a) => a != bright).take(4))
               CollectCard(
                 name: nameUpper(found.row.title),
-                picture: (size) => ArtworkImage.artist(artist: found.row.artist, size: size),
+                picture: (size) => ArtworkImage.artist(artist: found.row.artist, size: size, round: false),
                 lines: ['${day.format(found.at)}  ·  ${context.plays(found.row.plays)}'],
               ),
           ],
@@ -2198,10 +2223,14 @@ class _Slide extends StatefulWidget {
   final _Entrance entrance;
   final List<Widget> child;
 
-  /// Behind the slide's parts, filling it (the first slide's wall of covers)
+  /// Behind the slide's parts, filling it and reaching [reach] higher, up behind the bars, and [reachBelow] lower, to
+  /// the bottom of the screen (the first slide's wall of covers)
   final Widget? background;
+  final double reach;
+  final double reachBelow;
 
-  const _Slide({super.key, required this.entrance, required this.child, this.background});
+  const _Slide(
+      {super.key, required this.entrance, required this.child, this.background, this.reach = 0, this.reachBelow = 0});
 
   @override
   State<_Slide> createState() => _SlideState();
@@ -2268,8 +2297,15 @@ class _SlideState extends State<_Slide> with SingleTickerProviderStateMixin {
     if (background == null) return parts;
     return Stack(
       fit: StackFit.expand,
+      clipBehavior: Clip.none,
       children: [
-        FadeTransition(opacity: CurvedAnimation(parent: _controller, curve: Curves.easeOut), child: background),
+        Positioned(
+          top: -widget.reach,
+          left: 0,
+          right: 0,
+          bottom: -widget.reachBelow,
+          child: FadeTransition(opacity: CurvedAnimation(parent: _controller, curve: Curves.easeOut), child: background),
+        ),
         parts,
       ],
     );

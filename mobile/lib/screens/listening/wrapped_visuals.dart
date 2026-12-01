@@ -27,7 +27,6 @@ class CoverWall extends StatefulWidget {
 class _CoverWallState extends State<CoverWall> with SingleTickerProviderStateMixin {
   static const _size = 96.0;
   static const _gap = 10.0;
-  static const _rows = 6;
 
   late final _glide = AnimationController(vsync: this, duration: const Duration(seconds: 60))..repeat();
 
@@ -42,7 +41,10 @@ class _CoverWallState extends State<CoverWall> with SingleTickerProviderStateMix
     final covers = widget.covers;
     if (covers.isEmpty) return const SizedBox();
     const step = _size + _gap;
-    return ClipRect(
+    // Enough rows for the tilted wall to cover however tall it is drawn, up behind the bars too
+    return LayoutBuilder(builder: (context, box) {
+      final rows = (box.maxHeight.isFinite ? box.maxHeight / step : 6).ceil() + 2;
+      return ClipRect(
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -54,7 +56,7 @@ class _CoverWallState extends State<CoverWall> with SingleTickerProviderStateMix
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  for (var row = 0; row < _rows; row++)
+                  for (var row = 0; row < rows; row++)
                     Padding(
                       padding: const EdgeInsets.only(bottom: _gap),
                       child: _row(row, step),
@@ -74,7 +76,8 @@ class _CoverWallState extends State<CoverWall> with SingleTickerProviderStateMix
           ),
         ],
       ),
-    );
+      );
+    });
   }
 
   Widget _row(int row, double step) {

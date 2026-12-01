@@ -31,6 +31,12 @@ List<Play> _month() {
   }
 
   add('Slipknot', 'Snuff', 12, album: 'All Hope Is Gone');
+  // A song played only in the month's last days
+  for (var day = 28; day <= 30; day++) {
+    for (var i = 0; i < 4; i++) {
+      plays.add(play('Linkin Park', 'Good Things Go', DateTime(2026, 11, day, 12 + i), album: 'From Zero (Deluxe Edition)'));
+    }
+  }
   add('Linkin Park', 'Lost', 6, album: 'Meteora (Bonus Edition)', from: 2);
   add('Linkin Park', 'Figure.09', 4, album: 'Meteora 20th Anniversary Edition', from: 3);
   add('Linkin Park', 'The Emptiness Machine', 3, album: 'From Zero', from: 4);
@@ -101,7 +107,8 @@ void main() {
   for (final theme in wrappedThemes) {
     testWidgets('the $theme summary draws all its slides on a phone', (tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
-      tester.view.devicePixelRatio = 2.75;
+      // The test phone's own size: 1080 by 2400 at 480 dpi, 360 wide
+      tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
       await _show(tester, theme, theme == 'sky' ? 'tr' : 'en');
       // Each slide comes in and plays its effects, then a tap on the right turns to the next
