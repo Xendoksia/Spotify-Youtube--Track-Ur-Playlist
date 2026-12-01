@@ -12,8 +12,9 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from playlist_tracker.api.overview import artist_url, cover_url, period_mood
+from playlist_tracker.api.sections import ALL_ROWS, decade_name, percent, share
 from playlist_tracker.core.i18n import number, t
-from playlist_tracker.music import artist_info, artwork, listening
+from playlist_tracker.music import artist_info, artwork, listening, years
 from playlist_tracker.music import wrapped
 from playlist_tracker.music.text import duration_text, month_name, period_title, plays_text
 
@@ -64,6 +65,79 @@ def notices() -> list[str]:
         messages.append(t("wrapped.year.notice", year=summary[0].year) if wrapped.is_year(*summary)
                         else t("wrapped.notice", month=month_name(summary[0].month)))
     return messages
+
+
+def day_text(iso: str) -> str:
+    """"4 November" for a play's time."""
+    moment = listening.from_utc(iso).astimezone()
+    return f"{moment.day} {month_name(moment.month)}"
+
+
+def race_parts(start: datetime, end: datetime, top: dict, runner: dict, year: bool) -> list[dict]:
+    """The top artist's race with the runner-up over the period's days (a year's months), with what it tells: a
+    late pass, never behind or the lead changing hands (music/wrapped.py race), and the sentence under it."""
+    if year:
+        buckets = [f"{start.year}-{month:02d}" for month in range(1, 13)]
+        labels = [month_name(month) for month in range(1, 13)]
+    else:
+        first, last = start.date(), (end - timedelta(days=1)).date()
+        days = [first + timedelta(days=offset) for offset in range((last - first).days + 1)]
+        buckets = [day.isoformat() for day in days]
+        labels = [f"{day.day} {month_name(day.month)}" for day in days]
+    totals = listening.running_totals(start, end, [top["key"], runner["key"]], buckets, "month" if year else "day")
+    mine, theirs = totals[top["key"]], totals[runner["key"]]
+    if not mine or not mine[-1]:
+        return []
+    story = wrapped.race(mine, theirs)
+    period = ".year" if year else ""
+    names = {"top": top["name"], "runner": runner["name"]}
+    if story["kind"] == "late":
+        title = (t(f"wrapped.race.title.late.last{period}") if story["passed"] == len(buckets) - 1
+                 else t(f"wrapped.race.title.late{period}", date=labels[story["passed"]]))
+        sentence = t(f"wrapped.race.text.late{period}", **names)
+    elif story["kind"] == "never":
+        title = t(f"wrapped.race.title.never{period}")
+        sentence = t("wrapped.race.text.never", runner=runner["name"], plays=plays_text(story["diff"]))             if story["diff"] > 0 else None
+    else:
+        title = (t("wrapped.race.title.swaps", count=number(story["changes"])) if story["changes"] >= 2
+                 else t("wrapped.race.title.early"))
+        one = ".one" if story["runner_days"] == 1 else ""
+        sentence = t(f"wrapped.race.text.lead{period}{one}", count=number(story["runner_days"]), **names)
+    parts = [{"type": "race", "title": title, "start": labels[0], "end": labels[-1],
+              "top": {"name": top["name"], "plays": top["plays"], "values": mine},
+              "runner": {"name": runner["name"], "plays": runner["plays"], "values": theirs}}]
+    if sentence:
+        parts.append({"type": "text", "text": sentence, "muted": True, "gap": True})
+    return parts
+
+
+def identity(start: datetime, end: datetime, year: bool) -> tuple[dict, dict] | None:
+    """The period's music age as an ID card (the statistics' music age card, sections.music_age): the plays'
+    median release year, its age, the decades' shares, with the oldest song's cover on it. Returns the card and
+    the oldest song, which the slide plays."""
+    tracks = listening.top_tracks(start, end, ALL_ROWS)
+    dated = [(row, found) for row in tracks if (found := years.cached(row["artist"], row["name"]))]
+    total = sum(row["plays"] for row, _ in dated)
+    if not total:
+        return None
+    by_decade: dict[int, int] = {}
+    for row, found in dated:
+        by_decade[found // 10 * 10] = by_decade.get(found // 10 * 10, 0) + row["plays"]
+    plays_years = sorted(found for row, found in dated for _ in range(row["plays"]))
+    median = plays_years[len(plays_years) // 2]
+    age = max(start.year - median, 0)
+    top = max(by_decade, key=lambda decade: by_decade[decade])
+    oldest, _ = min(dated, key=lambda item: (item[1], -item[0]["plays"]))
+    card = {"type": "idcard", "brand": "SONGLOG", "period": period_title("year" if year else "month", start, end),
+            "photo": cover_url(oldest["artist"], oldest["album"], oldest["name"]),
+            "age_label": t("wrapped.identity.age"), "age": age,
+            "born_label": t("wrapped.identity.born"), "born": median,
+            "decade_label": t("wrapped.identity.decade"), "decade": decade_name(top),
+            "segments": [{"label": decade_name(decade), "share": percent(share(plays, total)), "value": plays / total,
+                          "top": decade == top} for decade, plays in sorted(by_decade.items())],
+            "code": f"<<SONGLOG<<{start:%Y%m}<<{age}<<{median}<<<<",
+            "text": t(f"wrapped.identity.text{'.year' if year else ''}", year=median)}
+    return card, oldest
 
 
 def capitalized(name: str) -> str:
@@ -233,11 +307,15 @@ def summary(value: str) -> dict:
         if artist["minutes"]:
             detail += f"  ·  {duration_text(artist['minutes'])}"
         share = artist["plays"] / totals["plays"] if totals["plays"] else 0
-        parts = [{"type": "ring", "src": artist_url(artist["name"]), "share": share},
+        race = race_parts(start, end, artist, artists_all[1], year) if len(artists_all) > 1 else []
+        parts = [{"type": "ring", "src": artist_url(artist["name"]), "share": share, "small": bool(race)},
                  {"type": "heading", "text": artist["name"]}, text(detail, muted=False),
                  {"type": "chip", "icon": "artists", "text": t("wrapped.artist.share", value=number(round(share * 100)))}]
         facts = artist_info.cached(artist["key"])
-        if facts:
+        # The race tells more than the artist's facts, and both would not fit
+        if race:
+            parts += race
+        elif facts:
             parts.append(text(artist_info.describe(facts), gap=True))
         # The artist's song played most in the period plays while the slide shows
         song = song_by(artist)
@@ -261,19 +339,31 @@ def summary(value: str) -> dict:
             "value_text": plays_text(r["plays"]), "image": artist_url(r["name"]),
         } for r in artists]}]})
     if new_tracks:
+        # The new song played most that no slide before played, its artist bright among the others
+        best = next((row for row in new_tracks if (row["artist"], row["name"]) not in played), None)
         parts = []
         if new_artists:
-            parts.append({"type": "bubbles", "items": [
-                {"src": artist_url(a["name"]), "title": a["name"], "column": "artist_key", "key": a["key"]}
-                for a in new_artists[:8]]})
-        parts += [{"type": "big", "value": len(new_tracks), "kind": "new_tracks"},
-                  text(t("wrapped.new_artists", count=number(len(new_artists))), muted=False)]
-        if new_artists:
-            parts.append({"type": "chip", "icon": "star",
-                          "text": t("wrapped.top_new_artist", name=new_artists[0]["name"])})
+            met = {listening.key(part) for part in listening.credited(best["artist"], {a["key"] for a in new_artists})}                 if best else set()
+            bright = next((a["key"] for a in new_artists if a["key"] in met), new_artists[0]["key"])
+            # The most played seven with the bright one among them, joined in the order they were met
+            shown = new_artists[:7]
+            if all(a["key"] != bright for a in shown):
+                shown = shown[:6] + [a for a in new_artists if a["key"] == bright]
+            parts.append({"type": "constellation", "items": [
+                {"src": artist_url(a["name"]), "title": a["name"], "column": "artist_key", "key": a["key"],
+                 "date": day_text(a["first_played"]), "bright": a["key"] == bright}
+                for a in sorted(shown, key=lambda a: a["first_played"])]})
+            parts += [{"type": "big", "value": len(new_artists), "kind": "new_artists"},
+                      text(t("wrapped.new_tracks.and", count=number(len(new_tracks))), muted=False)]
+        else:
+            parts.append({"type": "big", "value": len(new_tracks), "kind": "new_tracks"})
+        if best and best["plays"] > 1:
+            parts.append(text(t(of_period("wrapped.discover.met"), track=best["name"],
+                                date=day_text(best["first_played"]), count=number(best["plays"])), muted=False, gap=True))
         if first_month:
             parts.append(text(t("stats.discoveries.first_period"), gap=True))
-        slides.append({"caption": t("wrapped.discoveries.caption"), "parts": parts})
+        slides.append({"caption": t("wrapped.discoveries.caption"), "parts": parts,
+                       "song": song_of([best]) if best else None})
     if totals["plays"]:
         day, plays = max(days.items(), key=lambda item: item[1])
         date = datetime.strptime(day, "%Y-%m-%d")
@@ -300,6 +390,11 @@ def summary(value: str) -> dict:
             text(t("wrapped.busiest", day=busiest_day, plays=plays_text(plays)), muted=False, gap=True),
             text(t("wrapped.days_listened", active=number(len(days)), days=number(max(length, len(days))))),
         ]})
+    card = identity(start, end, year)
+    if card:
+        card, oldest = card
+        # The oldest song, the one on the card
+        slides.append({"caption": t("wrapped.identity.caption"), "parts": [card], "song": song_of([oldest])})
     if genres:
         name, share = genres[0]
         # A song of the genre's artists played most, one no slide before played

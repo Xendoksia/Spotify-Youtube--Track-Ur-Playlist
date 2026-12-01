@@ -443,6 +443,29 @@ def top_artists(start: datetime, end: datetime, limit: int = 10, db_path: Path =
              "minutes": a["ms"] // 60000} for a in (ordered if limit < 0 else ordered[:limit])]
 
 
+def running_totals(start: datetime, end: datetime, keys: list[str], buckets: list[str], bucket: str,
+                   db_path: Path = DB_PATH) -> dict[str, list[int]]:
+    """Each artist's plays up to the end of each local day ('%Y-%m-%d') or month ('%Y-%m') of the period, a
+    collaboration counting for the artists it credits (as top_artists)."""
+    pattern = "%Y-%m-%d" if bucket == "day" else "%Y-%m"
+    with open_db(db_path) as db:
+        solo = known_artists(name for name, _ in _artist_names(db))
+        rows = db.execute("SELECT artist, played_at FROM listens WHERE played_at >= ? AND played_at < ?",
+                          _range(start, end)).fetchall()
+    per = {k: dict.fromkeys(buckets, 0) for k in keys}
+    for artist, played_at in rows:
+        when = from_utc(played_at).astimezone().strftime(pattern)
+        for part in credited(artist, solo):
+            counts = per.get(key(part))
+            if counts is not None and when in counts:
+                counts[when] += 1
+    totals = {}
+    for k in keys:
+        running = 0
+        totals[k] = [running := running + per[k][when] for when in buckets]
+    return totals
+
+
 def _first_heard(start: datetime, end: datetime, column: str, fields: str, db_path: Path) -> list[dict]:
     """Tracks or artists whose very first recorded play falls in the period, most played first."""
     with open_db(db_path) as db:

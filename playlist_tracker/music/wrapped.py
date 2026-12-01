@@ -76,6 +76,28 @@ def seen(summary: tuple[datetime, datetime]) -> None:
         mark_shown(summary)
 
 
+def race(top: list[int], runner: list[int]) -> dict:
+    """How the top artist's lead went, from its and the runner-up's running totals over the period's days (a year's
+    months): "never" behind, "late" (the runner-up was ahead most of the time) or "lead" (it was ahead most of the
+    time). passed is the day it went ahead for good, changes how often the lead changed hands, runner_days the days
+    the runner-up was ahead. A tie keeps the one ahead before, as the phone's raceOf."""
+    leader = None
+    leaders = []
+    for mine, theirs in zip(top, runner):
+        if mine != theirs:
+            leader = "top" if mine > theirs else "runner"
+        leaders.append(leader)
+    runner_days = leaders.count("runner")
+    changes = sum(1 for before, after in zip(leaders, leaders[1:]) if before and after and before != after)
+    passed = len(leaders) - 1
+    if leaders[passed] == "top":
+        while passed > 0 and leaders[passed - 1] == "top":
+            passed -= 1
+    kind = "never" if runner_days == 0 else "late" if runner_days * 2 > len(leaders) else "lead"
+    return {"kind": kind, "passed": passed, "changes": changes, "runner_days": runner_days,
+            "diff": top[-1] - runner[-1]}
+
+
 def month_to_show() -> tuple[datetime, datetime]:
     """For looking at the summary on any day (the window's --summary): the previous month, or this one while the
     previous has no plays."""

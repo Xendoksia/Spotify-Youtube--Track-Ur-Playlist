@@ -43,6 +43,29 @@ void main() {
     expect(WrappedData.of(november, month).firstMonth, isTrue);
   });
 
+  test('the race of the top two artists runs day by day and tells how the lead went', () {
+    final data = WrappedData.of([...october, ...november, play('Old', 'Other', DateTime(2026, 11, 30, 10))], month);
+    expect(data.artists.map((a) => a.title), ['Band', 'Old']);
+    expect(data.raceTop.length, 30);
+    expect((data.raceTop[0], data.raceTop[1], data.raceTop[4], data.raceTop.last), (0, 2, 3, 3));
+    expect((data.raceRunner[6], data.raceRunner.last), (1, 2));
+    // November 2026: Three Days Grace ahead nearly all month, Linkin Park on top only on the 30th
+    final late = raceOf([3, 5, 9, 20, 30, 76, 85], [3, 10, 16, 35, 50, 83, 84]);
+    expect((late.kind, late.passed, late.diff), (RaceKind.late, 6, 1));
+    final never = raceOf([0, 2, 5, 9], [0, 1, 3, 4]);
+    expect((never.kind, never.runnerDays, never.diff), (RaceKind.never, 0, 5));
+    final tie = raceOf([1, 3, 4, 6, 8], [2, 3, 5, 5, 6]);
+    expect((tie.kind, tie.passed, tie.changes, tie.runnerDays), (RaceKind.late, 3, 1, 3));
+    final swaps = raceOf([2, 2, 5, 5, 9, 12], [1, 4, 4, 7, 7, 8]);
+    expect((swaps.kind, swaps.changes, swaps.passed), (RaceKind.lead, 4, 4));
+  });
+
+  test('the music ID card comes from the years of the songs', () {
+    final data = WrappedData.of(november, month, years: {'band|one': 2015, 'band|two': 2015, 'old|song': 1990});
+    expect((data.age.median, data.age.topDecade, data.age.oldest?.title), (2015, 2010, 'Song'));
+    expect(WrappedData.of(november, month).age.median, isNull);
+  });
+
   test('a summary is there only on the first day of a month from 10:00, never at midnight', () {
     expect(wrappedShowing(DateTime(2026, 12, 1, 0, 5)), isFalse);
     expect(wrappedShowing(DateTime(2026, 12, 1, 9, 59)), isFalse);

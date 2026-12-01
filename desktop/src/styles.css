@@ -4735,30 +4735,7 @@ select.field {
   font-size: 64px;
 }
 
-/* New artists pop up and float */
-.wrapped-bubbles {
-  position: relative;
-  width: 520px;
-  height: 260px;
-  margin: 18px auto 8px;
-}
-
-.bubble {
-  position: absolute;
-  padding: 3px;
-  border: 0;
-  border-radius: 50%;
-  background: rgb(255 255 255 / 0.85);
-  box-shadow: 0 6px 16px rgb(0 0 0 / 0.35);
-  cursor: pointer;
-  animation: bubble-pop 700ms cubic-bezier(0.34, 1.8, 0.64, 1) both, bubble-float 5s ease-in-out infinite;
-}
-
-.bubble .picture {
-  width: 100%;
-  height: 100%;
-}
-
+/* The new artists' stars pop up and float */
 @keyframes bubble-pop {
   from {
     scale: 0;
@@ -4769,6 +4746,328 @@ select.field {
   50% {
     translate: 0 -8px;
   }
+}
+
+/* The new artists as stars joined in the order they were met, each with the day */
+.wrapped-constellation {
+  position: relative;
+  margin: 0 auto 8px;
+}
+
+.wrapped-constellation svg {
+  position: absolute;
+  inset: 0;
+}
+
+.sky-dot {
+  fill: rgb(255 255 255 / 0.5);
+}
+
+.constellation-path {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.45);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+  animation: reveal 900ms ease-out both;
+}
+
+.star {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  animation: bubble-pop 700ms cubic-bezier(0.34, 1.8, 0.64, 1) both, bubble-float 5s ease-in-out infinite;
+}
+
+.star-photo {
+  flex: none;
+  padding: 2px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.6);
+  box-shadow: 0 8px 18px rgb(0 0 0 / 0.35);
+  cursor: pointer;
+}
+
+.star-photo.bright {
+  padding: 4px;
+  background: #fff;
+}
+
+.star-photo .picture {
+  width: 100%;
+  height: 100%;
+}
+
+.star-date {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.28);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* The artist of the month's ring, smaller over the race */
+.wrapped-ring.small {
+  width: 240px;
+  height: 240px;
+  margin: -24px auto -24px;
+  scale: 0.78;
+}
+
+/* The top artist's running total against the runner-up's */
+.wrapped-race {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 420px;
+  margin: 18px auto 0;
+  padding: 18px 20px 14px;
+  border-radius: 20px;
+  background: rgb(0 0 0 / 0.22);
+  text-align: left;
+}
+
+.race-title {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.wrapped-race svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.race-floor {
+  stroke: rgb(255 255 255 / 0.25);
+}
+
+.race-finish {
+  stroke: rgb(255 255 255 / 0.5);
+  stroke-dasharray: 3 4;
+}
+
+.race-line {
+  fill: none;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: race-draw 1600ms cubic-bezier(0.33, 1, 0.68, 1) both;
+}
+
+@keyframes race-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+.race-line.top,
+.race-end.top {
+  stroke: #fff;
+  fill: #fff;
+}
+
+.race-line.top {
+  fill: none;
+  stroke-width: 3.5;
+}
+
+.race-line.runner,
+.race-end.runner {
+  stroke: oklch(0.8 0.12 75);
+  fill: oklch(0.8 0.12 75);
+}
+
+.race-line.runner {
+  fill: none;
+}
+
+.race-axis,
+.race-legend {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: rgb(255 255 255 / 0.75);
+}
+
+.race-legend {
+  justify-content: flex-start;
+  gap: 18px;
+  color: #fff;
+  font-size: 14px;
+}
+
+.race-legend > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.race-key {
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.race-key.top {
+  background: #fff;
+}
+
+.race-key.runner {
+  background: oklch(0.8 0.12 75);
+}
+
+/* The music age as an ID card, a little askew */
+.wrapped-idcard-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 34px;
+}
+
+.wrapped-idcard {
+  display: flex;
+  flex-direction: column;
+  width: 420px;
+  padding: 22px 22px 16px;
+  box-sizing: border-box;
+  border-radius: 22px;
+  background: oklch(0.95 0.03 85);
+  color: oklch(0.25 0.04 60);
+  text-align: left;
+  rotate: -3deg;
+  box-shadow: 0 22px 44px rgb(0 0 0 / 0.4);
+}
+
+.idcard-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-bottom: 12px;
+  border-bottom: 1px solid oklch(0.82 0.04 80);
+  color: oklch(0.42 0.05 60);
+  font-size: 14px;
+}
+
+.idcard-brand {
+  color: oklch(0.25 0.04 60);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.idcard-body {
+  display: flex;
+  gap: 18px;
+  margin-top: 16px;
+}
+
+.idcard-photo {
+  flex: none;
+  width: 116px;
+  height: 140px;
+  border-radius: 10px;
+  filter: saturate(0.75);
+}
+
+.idcard-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+  flex: 1;
+}
+
+.idcard-field {
+  display: flex;
+  flex-direction: column;
+}
+
+.idcard-field.wide {
+  grid-column: span 2;
+}
+
+.idcard-label {
+  color: oklch(0.42 0.05 60);
+  font-size: 13px;
+}
+
+.idcard-age {
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.idcard-born {
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.idcard-decade {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.idcard-strip {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  margin-top: 18px;
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.idcard-segment {
+  min-width: 3px;
+}
+
+.idcard-segment.tone-0 {
+  background: oklch(0.6 0.08 60);
+}
+
+.idcard-segment.tone-1 {
+  background: oklch(0.72 0.1 70);
+}
+
+.idcard-segment.tone-2 {
+  background: oklch(0.82 0.08 85);
+}
+
+.idcard-segment.tone-3 {
+  background: oklch(0.55 0.06 90);
+}
+
+.idcard-segment.top {
+  background: oklch(0.45 0.13 35);
+}
+
+.idcard-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 8px;
+  color: oklch(0.42 0.05 60);
+  font-size: 13px;
+}
+
+.idcard-legend .top {
+  color: oklch(0.35 0.11 35);
+  font-weight: 700;
+}
+
+.idcard-code {
+  margin-top: 14px;
+  overflow: hidden;
+  color: oklch(0.5 0.04 60);
+  font-family: Consolas, ui-monospace, monospace;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
 }
 
 /* The hours round a clock */

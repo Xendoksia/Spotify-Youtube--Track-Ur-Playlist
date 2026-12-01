@@ -11,6 +11,7 @@ import '../../data/models.dart';
 import '../../data/mood.dart';
 import '../../data/preview.dart';
 import '../../data/stats.dart';
+import '../../data/years.dart';
 import '../../l10n/strings.dart';
 import '../../state/data_store.dart';
 import '../../theme/palette.dart';
@@ -60,11 +61,19 @@ class WrappedData {
   /// The most played artists of each of the biggest genres, for their photos
   final Map<String, List<Ranked>> genreArtists;
 
+  /// The top artist's and the runner-up's plays up to the end of each day of the month (each month of a year),
+  /// for their race; empty without a runner-up
+  final List<int> raceTop;
+  final List<int> raceRunner;
+
+  /// When the period's songs came out, for the music ID card
+  final MusicAge age;
+
   WrappedData._(this.range, this.summary, this.tracks, this.artists, this.discoveredTracks, this.discoveredArtists,
       this.firstMonth, this.busiest, this.daysListened, this.hours, this.genres, this.wall, this.previous,
-      this.calendar, this.genreArtists);
+      this.calendar, this.genreArtists, this.raceTop, this.raceRunner, this.age);
 
-  factory WrappedData.of(List<Play> all, DateRange range) {
+  factory WrappedData.of(List<Play> all, DateRange range, {Map<String, int?> years = const {}}) {
     final plays = playsIn(all, range);
     final artists = topArtists(plays, limit: 1 << 30);
     final genres = <String, int>{};
@@ -101,6 +110,16 @@ class WrappedData {
             for (var d = 1; d <= DateTime(range.start.year, range.start.month + 1, 0).day; d++)
               days[DateTime(range.start.year, range.start.month, d)] ?? 0,
           ];
+    final buckets = year ? 12 : calendar.length;
+    List<int> running(String key) {
+      final counts = List.filled(buckets, 0);
+      for (final play in plays) {
+        if (artistKeysOf(play).contains(key)) counts[(year ? play.playedAt.month : play.playedAt.day) - 1]++;
+      }
+      var total = 0;
+      return [for (final count in counts) total += count];
+    }
+
     return WrappedData._(
       range,
       Summary.of(plays),
@@ -120,8 +139,56 @@ class WrappedData {
       before.isEmpty ? null : Summary.of(before),
       calendar,
       genreArtists,
+      artists.length > 1 ? running(artists[0].key) : const [],
+      artists.length > 1 ? running(artists[1].key) : const [],
+      MusicAge.of(plays, years),
     );
   }
+}
+
+/// How the top artist's lead went, from its and the runner-up's running totals, as the desktop app's
+/// music/wrapped.py race: never behind, late (the runner-up was ahead most of the time) or lead (it was ahead most
+/// of the time). A tie keeps the one ahead before
+enum RaceKind { never, late, lead }
+
+class RaceStory {
+  final RaceKind kind;
+
+  /// The day (month) it went ahead for good
+  final int passed;
+
+  /// How often the lead changed hands, and the days (months) the runner-up was ahead
+  final int changes;
+  final int runnerDays;
+  final int diff;
+
+  const RaceStory(this.kind, this.passed, this.changes, this.runnerDays, this.diff);
+}
+
+RaceStory raceOf(List<int> top, List<int> runner) {
+  bool? topAhead;
+  final leaders = <bool?>[];
+  for (var i = 0; i < top.length; i++) {
+    if (top[i] != runner[i]) topAhead = top[i] > runner[i];
+    leaders.add(topAhead);
+  }
+  final runnerDays = leaders.where((l) => l == false).length;
+  var changes = 0;
+  for (var i = 1; i < leaders.length; i++) {
+    if (leaders[i - 1] != null && leaders[i] != null && leaders[i - 1] != leaders[i]) changes++;
+  }
+  var passed = leaders.length - 1;
+  if (leaders[passed] == true) {
+    while (passed > 0 && leaders[passed - 1] == true) {
+      passed--;
+    }
+  }
+  final kind = runnerDays == 0
+      ? RaceKind.never
+      : runnerDays * 2 > leaders.length
+          ? RaceKind.late
+          : RaceKind.lead;
+  return RaceStory(kind, passed, changes, runnerDays, top.last - runner.last);
 }
 
 /// A whole calendar year rather than a month
@@ -355,7 +422,7 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
   final _paused = ValueNotifier(false);
 
   /// Worked out once: going over every play again at each page turn made the swipes stutter
-  late final _data = WrappedData.of(widget.store.plays, widget.month);
+  late final _data = WrappedData.of(widget.store.plays, widget.month, years: widget.store.songYears);
 
   late final _year = isYear(widget.month);
 
@@ -368,9 +435,13 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
   /// period, unless the sound is turned off
   var _sound = true;
 
+  /// The new song played most that no slide before played, told of on the discoveries slide and played there
+  Ranked? _bestNew;
+
   /// The song of each slide with one, by the slide's place, in the order build lays them out: the song of the
-  /// period, the artist's song played most, the highest of the top songs, the second artist's song played most and
-  /// a song of the biggest genre's artists, each one the slides before did not play
+  /// period, the artist's song played most, the highest of the top songs, the second artist's song played most, the
+  /// new song played most, the oldest song (the music ID card's) and a song of the biggest genre's artists, each one
+  /// the slides before did not play
   late final _songs = () {
     final data = _data;
     final played = <(String, String)>{};
@@ -390,8 +461,12 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
     if (data.artists.isNotEmpty) songs[index++] = by(data.artists.first);
     if (data.tracks.length > 1) songs[index++] = first(data.tracks);
     if (data.artists.length > 1) songs[index++] = data.artists.skip(1).map(by).nonNulls.firstOrNull;
-    if (data.discoveredTracks.isNotEmpty) index++;
+    if (data.discoveredTracks.isNotEmpty) {
+      _bestNew = data.discoveredTracks.map((found) => found.row).where((row) => !played.contains((row.artist, row.title))).firstOrNull;
+      songs[index++] = _bestNew == null ? null : first([_bestNew!]);
+    }
     if (data.summary.plays > 0) index++;
+    if (data.age.oldest != null) songs[index++] = first([data.age.oldest!]);
     // A song of the biggest genre's artists played most
     if (data.genres.isNotEmpty) {
       songs[index++] = (data.genreArtists[data.genres.first.$1] ?? const <Ranked>[]).map(by).nonNulls.firstOrNull;
@@ -559,6 +634,7 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
         (_Entrance.fromLeft, () => _topList(context, 'wrapped.artists.caption', data.artists, DetailKind.artist)),
       if (data.discoveredTracks.isNotEmpty) (_Entrance.pop, () => _discoveries(context, data)),
       if (data.summary.plays > 0) (_Entrance.rise, () => _rhythm(context, data)),
+      if (data.age.oldest != null) (_Entrance.spin, () => _identity(context, data, month)),
       if (data.genres.isNotEmpty) (_Entrance.fromRight, () => _genres(context, data)),
       if (data.summary.plays > 0) (_Entrance.zoom, () => _closing(context, data, month)),
     ];
@@ -830,7 +906,10 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
       Center(
         child: GestureDetector(
           onTap: () => _open(DetailTarget.ranked(DetailKind.artist, artist)),
-          child: ShareRing(share: share, size: 180, photo: ArtworkImage.artist(artist: artist.artist, size: 180)),
+          // Smaller over the race
+          child: data.raceTop.isEmpty
+              ? ShareRing(share: share, size: 180, photo: ArtworkImage.artist(artist: artist.artist, size: 180))
+              : ShareRing(share: share, size: 120, photo: ArtworkImage.artist(artist: artist.artist, size: 120)),
         ),
       ),
       _heading(context, artist.title),
@@ -839,6 +918,54 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
           muted: false),
       _chip(context, context.t('wrapped.artist.share', {'value': context.number((share * 100).round())}),
           icon: Icons.pie_chart_outline),
+      ..._race(context, data),
+    ];
+  }
+
+  /// The top artist's race with the runner-up and what it tells: a late pass, never behind or the lead changing
+  /// hands, as the desktop app's race_parts
+  List<Widget> _race(BuildContext context, WrappedData data) {
+    if (data.raceTop.isEmpty || data.raceTop.last == 0) return const [];
+    final top = data.artists[0];
+    final runner = data.artists[1];
+    final story = raceOf(data.raceTop, data.raceRunner);
+    final start = data.range.start;
+    String label(int index) => _year
+        ? context.dateFormat('MMMM').format(DateTime(start.year, index + 1))
+        : context.dateFormat('d MMMM').format(DateTime(start.year, start.month, index + 1));
+    final period = _year ? '.year' : '';
+    final names = {'top': top.title, 'runner': runner.title};
+    final (title, sentence) = switch (story.kind) {
+      RaceKind.late => (
+          story.passed == data.raceTop.length - 1
+              ? context.t('wrapped.race.title.late.last$period')
+              : context.t('wrapped.race.title.late$period', {'date': label(story.passed)}),
+          context.t('wrapped.race.text.late$period', names),
+        ),
+      RaceKind.never => (
+          context.t('wrapped.race.title.never$period'),
+          story.diff > 0 ? context.t('wrapped.race.text.never', {'runner': runner.title, 'plays': context.plays(story.diff)}) : null,
+        ),
+      RaceKind.lead => (
+          story.changes >= 2
+              ? context.t('wrapped.race.title.swaps', {'count': context.number(story.changes)})
+              : context.t('wrapped.race.title.early'),
+          context.t('wrapped.race.text.lead$period${story.runnerDays == 1 ? '.one' : ''}',
+              {...names, 'count': context.number(story.runnerDays)}),
+        ),
+    };
+    return [
+      const SizedBox(height: 18),
+      RaceChart(
+        title: title,
+        top: data.raceTop,
+        runner: data.raceRunner,
+        start: label(0),
+        end: label(data.raceTop.length - 1),
+        topLabel: '${top.title} ${context.number(top.plays)}',
+        runnerLabel: '${runner.title} ${context.number(runner.plays)}',
+      ),
+      if (sentence != null) _body(context, sentence, top: 14),
     ];
   }
 
@@ -858,25 +985,96 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
         ]),
       ];
 
-  List<Widget> _discoveries(BuildContext context, WrappedData data) => [
-        _caption(context, 'wrapped.discoveries.caption'),
-        if (data.discoveredArtists.isNotEmpty)
-          FloatingBubbles(pictures: [
-            for (final found in data.discoveredArtists)
-              (size) => GestureDetector(
-                    onTap: () => _open(DetailTarget.ranked(DetailKind.artist, found.row)),
-                    child: ArtworkImage.artist(artist: found.row.artist, size: size),
-                  ),
-          ]),
+  /// The new artists as a constellation in the order they were met, the artist of the new song played most
+  /// bright among them, as the desktop app's discoveries slide
+  List<Widget> _discoveries(BuildContext context, WrappedData data) {
+    final artists = data.discoveredArtists;
+    final best = _bestNew;
+    final first = data.discoveredTracks.where((found) => found.row == best).firstOrNull;
+    final met = best == null ? const <String>{} : {for (final name in credited(best.artist, soloArtistKeys)) textKey(name)};
+    final bright = artists.where((found) => met.contains(found.row.key)).firstOrNull ?? artists.firstOrNull;
+    var shown = artists.take(7).toList();
+    if (bright != null && !shown.contains(bright)) shown = [...shown.take(6), bright];
+    shown.sort((a, b) => a.at.compareTo(b.at));
+    return [
+      _caption(context, 'wrapped.discoveries.caption'),
+      if (shown.isNotEmpty) ...[
+        ConstellationBubbles(stars: [
+          for (final found in shown)
+            ConstellationStar(
+              date: context.dateFormat('d MMMM').format(found.at),
+              bright: found == bright,
+              picture: (size) => GestureDetector(
+                onTap: () => _open(DetailTarget.ranked(DetailKind.artist, found.row)),
+                child: ArtworkImage.artist(artist: found.row.artist, size: size),
+              ),
+            ),
+        ]),
         const SizedBox(height: 8),
+        _big(context, artists.length, (n) => context.t('wrapped.new_artists.big', {'count': context.number(n)})),
+        _body(context, context.t('wrapped.new_tracks.and', {'count': context.number(data.discoveredTracks.length)}),
+            muted: false, top: 4),
+      ] else
         _big(context, data.discoveredTracks.length, (n) => context.t('wrapped.new_tracks', {'count': context.number(n)})),
-        _body(context, context.t('wrapped.new_artists', {'count': context.number(data.discoveredArtists.length)}),
-            muted: false),
-        if (data.discoveredArtists.isNotEmpty)
-          _chip(context, context.t('wrapped.top_new_artist', {'name': data.discoveredArtists.first.row.title}),
-              icon: Icons.auto_awesome),
-        if (data.firstMonth) _body(context, context.t('stats.discoveries.first_period'), top: 16),
-      ];
+      if (best != null && first != null && best.plays > 1)
+        _body(
+            context,
+            context.t(_of('wrapped.discover.met'), {
+              'track': best.title,
+              'date': context.dateFormat('d MMMM').format(first.at),
+              'count': context.number(best.plays),
+            }),
+            muted: false,
+            top: 16),
+      if (data.firstMonth) _body(context, context.t('stats.discoveries.first_period'), top: 12),
+    ];
+  }
+
+  /// The period's music age as an ID card, the oldest song's cover as its photo, as the desktop app's identity
+  List<Widget> _identity(BuildContext context, WrappedData data, String month) {
+    final age = data.age;
+    final oldest = age.oldest!;
+    final start = data.range.start;
+    final columns = age.columns.where((column) => column.plays > 0).toList();
+    String percent(int plays) => context.t('stats.percent', {'value': context.number(shareOf(plays, age.found))});
+    final years = (start.year - age.median!).clamp(0, 9999);
+    return [
+      _caption(context, 'wrapped.identity.caption'),
+      const SizedBox(height: 8),
+      Center(
+        child: SizedBox(
+          width: 330,
+          child: MusicIdCard(
+            photo: (width, height) => SizedBox(
+              width: width,
+              height: height,
+              child: FittedBox(
+                fit: BoxFit.cover,
+                clipBehavior: Clip.hardEdge,
+                child: ArtworkImage.cover(
+                    artist: oldest.artist, album: oldest.album, name: oldest.title, size: height, corner: 0),
+              ),
+            ),
+            period: month,
+            ageLabel: context.t('wrapped.identity.age'),
+            age: years,
+            bornLabel: context.t('wrapped.identity.born'),
+            born: age.median!,
+            decadeLabel: context.t('wrapped.identity.decade'),
+            decade: context.t(decadeKey(age.topDecade)),
+            segments: [
+              for (final column in columns)
+                IdSegment(context.t(decadeKey(column.decade)), percent(column.plays), column.plays / age.found,
+                    column.top),
+            ],
+            code: '<<SONGLOG<<${start.year}${start.month.toString().padLeft(2, '0')}<<$years<<${age.median}<<<<',
+          ),
+        ),
+      ),
+      _body(context, context.t(_year ? 'wrapped.identity.text.year' : 'wrapped.identity.text', {'year': '${age.median}'}),
+          muted: false, top: 34),
+    ];
+  }
 
   List<Widget> _rhythm(BuildContext context, WrappedData data) {
     final hours = data.hours;

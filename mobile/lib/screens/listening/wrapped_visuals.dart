@@ -1,5 +1,6 @@
 /// The pictures that fill the summary's slides: a wall of the month's covers, a record turning out of its sleeve,
-/// a ring of the artist's share, floating bubbles, a clock of the hours and a calendar of dots.
+/// a ring of the artist's share, a constellation of new artists, the top artist's race, a clock
+/// of the hours, a calendar of dots and the music ID card.
 ///
 /// They stay smooth by moving only drawings that are kept (each moving part sits in its own RepaintBoundary and is
 /// only shifted or turned), and what has to be painted again (the rings, the clock) is small and short.
@@ -10,6 +11,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../data/genres.dart';
+import '../../data/mood.dart';
 
 /// A tilted wall of covers behind a slide, its rows gliding slowly in turns, darker in the middle so the text over
 /// it stays readable
@@ -352,89 +354,6 @@ class _BeatPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BeatPainter old) => false;
-}
-
-/// Pictures that pop up one after another around the middle and then float gently
-class FloatingBubbles extends StatefulWidget {
-  final List<Widget Function(double size)> pictures;
-  final double height;
-
-  const FloatingBubbles({super.key, required this.pictures, this.height = 280});
-
-  @override
-  State<FloatingBubbles> createState() => _FloatingBubblesState();
-}
-
-class _FloatingBubblesState extends State<FloatingBubbles> with TickerProviderStateMixin {
-  /// Where each bubble sits, as shares of the box, and its size
-  static const _spots = [
-    (0.5, 0.45, 104.0),
-    (0.16, 0.25, 70.0),
-    (0.84, 0.27, 76.0),
-    (0.12, 0.72, 62.0),
-    (0.86, 0.72, 66.0),
-    (0.34, 0.88, 50.0),
-    (0.66, 0.89, 54.0),
-    (0.5, 0.1, 46.0),
-  ];
-
-  late final _float = AnimationController(vsync: this, duration: const Duration(seconds: 5))..repeat();
-  late final _pop = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600))..forward();
-
-  @override
-  void dispose() {
-    _float.dispose();
-    _pop.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final pictures = widget.pictures.take(_spots.length).toList();
-    return SizedBox(
-      height: widget.height,
-      child: LayoutBuilder(
-        // Floating and bouncing in, a bubble may reach a little past the box
-        builder: (context, box) => Stack(
-          clipBehavior: Clip.none,
-          children: [
-            for (final (index, picture) in pictures.indexed)
-              Builder(builder: (context) {
-                final (x, y, size) = _spots[index];
-                final start = (index * 0.09).clamp(0.0, 0.6);
-                final pop = CurvedAnimation(
-                    parent: _pop, curve: Interval(start, (start + 0.4).clamp(0.0, 1.0), curve: Curves.elasticOut));
-                return Positioned(
-                  left: box.maxWidth * x - size / 2,
-                  top: widget.height * y - size / 2,
-                  child: AnimatedBuilder(
-                    animation: _float,
-                    builder: (context, child) => Transform.translate(
-                      offset: Offset(0, 5 * math.sin(2 * math.pi * _float.value + index * 1.3)),
-                      child: child,
-                    ),
-                    child: ScaleTransition(
-                      scale: pop,
-                      child: RepaintBoundary(
-                        child: Container(
-                          padding: const EdgeInsets.all(2.5),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.white.withValues(alpha: 0.85),
-                            boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 14, offset: Offset(0, 6))],
-                          ),
-                          child: picture(size - 5),
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              }),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// The day's 24 hours as bars round a clock, growing in once, the busiest one bright, with [center] in the middle
@@ -1161,6 +1080,470 @@ class _GenreSpotlightState extends State<GenreSpotlight> with SingleTickerProvid
             ),
           ),
       ],
+    );
+  }
+}
+
+/// One new artist of the constellation: its photo, the day it was met, and whether it is the bright one (the artist
+/// of the slide's song)
+class ConstellationStar {
+  final Widget Function(double size) picture;
+  final String date;
+  final bool bright;
+
+  const ConstellationStar({required this.picture, required this.date, this.bright = false});
+}
+
+/// The new artists as stars joined by a dotted path in the order they were met, each with its day, popping up one
+/// after another and then floating, as the desktop app's Constellation
+class ConstellationBubbles extends StatefulWidget {
+  final List<ConstellationStar> stars;
+  final double height;
+
+  const ConstellationBubbles({super.key, required this.stars, this.height = 330});
+
+  @override
+  State<ConstellationBubbles> createState() => _ConstellationBubblesState();
+}
+
+class _ConstellationBubblesState extends State<ConstellationBubbles> with TickerProviderStateMixin {
+  /// Where each star sits, as shares of the box, in the order the artists were met (the desktop app's STAR_SPOTS)
+  static const spots = [
+    (0.18, 0.17), (0.5, 0.12), (0.82, 0.21), (0.74, 0.52), (0.38, 0.5), (0.18, 0.8), (0.6, 0.83),
+  ];
+
+  late final _float = AnimationController(vsync: this, duration: const Duration(seconds: 5))..repeat();
+  late final _pop = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600))..forward();
+
+  @override
+  void dispose() {
+    _float.dispose();
+    _pop.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final stars = widget.stars.take(spots.length).toList();
+    final height = widget.height;
+    return SizedBox(
+      height: height,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final width = box.maxWidth;
+          final centers = [for (var i = 0; i < stars.length; i++) Offset(width * spots[i].$1, height * spots[i].$2)];
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: FadeTransition(
+                  opacity: CurvedAnimation(parent: _pop, curve: const Interval(0, 0.5)),
+                  child: CustomPaint(painter: _ConstellationPainter(centers)),
+                ),
+              ),
+              for (final (index, star) in stars.indexed)
+                Builder(builder: (context) {
+                  final size = star.bright ? 88.0 : 56.0;
+                  final start = (index * 0.08).clamp(0.0, 0.6);
+                  final pop = CurvedAnimation(
+                      parent: _pop, curve: Interval(start, (start + 0.4).clamp(0.0, 1.0), curve: Curves.elasticOut));
+                  return Positioned(
+                    left: centers[index].dx - 50,
+                    top: centers[index].dy - size / 2,
+                    width: 100,
+                    child: AnimatedBuilder(
+                      animation: _float,
+                      builder: (context, child) => Transform.translate(
+                        offset: Offset(0, 5 * math.sin(2 * math.pi * _float.value + index * 1.3)),
+                        child: child,
+                      ),
+                      child: ScaleTransition(
+                        scale: pop,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            RepaintBoundary(
+                              child: Container(
+                                padding: EdgeInsets.all(star.bright ? 3.5 : 2),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Colors.white.withValues(alpha: star.bright ? 1 : 0.6),
+                                  boxShadow: const [
+                                    BoxShadow(color: Color(0x55000000), blurRadius: 14, offset: Offset(0, 6)),
+                                  ],
+                                ),
+                                child: star.picture(size - (star.bright ? 7 : 4)),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.28),
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                              child: Text(star.date,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// The dotted path between the stars and the faint dots of the sky behind
+class _ConstellationPainter extends CustomPainter {
+  /// The sky's dots, as shares of the box, and their radius (the desktop app's SKY_DOTS)
+  static const _sky = [
+    (0.04, 0.04, 1.4), (0.94, 0.06, 1.2), (0.9, 0.36, 1.6), (0.03, 0.36, 1.0), (0.56, 0.3, 1.2), (0.97, 0.72, 1.4),
+    (0.47, 0.97, 1.2), (0.06, 0.98, 1.6), (0.7, 0.66, 1.0), (0.32, 0.3, 1.0), (0.9, 0.97, 1.0), (0.26, 0.64, 1.1),
+  ];
+
+  final List<Offset> centers;
+
+  _ConstellationPainter(this.centers);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final dot = Paint()..color = Colors.white.withValues(alpha: 0.5);
+    for (final (x, y, r) in _sky) {
+      canvas.drawCircle(Offset(size.width * x, size.height * y), r, dot);
+    }
+    final line = Paint()
+      ..color = Colors.white.withValues(alpha: 0.45)
+      ..strokeWidth = 1.5
+      ..strokeCap = StrokeCap.round;
+    // Dashes of 2 with gaps of 6 along each leg
+    for (var i = 1; i < centers.length; i++) {
+      final from = centers[i - 1];
+      final leg = centers[i] - from;
+      final length = leg.distance;
+      final step = leg / length;
+      for (var at = 0.0; at < length; at += 8) {
+        canvas.drawLine(from + step * at, from + step * math.min(at + 2, length), line);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ConstellationPainter old) => old.centers != centers;
+}
+
+/// The top artist's running total against the runner-up's over the month, drawn in once, the finish on the right,
+/// as the desktop app's Race
+class RaceChart extends StatefulWidget {
+  final String title;
+  final List<int> top;
+  final List<int> runner;
+  final String start;
+  final String end;
+  final String topLabel;
+  final String runnerLabel;
+
+  const RaceChart({
+    super.key,
+    required this.title,
+    required this.top,
+    required this.runner,
+    required this.start,
+    required this.end,
+    required this.topLabel,
+    required this.runnerLabel,
+  });
+
+  /// The runner-up's line
+  static final runnerColor = oklchColor(0.8, 0.12, 75);
+
+  @override
+  State<RaceChart> createState() => _RaceChartState();
+}
+
+class _RaceChartState extends State<RaceChart> with SingleTickerProviderStateMixin {
+  late final _draw = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
+
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(const Duration(milliseconds: 400), () {
+      if (mounted) _draw.forward();
+    });
+  }
+
+  @override
+  void dispose() {
+    _draw.dispose();
+    super.dispose();
+  }
+
+  Widget _key(Color color, String text) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+              width: 14, height: 3, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2))),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(text,
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 13)),
+          ),
+        ],
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Colors.white.withValues(alpha: 0.75);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(18)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(widget.title, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 118,
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: _RacePainter(CurvedAnimation(parent: _draw, curve: Curves.easeOutCubic), widget.top,
+                    widget.runner, RaceChart.runnerColor),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(widget.start, style: TextStyle(color: muted, fontSize: 12)),
+              Text(widget.end, style: TextStyle(color: muted, fontSize: 12)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Flexible(child: _key(Colors.white, widget.topLabel)),
+              const SizedBox(width: 16),
+              Flexible(child: _key(RaceChart.runnerColor, widget.runnerLabel)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RacePainter extends CustomPainter {
+  final Animation<double> progress;
+  final List<int> top;
+  final List<int> runner;
+  final Color runnerColor;
+
+  _RacePainter(this.progress, this.top, this.runner, this.runnerColor) : super(repaint: progress);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final most = math.max(1, [...top, ...runner].reduce(math.max));
+    final last = math.max(1, top.length - 1);
+    final finish = size.width - 8;
+    Offset at(int index, int value) =>
+        Offset(index / last * finish, size.height - 3 - value / most * (size.height - 12));
+    canvas.drawLine(Offset(0, size.height - 0.5), Offset(size.width, size.height - 0.5),
+        Paint()..color = Colors.white.withValues(alpha: 0.25));
+    final finishLine = Paint()
+      ..color = Colors.white.withValues(alpha: 0.5)
+      ..strokeWidth = 1;
+    for (var y = 0.0; y < size.height; y += 7) {
+      canvas.drawLine(Offset(finish, y), Offset(finish, math.min(y + 3, size.height)), finishLine);
+    }
+    void draw(List<int> values, Color color, double width, double dot) {
+      final path = Path();
+      for (var i = 0; i < values.length; i++) {
+        final point = at(i, values[i]);
+        i == 0 ? path.moveTo(point.dx, point.dy) : path.lineTo(point.dx, point.dy);
+      }
+      final paint = Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = width
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round;
+      for (final metric in path.computeMetrics()) {
+        canvas.drawPath(metric.extractPath(0, metric.length * progress.value), paint);
+      }
+      if (progress.value == 1) canvas.drawCircle(at(values.length - 1, values.last), dot, Paint()..color = color);
+    }
+
+    draw(runner, runnerColor, 3, 4.5);
+    draw(top, Colors.white, 3.5, 5.5);
+  }
+
+  @override
+  bool shouldRepaint(_RacePainter old) => old.top != top || old.runner != runner;
+}
+
+/// One decade on the music ID card's strip
+class IdSegment {
+  final String label;
+  final String share;
+
+  /// Of the plays whose year is known, 0 to 1
+  final double value;
+  final bool top;
+
+  const IdSegment(this.label, this.share, this.value, this.top);
+}
+
+/// The period's music age as an ID card, a little askew, the oldest song's cover as its photo, as the desktop
+/// app's IdCard
+class MusicIdCard extends StatelessWidget {
+  final Widget Function(double width, double height) photo;
+  final String period;
+  final String ageLabel;
+  final int age;
+  final String bornLabel;
+  final int born;
+  final String decadeLabel;
+  final String decade;
+  final List<IdSegment> segments;
+  final String code;
+
+  const MusicIdCard({
+    super.key,
+    required this.photo,
+    required this.period,
+    required this.ageLabel,
+    required this.age,
+    required this.bornLabel,
+    required this.born,
+    required this.decadeLabel,
+    required this.decade,
+    required this.segments,
+    required this.code,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = oklchColor(0.25, 0.04, 60);
+    final faint = oklchColor(0.42, 0.05, 60);
+    final strong = oklchColor(0.45, 0.13, 35);
+    final tones = [oklchColor(0.6, 0.08, 60), oklchColor(0.72, 0.1, 70), oklchColor(0.82, 0.08, 85), oklchColor(0.55, 0.06, 90)];
+    Widget field(String label, String value, double size) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: TextStyle(color: faint, fontSize: 11)),
+            Text(value,
+                style: TextStyle(color: ink, fontSize: size, fontWeight: FontWeight.w700, height: 1.1,
+                    fontFeatures: const [FontFeature.tabularFigures()])),
+          ],
+        );
+    return Transform.rotate(
+      angle: -3 * math.pi / 180,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
+        decoration: BoxDecoration(
+          color: oklchColor(0.95, 0.03, 85),
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 44, offset: Offset(0, 22))],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text('SONGLOG',
+                    style: TextStyle(color: ink, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1)),
+                const Spacer(),
+                Text(period, style: TextStyle(color: faint, fontSize: 12)),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Divider(height: 1, color: oklchColor(0.82, 0.04, 80)),
+            const SizedBox(height: 14),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: ColorFiltered(
+                    colorFilter: const ColorFilter.matrix([
+                      0.86, 0.11, 0.03, 0, 0, //
+                      0.06, 0.91, 0.03, 0, 0, //
+                      0.06, 0.11, 0.83, 0, 0, //
+                      0, 0, 0, 1, 0,
+                    ]),
+                    child: photo(92, 112),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: field(ageLabel, '$age', 34)),
+                          Expanded(child: field(bornLabel, '$born', 22)),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      field(decadeLabel, decade, 18),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: SizedBox(
+                height: 12,
+                child: Row(
+                  children: [
+                    for (final (index, segment) in segments.indexed) ...[
+                      if (index > 0) const SizedBox(width: 2),
+                      Expanded(
+                        flex: math.max(1, (segment.value * 1000).round()),
+                        child: ColoredBox(color: segment.top ? strong : tones[index % tones.length]),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 12,
+              runSpacing: 2,
+              children: [
+                for (final segment in segments)
+                  Text('${segment.label} ${segment.share}',
+                      style: TextStyle(
+                          color: segment.top ? oklchColor(0.35, 0.11, 35) : faint,
+                          fontSize: 12,
+                          fontWeight: segment.top ? FontWeight.w700 : FontWeight.w400)),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(code,
+                maxLines: 1,
+                overflow: TextOverflow.clip,
+                softWrap: false,
+                style: TextStyle(
+                    color: oklchColor(0.5, 0.04, 60), fontSize: 11, letterSpacing: 1, fontFamily: 'monospace')),
+          ],
+        ),
+      ),
     );
   }
 }

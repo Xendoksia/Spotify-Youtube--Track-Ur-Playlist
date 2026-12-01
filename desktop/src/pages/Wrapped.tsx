@@ -16,11 +16,16 @@ import { Column, useOpenDetail } from "../navigation";
 import { holdPreview, playPreview, preloadPreview, stopPreview } from "../preview";
 
 type Part =
-  | { type: "big"; value: number; kind: "minutes" | "plays" | "new_tracks" | "times" }
+  | { type: "big"; value: number; kind: "minutes" | "plays" | "new_tracks" | "new_artists" | "times" }
   | { type: "chip"; text: string; icon: IconName | "up" | "down" }
   | { type: "record"; src: string }
-  | { type: "ring"; src: string; share: number }
-  | { type: "bubbles"; items: { src: string; title: string; column: Column; key: string }[] }
+  | { type: "ring"; src: string; share: number; small?: boolean }
+  | { type: "constellation"; items: { src: string; title: string; column: Column; key: string; date: string;
+      bright: boolean }[] }
+  | { type: "race"; title: string; start: string; end: string; top: Racer; runner: Racer }
+  | { type: "idcard"; brand: string; period: string; photo: string; age_label: string; age: number;
+      born_label: string; born: number; decade_label: string; decade: string; code: string; text: string;
+      segments: { label: string; share: string; value: number; top: boolean }[] }
   | { type: "clock"; hours: number[]; peak: string; label: string }
   | { type: "calendar"; counts: number[]; columns: number; blank: number; headers: string[] }
   | { type: "podium"; round: boolean; rows: PodiumRow[] }
@@ -35,6 +40,13 @@ type Part =
   | { type: "image"; src: string; round: boolean }
   | { type: "columns"; buckets: Bucket[] }
 ;
+
+interface Racer {
+  name: string;
+  plays: number;
+  /** Plays up to the end of each day of the month (each month of a year) */
+  values: number[];
+}
 
 interface PodiumRow {
   key: string;
@@ -95,6 +107,7 @@ function Big({ part, delay }: { part: Extract<Part, { type: "big" }>; delay: num
   const value = Math.round(shown);
   const text = part.kind === "minutes" ? t("wrapped.minutes", { minutes: number(value) })
     : part.kind === "new_tracks" ? t("wrapped.new_tracks", { count: number(value) })
+    : part.kind === "new_artists" ? t("wrapped.new_artists.big", { count: number(value) })
     : part.kind === "times" ? t("wrapped.times", { count: number(value) })
     : value === 1 ? t("stats.plays_one") : t("stats.plays", { count: number(value) });
   return <span className="wrapped-big">{text}</span>;
@@ -108,7 +121,7 @@ function Columns({ part, delay }: { part: Extract<Part, { type: "columns" }>; de
 
 
 /* The pictures that fill the slides. Only small parts move, and only by transform: the record turns, the rings
- * beat, the bubbles float. Bars, arcs and dots grow in once with CSS and then stand still */
+ * beat, the stars float. Bars, arcs and dots grow in once with CSS and then stand still */
 
 function Chip({ part }: { part: Extract<Part, { type: "chip" }> }) {
   const glyph = part.icon === "up" ? "\u2197" : part.icon === "down" ? "\u2198" : null;
@@ -139,7 +152,7 @@ function Ring({ part }: { part: Extract<Part, { type: "ring" }> }) {
   const radius = 116;
   const length = 2 * Math.PI * radius;
   return (
-    <div className="wrapped-ring">
+    <div className={`wrapped-ring${part.small ? " small" : ""}`}>
       <span className="ring-beat" />
       <span className="ring-beat late" />
       <svg viewBox="0 0 250 250" className="ring-arc">
@@ -152,27 +165,116 @@ function Ring({ part }: { part: Extract<Part, { type: "ring" }> }) {
   );
 }
 
-/** Where each bubble sits (share of the box) and how big it is */
-const BUBBLE_SPOTS: [number, number, number][] = [
-  [0.5, 0.42, 112], [0.2, 0.22, 76], [0.8, 0.24, 82], [0.14, 0.74, 66],
-  [0.86, 0.74, 70], [0.36, 0.92, 54], [0.64, 0.94, 58], [0.5, 0.06, 50],
+/** Where each star of the constellation sits, as shares of the box, in the order the artists were met: a path that
+ * winds down the box, with room round each for the bright one's bigger bubble (as the phone's ConstellationBubbles) */
+const STAR_SPOTS: [number, number][] = [
+  [0.18, 0.17], [0.5, 0.12], [0.82, 0.21], [0.74, 0.52], [0.38, 0.5], [0.18, 0.8], [0.6, 0.83],
 ];
 
-function Bubbles({ part, delay }: { part: Extract<Part, { type: "bubbles" }>; delay: number }) {
+/** The faint dots of the sky behind */
+const SKY_DOTS: [number, number, number][] = [
+  [0.04, 0.04, 1.4], [0.94, 0.06, 1.2], [0.9, 0.36, 1.6], [0.03, 0.36, 1], [0.56, 0.3, 1.2], [0.97, 0.72, 1.4],
+  [0.47, 0.97, 1.2], [0.06, 0.98, 1.6], [0.7, 0.66, 1], [0.32, 0.3, 1], [0.9, 0.97, 1], [0.26, 0.64, 1.1],
+];
+
+/** The new artists as stars joined in the order they were met, each with the day, the one behind the slide's
+ * song bigger and bright */
+function Constellation({ part, delay }: { part: Extract<Part, { type: "constellation" }>; delay: number }) {
   const open = useOpenDetail();
+  const width = 440;
+  const height = 420;
+  const items = part.items.slice(0, STAR_SPOTS.length);
+  const points = items.map((_, index) => `${STAR_SPOTS[index][0] * width},${STAR_SPOTS[index][1] * height}`).join(" ");
   return (
-    <div className="wrapped-bubbles">
-      {part.items.slice(0, BUBBLE_SPOTS.length).map((item, index) => {
-        const [x, y, size] = BUBBLE_SPOTS[index];
+    <div className="wrapped-constellation" style={{ width, height }}>
+      <svg width={width} height={height} aria-hidden="true">
+        {SKY_DOTS.map(([x, y, r], index) => <circle key={index} cx={x * width} cy={y * height} r={r} className="sky-dot" />)}
+        <polyline points={points} className="constellation-path" style={{ animationDelay: `${delay}ms` }} />
+      </svg>
+      {items.map((item, index) => {
+        const size = item.bright ? 112 : 70;
+        const [x, y] = STAR_SPOTS[index];
         return (
-          <button key={item.key} className="bubble clickable" title={item.title}
-                  style={{ left: `calc(${x * 100}% - ${size / 2}px)`, top: `calc(${y * 100}% - ${size / 2}px)`,
-                           width: size, height: size, animationDelay: `${delay + index * 90}ms, ${-index * 700}ms` }}
-                  onClick={() => open?.(item.column, item.key)}>
-            <Picture src={item.src} alt={item.title} round />
-          </button>
+          <div key={item.key} className="star" style={{ left: x * width - size / 2, top: y * height - size / 2, width: size,
+                                                       animationDelay: `${delay + index * 110}ms, ${-index * 700}ms` }}>
+            <button className={`star-photo clickable${item.bright ? " bright" : ""}`} title={item.title}
+                    style={{ width: size, height: size }} onClick={() => open?.(item.column, item.key)}>
+              <Picture src={item.src} alt={item.title} round />
+            </button>
+            <span className="star-date">{item.date}</span>
+          </div>
         );
       })}
+    </div>
+  );
+}
+
+/** The top artist's running total against the runner-up's over the month, the finish on the right */
+function Race({ part, delay }: { part: Extract<Part, { type: "race" }>; delay: number }) {
+  const width = 380;
+  const height = 150;
+  const most = Math.max(1, ...part.top.values, ...part.runner.values);
+  const last = Math.max(1, part.top.values.length - 1);
+  const finish = width - 12;
+  const x = (index: number) => (index / last) * finish;
+  const y = (value: number) => height - 4 - (value / most) * (height - 14);
+  const line = (values: number[]) => values.map((value, index) => `${x(index).toFixed(1)},${y(value).toFixed(1)}`).join(" ");
+  const style = { animationDelay: `${delay}ms` };
+  const end = (values: number[]) => y(values[values.length - 1] ?? 0);
+  return (
+    <div className="wrapped-race">
+      <span className="race-title">{part.title}</span>
+      <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={part.title}>
+        <line x1={0} y1={height - 1} x2={width} y2={height - 1} className="race-floor" />
+        <line x1={finish} y1={0} x2={finish} y2={height} className="race-finish" />
+        <polyline points={line(part.runner.values)} pathLength={1} className="race-line runner" style={style} />
+        <polyline points={line(part.top.values)} pathLength={1} className="race-line top" style={style} />
+        <circle cx={finish} cy={end(part.runner.values)} r={5} className="race-end runner" />
+        <circle cx={finish} cy={end(part.top.values)} r={6} className="race-end top" />
+      </svg>
+      <div className="race-axis"><span>{part.start}</span><span>{part.end}</span></div>
+      <div className="race-legend">
+        <span><span className="race-key top" />{part.top.name} {part.top.plays}</span>
+        <span><span className="race-key runner" />{part.runner.name} {part.runner.plays}</span>
+      </div>
+    </div>
+  );
+}
+
+/** The period's music age as an ID card, the oldest song's cover as its photo */
+function IdCard({ part }: { part: Extract<Part, { type: "idcard" }> }) {
+  return (
+    <div className="wrapped-idcard-wrap">
+      <div className="wrapped-idcard">
+        <div className="idcard-head"><span className="idcard-brand">{part.brand}</span><span>{part.period}</span></div>
+        <div className="idcard-body">
+          <Picture src={part.photo} alt="" className="idcard-photo" />
+          <div className="idcard-fields">
+            <span className="idcard-field">
+              <span className="idcard-label">{part.age_label}</span><span className="idcard-age">{part.age}</span>
+            </span>
+            <span className="idcard-field">
+              <span className="idcard-label">{part.born_label}</span><span className="idcard-born">{part.born}</span>
+            </span>
+            <span className="idcard-field wide">
+              <span className="idcard-label">{part.decade_label}</span><span className="idcard-decade">{part.decade}</span>
+            </span>
+          </div>
+        </div>
+        <div className="idcard-strip" role="img" aria-label={part.segments.map((s) => `${s.label} ${s.share}`).join(", ")}>
+          {part.segments.map((segment, index) => (
+            <span key={segment.label} className={`idcard-segment tone-${index % 4}${segment.top ? " top" : ""}`}
+                  style={{ flexGrow: Math.max(segment.value, 0.01) }} />
+          ))}
+        </div>
+        <div className="idcard-legend">
+          {part.segments.map((segment) => (
+            <span key={segment.label} className={segment.top ? "top" : ""}>{segment.label} {segment.share}</span>
+          ))}
+        </div>
+        <span className="idcard-code">{part.code}</span>
+      </div>
+      <span className="wrapped-text">{part.text}</span>
     </div>
   );
 }
@@ -420,8 +522,14 @@ function PartView({ part, order }: { part: Part; order: number }) {
     case "ring":
       content = <Ring part={part} />;
       break;
-    case "bubbles":
-      return <Bubbles part={part} delay={delay} />;
+    case "constellation":
+      return <Constellation part={part} delay={delay} />;
+    case "race":
+      content = <Race part={part} delay={delay} />;
+      break;
+    case "idcard":
+      content = <IdCard part={part} />;
+      break;
     case "clock":
       content = <Clock part={part} delay={delay} />;
       break;
