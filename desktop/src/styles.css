@@ -8588,3 +8588,726 @@ a.trk-list-name:hover {
     background: oklch(0.3 0.01 260);
   }
 }
+
+/* The summary's analog theme (WrappedAnalog.tsx), drawn at the phone's size and scaled up */
+
+/* The song of the month on a cassette, its reels turning and its counter running */
+.scene-cassette {
+  position: relative;
+  width: 330px;
+  height: 210px;
+  border-radius: 16px;
+  background: oklch(0.28 0.02 260);
+  box-shadow: 0 20px 40px rgb(0 0 0 / 0.45), inset 0 0 0 2px oklch(0.38 0.02 260);
+  margin-bottom: 14px;
+}
+
+.cassette-label {
+  position: absolute;
+  inset: 16px 18px auto;
+  height: 132px;
+  border-radius: 10px;
+  background: oklch(0.93 0.04 85);
+  color: oklch(0.25 0.05 40);
+  text-align: left;
+}
+
+.cassette-label-head {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 12px 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.cassette-title {
+  display: block;
+  overflow: hidden;
+  margin: 2px 12px 0;
+  font-size: 28px;
+  line-height: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cassette-window {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  display: flex;
+  gap: 40px;
+  padding: 0 14px;
+  height: 48px;
+  align-items: center;
+  border-radius: 8px;
+  background: oklch(0.2 0.02 260);
+  translate: -50% 0;
+}
+
+.cassette-reel {
+  width: 60px;
+  height: 60px;
+  margin: -6px 0;
+}
+
+.reel-tape { fill: oklch(0.22 0.02 40); }
+.reel-hub { fill: oklch(0.92 0.01 90); }
+.reel-core { fill: oklch(0.3 0.01 0); }
+
+.reel-spokes {
+  stroke: oklch(0.3 0.01 0);
+  stroke-width: 3;
+  stroke-linecap: round;
+  animation: reel 3s linear infinite;
+}
+
+@keyframes reel {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.cassette-counter-label {
+  position: absolute;
+  left: 22px;
+  bottom: 22px;
+  color: rgb(255 255 255 / 0.6);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cassette-counter {
+  position: absolute;
+  right: 22px;
+  bottom: 16px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: oklch(0.15 0.01 0);
+  color: oklch(0.85 0.15 140);
+  font-family: Consolas, monospace;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+/* The artist of the month on a magazine cover, the photo slowly zooming out */
+.scene-magazine {
+  position: relative;
+  width: 358px;
+  height: 560px;
+  overflow: hidden;
+  border-radius: 6px;
+  text-align: left;
+  box-shadow: 0 22px 44px rgb(0 0 0 / 0.45);
+}
+
+.magazine-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  filter: grayscale(0.2) contrast(1.05);
+  animation: zoom-out 6s ease-out both;
+}
+
+@keyframes zoom-out {
+  from {
+    scale: 1.25;
+  }
+}
+
+.magazine-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(0 0 0 / 0.4), transparent 28%, transparent 45%, rgb(0 0 0 / 0.85));
+}
+
+.magazine-top {
+  position: absolute;
+  inset: 14px 18px auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.magazine-masthead {
+  font-size: 46px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.magazine-lines {
+  position: absolute;
+  left: 18px;
+  top: 84px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 150px;
+}
+
+.magazine-line {
+  align-self: flex-start;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.55);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  animation: slide-in 600ms cubic-bezier(0.3, 1.2, 0.5, 1) both;
+}
+
+.magazine-big {
+  display: block;
+  color: oklch(0.85 0.16 85);
+  font-size: 26px;
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    translate: -40px 0;
+  }
+}
+
+.magazine-foot {
+  position: absolute;
+  inset: auto 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: reveal 600ms ease-out both;
+}
+
+.magazine-badge {
+  align-self: flex-start;
+  padding: 3px 10px;
+  background: oklch(0.85 0.16 85);
+  color: #111;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.magazine-name {
+  font-size: 50px;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+}
+
+.magazine-text {
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+/* The top songs on a jukebox, its lights chasing, the first button pressed */
+.scene-jukebox {
+  position: relative;
+  width: 350px;
+  padding: 70px 16px 20px;
+  box-sizing: border-box;
+  border-radius: 175px 175px 24px 24px;
+  background: linear-gradient(oklch(0.55 0.16 30), oklch(0.35 0.12 20));
+  box-shadow: inset 0 0 0 6px oklch(0.8 0.03 80), 0 22px 44px rgb(0 0 0 / 0.45);
+}
+
+.jukebox-lights {
+  position: absolute;
+  left: 50%;
+  top: 18px;
+  width: 200px;
+  height: 40px;
+  margin-left: -100px;
+  border-radius: 100px 100px 0 0;
+  background: repeating-linear-gradient(90deg, oklch(0.88 0.16 85) 0 10px, oklch(0.7 0.18 40) 10px 20px);
+  background-size: 40px 100%;
+  animation: chase 900ms linear infinite;
+}
+
+@keyframes chase {
+  to {
+    background-position: 40px 0;
+  }
+}
+
+.jukebox-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.jukebox-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: oklch(0.93 0.02 90);
+  color: oklch(0.22 0.03 40);
+  text-align: left;
+  animation: reveal 380ms ease-out both;
+}
+
+.jukebox-row.lit {
+  background: oklch(0.95 0.08 90);
+  animation: reveal 380ms ease-out both, press 1600ms 1400ms ease-in-out infinite;
+}
+
+@keyframes press {
+  50% {
+    box-shadow: 0 0 0 3px oklch(0.85 0.16 85), 0 0 26px oklch(0.85 0.16 85 / 0.8);
+  }
+}
+
+.jukebox-code {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  border-radius: 50%;
+  background: oklch(0.75 0.02 260);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.jukebox-row.lit .jukebox-code { background: oklch(0.6 0.2 25); }
+
+.jukebox-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.jukebox-title {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.jukebox-artist {
+  color: oklch(0.45 0.03 40);
+  font-size: 11px;
+}
+
+.jukebox-plays {
+  font-size: 18px;
+  font-weight: 800;
+  text-align: right;
+}
+
+/* The top artists as record spines sliding onto a shelf, the first pulled out */
+.scene-shelf {
+  position: relative;
+  width: 350px;
+  height: 420px;
+}
+
+.shelf-photo {
+  position: absolute;
+  right: 6px;
+  top: 20px;
+  width: 150px;
+  height: 150px;
+  border-radius: 4px;
+  rotate: 6deg;
+  box-shadow: 0 12px 26px rgb(0 0 0 / 0.45);
+  animation: reveal 600ms 1200ms ease-out both;
+}
+
+.shelf-spines {
+  position: absolute;
+  left: 10px;
+  bottom: 18px;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 400px;
+}
+
+.shelf-spine {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  box-sizing: border-box;
+  border-radius: 3px;
+  box-shadow: inset -3px 0 0 rgb(0 0 0 / 0.18), 0 6px 14px rgb(0 0 0 / 0.35);
+  animation: spine-in 600ms cubic-bezier(0.3, 1.2, 0.5, 1) both;
+}
+
+.shelf-spine.first {
+  animation: spine-in 600ms cubic-bezier(0.3, 1.2, 0.5, 1) both, pull 700ms 1300ms ease-out both;
+}
+
+@keyframes spine-in {
+  from {
+    opacity: 0;
+    translate: 280px 0;
+  }
+}
+
+@keyframes pull {
+  to {
+    transform: translateY(-34px) rotate(-4deg);
+  }
+}
+
+.shelf-spine.tone-0 { background: oklch(0.3 0.02 260); color: #fff; }
+.shelf-spine.tone-1 { background: oklch(0.72 0.14 60); color: oklch(0.2 0.03 60); }
+.shelf-spine.tone-2 { background: oklch(0.92 0.02 90); color: oklch(0.25 0.03 260); }
+.shelf-spine.tone-3 { background: oklch(0.45 0.14 300); color: #fff; }
+.shelf-spine.tone-4 { background: oklch(0.55 0.18 25); color: #fff; }
+
+.spine-rank,
+.spine-plays {
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.spine-name {
+  overflow: hidden;
+  max-height: 260px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+}
+
+.shelf-board {
+  position: absolute;
+  inset: auto 0 0;
+  height: 18px;
+  border-radius: 3px;
+  background: linear-gradient(oklch(0.55 0.08 55), oklch(0.4 0.07 50));
+  box-shadow: 0 8px 16px rgb(0 0 0 / 0.4);
+}
+
+/* The new artists as stamps thumped onto a passport page */
+.scene-passport {
+  position: relative;
+  width: 340px;
+  height: 500px;
+  border-radius: 12px;
+  background: oklch(0.93 0.04 85);
+  background-image: repeating-linear-gradient(0deg, transparent 0 22px, oklch(0.88 0.04 85) 22px 23px);
+  box-shadow: 0 20px 40px rgb(0 0 0 / 0.45);
+}
+
+.passport-page {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  color: oklch(0.55 0.04 70);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.stamp-mark {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  opacity: 0.88;
+  rotate: var(--turn);
+  animation: thump 360ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+@keyframes thump {
+  from {
+    opacity: 0;
+    scale: 1.6;
+  }
+}
+
+.stamp-mark.ink-0 { color: oklch(0.5 0.17 25); }
+.stamp-mark.ink-1 { color: oklch(0.45 0.13 260); }
+.stamp-mark.ink-2 { color: oklch(0.45 0.12 150); }
+.stamp-mark.ink-3 { color: oklch(0.45 0.14 300); }
+
+.stamp-mark.circle {
+  width: 118px;
+  height: 118px;
+  border: 3px double currentColor;
+  border-radius: 50%;
+}
+
+.stamp-mark.rect {
+  width: 128px;
+  padding: 8px;
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  border-radius: 6px;
+}
+
+.stamp-mark.big {
+  width: 190px;
+  padding: 10px;
+  box-sizing: border-box;
+  border: 3px solid oklch(0.5 0.17 40);
+  border-radius: 10px;
+  color: oklch(0.5 0.17 40);
+  box-shadow: inset 0 0 0 2px oklch(0.93 0.04 85), inset 0 0 0 4px oklch(0.5 0.17 40);
+  opacity: 1;
+}
+
+.stamp-label {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+.stamp-name {
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.stamp-mark.big .stamp-name { font-size: 15px; }
+
+.stamp-date {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* The hours as an equalizer, the busiest part of the day bright, the bars dancing */
+.scene-equalizer {
+  width: 350px;
+}
+
+.eq-bars {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 320px;
+  padding: 0 4px;
+}
+
+.eq-bar {
+  flex: 1 1 0;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.45);
+  animation: bar-grow 600ms cubic-bezier(0.3, 1.2, 0.5, 1) both, dance 1.6s var(--dance) ease-in-out infinite;
+}
+
+.eq-bar.busy { background: rgb(255 255 255 / 0.9); }
+.eq-bar.peak { background: oklch(0.86 0.15 85); }
+
+@keyframes bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes dance {
+  50% {
+    scale: 1 0.88;
+  }
+}
+
+.eq-axis {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 4px;
+  color: rgb(255 255 255 / 0.8);
+  font-size: 12px;
+}
+
+/* The music age on a radio's dial, the needle tuning in */
+.scene-radio {
+  width: 350px;
+  padding: 18px;
+  box-sizing: border-box;
+  border-radius: 22px;
+  background: linear-gradient(oklch(0.52 0.08 50), oklch(0.38 0.07 45));
+  box-shadow: 0 22px 44px rgb(0 0 0 / 0.45), inset 0 2px 0 oklch(0.62 0.07 55);
+}
+
+.radio-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.radio-brand {
+  color: oklch(0.9 0.04 85);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+}
+
+.radio-display {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: oklch(0.16 0.02 140);
+  color: oklch(0.85 0.18 140);
+  font-family: Consolas, monospace;
+  font-size: 20px;
+  font-weight: 700;
+  animation: flicker 900ms 300ms steps(6) both;
+}
+
+@keyframes flicker {
+  0%, 30%, 60% { opacity: 0.1; }
+  15%, 45%, 100% { opacity: 1; }
+}
+
+.radio-dial {
+  border-radius: 10px;
+  background: oklch(0.93 0.05 85);
+  box-shadow: inset 0 0 20px oklch(0.75 0.1 70);
+}
+
+.radio-dial svg {
+  display: block;
+  width: 314px;
+  height: 102px;
+  margin: 0 auto;
+}
+
+.radio-dial text {
+  fill: oklch(0.3 0.04 60);
+  font-size: 12px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.radio-dial line {
+  stroke: oklch(0.3 0.04 60);
+  stroke-width: 0.8;
+}
+
+.radio-dial line.major { stroke-width: 1.6; }
+.radio-signal { fill: oklch(0.55 0.15 145); }
+
+.radio-dial line.radio-needle {
+  stroke: oklch(0.6 0.22 25);
+  stroke-width: 3;
+  filter: drop-shadow(0 0 4px oklch(0.6 0.22 25));
+  animation: tune 1800ms 400ms cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+
+@keyframes tune {
+  from {
+    transform: translateX(var(--from));
+  }
+}
+
+.radio-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.radio-grille {
+  width: 120px;
+  height: 52px;
+  border-radius: 8px;
+  background: repeating-linear-gradient(90deg, oklch(0.25 0.03 45) 0 3px, oklch(0.33 0.04 45) 3px 6px);
+}
+
+.radio-knobs {
+  display: flex;
+  gap: 14px;
+}
+
+.radio-knobs > span {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, oklch(0.85 0.02 80), oklch(0.55 0.02 70));
+  box-shadow: 0 4px 8px rgb(0 0 0 / 0.4);
+}
+
+/* The genres as record crates, their records flipping up */
+.scene-crates {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  width: 350px;
+  margin-top: 18px;
+}
+
+.crate {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 14px 14px 12px;
+  border-radius: 6px 6px 12px 12px;
+  background: oklch(0.42 0.06 55);
+  box-shadow: inset 0 -10px 0 oklch(0.34 0.06 50);
+}
+
+.crate-tab {
+  position: absolute;
+  left: 14px;
+  top: -14px;
+  padding: 3px 10px;
+  border-radius: 6px 6px 0 0;
+  background: oklch(0.93 0.04 85);
+  color: oklch(0.3 0.06 40);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.crate-records {
+  display: flex;
+  padding-left: 18px;
+  perspective: 600px;
+}
+
+.crate-record {
+  display: block;
+  margin-left: -18px;
+  transform-origin: bottom;
+  box-shadow: 0 4px 10px rgb(0 0 0 / 0.4);
+  animation: flip-up 600ms cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+
+.crate-record .picture {
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+}
+
+@keyframes flip-up {
+  from {
+    opacity: 0;
+    transform: rotateX(-70deg);
+  }
+}
+
+.crate-bar {
+  height: 8px;
+  margin-left: auto;
+  border-radius: 4px;
+  background: oklch(0.86 0.15 85);
+  transform-origin: left;
+  animation: bar-grow-x 700ms 600ms ease-out both;
+}
+
+@keyframes bar-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}

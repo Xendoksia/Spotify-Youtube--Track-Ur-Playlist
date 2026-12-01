@@ -103,6 +103,8 @@ void main() {
     expect(flatRun(hours), (1, 10));
     expect(flatRun(List.filled(24, 1)), isNull);
     expect(busiestWindow(hours), (14, 632));
+    expect(busiestDayPart(hours), ('afternoon', 12, 585));
+    expect(busiestDayPart([...List.filled(6, 5), ...List.filled(18, 0)]), ('night', 0, 30));
     expect(nameUpper('Linkin Park'), 'LINKIN PARK');
     expect(nameUpper('Kurşuni Renkler'), 'KURŞUNİ RENKLER');
     expect(upperIn('tr', 'teşekkürler, yine bekleriz'), 'TEŞEKKÜRLER, YİNE BEKLERİZ');

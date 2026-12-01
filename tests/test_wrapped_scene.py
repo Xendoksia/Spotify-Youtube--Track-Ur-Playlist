@@ -1,6 +1,7 @@
 import unittest
 from unittest import mock
 
+from playlist_tracker.api import wrapped_analog as analog
 from playlist_tracker.api import wrapped_scene as scene
 
 # November 2026's plays by hour
@@ -12,6 +13,10 @@ class WrappedSceneTest(unittest.TestCase):
         self.assertEqual(scene.flat_run(HOURS), (1, 10))
         self.assertIsNone(scene.flat_run([1] * 24))
         self.assertEqual(scene.busiest_window(HOURS), (14, 632))
+
+    def test_the_part_of_the_day(self):
+        self.assertEqual(analog.day_part(HOURS), ("afternoon", 12, 585))
+        self.assertEqual(analog.day_part([5] * 6 + [0] * 18), ("night", 0, 30))
 
     def test_capitals(self):
         self.assertEqual(scene.name_upper("Linkin Park"), "LINKIN PARK")

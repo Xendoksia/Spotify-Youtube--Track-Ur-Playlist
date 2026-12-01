@@ -12,7 +12,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/mood.dart';
 
-const _hand = 'Caveat';
+const sceneHand = 'Caveat';
 
 /// Capitals as the language writes them: a Turkish i is İ (as the desktop app's upper)
 String upperIn(String language, String text) =>
@@ -36,19 +36,19 @@ class SceneFit extends StatelessWidget {
 }
 
 /// Runs once from 0 to 1 after [delay] (ms) over [duration] (ms); [builder] gets how far it is
-class _Play extends StatefulWidget {
+class ScenePlay extends StatefulWidget {
   final int delay;
   final int duration;
   final Curve curve;
   final Widget Function(BuildContext context, double t) builder;
 
-  const _Play({required this.delay, required this.duration, required this.builder, this.curve = Curves.easeOutCubic});
+  const ScenePlay({super.key, required this.delay, required this.duration, required this.builder, this.curve = Curves.easeOutCubic});
 
   @override
-  State<_Play> createState() => _PlayState();
+  State<ScenePlay> createState() => ScenePlayState();
 }
 
-class _PlayState extends State<_Play> with SingleTickerProviderStateMixin {
+class ScenePlayState extends State<ScenePlay> with SingleTickerProviderStateMixin {
   late final _run = AnimationController(vsync: this, duration: Duration(milliseconds: widget.duration));
   late final _curved = CurvedAnimation(parent: _run, curve: widget.curve);
 
@@ -72,7 +72,7 @@ class _PlayState extends State<_Play> with SingleTickerProviderStateMixin {
 }
 
 /// Written from left to right, as a hand writes it
-Widget _written(int delay, int duration, Widget child) => _Play(
+Widget _written(int delay, int duration, Widget child) => ScenePlay(
       delay: delay,
       duration: duration,
       curve: Curves.linear,
@@ -80,7 +80,7 @@ Widget _written(int delay, int duration, Widget child) => _Play(
     );
 
 /// A picture cut to a rectangle, from a square one
-Widget _cover(Widget Function(double size) picture, double width, double height, double radius) => ClipRRect(
+Widget sceneCover(Widget Function(double size) picture, double width, double height, double radius) => ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: SizedBox(
         width: width,
@@ -89,9 +89,9 @@ Widget _cover(Widget Function(double size) picture, double width, double height,
       ),
     );
 
-Widget _turned(double degrees, Widget child) => Transform.rotate(angle: degrees * math.pi / 180, child: child);
+Widget sceneTurned(double degrees, Widget child) => Transform.rotate(angle: degrees * math.pi / 180, child: child);
 
-const _shadow = [BoxShadow(color: Color(0x73000000), blurRadius: 44, offset: Offset(0, 22))];
+const sceneShadow = [BoxShadow(color: Color(0x73000000), blurRadius: 44, offset: Offset(0, 22))];
 
 /// The song of the month as a pinned polaroid that drops in and develops, with notes written round it
 class ScenePolaroid extends StatelessWidget {
@@ -103,14 +103,14 @@ class ScenePolaroid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const note = TextStyle(fontFamily: _hand, fontSize: 24, height: 1.1, color: Colors.white, fontWeight: FontWeight.w600);
+    const note = TextStyle(fontFamily: sceneHand, fontSize: 24, height: 1.1, color: Colors.white, fontWeight: FontWeight.w600);
     final card = Stack(
       clipBehavior: Clip.none,
       children: [
         Container(
           width: 280,
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
-          decoration: BoxDecoration(color: oklchColor(0.97, 0.01, 90), boxShadow: _shadow),
+          decoration: BoxDecoration(color: oklchColor(0.97, 0.01, 90), boxShadow: sceneShadow),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -118,7 +118,7 @@ class ScenePolaroid extends StatelessWidget {
                 children: [
                   photo(248),
                   // Developing: white at first, the picture comes through
-                  _Play(
+                  ScenePlay(
                     delay: 500,
                     duration: 2600,
                     curve: Curves.easeIn,
@@ -128,7 +128,7 @@ class ScenePolaroid extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(caption,
-                  style: TextStyle(fontFamily: _hand, fontSize: 26, height: 1, color: oklchColor(0.3, 0.05, 260), fontWeight: FontWeight.w600)),
+                  style: TextStyle(fontFamily: sceneHand, fontSize: 26, height: 1, color: oklchColor(0.3, 0.05, 260), fontWeight: FontWeight.w600)),
             ],
           ),
         ),
@@ -153,27 +153,27 @@ class ScenePolaroid extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           const SizedBox(height: 14),
-          _Play(
+          ScenePlay(
             delay: 0,
             duration: 800,
             curve: Curves.easeOutBack,
             builder: (context, t) => Opacity(
               opacity: t.clamp(0.0, 1.0),
-              child: Transform.translate(offset: Offset(0, -40 * (1 - t)), child: _turned(-4 - 6 * (1 - t), card)),
+              child: Transform.translate(offset: Offset(0, -40 * (1 - t)), child: sceneTurned(-4 - 6 * (1 - t), card)),
             ),
           ),
           SizedBox(
             height: 104,
             child: Stack(
               children: [
-                if (notes.isNotEmpty) Positioned(left: 0, top: 10, child: _turned(-6, _written(1900, 700, Text(notes[0], style: note)))),
-                if (notes.length > 1) Positioned(right: 0, top: 4, child: _turned(5, _written(2350, 700, Text(notes[1], style: note)))),
+                if (notes.isNotEmpty) Positioned(left: 0, top: 10, child: sceneTurned(-6, _written(1900, 700, Text(notes[0], style: note)))),
+                if (notes.length > 1) Positioned(right: 0, top: 4, child: sceneTurned(5, _written(2350, 700, Text(notes[1], style: note)))),
                 if (notes.length > 2)
                   Positioned(
                     left: 20,
                     right: 0,
                     top: 58,
-                    child: _turned(-2, _written(2800, 900, Text(notes[2], textAlign: TextAlign.center, style: note))),
+                    child: sceneTurned(-2, _written(2800, 900, Text(notes[2], textAlign: TextAlign.center, style: note))),
                   ),
               ],
             ),
@@ -243,13 +243,13 @@ class SceneTicket extends StatelessWidget {
         children: [
           Container(
             clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(color: paper, borderRadius: const BorderRadius.vertical(top: Radius.circular(18)), boxShadow: _shadow),
+            decoration: BoxDecoration(color: paper, borderRadius: const BorderRadius.vertical(top: Radius.circular(18)), boxShadow: sceneShadow),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Stack(
                   children: [
-                    _cover(photo, 340, 210, 0),
+                    sceneCover(photo, 340, 210, 0),
                     Positioned(
                       left: 14,
                       top: 14,
@@ -301,7 +301,7 @@ class SceneTicket extends StatelessWidget {
             ),
           ),
           // Torn off a moment after the ticket shows
-          _Play(
+          ScenePlay(
             delay: 1600,
             duration: 900,
             curve: Curves.easeOutBack,
@@ -386,14 +386,14 @@ class SceneSetlist extends StatelessWidget {
       width: 330,
       child: Padding(
         padding: const EdgeInsets.only(top: 22),
-        child: _turned(
+        child: sceneTurned(
           1.5,
           Stack(
             clipBehavior: Clip.none,
             children: [
               Container(
                 padding: const EdgeInsets.fromLTRB(22, 30, 22, 20),
-                decoration: BoxDecoration(color: oklchColor(0.96, 0.01, 95), boxShadow: _shadow),
+                decoration: BoxDecoration(color: oklchColor(0.96, 0.01, 95), boxShadow: sceneShadow),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -439,7 +439,7 @@ class SceneSetlist extends StatelessWidget {
                                 children: [
                                   Text(row.artist, style: TextStyle(color: oklchColor(0.42, 0.02, 60), fontSize: 12)),
                                   if (row.tally)
-                                    _Play(
+                                    ScenePlay(
                                       delay: starts[i],
                                       duration: (row.plays + row.plays ~/ 5) * _strokeMs,
                                       curve: Curves.linear,
@@ -449,7 +449,7 @@ class SceneSetlist extends StatelessWidget {
                                       ),
                                     )
                                   else
-                                    _Play(
+                                    ScenePlay(
                                       delay: starts[i],
                                       duration: 380,
                                       builder: (context, t) => Opacity(
@@ -466,20 +466,20 @@ class SceneSetlist extends StatelessWidget {
                     if (note.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: 16),
-                        child: _turned(
+                        child: sceneTurned(
                           -2,
                           _written(
                             at + 400,
                             1100,
-                            Text(note, style: TextStyle(fontFamily: _hand, fontSize: 22, height: 1.1, color: oklchColor(0.42, 0.15, 25), fontWeight: FontWeight.w600)),
+                            Text(note, style: TextStyle(fontFamily: sceneHand, fontSize: 22, height: 1.1, color: oklchColor(0.42, 0.15, 25), fontWeight: FontWeight.w600)),
                           ),
                         ),
                       ),
                   ],
                 ),
               ),
-              Positioned(top: -12, left: 34, child: _turned(-6, tape)),
-              Positioned(top: -12, right: 30, child: _turned(5, tape)),
+              Positioned(top: -12, left: 34, child: sceneTurned(-6, tape)),
+              Positioned(top: -12, right: 30, child: sceneTurned(5, tape)),
             ],
           ),
         ),
@@ -489,7 +489,7 @@ class SceneSetlist extends StatelessWidget {
 }
 
 /// Stamped onto the poster: down from bigger, a little after [delay]
-Widget _stamped(int delay, Widget child) => _Play(
+Widget _stamped(int delay, Widget child) => ScenePlay(
       delay: delay,
       duration: 420,
       curve: Curves.easeOutBack,
@@ -524,7 +524,7 @@ class SceneFestival extends StatelessWidget {
         decoration: BoxDecoration(
           color: oklchColor(0.93, 0.05, 75),
           border: Border.all(color: oklchColor(0.45, 0.15, 30), width: 6),
-          boxShadow: _shadow,
+          boxShadow: sceneShadow,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -586,7 +586,7 @@ class SceneCards extends StatelessWidget {
         children: [
           if (card.badge != null) Text(card.badge!, style: TextStyle(color: ink, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.8)),
           if (card.badge != null) const SizedBox(height: 6),
-          _cover(card.picture, big ? 190 : 134, big ? 150 : 130, 8),
+          sceneCover(card.picture, big ? 190 : 134, big ? 150 : 130, 8),
           const SizedBox(height: 6),
           Text(card.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: ink, fontSize: big ? 16 : 11, fontWeight: FontWeight.w800)),
           for (final line in card.lines)
@@ -609,13 +609,13 @@ class SceneCards extends StatelessWidget {
               Positioned(
                 left: spots[i].$1,
                 top: 30,
-                child: _Play(
+                child: ScenePlay(
                   delay: 300 + i * 150,
                   duration: 650,
                   curve: Curves.easeOutBack,
                   builder: (context, t) => Opacity(
                     opacity: t.clamp(0.0, 1.0),
-                    child: Transform.translate(offset: Offset(60 * (1 - t), 220 * (1 - t)), child: _turned(spots[i].$2 * t, _card(card))),
+                    child: Transform.translate(offset: Offset(60 * (1 - t), 220 * (1 - t)), child: sceneTurned(spots[i].$2 * t, _card(card))),
                   ),
                 ),
               ),
@@ -623,7 +623,7 @@ class SceneCards extends StatelessWidget {
               Positioned(
                 left: 70,
                 top: 120,
-                child: _Play(
+                child: ScenePlay(
                   delay: 1100,
                   duration: 800,
                   curve: Curves.easeOutBack,
@@ -665,7 +665,7 @@ class ScenePulse extends StatelessWidget {
             border: Border.all(color: oklchColor(0.3, 0.05, 160), width: 2),
             boxShadow: const [BoxShadow(color: Color(0x73000000), blurRadius: 36, offset: Offset(0, 18))],
           ),
-          child: _Play(
+          child: ScenePlay(
             delay: 300,
             duration: 2600,
             curve: Curves.linear,
@@ -793,7 +793,7 @@ class SceneReceipt extends StatelessWidget {
             Text(row.$2, style: style),
           ],
         );
-    final paper = _turned(
+    final paper = sceneTurned(
       2,
       ClipPath(
         clipper: const _TornClipper(),
@@ -842,7 +842,7 @@ class SceneReceipt extends StatelessWidget {
             ),
           ),
           // Coming out of the slot, line by line
-          _Play(
+          ScenePlay(
             delay: 300,
             duration: 2200,
             curve: Curves.linear,
@@ -881,7 +881,7 @@ class SceneMixer extends StatelessWidget {
             for (final (i, (name, value, text)) in channels.indexed) ...[
               if (i > 0) const SizedBox(width: 6),
               Expanded(
-                child: _Play(
+                child: ScenePlay(
                   delay: 300 + i * 120,
                   duration: 1100,
                   curve: Curves.easeOutBack,
@@ -965,14 +965,14 @@ class SceneMixer extends StatelessWidget {
           const SizedBox(height: 10),
           Text(text, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
-          _turned(
+          sceneTurned(
             index.isEven ? -2 : 2,
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
               color: oklchColor(0.93, 0.04, 85),
               child: Text(name.replaceFirst(RegExp('^Alternative ', caseSensitive: false), 'Alt '),
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontFamily: _hand, fontSize: 15, height: 1.05, color: oklchColor(0.25, 0.04, 40), fontWeight: FontWeight.w600)),
+                  style: TextStyle(fontFamily: sceneHand, fontSize: 15, height: 1.05, color: oklchColor(0.25, 0.04, 40), fontWeight: FontWeight.w600)),
             ),
           ),
         ],

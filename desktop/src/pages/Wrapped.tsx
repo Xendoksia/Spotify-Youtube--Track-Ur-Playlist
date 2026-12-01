@@ -14,6 +14,7 @@ import { AppInfo, makeTexts, TextsContext, useTexts } from "../i18n";
 import type { Mood } from "../mood";
 import { Column, useOpenDetail } from "../navigation";
 import { holdPreview, playPreview, preloadPreview, stopPreview } from "../preview";
+import AnalogPartView, { AnalogPart, ANALOG_PARTS } from "./WrappedAnalog";
 import ScenePartView, { ScenePart, SCENE_PARTS } from "./WrappedScene";
 
 type Part =
@@ -42,6 +43,7 @@ type Part =
   | { type: "image"; src: string; round: boolean }
   | { type: "columns"; buckets: Bucket[] }
   | ScenePart
+  | AnalogPart
 ;
 
 interface Racer {
@@ -578,8 +580,9 @@ function PartView({ part, order }: { part: Part; order: number }) {
     case "poster":
       return <Poster part={part} delay={delay} />;
     default:
-      if (!SCENE_PARTS.has(part.type)) return null;
-      content = <ScenePartView part={part as ScenePart} />;
+      if (ANALOG_PARTS.has(part.type)) content = <AnalogPartView part={part as AnalogPart} />;
+      else if (SCENE_PARTS.has(part.type)) content = <ScenePartView part={part as ScenePart} />;
+      else return null;
   }
   return <div className={`reveal${"gap" in part && part.gap ? " gap" : ""}`} style={style}>{content}</div>;
 }

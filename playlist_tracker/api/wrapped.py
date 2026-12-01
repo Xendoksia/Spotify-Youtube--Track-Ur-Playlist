@@ -12,6 +12,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from playlist_tracker.api.overview import artist_url, cover_url, period_mood
+from playlist_tracker.api import wrapped_analog as analog_parts
 from playlist_tracker.api import wrapped_scene as scene
 from playlist_tracker.api.sections import ALL_ROWS, decade_name, percent, share
 from playlist_tracker.core.i18n import number, t
@@ -189,7 +190,8 @@ def identity(start: datetime, end: datetime, year: bool) -> tuple[dict, dict] | 
             "age_label": t("wrapped.identity.age"), "age": age,
             "born_label": t("wrapped.identity.born"), "born": median,
             "decade_label": t("wrapped.identity.decade"), "decade": decade_name(top),
-            "segments": [{"label": decade_name(decade), "share": percent(share(plays, total)), "value": plays / total,
+            "segments": [{"label": decade_name(decade), "decade": decade, "share": percent(share(plays, total)),
+                          "value": plays / total,
                           "top": decade == top} for decade, plays in sorted(by_decade.items())],
             "code": f"<<SONGLOG<<{start:%Y%m}<<{age}<<{median}<<<<", "oldest_year": oldest_year,
             "text": t(f"wrapped.identity.text{'.year' if year else ''}", year=median)}
@@ -259,7 +261,8 @@ def summary(value: str) -> dict:
     wrapped.seen((start, end))
     year = wrapped.is_year(start, end)
     # The month's look: its slides between the first and the last are drawn in its theme
-    stage = wrapped.theme(start, end) == "stage"
+    look = wrapped.theme(start, end)
+    stage, analog = look == "stage", look == "analog"
 
     def of_period(key: str) -> str:
         # "Song of the year" for "Song of the month"
@@ -356,6 +359,8 @@ def summary(value: str) -> dict:
                           "text": t("wrapped.track.time", time=duration_text(track["minutes"]))})
         if stage:
             parts = scene.song(start, end, track, year, cover_url(track["artist"], track["album"], track["name"]))
+        elif analog:
+            parts = analog_parts.cassette(track, title)
         slides.append({"caption": t(of_period("wrapped.track.caption")), "parts": parts,
                        "open": {"column": "track_key", "key": track["key"]},
                        # Its 30 second preview plays while the slide shows
@@ -379,6 +384,10 @@ def summary(value: str) -> dict:
             parts.append(text(artist_info.describe(facts), gap=True))
         if stage:
             parts = scene.ticket(start, artist, artist_url(artist["name"]), race[0]["title"] if race else "", year)
+        elif analog:
+            best = listening.top_tracks(start, end, 1, artist_key=artist["key"])
+            parts = analog_parts.magazine(artist, artist_url(artist["name"]), race[0]["title"] if race else "",
+                                          best[0] if best else None, year, start)
         # The artist's song played most in the period plays while the slide shows
         song = song_by(artist)
         slides.append({"caption": t(of_period("wrapped.artist.caption")), "parts": parts,
@@ -395,6 +404,8 @@ def summary(value: str) -> dict:
         } for i, r in enumerate(tracks)]})
         if stage:
             parts = scene.setlist(tracks, title)
+        elif analog:
+            parts = analog_parts.jukebox(tracks, [cover_url(r["artist"], r["album"], r["name"]) for r in tracks])
         # The highest song not played on a slide before
         slides.append({"caption": t("wrapped.tracks.caption"), "song": song_of(tracks), "parts": parts})
     if len(artists) > 1:
@@ -402,6 +413,7 @@ def summary(value: str) -> dict:
                        # The second artist's song played most, the first artist having its own slide
                        "song": next(filter(None, (song_by(a) for a in artists[1:])), None),
                        "parts": scene.festival(start, end, artists, len(artists_all) - len(artists), year) if stage
+                       else analog_parts.shelf(start, end, artists, artist_url(artists[0]["name"])) if analog
                        else artists_parts(start, end, artists)})
     if new_tracks:
         # The new song played most that no slide before played, its artist bright among the others
@@ -428,6 +440,9 @@ def summary(value: str) -> dict:
                                 date=day_text(best["first_played"]), count=number(best["plays"])), muted=False, gap=True))
         if first_month:
             parts.append(text(t("stats.discoveries.first_period"), gap=True))
+        if analog and new_artists:
+            parts = analog_parts.passport(new_artists, sorted(shown, key=lambda a: a["first_played"]), len(new_tracks),
+                                          best, bright, title, year)
         if stage and new_artists:
             parts = scene.cards(new_artists, len(new_tracks), best, next(a for a in new_artists if a["key"] == bright),
                                 artist_url, cover_url(best["artist"], best["album"], best["name"]) if best else None, year)
@@ -453,7 +468,8 @@ def summary(value: str) -> dict:
                         "counts": [days.get(f"{start.year}-{start.month:02d}-{d:02d}", 0) for d in range(1, last + 1)]}
         busiest_day = f"{date.day} {month_name(date.month)}" if year else \
             f"{date.day} {month_name(date.month)}, {weekdays[date.weekday()]}"
-        slides.append({"caption": t("wrapped.rhythm.caption"), "parts": scene.pulse(hours) if stage else [
+        slides.append({"caption": t("wrapped.rhythm.caption"), "parts": scene.pulse(hours) if stage
+                       else analog_parts.equalizer(hours) if analog else [
             {"type": "clock", "hours": hours, "peak": f"{peak:02d}:00", "label": t("wrapped.peak_hour.short")},
             calendar,
             text(t("wrapped.busiest", day=busiest_day, plays=plays_text(plays)), muted=False, gap=True),
@@ -465,7 +481,12 @@ def summary(value: str) -> dict:
         # The oldest song, the one on the card
         slides.append({"caption": t("wrapped.identity.caption"), "song": song_of([oldest]),
                        "parts": scene.receipt(card, oldest, card["oldest_year"], totals["plays"], title) if stage
-                       else [card]})
+                       else analog_parts.radio(card) if analog else [card]})
+    def genre_cover(artist: dict) -> str | None:
+        """The cover of an artist's song played most in the period, for its genre's crate."""
+        best = listening.top_tracks(start, end, 1, artist_key=artist["key"])
+        return cover_url(best[0]["artist"], best[0]["album"], best[0]["name"]) if best else None
+
     if genres:
         name, share = genres[0]
         # A song of the genre's artists played most, one no slide before played
@@ -479,7 +500,8 @@ def summary(value: str) -> dict:
                        for a in genre_artists.get(name, [])],
             "others": [{"family": genre_family(other), "name": capitalized(other), "value": round(value),
                         "text": t("stats.percent", value=round(value))} for other, value in genres[1:3]],
-        }] if not stage else scene.mixer(genres, capitalized, year)})
+        }] if not (stage or analog) else scene.mixer(genres, capitalized, year) if stage
+            else analog_parts.crates(genres, genre_artists, genre_cover, capitalized)})
     if totals["plays"]:
         # The month on one card, as the phone's closing poster: it carries its own title, so no caption above
         slides.append({"caption": "", "parts": [{
