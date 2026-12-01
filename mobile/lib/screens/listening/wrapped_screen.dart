@@ -458,35 +458,39 @@ class WrappedInboxButton extends StatelessWidget {
     final previous = periodRange(Period.month, 1, now);
     final month = store.plays.any((p) => previous.contains(p.playedAt)) ? previous : periodRange(Period.month, 0, now);
     if (!store.plays.any((p) => month.contains(p.playedAt))) return;
+    final navigator = Navigator.of(context);
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (sheet) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-              child: Text(context.t('wrapped.themes.title'), style: Theme.of(context).textTheme.titleLarge),
-            ),
-            for (final theme in wrappedThemes)
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-                leading: Icon(Icons.palette_outlined, color: Palette.of(context).muted),
-                title: Text(context.t('wrapped.theme.$theme')),
-                subtitle: Text(context.t('wrapped.themes.detail')),
-                onTap: () {
-                  Navigator.of(sheet).pop();
-                  Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => Theme(
-                          data: stageTheme(buildTheme(Brightness.dark)),
-                          child: WrappedScreen(store: store, month: month, theme: theme)),
-                      fullscreenDialog: true));
-                },
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                child: Text(sheet.t('wrapped.themes.title'), style: Theme.of(sheet).textTheme.titleLarge),
               ),
-            const SizedBox(height: 8),
-          ],
+              for (final theme in wrappedThemes)
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+                  leading: Icon(Icons.palette_outlined, color: Palette.of(sheet).muted),
+                  title: Text(sheet.t('wrapped.theme.$theme')),
+                  subtitle: Text(sheet.t('wrapped.themes.detail')),
+                  onTap: () {
+                    Navigator.of(sheet).pop();
+                    navigator.push(MaterialPageRoute(
+                        builder: (_) => Theme(
+                            data: stageTheme(buildTheme(Brightness.dark)),
+                            child: WrappedScreen(store: store, month: month, theme: theme)),
+                        fullscreenDialog: true));
+                  },
+                ),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );
@@ -497,18 +501,16 @@ class WrappedInboxButton extends StatelessWidget {
         listenable: WrappedInbox.instance,
         builder: (context, _) {
           final count = WrappedInbox.instance.unseen;
-          return GestureDetector(
-            onLongPress: () => _showThemes(context),
-            child: IconButton(
+          return IconButton(
             tooltip: context.t('inbox.title'),
             visualDensity: VisualDensity.compact,
             onPressed: () => _show(context),
+            onLongPress: () => _showThemes(context),
             icon: Badge.count(
               count: count,
               isLabelVisible: count > 0,
               backgroundColor: Palette.of(context).chart,
               child: Icon(count > 0 ? Icons.notifications : Icons.notifications_none),
-            ),
             ),
           );
         },
