@@ -66,6 +66,37 @@ void main() {
     expect(WrappedData.of(november, month).age.median, isNull);
   });
 
+  test('the theme turns month by month as on the desktop', () {
+    String month(int y, int m) => themeOf(DateRange(DateTime(y, m), DateTime(y, m + 1)));
+    expect([month(2026, 9), month(2026, 10), month(2026, 11), month(2026, 12)], ['classic', 'stage', 'analog', 'sky']);
+    expect(themeOf(DateRange(DateTime(2026), DateTime(2027))), 'analog');
+  });
+
+  test('the top five tell what the desktop app tells', () {
+    List<Ranked> rows(List<int> plays, [List<String>? artists]) => [
+          for (final (i, p) in plays.indexed)
+            Ranked('k$i', 'S$i', '', p, 0, artist: (artists ?? ['A', 'B', 'C', 'D', 'E'])[i]),
+        ];
+    final unrivalled = tracksStory(rows([46, 26, 19, 19, 17]))!;
+    expect((unrivalled.kind, unrivalled.diff), ('unrivalled', 20));
+    expect(tracksStory(rows([20, 19, 10]))!.kind, 'close');
+    expect(tracksStory(rows([20, 20, 10]))!.kind, 'tie');
+    final owned = tracksStory(rows([20, 15, 12, 11, 9], ['X', 'X, Y', 'Z', 'X', 'W']))!;
+    expect((owned.kind, owned.count, owned.artist), ('owned', 3, 'X'));
+    expect(tracksStory(rows([20, 15, 12, 11, 9])), isNull);
+    expect(tiesOf(rows([46, 26, 19, 19, 17])), {2, 3});
+    final photo = artistsStory(rows([85, 84, 79, 68, 48]))!;
+    expect((photo.kind, photo.diff), ('photo', 6));
+    expect(artistsStory(rows([90, 50, 40]))!.kind, 'clear');
+    expect(artistsStory(rows([90, 80, 40])), isNull);
+    final snuff = Ranked('s', 'Snuff', '', 46, 0);
+    final love = artistNote(48, 3, snuff, false);
+    expect((love.$1, love.$2['song'], love.$2['count']), ('one_song', 'Snuff', 46));
+    expect(artistNote(84, 24, Ranked('g', 'Gone Forever', '', 7, 0), true).$1, 'widest');
+    final best = artistNote(79, 13, Ranked('s', 'Sign Of Life', '', 26, 0), false);
+    expect((best.$1, best.$2['song']), ('best', 'Sign Of Life'));
+  });
+
   test('a summary is there only on the first day of a month from 10:00, never at midnight', () {
     expect(wrappedShowing(DateTime(2026, 12, 1, 0, 5)), isFalse);
     expect(wrappedShowing(DateTime(2026, 12, 1, 9, 59)), isFalse);

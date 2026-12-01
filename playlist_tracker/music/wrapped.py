@@ -8,6 +8,7 @@ api/wrapped.py.
 
 from __future__ import annotations
 
+import os
 from datetime import datetime
 
 from playlist_tracker.core.config import load_config, save_config
@@ -74,6 +75,74 @@ def seen(summary: tuple[datetime, datetime]) -> None:
     """Opened: no longer new in the box, when it was there (another month's summary leaves it as it is)."""
     if _key(summary) in {_key(waiting) for waiting in inbox()} and not was_seen(summary):
         mark_shown(summary)
+
+
+# The summary's looks, one a month in turn and the same on the phone (wrapped_screen.dart themeOf): every slide
+# but the first and the last takes the month's theme's design
+THEMES = ("classic", "stage", "analog", "sky")
+
+
+def theme(start: datetime, end: datetime) -> str:
+    """The theme of a month's summary by its place in the calendar, of a year's by the year. For checking the
+    designs, PLAYLIST_TRACKER_WRAPPED_THEME names one."""
+    forced = os.environ.get("PLAYLIST_TRACKER_WRAPPED_THEME")
+    if forced in THEMES:
+        return forced
+    turn = start.year if is_year(start, end) else start.year * 12 + start.month - 1
+    return THEMES[turn % len(THEMES)]
+
+
+def main_artist(artist: str) -> str:
+    return listening.key(listening.credited(artist, set())[0])
+
+
+def tracks_story(rows: list[dict]) -> dict | None:
+    """What the top songs tell, the first rule that holds (as the phone's tracksStory): a tie at the top, no rival
+    (the first at least half as much again as the second), first by a whisker (2 plays or fewer), or one artist
+    with three of the five. rows have plays and artist, most played first."""
+    if len(rows) < 2:
+        return None
+    first, second = rows[0]["plays"], rows[1]["plays"]
+    if first == second:
+        return {"kind": "tie"}
+    if first * 2 >= second * 3:
+        return {"kind": "unrivalled", "diff": first - second}
+    if first - second <= 2:
+        return {"kind": "close", "diff": first - second}
+    owners: dict[str, int] = {}
+    for row in rows[:5]:
+        owners[main_artist(row["artist"])] = owners.get(main_artist(row["artist"]), 0) + 1
+    owner = max(owners, key=lambda name: owners[name])
+    if owners[owner] >= 3:
+        return {"kind": "owned", "artist": next(row["artist"] for row in rows if main_artist(row["artist"]) == owner),
+                "count": owners[owner]}
+    return None
+
+
+def artists_story(rows: list[dict]) -> dict | None:
+    """What the top artists tell (as the phone's artistsStory): a photo finish (the third within a tenth of the
+    first) or ahead by a mile (the first at least half as much again as the second)."""
+    if len(rows) >= 3 and rows[2]["plays"] * 10 >= rows[0]["plays"] * 9:
+        return {"kind": "photo", "diff": rows[0]["plays"] - rows[2]["plays"]}
+    if len(rows) >= 2 and rows[0]["plays"] * 2 >= rows[1]["plays"] * 3:
+        return {"kind": "clear", "diff": rows[0]["plays"] - rows[1]["plays"]}
+    return None
+
+
+def ties(rows: list[dict]) -> set[int]:
+    """The places that share their plays with a neighbour."""
+    return {i for i, row in enumerate(rows)
+            if any(0 <= j < len(rows) and rows[j]["plays"] == row["plays"] for j in (i - 1, i + 1))}
+
+
+def artist_note(plays: int, songs: int, best: dict | None, widest: bool) -> tuple[str, dict]:
+    """The word under a top artist: one song nearly all its plays (four in five, from five plays), the most
+    different songs of the five, else its song played most."""
+    if best and plays >= 5 and best["plays"] * 5 >= plays * 4:
+        return "one_song", {"song": best["name"], "count": best["plays"]}
+    if widest:
+        return "widest", {"count": songs}
+    return ("best", {"song": best["name"]}) if best else ("", {})
 
 
 def race(top: list[int], runner: list[int]) -> dict:

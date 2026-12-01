@@ -5214,8 +5214,68 @@ select.field {
 }
 
 .podium-crown {
-  font-size: 30px;
-  line-height: 1.2;
+  margin-bottom: 4px;
+  fill: oklch(0.86 0.15 85);
+  stroke: oklch(0.7 0.14 75);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+/* "Tie" under a name, the artist's word, how far behind the first */
+.podium-badge {
+  margin-top: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: oklch(0.86 0.15 85);
+  color: oklch(0.3 0.08 75);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.podium-note {
+  max-width: 100%;
+  margin-top: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.16);
+  font-size: 12px;
+}
+
+.podium-gap {
+  margin-top: 6px;
+  color: oklch(0.88 0.12 80);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.podium-row-bar {
+  display: block;
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.2);
+}
+
+.podium-row-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: #fff;
+}
+
+/* What the top five tell, above their podium */
+.wrapped-story {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.wrapped-story-title {
+  font-size: 26px;
+  font-weight: 700;
 }
 
 .podium-picture {

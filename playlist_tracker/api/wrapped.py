@@ -97,7 +97,8 @@ def race_parts(start: datetime, end: datetime, top: dict, runner: dict, year: bo
         sentence = t(f"wrapped.race.text.late{period}", **names)
     elif story["kind"] == "never":
         title = t(f"wrapped.race.title.never{period}")
-        sentence = t("wrapped.race.text.never", runner=runner["name"], plays=plays_text(story["diff"]))             if story["diff"] > 0 else None
+        sentence = (t("wrapped.race.text.never", runner=runner["name"], plays=plays_text(story["diff"]))
+                    if story["diff"] > 0 else None)
     else:
         title = (t("wrapped.race.title.swaps", count=number(story["changes"])) if story["changes"] >= 2
                  else t("wrapped.race.title.early"))
@@ -109,6 +110,60 @@ def race_parts(start: datetime, end: datetime, top: dict, runner: dict, year: bo
     if sentence:
         parts.append({"type": "text", "text": sentence, "muted": True, "gap": True})
     return parts
+
+
+def tracks_heading(start: datetime, end: datetime, tracks: list[dict], total: int, year: bool) -> list[dict]:
+    """What the top songs tell above their podium (music/wrapped.py tracks_story) and the share of all plays the
+    five make below it; the podium goes between."""
+    story = wrapped.tracks_story(tracks)
+    first = tracks[0]
+    title = sentence = None
+    if story and story["kind"] == "unrivalled":
+        days = len(listening.timeline(start, end, "day", "track_key", first["key"]))
+        title = t("wrapped.top.unrivalled", name=first["name"])
+        sentence = t("wrapped.top.unrivalled.text" + (".year" if year else ""), plays=plays_text(story["diff"]),
+                     days=number(days))
+    elif story and story["kind"] == "close":
+        title = t("wrapped.top.close")
+        sentence = t("wrapped.top.close.text", name=first["name"], plays=plays_text(story["diff"]))
+    elif story and story["kind"] == "tie":
+        title = t("wrapped.top.tie")
+        sentence = t("wrapped.top.tie.text", name=first["name"], other=tracks[1]["name"])
+    elif story:
+        title = t("wrapped.top.owned", artist=story["artist"])
+        sentence = t("wrapped.top.owned.text", count=number(story["count"]))
+    parts = [{"type": "story", "title": title or "", "text": sentence or ""}]
+    if total:
+        parts.append({"type": "text", "text": t("wrapped.top.share", value=number(round(
+            sum(row["plays"] for row in tracks) * 100 / total))), "muted": True, "gap": True})
+    return parts
+
+
+def artists_parts(start: datetime, end: datetime, artists: list[dict]) -> list[dict]:
+    """The top artists on their podium, with what they tell above it (music/wrapped.py artists_story), how far
+    behind the first the second and third are, and a word under each (artist_note)."""
+    story = wrapped.artists_story(artists)
+    widest = max(range(len(artists)), key=lambda i: artists[i]["tracks"])
+    widest = widest if sum(1 for a in artists if a["tracks"] == artists[widest]["tracks"]) == 1 else -1
+    rows = []
+    for i, r in enumerate(artists):
+        best = listening.top_tracks(start, end, 1, artist_key=r["key"])
+        kind, args = wrapped.artist_note(r["plays"], r["tracks"], best[0] if best else None, i == widest)
+        note = (t(f"wrapped.artists.{kind}", **{k: number(v) if isinstance(v, int) else v for k, v in args.items()})
+                if kind else "")
+        gap = artists[0]["plays"] - r["plays"]
+        rows.append({"key": r["key"], "column": "artist_key", "title": r["name"], "subtitle": "",
+                     "value_text": plays_text(r["plays"]), "image": artist_url(r["name"]), "plays": r["plays"],
+                     "badge": "", "note": note,
+                     "gap": t("wrapped.artists.behind", count=number(gap)) if 0 < i < 3 and gap else ""})
+    title = sentence = ""
+    if story and story["kind"] == "photo":
+        title, sentence = t("wrapped.artists.photo"), t("wrapped.artists.photo.text", plays=plays_text(story["diff"]))
+    elif story:
+        title = t("wrapped.artists.clear", name=artists[0]["name"])
+        sentence = t("wrapped.artists.clear.text", plays=plays_text(story["diff"]))
+    return [{"type": "story", "title": title, "text": sentence},
+            {"type": "podium", "round": True, "rows": rows}]
 
 
 def identity(start: datetime, end: datetime, year: bool) -> tuple[dict, dict] | None:
@@ -324,26 +379,27 @@ def summary(value: str) -> dict:
                        "song": song,
                        "mood": artwork.mood(artwork.fetch_artist(artist["name"]))})
     if len(tracks) > 1:
-        # The highest song not played on a slide before
-        slides.append({"caption": t("wrapped.tracks.caption"), "song": song_of(tracks),
-                       "parts": [{"type": "podium", "round": False, "rows": [{
+        tied = wrapped.ties(tracks)
+        parts = tracks_heading(start, end, tracks, totals["plays"], year)
+        parts.insert(1, {"type": "podium", "round": False, "rows": [{
             "key": r["key"], "column": "track_key", "title": r["name"], "subtitle": r["artist"],
             "value_text": plays_text(r["plays"]), "image": cover_url(r["artist"], r["album"], r["name"]),
-        } for r in tracks]}]})
+            "plays": r["plays"], "badge": t("wrapped.top.tie.badge") if i in tied else "", "note": "", "gap": "",
+        } for i, r in enumerate(tracks)]})
+        # The highest song not played on a slide before
+        slides.append({"caption": t("wrapped.tracks.caption"), "song": song_of(tracks), "parts": parts})
     if len(artists) > 1:
-        # The second artist's song played most, the first artist having its own slide
         slides.append({"caption": t("wrapped.artists.caption"),
+                       # The second artist's song played most, the first artist having its own slide
                        "song": next(filter(None, (song_by(a) for a in artists[1:])), None),
-                       "parts": [{"type": "podium", "round": True, "rows": [{
-            "key": r["key"], "column": "artist_key", "title": r["name"], "subtitle": "",
-            "value_text": plays_text(r["plays"]), "image": artist_url(r["name"]),
-        } for r in artists]}]})
+                       "parts": artists_parts(start, end, artists)})
     if new_tracks:
         # The new song played most that no slide before played, its artist bright among the others
         best = next((row for row in new_tracks if (row["artist"], row["name"]) not in played), None)
         parts = []
         if new_artists:
-            met = {listening.key(part) for part in listening.credited(best["artist"], {a["key"] for a in new_artists})}                 if best else set()
+            met = ({listening.key(part) for part in listening.credited(best["artist"], {a["key"] for a in new_artists})}
+                   if best else set())
             bright = next((a["key"] for a in new_artists if a["key"] in met), new_artists[0]["key"])
             # The most played seven with the bright one among them, joined in the order they were met
             shown = new_artists[:7]
@@ -424,5 +480,5 @@ def summary(value: str) -> dict:
                                        t("wrapped.poster.artists", count=number(totals["artists"]))]),
         }]})
     # The stage takes each slide's color from its picture, and the others turn on from the month's
-    return {"id": value, "title": t("wrapped.title", month=title), "slides": slides,
+    return {"id": value, "title": t("wrapped.title", month=title), "slides": slides, "theme": wrapped.theme(start, end),
             "mood": period_mood(tracks[:1], artists[:1])}

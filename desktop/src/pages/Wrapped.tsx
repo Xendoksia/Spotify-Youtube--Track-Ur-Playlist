@@ -36,6 +36,7 @@ type Part =
       artists: { name: string; key: string; image: string }[]; tracks: { name: string; key: string }[];
       minutes_caption: string; minutes: number; genre_caption: string; genre: string | null; line: string }
   | { type: "heading"; text: string }
+  | { type: "story"; title: string; text: string }
   | { type: "text"; text: string; muted: boolean; gap: boolean }
   | { type: "image"; src: string; round: boolean }
   | { type: "columns"; buckets: Bucket[] }
@@ -55,6 +56,11 @@ interface PodiumRow {
   subtitle: string;
   value_text: string;
   image: string;
+  plays: number;
+  /** "Tie", a word under the name, how far behind the first */
+  badge: string;
+  note: string;
+  gap: string;
 }
 
 interface Slide {
@@ -70,6 +76,8 @@ interface Slide {
 interface SummaryData {
   id: string;
   title: string;
+  /** The month's look (music/wrapped.py THEMES) */
+  theme: string;
   slides: Slide[];
   mood: Mood | null;
 }
@@ -345,13 +353,23 @@ function Calendar({ part, delay }: { part: Extract<Part, { type: "calendar" }>; 
   );
 }
 
-/** The top three on steps, the first in the middle and highest with a crown, rising from the third; the fourth
- * and fifth come in below */
+/** A crown drawn over the first place */
+function Crown() {
+  return (
+    <svg className="podium-crown" viewBox="0 0 34 24" width="34" height="24" aria-hidden="true">
+      <path d="M3 20 L5 6 L12 13 L17 3 L22 13 L29 6 L31 20 Z" />
+    </svg>
+  );
+}
+
+/** The top three on steps as high as their plays, the first in the middle with a crown, rising from the third; the
+ * fourth and fifth come in below with a bar of their plays */
 function Podium({ part, delay }: { part: Extract<Part, { type: "podium" }>; delay: number }) {
   const open = useOpenDetail();
   // Shown left to right: the second, the first, the third, each rising after the one on the next step down
   const order = [1, 0, 2].filter((rank) => rank < part.rows.length);
   const rises = [300, 150, 0];
+  const most = Math.max(1, part.rows[0]?.plays ?? 1);
   return (
     <div className="wrapped-podium">
       <div className="podium-steps">
@@ -361,14 +379,18 @@ function Podium({ part, delay }: { part: Extract<Part, { type: "podium" }>; dela
             <button key={row.key} className={`podium-place clickable rank-${rank + 1}`}
                     onClick={() => open?.(row.column, row.key)}>
               <div className="podium-top" style={{ animationDelay: `${delay + rises[rank] + 350}ms` }}>
-                {rank === 0 && <span className="podium-crown">{"\u{1F451}"}</span>}
+                {rank === 0 && <Crown />}
                 <Picture src={row.image} alt={row.title} round={part.round} className="podium-picture" />
                 <span className="podium-title">{row.title}</span>
                 {row.subtitle && <span className="podium-subtitle">{row.subtitle}</span>}
+                {row.badge && <span className="podium-badge">{row.badge}</span>}
+                {row.note && <span className="podium-note">{row.note}</span>}
               </div>
-              <div className="podium-step" style={{ animationDelay: `${delay + rises[rank]}ms` }}>
+              <div className="podium-step" style={{ animationDelay: `${delay + rises[rank]}ms`,
+                                                     height: 56 + (row.plays / most) * 110 }}>
                 <span className="podium-rank">{rank + 1}</span>
                 <span className="podium-value">{row.value_text}</span>
+                {row.gap && <span className="podium-gap">{row.gap}</span>}
               </div>
             </button>
           );
@@ -382,8 +404,10 @@ function Podium({ part, delay }: { part: Extract<Part, { type: "podium" }>; dela
           <Picture src={row.image} alt={row.title} round={part.round} className="podium-row-picture" />
           <span className="podium-row-text">
             <span className="podium-row-title">{row.title}</span>
-            {row.subtitle && <span className="podium-subtitle">{row.subtitle}</span>}
+            {(row.note || row.subtitle) && <span className="podium-subtitle">{row.note || row.subtitle}</span>}
+            <span className="podium-row-bar"><span style={{ width: `${(row.plays / most) * 100}%` }} /></span>
           </span>
+          {row.badge && <span className="podium-badge">{row.badge}</span>}
           <span className="podium-subtitle">{row.value_text}</span>
         </button>
       ))}
@@ -503,6 +527,15 @@ function PartView({ part, order }: { part: Part; order: number }) {
       break;
     case "heading":
       content = <span className="wrapped-name">{part.text}</span>;
+      break;
+    case "story":
+      if (!part.title) return null;
+      content = (
+        <div className="wrapped-story">
+          <span className="wrapped-story-title">{part.title}</span>
+          {part.text && <span className="wrapped-text">{part.text}</span>}
+        </div>
+      );
       break;
     case "text":
       content = <span className={part.muted ? "wrapped-text muted" : "wrapped-text"}>{part.text}</span>;

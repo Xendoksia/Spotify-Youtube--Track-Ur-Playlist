@@ -549,15 +549,79 @@ class PodiumEntry {
   final String title;
   final String subtitle;
   final String value;
+  final int plays;
+
+  /// "Tie", a word under the name and how far behind the first
+  final String? badge;
+  final String? note;
+  final String? gap;
   final Widget Function(double size) picture;
   final VoidCallback onTap;
 
-  const PodiumEntry(
-      {required this.title, required this.subtitle, required this.value, required this.picture, required this.onTap});
+  const PodiumEntry({
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.plays,
+    required this.picture,
+    required this.onTap,
+    this.badge,
+    this.note,
+    this.gap,
+  });
 }
 
-/// The top three on steps, the first in the middle and highest with a crown, rising one after another from the
-/// third; the fourth and fifth come in below
+/// A pill under a name on the podium: the tie badge in gold, the artist's word in white
+Widget _pill(String text, {bool gold = false}) => Container(
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: gold ? oklchColor(0.86, 0.15, 85) : Colors.white.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Text(gold ? text.toUpperCase() : text,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+              color: gold ? oklchColor(0.3, 0.08, 75) : Colors.white,
+              fontSize: gold ? 10 : 11,
+              fontWeight: gold ? FontWeight.w800 : FontWeight.w500)),
+    );
+
+/// The crown over the first place
+class _CrownPainter extends CustomPainter {
+  const _CrownPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final sx = size.width / 34;
+    final sy = size.height / 24;
+    final path = Path()
+      ..moveTo(3 * sx, 20 * sy)
+      ..lineTo(5 * sx, 6 * sy)
+      ..lineTo(12 * sx, 13 * sy)
+      ..lineTo(17 * sx, 3 * sy)
+      ..lineTo(22 * sx, 13 * sy)
+      ..lineTo(29 * sx, 6 * sy)
+      ..lineTo(31 * sx, 20 * sy)
+      ..close();
+    canvas.drawPath(path, Paint()..color = oklchColor(0.86, 0.15, 85));
+    canvas.drawPath(
+        path,
+        Paint()
+          ..color = oklchColor(0.7, 0.14, 75)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5
+          ..strokeJoin = StrokeJoin.round);
+  }
+
+  @override
+  bool shouldRepaint(_CrownPainter old) => false;
+}
+
+/// The top three on steps as high as their plays, the first in the middle with a crown, rising one after another
+/// from the third; the fourth and fifth come in below with a bar of their plays
 class Podium extends StatefulWidget {
   final List<PodiumEntry> entries;
 
@@ -585,7 +649,8 @@ class _PodiumState extends State<Podium> with SingleTickerProviderStateMixin {
     // The third rises first and the first last
     final start = const [0.3, 0.15, 0.0][rank];
     final size = first ? 112.0 : 82.0;
-    final height = const [120.0, 86.0, 64.0][rank];
+    final most = math.max(1, widget.entries.first.plays);
+    final height = 46 + 96 * entry.plays / most;
     final muted = Colors.white.withValues(alpha: 0.72);
     return Expanded(
       child: GestureDetector(
@@ -601,7 +666,11 @@ class _PodiumState extends State<Podium> with SingleTickerProviderStateMixin {
                     .animate(_part(start + 0.25, start + 0.6, Curves.easeOutBack)),
                 child: Column(
                   children: [
-                    if (first) const Text('👑', style: TextStyle(fontSize: 26)),
+                    if (first)
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 4),
+                        child: CustomPaint(size: Size(34, 24), painter: _CrownPainter()),
+                      ),
                     Container(
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
@@ -623,6 +692,8 @@ class _PodiumState extends State<Podium> with SingleTickerProviderStateMixin {
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
                           style: TextStyle(color: muted, fontSize: 12)),
+                    if (entry.badge != null) _pill(entry.badge!, gold: true),
+                    if (entry.note != null && entry.note!.isNotEmpty) _pill(entry.note!),
                     const SizedBox(height: 8),
                   ],
                 ),
@@ -652,6 +723,12 @@ class _PodiumState extends State<Podium> with SingleTickerProviderStateMixin {
                     Text('${rank + 1}',
                         style: TextStyle(fontSize: first ? 40 : 30, fontWeight: FontWeight.w800, height: 1)),
                     Text(entry.value, style: TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w600)),
+                    if (entry.gap != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(entry.gap!,
+                            style: TextStyle(color: oklchColor(0.88, 0.12, 80), fontSize: 11, fontWeight: FontWeight.w700)),
+                      ),
                   ],
                 ),
               ),
@@ -704,12 +781,23 @@ class _PodiumState extends State<Podium> with SingleTickerProviderStateMixin {
                           children: [
                             Text(entries[rank].title,
                                 maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-                            if (entries[rank].subtitle.isNotEmpty)
-                              Text(entries[rank].subtitle,
+                            if ((entries[rank].note ?? '').isNotEmpty || entries[rank].subtitle.isNotEmpty)
+                              Text((entries[rank].note ?? '').isNotEmpty ? entries[rank].note! : entries[rank].subtitle,
                                   maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: muted, fontSize: 12)),
+                            const SizedBox(height: 4),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(2),
+                              child: LinearProgressIndicator(
+                                value: entries[rank].plays / math.max(1, entries.first.plays),
+                                minHeight: 4,
+                                color: Colors.white,
+                                backgroundColor: Colors.white.withValues(alpha: 0.2),
+                              ),
+                            ),
                           ],
                         ),
                       ),
+                      if (entries[rank].badge != null) ...[_pill(entries[rank].badge!, gold: true), const SizedBox(width: 8)],
                       Text(entries[rank].value, style: TextStyle(color: muted, fontWeight: FontWeight.w600)),
                     ],
                   ),

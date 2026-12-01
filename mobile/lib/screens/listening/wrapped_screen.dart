@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:gal/gal.dart';
@@ -144,6 +146,56 @@ class WrappedData {
       MusicAge.of(plays, years),
     );
   }
+}
+
+/// The summary's looks, one a month in turn and the same as the desktop app's (music/wrapped.py THEMES): every
+/// slide but the first and the last takes the month's theme's design
+const wrappedThemes = ['classic', 'stage', 'analog', 'sky'];
+
+String themeOf(DateRange range) =>
+    wrappedThemes[(isYear(range) ? range.start.year : range.start.year * 12 + range.start.month - 1) % wrappedThemes.length];
+
+String _mainArtist(String artist) => textKey(credited(artist, const {}).first);
+
+/// What the top songs tell, the first rule that holds, as the desktop app's tracks_story: a tie at the top, no
+/// rival (the first at least half as much again as the second), first by a whisker (2 plays or fewer), or one
+/// artist with three of the five
+({String kind, int diff, String artist, int count})? tracksStory(List<Ranked> rows) {
+  if (rows.length < 2) return null;
+  final (first, second) = (rows[0].plays, rows[1].plays);
+  if (first == second) return (kind: 'tie', diff: 0, artist: '', count: 0);
+  if (first * 2 >= second * 3) return (kind: 'unrivalled', diff: first - second, artist: '', count: 0);
+  if (first - second <= 2) return (kind: 'close', diff: first - second, artist: '', count: 0);
+  final owners = <String, int>{};
+  for (final row in rows.take(5)) {
+    owners.update(_mainArtist(row.artist), (n) => n + 1, ifAbsent: () => 1);
+  }
+  final owner = owners.entries.reduce((a, b) => b.value > a.value ? b : a);
+  if (owner.value < 3) return null;
+  final artist = rows.firstWhere((row) => _mainArtist(row.artist) == owner.key).artist;
+  return (kind: 'owned', diff: 0, artist: artist, count: owner.value);
+}
+
+/// What the top artists tell, as the desktop app's artists_story: a photo finish (the third within a tenth of the
+/// first) or ahead by a mile (the first at least half as much again as the second)
+({String kind, int diff})? artistsStory(List<Ranked> rows) {
+  if (rows.length >= 3 && rows[2].plays * 10 >= rows[0].plays * 9) return (kind: 'photo', diff: rows[0].plays - rows[2].plays);
+  if (rows.length >= 2 && rows[0].plays * 2 >= rows[1].plays * 3) return (kind: 'clear', diff: rows[0].plays - rows[1].plays);
+  return null;
+}
+
+/// The places that share their plays with a neighbour
+Set<int> tiesOf(List<Ranked> rows) => {
+      for (var i = 0; i < rows.length; i++)
+        if ((i > 0 && rows[i - 1].plays == rows[i].plays) || (i + 1 < rows.length && rows[i + 1].plays == rows[i].plays)) i,
+    };
+
+/// The word under a top artist, as the desktop app's artist_note: one song nearly all its plays (four in five,
+/// from five plays), the most different songs of the five, else its song played most
+(String, Map<String, Object>) artistNote(int plays, int songs, Ranked? best, bool widest) {
+  if (best != null && plays >= 5 && best.plays * 5 >= plays * 4) return ('one_song', {'song': best.title, 'count': best.plays});
+  if (widest) return ('widest', {'count': songs});
+  return best == null ? ('', const {}) : ('best', {'song': best.title});
 }
 
 /// How the top artist's lead went, from its and the runner-up's running totals, as the desktop app's
@@ -628,10 +680,8 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
       (_Entrance.zoom, () => _intro(context, data)),
       if (data.tracks.isNotEmpty) (_Entrance.spin, () => _topTrack(context, data)),
       if (data.artists.isNotEmpty) (_Entrance.zoom, () => _topArtist(context, data)),
-      if (data.tracks.length > 1)
-        (_Entrance.fromRight, () => _topList(context, 'wrapped.tracks.caption', data.tracks, DetailKind.track)),
-      if (data.artists.length > 1)
-        (_Entrance.fromLeft, () => _topList(context, 'wrapped.artists.caption', data.artists, DetailKind.artist)),
+      if (data.tracks.length > 1) (_Entrance.fromRight, () => _topTracks(context, data)),
+      if (data.artists.length > 1) (_Entrance.fromLeft, () => _topArtists(context, data)),
       if (data.discoveredTracks.isNotEmpty) (_Entrance.pop, () => _discoveries(context, data)),
       if (data.summary.plays > 0) (_Entrance.rise, () => _rhythm(context, data)),
       if (data.age.oldest != null) (_Entrance.spin, () => _identity(context, data, month)),
@@ -969,21 +1019,104 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
     ];
   }
 
-  List<Widget> _topList(BuildContext context, String caption, List<Ranked> rows, DetailKind kind) => [
-        _caption(context, caption),
-        Podium(entries: [
-          for (final row in rows)
-            PodiumEntry(
-              title: row.title,
-              subtitle: kind == DetailKind.track ? row.artist : '',
-              value: context.plays(row.plays),
-              picture: (size) => kind == DetailKind.track
-                  ? ArtworkImage.cover(artist: row.artist, album: row.album, name: row.title, size: size)
-                  : ArtworkImage.artist(artist: row.artist, size: size),
-              onTap: () => _open(DetailTarget.ranked(kind, row)),
-            ),
-        ]),
-      ];
+  /// What the top five tell over their podium: a bold line and a sentence under it
+  Widget _story(BuildContext context, String title, String? text) => Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: Column(
+          children: [
+            Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+            if (text != null) _body(context, text, top: 4),
+          ],
+        ),
+      );
+
+  /// The top songs on steps as high as their plays, with what they tell (tracksStory), a tie badge and the share
+  /// of all plays the five make, as the desktop app's
+  List<Widget> _topTracks(BuildContext context, WrappedData data) {
+    final rows = data.tracks;
+    final story = tracksStory(rows);
+    final ties = tiesOf(rows);
+    final first = rows.first;
+    final (title, text) = switch (story?.kind) {
+      'unrivalled' => (
+          context.t('wrapped.top.unrivalled', {'name': first.title}),
+          context.t(_year ? 'wrapped.top.unrivalled.text.year' : 'wrapped.top.unrivalled.text', {
+            'plays': context.plays(story!.diff),
+            'days': context.number({
+              for (final play in playsIn(widget.store.plays, data.range))
+                if (play.trackKey == first.key) DateTime(play.playedAt.year, play.playedAt.month, play.playedAt.day),
+            }.length),
+          }),
+        ),
+      'close' => (context.t('wrapped.top.close'), context.t('wrapped.top.close.text', {'name': first.title, 'plays': context.plays(story!.diff)})),
+      'tie' => (context.t('wrapped.top.tie'), context.t('wrapped.top.tie.text', {'name': first.title, 'other': rows[1].title})),
+      'owned' => (context.t('wrapped.top.owned', {'artist': story!.artist}), context.t('wrapped.top.owned.text', {'count': context.number(story.count)})),
+      _ => (null, null),
+    };
+    final total = data.summary.plays;
+    return [
+      _caption(context, 'wrapped.tracks.caption'),
+      if (title != null) _story(context, title, text),
+      Podium(entries: [
+        for (final (i, row) in rows.indexed)
+          PodiumEntry(
+            title: row.title,
+            subtitle: row.artist,
+            value: context.plays(row.plays),
+            plays: row.plays,
+            badge: ties.contains(i) ? context.t('wrapped.top.tie.badge') : null,
+            picture: (size) => ArtworkImage.cover(artist: row.artist, album: row.album, name: row.title, size: size),
+            onTap: () => _open(DetailTarget.ranked(DetailKind.track, row)),
+          ),
+      ]),
+      if (total > 0)
+        _body(context,
+            context.t('wrapped.top.share', {'value': context.number((rows.fold<int>(0, (n, row) => n + row.plays) * 100 / total).round())}),
+            top: 12),
+    ];
+  }
+
+  /// The top artists on their podium with what they tell (artistsStory), how far behind the first the second and
+  /// third are and a word under each (artistNote), as the desktop app's artists_parts
+  List<Widget> _topArtists(BuildContext context, WrappedData data) {
+    final rows = data.artists;
+    final story = artistsStory(rows);
+    final plays = playsIn(widget.store.plays, data.range);
+    final of = [for (final row in rows) plays.where((p) => artistKeysOf(p).contains(row.key)).toList()];
+    final songs = [for (final mine in of) mine.map((p) => p.trackKey).toSet().length];
+    final most = songs.reduce(math.max);
+    final widest = songs.where((n) => n == most).length == 1 ? songs.indexOf(most) : -1;
+    String note(int i) {
+      final best = topTracks(of[i], limit: 1).firstOrNull;
+      final (kind, args) = artistNote(rows[i].plays, songs[i], best, i == widest);
+      if (kind.isEmpty) return '';
+      return context.t('wrapped.artists.$kind', {for (final MapEntry(:key, :value) in args.entries) key: value is int ? context.number(value) : value});
+    }
+
+    return [
+      _caption(context, 'wrapped.artists.caption'),
+      if (story != null)
+        story.kind == 'photo'
+            ? _story(context, context.t('wrapped.artists.photo'), context.t('wrapped.artists.photo.text', {'plays': context.plays(story.diff)}))
+            : _story(context, context.t('wrapped.artists.clear', {'name': rows.first.title}),
+                context.t('wrapped.artists.clear.text', {'plays': context.plays(story.diff)})),
+      Podium(entries: [
+        for (final (i, row) in rows.indexed)
+          PodiumEntry(
+            title: row.title,
+            subtitle: '',
+            value: context.plays(row.plays),
+            plays: row.plays,
+            note: note(i),
+            gap: i > 0 && i < 3 && rows[0].plays > row.plays
+                ? context.t('wrapped.artists.behind', {'count': context.number(rows[0].plays - row.plays)})
+                : null,
+            picture: (size) => ArtworkImage.artist(artist: row.artist, size: size),
+            onTap: () => _open(DetailTarget.ranked(DetailKind.artist, row)),
+          ),
+      ]),
+    ];
+  }
 
   /// The new artists as a constellation in the order they were met, the artist of the new song played most
   /// bright among them, as the desktop app's discoveries slide
