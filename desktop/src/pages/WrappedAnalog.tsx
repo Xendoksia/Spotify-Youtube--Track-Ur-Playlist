@@ -194,7 +194,8 @@ export default function AnalogPartView({ part }: { part: AnalogPart }) {
                   </span>
                 ))}
               </span>
-              <span className="crate-bar" style={{ width: crate.value * 7 }} />
+              {/* As long as its share against the biggest genre's, which a month of one genre fills */}
+              <span className="crate-bar" style={{ width: (crate.value / Math.max(1, part.crates[0].value)) * 120 }} />
             </div>
           ))}
         </div>

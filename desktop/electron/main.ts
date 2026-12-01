@@ -29,6 +29,9 @@ if (app.isPackaged) app.setPath("userData", path.join(DATA_DIR, "window"));
 const MINIMIZED = process.argv.includes("--minimized");
 // Opens with last month's summary, to look at it on any day (as app.py --summary)
 const SUMMARY = process.argv.includes("--summary");
+// With --theme=sky the summary shows in that look, to check the designs (music/wrapped.py THEMES)
+const THEME = process.argv.find((arg) => arg.startsWith("--theme="))?.slice("--theme=".length);
+const SUMMARY_SEARCH = SUMMARY ? `summary${THEME ? `&theme=${encodeURIComponent(THEME)}` : ""}` : "";
 const ICON = path.join(__dirname, "..", "assets", "icon.ico");
 // The window's background before the page draws, as the theme's (ui/theme.py "bg")
 const BACKGROUND = { light: "#d3d8e0", dark: "#16181d" };
@@ -167,9 +170,9 @@ function createWindow(): BrowserWindow {
     });
   }
   if (DEV) {
-    created.loadURL(`http://127.0.0.1:5173${SUMMARY ? "?summary" : ""}`);
+    created.loadURL(`http://127.0.0.1:5173${SUMMARY ? `?${SUMMARY_SEARCH}` : ""}`);
   } else {
-    created.loadFile(path.join(__dirname, "..", "dist", "index.html"), SUMMARY ? { search: "summary" } : {});
+    created.loadFile(path.join(__dirname, "..", "dist", "index.html"), SUMMARY ? { search: SUMMARY_SEARCH } : {});
   }
   return created;
 }

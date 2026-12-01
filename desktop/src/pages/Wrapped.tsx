@@ -16,6 +16,7 @@ import { Column, useOpenDetail } from "../navigation";
 import { holdPreview, playPreview, preloadPreview, stopPreview } from "../preview";
 import AnalogPartView, { AnalogPart, ANALOG_PARTS } from "./WrappedAnalog";
 import ScenePartView, { ScenePart, SCENE_PARTS } from "./WrappedScene";
+import SkyPartView, { SkyPart, SKY_PARTS } from "./WrappedSky";
 
 type Part =
   | { type: "big"; value: number; kind: "minutes" | "plays" | "new_tracks" | "new_artists" | "times" }
@@ -44,6 +45,7 @@ type Part =
   | { type: "columns"; buckets: Bucket[] }
   | ScenePart
   | AnalogPart
+  | SkyPart
 ;
 
 interface Racer {
@@ -580,7 +582,8 @@ function PartView({ part, order }: { part: Part; order: number }) {
     case "poster":
       return <Poster part={part} delay={delay} />;
     default:
-      if (ANALOG_PARTS.has(part.type)) content = <AnalogPartView part={part as AnalogPart} />;
+      if (SKY_PARTS.has(part.type)) content = <SkyPartView part={part as SkyPart} />;
+      else if (ANALOG_PARTS.has(part.type)) content = <AnalogPartView part={part as AnalogPart} />;
       else if (SCENE_PARTS.has(part.type)) content = <ScenePartView part={part as ScenePart} />;
       else return null;
   }

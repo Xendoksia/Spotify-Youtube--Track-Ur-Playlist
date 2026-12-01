@@ -9311,3 +9311,845 @@ a.trk-list-name:hover {
     transform: scaleX(0);
   }
 }
+
+/* The summary's sky theme (WrappedSky.tsx), drawn at the phone's size and scaled up */
+
+/* The song of the month as the moon over its days, each as full as the day's plays */
+.scene-moons {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 358px;
+}
+
+.moons-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.moons-cover.picture {
+  width: 64px;
+  height: 64px;
+  box-shadow: 0 0 0 3px oklch(0.94 0.04 95 / 0.6), 0 0 24px oklch(0.9 0.08 95 / 0.5);
+}
+
+.moons-name {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.moons-name strong {
+  font-size: 26px;
+}
+
+.moons-name span,
+.moons-text {
+  color: rgb(255 255 255 / 0.8);
+  font-size: 14px;
+}
+
+.moons-title {
+  margin-top: 6px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.moons-text {
+  margin-top: -6px;
+}
+
+.moons-grid {
+  display: grid;
+  gap: 6px 4px;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.moons-day {
+  color: rgb(255 255 255 / 0.7);
+  font-size: 11px;
+}
+
+.moon-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.moon-label {
+  color: rgb(255 255 255 / 0.65);
+  font-size: 10px;
+}
+
+.moon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: oklch(0.94 0.04 95);
+  box-shadow: 0 0 calc(var(--glow) * 16px) oklch(0.9 0.08 95 / calc(0.3 + var(--glow) * 0.5));
+  animation: moon-rise 500ms ease-out both;
+}
+
+.moon.new {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+}
+
+.moon-shade {
+  position: absolute;
+  inset: 0;
+  border-radius: 50% 0 0 50% / 50% 0 0 50%;
+  background: oklch(0.3 0.03 270);
+  transform: scaleX(var(--shade));
+  transform-origin: right;
+  animation: wax 900ms cubic-bezier(0.3, 0.7, 0.4, 1) both;
+}
+
+.moon-count {
+  position: relative;
+  color: oklch(0.35 0.08 60);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+@keyframes moon-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes wax {
+  from {
+    transform: scaleX(1);
+  }
+}
+
+/* The artist of the month as a flower, a petal for each song */
+.scene-flower {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 358px;
+}
+
+.flower-name {
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.flower-title {
+  color: rgb(255 255 255 / 0.8);
+  font-size: 14px;
+}
+
+.flower-bloom {
+  position: relative;
+  width: 358px;
+  height: 358px;
+  margin: 8px 0;
+}
+
+.flower-bloom svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.flower-ring {
+  fill: rgb(255 255 255 / 0.12);
+}
+
+.flower-petal {
+  transform-origin: 0 0;
+  animation: bloom 900ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+
+.flower-label {
+  fill: #ffffff;
+  font-size: 10.5px;
+  font-weight: 700;
+  dominant-baseline: middle;
+  animation: fade-in 400ms ease-out both;
+}
+
+.flower-photo.picture {
+  position: absolute;
+  left: 119px;
+  top: 119px;
+  width: 120px;
+  height: 120px;
+  box-sizing: border-box;
+  border: 4px solid #ffffff;
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.4);
+  animation: pop-in 600ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+
+.flower-albums {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 12px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.flower-albums span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.flower-albums span.first {
+  font-weight: 700;
+}
+
+.flower-albums i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+@keyframes bloom {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+/* The top songs as cover bubbles that pop and float */
+.scene-bubbles {
+  width: 358px;
+}
+
+.bubbles-sky {
+  position: relative;
+  height: 390px;
+}
+
+.bubble-spot {
+  position: absolute;
+  animation: pop-in 700ms cubic-bezier(0.34, 1.5, 0.64, 1) both;
+}
+
+.bubble {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: bob 4s ease-in-out infinite;
+}
+
+.bubble-cover.picture {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border: 3px solid rgb(255 255 255 / 0.85);
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.4);
+}
+
+.bubble-pill {
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: oklch(0.25 0.1 310);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  translate: -50% 0;
+}
+
+.bubble-tie {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: oklch(0.86 0.15 85);
+  color: oklch(0.3 0.08 75);
+  font-size: 18px;
+  font-weight: 800;
+  animation: pop-in 500ms 1200ms cubic-bezier(0.34, 1.5, 0.64, 1) both;
+}
+
+.bubbles-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 14px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  text-align: left;
+}
+
+.bubbles-list li {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bubbles-list span {
+  color: rgb(255 255 255 / 0.72);
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+/* The top artists in orbit round the first, each as far out as it is behind */
+.scene-orbit {
+  position: relative;
+  width: 358px;
+  height: 440px;
+}
+
+.orbit-ring {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px dashed rgb(255 255 255 / 0.3);
+  border-radius: 50%;
+  animation: pop-in 700ms ease-out both;
+}
+
+.orbit-glow {
+  position: absolute;
+  left: 129px;
+  top: 155px;
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.14);
+  animation: halo 2.6s ease-out infinite;
+}
+
+.orbit-sun.picture {
+  position: absolute;
+  left: 129px;
+  top: 155px;
+  width: 100px;
+  height: 100px;
+  box-sizing: border-box;
+  border: 4px solid #ffffff;
+  box-shadow: 0 14px 30px rgb(0 0 0 / 0.5);
+}
+
+.orbit-planet {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  width: 120px;
+  text-align: center;
+  animation: fly-out 900ms cubic-bezier(0.3, 1.2, 0.5, 1) both;
+}
+
+.orbit-photo-spot {
+  display: block;
+  width: 46px;
+  height: 46px;
+}
+
+.orbit-photo.picture {
+  display: block;
+  width: 46px;
+  height: 46px;
+  box-sizing: border-box;
+  border: 2px solid rgb(255 255 255 / 0.75);
+}
+
+.orbit-name {
+  overflow: hidden;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.orbit-gap {
+  color: oklch(0.88 0.12 80);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+@keyframes halo {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@keyframes fly-out {
+  from {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(0.3);
+  }
+}
+
+/* The new songs as a night garden, planted on the day they were first played */
+.scene-garden {
+  position: relative;
+  overflow: hidden;
+  width: 358px;
+  height: 380px;
+  border-radius: 20px;
+  background: linear-gradient(oklch(0.25 0.06 270), oklch(0.36 0.08 300) 70%, oklch(0.32 0.06 40) 87%);
+}
+
+.scene-garden svg {
+  position: absolute;
+  inset: 0;
+}
+
+.garden-star {
+  fill: #ffffff;
+  opacity: 0.7;
+  animation: twinkle 2s ease-in-out infinite;
+}
+
+.garden-moon {
+  fill: oklch(0.92 0.06 95);
+}
+
+.garden-ground {
+  fill: oklch(0.3 0.06 45);
+}
+
+.garden-grass {
+  stroke: oklch(0.55 0.12 145);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.garden-stem {
+  fill: none;
+  stroke: oklch(0.62 0.13 145);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.garden-leaf {
+  fill: oklch(0.66 0.15 145);
+}
+
+.garden-eye {
+  fill: oklch(0.3 0.05 280);
+  stroke: rgb(255 255 255 / 0.7);
+  stroke-width: 2;
+}
+
+.garden-eye.bright {
+  stroke: #ffffff;
+  stroke-width: 3;
+  filter: drop-shadow(0 0 8px oklch(0.9 0.1 95));
+}
+
+.garden-grow {
+  animation: grow-up 1100ms cubic-bezier(0.3, 1.1, 0.5, 1) both;
+}
+
+.garden-sway {
+  animation: sway 5s ease-in-out infinite;
+}
+
+.garden-tag {
+  position: absolute;
+  bottom: 4px;
+  display: flex;
+  flex-direction: column;
+  width: 80px;
+  color: oklch(0.95 0.02 90);
+  font-size: 11px;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.garden-tag.bright strong {
+  color: oklch(0.9 0.12 90);
+}
+
+@keyframes grow-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+
+  50% {
+    transform: rotate(2deg);
+  }
+}
+
+@keyframes twinkle {
+  50% {
+    opacity: 0.15;
+  }
+}
+
+/* The hours on a day and night clock, the sun going round to the busiest hour */
+.scene-skyclock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 358px;
+}
+
+.skyclock-face {
+  position: relative;
+  width: 280px;
+  height: 280px;
+}
+
+.skyclock-sky {
+  position: absolute;
+  left: 82px;
+  top: 82px;
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, oklch(0.25 0.06 270), oklch(0.7 0.13 60) 25%, oklch(0.88 0.08 220) 50%,
+    oklch(0.68 0.15 20) 75%, oklch(0.25 0.06 270));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25);
+  animation: pop-in 700ms ease-out both;
+}
+
+.skyclock-face svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.skyclock-bar {
+  stroke: rgb(255 255 255 / 0.82);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: draw-out 700ms ease-out both;
+}
+
+.skyclock-bar.peak {
+  stroke: oklch(0.88 0.15 85);
+}
+
+.skyclock-sun {
+  fill: oklch(0.88 0.15 85);
+  filter: drop-shadow(0 0 8px oklch(0.88 0.15 85));
+  rotate: var(--turn);
+  animation: sun-travel 1800ms 300ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.skyclock-hour {
+  fill: rgb(255 255 255 / 0.85);
+  font-size: 10px;
+  text-anchor: middle;
+}
+
+.skyclock-hour.h06,
+.skyclock-hour.h12 {
+  fill: rgb(0 0 0 / 0.6);
+}
+
+.skyclock-days {
+  display: grid;
+  gap: 4px;
+  margin-top: 18px;
+}
+
+.skyclock-day {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  box-sizing: border-box;
+  border-radius: 50%;
+}
+
+.skyclock-day.busiest {
+  border: 2px solid #ffffff;
+}
+
+.skyclock-day span {
+  border-radius: 50%;
+  background: #ffffff;
+  animation: pop-in 400ms ease-out both;
+}
+
+@keyframes draw-out {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes sun-travel {
+  from {
+    rotate: 0deg;
+  }
+}
+
+/* The music age as a birthday cake, a tier for each decade */
+.scene-cake {
+  width: 358px;
+}
+
+.scene-cake svg {
+  display: block;
+  width: 358px;
+  overflow: visible;
+}
+
+.cake-spark {
+  fill: oklch(0.9 0.12 85);
+  animation: twinkle 1.6s ease-in-out infinite;
+}
+
+.cake-plate {
+  fill: oklch(0.95 0.01 260);
+}
+
+.cake-tier {
+  animation: stack-in 600ms cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+
+.cake-pin {
+  stroke: oklch(0.85 0.03 80);
+  stroke-width: 2;
+}
+
+.cake-tag {
+  fill: #ffffff;
+}
+
+.cake-tag-text {
+  fill: oklch(0.3 0.05 30);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.cake-tag-text.top {
+  font-weight: 800;
+}
+
+.cake-candle {
+  animation: stack-in 500ms ease-out both;
+}
+
+.cake-digit {
+  fill: #ffffff;
+  font-size: 34px;
+  font-weight: 900;
+  text-anchor: middle;
+}
+
+.cake-flame {
+  fill: oklch(0.88 0.17 85);
+  animation: flame-dance 1s ease-in-out infinite;
+}
+
+@keyframes stack-in {
+  from {
+    opacity: 0;
+    transform: translateY(-40px);
+  }
+}
+
+@keyframes flame-dance {
+  50% {
+    transform: scale(0.8, 1.12);
+  }
+}
+
+/* The genres as a weather report */
+.scene-weather {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 358px;
+  text-align: left;
+}
+
+.weather-main {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.16);
+  animation: reveal 500ms ease-out both;
+}
+
+.weather-main-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.weather-share {
+  font-size: 52px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.weather-main-text strong {
+  font-size: 20px;
+}
+
+.weather-say {
+  color: rgb(255 255 255 / 0.8);
+  font-size: 13px;
+}
+
+.weather-days {
+  display: grid;
+  gap: 8px;
+}
+
+.weather-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 4px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.1);
+  text-align: center;
+  animation: reveal 500ms ease-out both;
+}
+
+.weather-day-share {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.weather-day-name {
+  overflow: hidden;
+  max-width: 100%;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.weather-day-word {
+  color: rgb(255 255 255 / 0.8);
+  font-size: 11px;
+}
+
+.weather-icon {
+  flex: none;
+  overflow: visible;
+  color: #ffffff;
+}
+
+.w-cloud {
+  fill: currentColor;
+  animation: drift 4s ease-in-out infinite alternate;
+}
+
+.w-cloud.back {
+  opacity: 0.55;
+  animation-delay: -2s;
+}
+
+.w-bolt {
+  animation: flash 2.4s ease-in-out infinite;
+}
+
+.w-drops {
+  animation: fall 1s linear infinite;
+}
+
+.w-wind {
+  animation: blow 2s ease-in-out infinite alternate;
+}
+
+.w-fog {
+  animation: drift 3s ease-in-out infinite alternate;
+}
+
+.w-sun {
+  animation: spin-ray 12s linear infinite;
+}
+
+.w-star {
+  animation: twinkle 1.6s ease-in-out infinite;
+}
+
+@keyframes drift {
+  to {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes flash {
+  0%,
+  40%,
+  60%,
+  100% {
+    opacity: 1;
+  }
+
+  48% {
+    opacity: 0.2;
+  }
+
+  52% {
+    opacity: 1;
+  }
+
+  56% {
+    opacity: 0.3;
+  }
+}
+
+@keyframes fall {
+  from {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+
+  to {
+    opacity: 0.2;
+    transform: translateY(5px);
+  }
+}
+
+@keyframes blow {
+  to {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes spin-ray {
+  to {
+    rotate: 360deg;
+  }
+}

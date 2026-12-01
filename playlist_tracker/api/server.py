@@ -57,7 +57,7 @@ class Api:
                 lambda query, body: recommend.preview(query.get("artist", ""), query.get("title", "")),
             ("GET", "/api/inbox"): lambda query, body: wrapped.inbox(),
             ("GET", "/api/wrapped"): lambda query, body: wrapped.summary(query["id"]),
-            ("GET", "/api/wrapped/due"): lambda query, body: wrapped.due(query.get("force") == "1"),
+            ("GET", "/api/wrapped/due"): lambda query, body: wrapped.due(query.get("force") == "1", query.get("theme")),
             ("GET", "/api/now"): self.now,
             ("GET", "/api/services"): lambda q, b: playlists.services(),
             ("GET", "/api/settings"): lambda q, b: settings.settings(),

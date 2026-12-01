@@ -71,6 +71,30 @@ class ScenePlayState extends State<ScenePlay> with SingleTickerProviderStateMixi
       AnimatedBuilder(animation: _curved, builder: (context, _) => widget.builder(context, _curved.value));
 }
 
+/// Keeps running while shown: [builder] gets the time in turns of [period]
+class SceneLoop extends StatefulWidget {
+  final Duration period;
+  final Widget Function(BuildContext context, double t) builder;
+
+  const SceneLoop({super.key, required this.period, required this.builder});
+
+  @override
+  State<SceneLoop> createState() => _SceneLoopState();
+}
+
+class _SceneLoopState extends State<SceneLoop> with SingleTickerProviderStateMixin {
+  late final _run = AnimationController(vsync: this, duration: widget.period)..repeat();
+
+  @override
+  void dispose() {
+    _run.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(animation: _run, builder: (context, _) => widget.builder(context, _run.value));
+}
+
 /// Written from left to right, as a hand writes it
 Widget _written(int delay, int duration, Widget child) => ScenePlay(
       delay: delay,

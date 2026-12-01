@@ -13,30 +13,6 @@ import 'package:flutter/material.dart';
 import '../../data/mood.dart';
 import 'wrapped_scene.dart';
 
-/// Keeps running while shown: [builder] gets the time in turns of [period]
-class _Loop extends StatefulWidget {
-  final Duration period;
-  final Widget Function(BuildContext context, double t) builder;
-
-  const _Loop({required this.period, required this.builder});
-
-  @override
-  State<_Loop> createState() => _LoopState();
-}
-
-class _LoopState extends State<_Loop> with SingleTickerProviderStateMixin {
-  late final _run = AnimationController(vsync: this, duration: widget.period)..repeat();
-
-  @override
-  void dispose() {
-    _run.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(animation: _run, builder: (context, _) => widget.builder(context, _run.value));
-}
-
 /// The song of the month on a cassette, its reels turning and its counter running up to the plays
 class AnalogCassette extends StatelessWidget {
   final String label;
@@ -48,7 +24,7 @@ class AnalogCassette extends StatelessWidget {
   const AnalogCassette(
       {super.key, required this.label, required this.side, required this.period, required this.counter, required this.counterLabel});
 
-  Widget _reel() => _Loop(
+  Widget _reel() => SceneLoop(
         period: const Duration(seconds: 3),
         builder: (context, t) => SizedBox.square(dimension: 60, child: CustomPaint(painter: _ReelPainter(t))),
       );
@@ -321,7 +297,7 @@ class AnalogJukebox extends StatelessWidget {
                   child: SizedBox(
                     width: 200,
                     height: 40,
-                    child: _Loop(
+                    child: SceneLoop(
                       period: const Duration(milliseconds: 900),
                       builder: (context, t) => CustomPaint(painter: _LightsPainter(t)),
                     ),
@@ -339,7 +315,7 @@ class AnalogJukebox extends StatelessWidget {
                       duration: 380,
                       builder: (context, t) => Opacity(
                         opacity: t,
-                        child: _Loop(
+                        child: SceneLoop(
                           period: const Duration(milliseconds: 1600),
                           builder: (context, pulse) {
                             final glow = i == 0 ? (0.5 - 0.5 * math.cos(pulse * 2 * math.pi)) : 0.0;
@@ -634,7 +610,7 @@ class AnalogEqualizer extends StatelessWidget {
             child: ScenePlay(
               delay: 0,
               duration: 1500,
-              builder: (context, grow) => _Loop(
+              builder: (context, grow) => SceneLoop(
                 period: const Duration(milliseconds: 1600),
                 builder: (context, t) => Row(
                   children: [
@@ -861,7 +837,8 @@ class AnalogCrates extends StatelessWidget {
                                 delay: 600,
                                 duration: 700,
                                 builder: (context, t) => Container(
-                                  width: crate.value * 7.0 * t,
+                                  // As long as its share against the biggest genre's, which a month of one genre fills
+                                  width: crate.value / math.max(1, crates.first.value) * 120 * t,
                                   height: 8,
                                   decoration: BoxDecoration(color: oklchColor(0.86, 0.15, 85), borderRadius: BorderRadius.circular(4)),
                                 ),

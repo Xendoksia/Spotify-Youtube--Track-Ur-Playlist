@@ -24,6 +24,7 @@ import 'detail_screen.dart';
 import 'genre_cards.dart' show capitalized;
 import 'wrapped_analog.dart';
 import 'wrapped_scene.dart';
+import 'wrapped_sky.dart';
 import 'wrapped_stage.dart';
 import 'wrapped_visuals.dart';
 
@@ -450,12 +451,55 @@ class WrappedInboxButton extends StatelessWidget {
         ),
       );
 
+  /// Held down, the bell lists the last month's summary in each of its looks instead, to check the designs on any
+  /// day (wrappedThemes): the month before, or this one while the month before has no plays, as the desktop app's
+  void _showThemes(BuildContext context) {
+    final now = DateTime.now();
+    final previous = periodRange(Period.month, 1, now);
+    final month = store.plays.any((p) => previous.contains(p.playedAt)) ? previous : periodRange(Period.month, 0, now);
+    if (!store.plays.any((p) => month.contains(p.playedAt))) return;
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: Text(context.t('wrapped.themes.title'), style: Theme.of(context).textTheme.titleLarge),
+            ),
+            for (final theme in wrappedThemes)
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+                leading: Icon(Icons.palette_outlined, color: Palette.of(context).muted),
+                title: Text(context.t('wrapped.theme.$theme')),
+                subtitle: Text(context.t('wrapped.themes.detail')),
+                onTap: () {
+                  Navigator.of(sheet).pop();
+                  Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => Theme(
+                          data: stageTheme(buildTheme(Brightness.dark)),
+                          child: WrappedScreen(store: store, month: month, theme: theme)),
+                      fullscreenDialog: true));
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: WrappedInbox.instance,
         builder: (context, _) {
           final count = WrappedInbox.instance.unseen;
-          return IconButton(
+          return GestureDetector(
+            onLongPress: () => _showThemes(context),
+            child: IconButton(
             tooltip: context.t('inbox.title'),
             visualDensity: VisualDensity.compact,
             onPressed: () => _show(context),
@@ -464,6 +508,7 @@ class WrappedInboxButton extends StatelessWidget {
               isLabelVisible: count > 0,
               backgroundColor: Palette.of(context).chart,
               child: Icon(count > 0 ? Icons.notifications : Icons.notifications_none),
+            ),
             ),
           );
         },
@@ -488,7 +533,10 @@ class WrappedScreen extends StatefulWidget {
   final DataStore store;
   final DateRange month;
 
-  const WrappedScreen({super.key, required this.store, required this.month});
+  /// A look to show the summary in instead of its month's, to check the designs (wrappedThemes)
+  final String? theme;
+
+  const WrappedScreen({super.key, required this.store, required this.month, this.theme});
 
   @override
   State<WrappedScreen> createState() => _WrappedScreenState();
@@ -582,10 +630,15 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
 
   /// This month's look is the stage theme (themeOf): its slides between the first and the last are drawn as a
   /// concert's (wrapped_scene.dart)
-  late final _stage = themeOf(widget.month) == 'stage';
+  late final _stage = _look == 'stage';
 
   /// This month's look is the analog theme: a record shop's (wrapped_analog.dart)
-  late final _analog = themeOf(widget.month) == 'analog';
+  late final _analog = _look == 'analog';
+
+  /// This month's look is the sky theme: a night sky's (wrapped_sky.dart)
+  late final _sky = _look == 'sky';
+
+  late final _look = wrappedThemes.contains(widget.theme) ? widget.theme! : themeOf(widget.month);
 
   /// "November 2026", "2026"
   String _periodName(BuildContext context) =>
@@ -985,6 +1038,42 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
 
   List<Widget> _topTrack(BuildContext context, WrappedData data) {
     final track = data.tracks.first;
+    if (_sky) {
+      final start = data.range.start;
+      final counts = List.filled(_year ? 12 : DateTime(start.year, start.month + 1, 0).day, 0);
+      for (final play in playsIn(widget.store.plays, data.range)) {
+        if (play.trackKey == track.key) counts[(_year ? play.playedAt.month : play.playedAt.day) - 1]++;
+      }
+      final most = List.generate(counts.length, (i) => i).reduce((a, b) => counts[b] > counts[a] ? b : a);
+      final monday = DateTime(2024, 1, 1);
+      return [
+        _caption(context, _of('wrapped.track.caption')),
+        SkyMoons(
+          cover: (size) => ArtworkImage.cover(artist: track.artist, album: track.album, name: track.title, size: size, corner: 0),
+          name: track.title,
+          by: context.t('wrapped.moon.by', {'artist': track.artist, 'count': context.number(track.plays)}),
+          title: context.t(_year ? 'wrapped.moon.title.year' : 'wrapped.moon.title', {'count': context.number(counts.where((n) => n > 0).length)}),
+          text: context.t('wrapped.moon.text', {
+            'date': _year
+                ? context.dateFormat('MMMM').format(DateTime(start.year, most + 1))
+                : context.dateFormat('d MMMM').format(DateTime(start.year, start.month, most + 1)),
+            'count': context.number(counts[most]),
+          }),
+          columns: _year ? 6 : 7,
+          blank: _year ? 0 : start.weekday - 1,
+          headers: _year ? const [] : [for (var d = 0; d < 7; d++) context.dateFormat('EEEEE').format(monday.add(Duration(days: d)))],
+          cells: [
+            for (final (i, count) in counts.indexed)
+              (
+                label: _year ? context.dateFormat('MMM').format(DateTime(start.year, i + 1)) : '${i + 1}',
+                count: count,
+                value: count / counts[most],
+              ),
+          ],
+          full: most,
+        ),
+      ];
+    }
     if (_analog) {
       return [
         _caption(context, _of('wrapped.track.caption')),
@@ -1048,6 +1137,68 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
 
   List<Widget> _topArtist(BuildContext context, WrappedData data) {
     final artist = data.artists.first;
+    if (_sky) {
+      final songs = topTracks(playsIn(widget.store.plays, data.range).where((p) => artistKeysOf(p).contains(artist.key)).toList(),
+          limit: flowerPetals);
+      final albums = <String, int>{};
+      final names = <String, String>{};
+      for (final song in songs) {
+        final album = albumTitle(song.album);
+        if (album.isEmpty) continue;
+        albums.update(album.toLowerCase(), (n) => n + song.plays, ifAbsent: () => song.plays);
+        names.putIfAbsent(album.toLowerCase(), () => album);
+      }
+      // By plays, the first met of a tie first, as the desktop app's sort
+      final met = albums.keys.toList();
+      final colored = (List.of(met)
+            ..sort((a, b) => albums[a] != albums[b] ? albums[b]!.compareTo(albums[a]!) : met.indexOf(a).compareTo(met.indexOf(b))))
+          .take(flowerAlbums)
+          .toList();
+      int tone(Ranked song) => colored.indexOf(albumTitle(song.album).toLowerCase());
+      final most = songs.isEmpty ? 1 : songs.first.plays;
+      final labelled = songs.take(5).map((song) => song.key).toSet();
+      // Petals of an album together, the albums by their plays and the songs without a color last
+      int place(Ranked song) => tone(song) >= 0 ? tone(song) : flowerAlbums;
+      final ordered = List.of(songs)
+        ..sort((a, b) => place(a) != place(b)
+            ? place(a).compareTo(place(b))
+            : a.plays != b.plays
+                ? b.plays.compareTo(a.plays)
+                : songs.indexOf(a).compareTo(songs.indexOf(b)));
+      final total = songs.fold<int>(0, (n, song) => n + song.plays);
+      return [
+        _caption(context, _of('wrapped.artist.caption')),
+        SkyFlower(
+          photo: (size) => ArtworkImage.artist(artist: artist.artist, size: size),
+          name: artist.title,
+          title: songs.length == 1
+              ? context.t('wrapped.flower.title.one')
+              : context.t('wrapped.flower.title', {'count': context.number(songs.length)}),
+          petals: [
+            for (final song in ordered)
+              (
+                value: song.plays / most,
+                tone: tone(song),
+                label: labelled.contains(song.key) ? '${petalName(song.title)} ${context.number(song.plays)}' : '',
+              ),
+          ],
+          albums: [
+            for (final (i, key) in colored.indexed) (names[key]!, i),
+            if (colored.isNotEmpty && songs.any((song) => tone(song) < 0)) (context.t('wrapped.flower.other'), -1),
+          ],
+        ),
+        if (colored.isNotEmpty && songs.length > 1)
+          _body(
+              context,
+              context.t('wrapped.flower.album', {
+                'album': names[colored.first]!,
+                'count': context.number(albums[colored.first]!),
+                'total': context.number(total),
+              }),
+              muted: false,
+              top: 16),
+      ];
+    }
     if (_analog) {
       final mine = playsIn(widget.store.plays, data.range).where((p) => artistKeysOf(p).contains(artist.key)).toList();
       final best = topTracks(mine, limit: 1).firstOrNull;
@@ -1216,6 +1367,35 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
       _ => (null, null),
     };
     final total = data.summary.plays;
+    if (_sky) {
+      final shown = rows.take(5).toList();
+      final spots = bubbleSpots[shown.length]!;
+      final sizes = bubbleSizes([for (final row in shown) row.plays]);
+      return [
+        _caption(context, 'wrapped.tracks.caption'),
+        _story(context, title ?? context.t('wrapped.bubbles.title'), text ?? context.t('wrapped.bubbles.text')),
+        SkyBubbles(
+          bubbles: [
+            for (final (i, row) in shown.indexed)
+              (
+                n: i + 1,
+                title: row.title,
+                artist: row.artist,
+                plays: context.number(row.plays),
+                cover: (size) => ArtworkImage.cover(artist: row.artist, album: row.album, name: row.title, size: size, corner: 0),
+                size: sizes[i],
+                x: spots[i].$1,
+                y: spots[i].$2,
+              ),
+          ],
+          ties: [
+            for (var i = 0; i + 1 < shown.length; i++)
+              if (shown[i].plays == shown[i + 1].plays)
+                (((spots[i].$1 + spots[i + 1].$1) / 2).roundToDouble(), ((spots[i].$2 + spots[i + 1].$2) / 2).roundToDouble()),
+          ],
+        ),
+      ];
+    }
     if (_analog) {
       final tied = ties.toList()..sort();
       return [
@@ -1286,6 +1466,37 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
       return context.t('wrapped.artists.$kind', {for (final MapEntry(:key, :value) in args.entries) key: value is int ? context.number(value) : value});
     }
 
+    if (_sky) {
+      final first = rows.first;
+      final near = first.plays - rows[1].plays;
+      return [
+        _caption(context, 'wrapped.artists.caption'),
+        _story(context, context.t('wrapped.orbit.title', {'name': first.title}), context.t('wrapped.orbit.text')),
+        SkyOrbit(
+          photo: (size) => ArtworkImage.artist(artist: first.artist, size: size),
+          planets: [
+            for (final (i, row) in rows.skip(1).take(4).indexed)
+              (
+                photo: (double size) => ArtworkImage.artist(artist: row.artist, size: size),
+                name: row.title,
+                radius: orbitRadius(first.plays - row.plays),
+                x: orbitSpot(i, first.plays - row.plays).$1,
+                y: orbitSpot(i, first.plays - row.plays).$2,
+                gap: first.plays > row.plays
+                    ? context.t('wrapped.artists.behind', {'count': context.number(first.plays - row.plays)})
+                    : context.t('wrapped.orbit.level'),
+              ),
+          ],
+        ),
+        _body(
+            context,
+            near == 0
+                ? context.t('wrapped.orbit.tie', {'name': rows[1].title})
+                : context.t('wrapped.orbit.near', {'name': rows[1].title, 'plays': context.plays(near)}),
+            muted: false,
+            top: 16),
+      ];
+    }
     if (_analog) {
       String? foot;
       for (final (i, row) in rows.indexed) {
@@ -1361,6 +1572,38 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
     var shown = artists.take(7).toList();
     if (bright != null && !shown.contains(bright)) shown = [...shown.take(6), bright];
     shown.sort((a, b) => a.at.compareTo(b.at));
+    if (_sky) {
+      var planted = data.discoveredTracks.take(gardenFlowers).toList();
+      if (first != null && !planted.contains(first)) planted = [...planted.take(gardenFlowers - 1), first];
+      planted.sort((a, b) => a.at.compareTo(b.at));
+      final most = planted.map((found) => found.row.plays).reduce(math.max);
+      return [
+        _caption(context, 'wrapped.discoveries.caption'),
+        _story(context, context.t('wrapped.garden.title', {'count': context.number(data.discoveredTracks.length)}),
+            context.t('wrapped.garden.text')),
+        SkyGarden(flowers: [
+          for (final found in planted)
+            (
+              cover: (size) => ArtworkImage.cover(artist: found.row.artist, album: found.row.album, name: found.row.title, size: size, corner: 0),
+              plays: context.number(found.row.plays),
+              date: context.dateFormat('d MMM').format(found.at),
+              height: found.row.plays / most,
+              bright: found == first,
+            ),
+        ]),
+        if (best != null && first != null && best.plays > 1)
+          _body(
+              context,
+              context.t('wrapped.garden.foot', {
+                'song': best.title,
+                'date': context.dateFormat('d MMMM').format(first.at),
+                'count': context.number(best.plays),
+              }),
+              muted: false,
+              top: 16),
+        if (artists.isNotEmpty) _body(context, context.t('wrapped.garden.artists', {'count': context.number(artists.length)}), top: 4),
+      ];
+    }
     if (_analog && bright != null) {
       return [
         _caption(context, 'wrapped.discoveries.caption'),
@@ -1460,6 +1703,24 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
     final columns = age.columns.where((column) => column.plays > 0).toList();
     String percent(int plays) => context.t('stats.percent', {'value': context.number(shareOf(plays, age.found))});
     final years = (start.year - age.median!).clamp(0, 9999);
+    if (_sky) {
+      // The decades played most, the oldest first in a tie, then from the oldest up
+      final tiers = (List.of(columns)..sort((a, b) => a.plays != b.plays ? b.plays.compareTo(a.plays) : a.decade.compareTo(b.decade)))
+          .take(cakeTiers)
+          .toList();
+      final top = tiers.first;
+      tiers.sort((a, b) => a.decade.compareTo(b.decade));
+      return [
+        _caption(context, 'wrapped.identity.caption'),
+        _story(context, context.t('wrapped.cake.title', {'age': context.number(years)}), null),
+        SkyCake(age: years, tiers: [
+          for (final column in tiers)
+            (label: context.t(decadeKey(column.decade)), share: percent(column.plays), value: column.plays / age.found, top: column == top),
+        ]),
+        _body(context, context.t('wrapped.cake.text', {'decade': context.t(decadeKey(top.decade))}), muted: false, top: 16),
+        _body(context, context.t('wrapped.cake.born', {'year': '${age.median}'}), top: 4),
+      ];
+    }
     if (_analog) {
       final top = columns.reduce((a, b) => b.plays > a.plays ? b : a);
       final decades = columns.map((c) => c.decade).toList();
@@ -1537,6 +1798,37 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
     final hours = data.hours;
     final peak = List.generate(24, (h) => h).reduce((a, b) => hours[b] > hours[a] ? b : a);
     String hour(int h) => '${(h % 24).toString().padLeft(2, '0')}:00';
+    if (_sky) {
+      final total = hours.fold<int>(0, (a, b) => a + b);
+      final (part, from, plays) = busiestDayPart(hours);
+      final (busiest, busiestPlays) = data.busiest!;
+      final counts = data.calendar;
+      return [
+        _caption(context, 'wrapped.rhythm.caption'),
+        _story(
+            context,
+            context.t('wrapped.eq.title.$part'),
+            total > 0
+                ? context.t('wrapped.eq.text', {'value': context.number((plays * 100 / total).round()), 'start': hour(from), 'end': hour(from + 6), 'peak': hour(peak)})
+                : null),
+        SkyClock(
+          hours: hours,
+          peak: peak,
+          counts: counts,
+          columns: _year ? 6 : 7,
+          blank: _year ? 0 : data.range.start.weekday - 1,
+          busiest: List.generate(counts.length, (i) => i).reduce((a, b) => counts[b] > counts[a] ? b : a),
+        ),
+        _body(
+            context,
+            context.t('wrapped.busiest', {
+              'day': context.dateFormat(_year ? 'd MMMM' : 'd MMMM, EEEE').format(busiest),
+              'plays': context.plays(busiestPlays),
+            }),
+            muted: false,
+            top: 16),
+      ];
+    }
     if (_analog) {
       final total = hours.fold<int>(0, (a, b) => a + b);
       final (part, from, plays) = busiestDayPart(hours);
@@ -1627,6 +1919,23 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
   List<Widget> _genres(BuildContext context, WrappedData data) {
     final (name, percent) = data.genres.first;
     String share(int value) => context.t('stats.percent', {'value': value});
+    if (_sky) {
+      final shown = data.genres.take(5).toList();
+      final kinds = weathersOf([for (final (genre, _) in shown) genreFamily(genre)]);
+      WeatherReport report(int i) => (
+            icon: kinds[i],
+            name: capitalized(shown[i].$1),
+            share: share(shown[i].$2),
+            word: capitalized(context.t('wrapped.weather.${kinds[i]}')),
+          );
+      return [
+        _caption(context, 'wrapped.genres.caption'),
+        _story(context, context.t(_year ? 'wrapped.weather.title.year' : 'wrapped.weather.title'), null),
+        SkyWeather(main: report(0), say: context.t('wrapped.weather.say.${kinds.first}'), others: [for (var i = 1; i < shown.length; i++) report(i)]),
+        _body(context, context.t(_year ? 'wrapped.weather.total.year' : 'wrapped.weather.total', {'weather': context.t('wrapped.weather.${kinds.first}')}),
+            top: 16),
+      ];
+    }
     if (_analog) {
       final leaders = data.genreArtists[name] ?? const <Ranked>[];
       return [
