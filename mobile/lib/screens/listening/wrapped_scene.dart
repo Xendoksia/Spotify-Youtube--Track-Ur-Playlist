@@ -187,21 +187,21 @@ class ScenePolaroid extends StatelessWidget {
             ),
           ),
           SizedBox(
-            height: 104,
+            height: 50,
             child: Stack(
+              clipBehavior: Clip.none,
               children: [
                 if (notes.isNotEmpty) Positioned(left: 0, top: 10, child: sceneTurned(-6, _written(1900, 700, Text(notes[0], style: note)))),
                 if (notes.length > 1) Positioned(right: 0, top: 4, child: sceneTurned(5, _written(2350, 700, Text(notes[1], style: note)))),
-                if (notes.length > 2)
-                  Positioned(
-                    left: 20,
-                    right: 0,
-                    top: 58,
-                    child: sceneTurned(-2, _written(2800, 900, Text(notes[2], textAlign: TextAlign.center, style: note))),
-                  ),
               ],
             ),
           ),
+          // Under the two, free to take a second line
+          if (notes.length > 2)
+            Padding(
+              padding: const EdgeInsets.only(left: 20, top: 4),
+              child: sceneTurned(-2, _written(2800, 900, Text(notes[2], textAlign: TextAlign.center, style: note))),
+            ),
         ],
       ),
     );

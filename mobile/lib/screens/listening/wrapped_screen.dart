@@ -1287,15 +1287,23 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
           // Smaller over the race
           child: data.raceTop.isEmpty
               ? ShareRing(share: share, size: 180, photo: ArtworkImage.artist(artist: artist.artist, size: 180))
-              : ShareRing(share: share, size: 120, photo: ArtworkImage.artist(artist: artist.artist, size: 120)),
+              : ShareRing(share: share, size: 96, photo: ArtworkImage.artist(artist: artist.artist, size: 96)),
         ),
       ),
       _heading(context, artist.title),
       _body(context,
           [context.plays(artist.plays), if (artist.minutes > 0) context.minutes(artist.minutes)].join('  ·  '),
           muted: false),
-      _chip(context, context.t('wrapped.artist.share', {'value': context.number((share * 100).round())}),
-          icon: Icons.pie_chart_outline),
+      // Over the race a small line, so the slide fits a phone's screen without scrolling
+      if (data.raceTop.isEmpty)
+        _chip(context, context.t('wrapped.artist.share', {'value': context.number((share * 100).round())}),
+            icon: Icons.pie_chart_outline)
+      else
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Text(context.t('wrapped.artist.share', {'value': context.number((share * 100).round())}),
+              textAlign: TextAlign.center, style: TextStyle(color: Palette.of(context).muted, fontSize: 13)),
+        ),
       ..._race(context, data),
     ];
   }

@@ -7817,7 +7817,7 @@ a.trk-list-name:hover {
 
 .polaroid-notes {
   position: relative;
-  height: 104px;
+  padding-top: 54px;
   font-size: 24px;
   line-height: 1.1;
 }
@@ -7829,7 +7829,8 @@ a.trk-list-name:hover {
 
 .polaroid-note.note-0 { left: 0; top: 10px; rotate: -6deg; }
 .polaroid-note.note-1 { right: 0; top: 4px; rotate: 5deg; }
-.polaroid-note.note-2 { left: 20px; right: 0; top: 60px; text-align: center; rotate: -2deg; white-space: normal; }
+/* Under the two, free to take a second line */
+.polaroid-note.note-2 { position: relative; display: block; margin-left: 20px; text-align: center; rotate: -2deg; white-space: normal; }
 
 /* The artist of the month on a concert ticket */
 .scene-ticket {

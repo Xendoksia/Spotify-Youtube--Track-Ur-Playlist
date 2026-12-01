@@ -381,9 +381,11 @@ def summary(value: str) -> dict:
             detail += f"  ·  {duration_text(artist['minutes'])}"
         share = artist["plays"] / totals["plays"] if totals["plays"] else 0
         race = race_parts(start, end, artist, artists_all[1], year) if len(artists_all) > 1 else []
+        share_text = t("wrapped.artist.share", value=number(round(share * 100)))
+        # Over the race the share is a small line, as on the phone, so the slide fits its screen
         parts = [{"type": "ring", "src": artist_url(artist["name"]), "share": share, "small": bool(race)},
                  {"type": "heading", "text": artist["name"]}, text(detail, muted=False),
-                 {"type": "chip", "icon": "artists", "text": t("wrapped.artist.share", value=number(round(share * 100)))}]
+                 text(share_text) if race else {"type": "chip", "icon": "artists", "text": share_text}]
         facts = artist_info.cached(artist["key"])
         # The race tells more than the artist's facts, and both would not fit
         if race:
