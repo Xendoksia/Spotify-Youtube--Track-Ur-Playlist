@@ -199,15 +199,23 @@ class WrappedNotice {
   }
 }
 
-/// The summaries ready and not seen yet, behind the bell on the listening page for the rest of their day: last
-/// month's and in January last year's too, so one whose notification was missed or swiped away is still there.
-/// Opening one takes it out: besides the notification, this is the only way to a summary, to keep it special
+/// The summaries ready, behind the bell on the listening page for the rest of their day, seen or not: last month's
+/// and in January last year's too, so one whose notification was missed or swiped away is still there and one seen
+/// can be opened again until midnight. Besides the notification, this is the only way to a summary, to keep it
+/// special
 class WrappedInbox extends ChangeNotifier {
   static final instance = WrappedInbox._();
 
   WrappedInbox._();
 
   var items = const <DateRange>[];
+
+  /// The keys of the items opened already, no longer new
+  var _seen = const <String>{};
+
+  bool isSeen(DateRange range) => _seen.contains(_key(range));
+
+  int get unseen => items.where((item) => !isSeen(item)).length;
 
   Future<void> update(List<Play> all, DateTime now) async {
     final prefs = await SharedPreferences.getInstance();
@@ -217,23 +225,24 @@ class WrappedInbox extends ChangeNotifier {
         if (now.month == DateTime.january) periodRange(Period.year, 1, now),
         periodRange(Period.month, 1, now),
       ])
-        if (all.any((p) => range.contains(p.playedAt)) && prefs.getString(_shownSetting(range)) != _key(range)) range,
+        if (all.any((p) => range.contains(p.playedAt))) range,
     ];
+    _seen = {for (final item in items) if (prefs.getString(_shownSetting(item)) == _key(item)) _key(item)};
     notifyListeners();
   }
 
-  /// Opened: out of the box, and its notification off the phone's
+  /// Opened: no longer new in the box, and its notification off the phone's
   Future<void> seen(DateRange range) async {
     final key = _key(range);
-    if (!items.any((item) => _key(item) == key)) return;
-    items = [for (final item in items) if (_key(item) != key) item];
+    if (!items.any((item) => _key(item) == key) || _seen.contains(key)) return;
+    _seen = {..._seen, key};
     notifyListeners();
     await (await SharedPreferences.getInstance()).setString(_shownSetting(range), key);
     await WrappedNotice.cancel(key);
   }
 }
 
-/// The bell on the listening page, with the number of summaries waiting
+/// The bell on the listening page, with the number of summaries not seen yet
 class WrappedInboxButton extends StatelessWidget {
   final DataStore store;
 
@@ -266,7 +275,8 @@ class WrappedInboxButton extends StatelessWidget {
                   for (final range in items)
                     ListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-                      leading: Icon(Icons.auto_awesome, color: Palette.of(context).chart),
+                      leading: Icon(Icons.auto_awesome,
+                          color: WrappedInbox.instance.isSeen(range) ? Palette.of(context).muted : Palette.of(context).chart),
                       title: Text(context.t('wrapped.inbox.item', {'name': _name(context, range)})),
                       subtitle: Text(context.t(isYear(range) ? 'wrapped.inbox.detail.year' : 'wrapped.inbox.detail')),
                       onTap: () {
@@ -286,7 +296,7 @@ class WrappedInboxButton extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: WrappedInbox.instance,
         builder: (context, _) {
-          final count = WrappedInbox.instance.items.length;
+          final count = WrappedInbox.instance.unseen;
           return IconButton(
             tooltip: context.t('inbox.title'),
             visualDensity: VisualDensity.compact,
@@ -302,7 +312,7 @@ class WrappedInboxButton extends StatelessWidget {
       );
 }
 
-/// Opening a summary waiting in the box takes it out. A month without plays has none (a notification of one is
+/// Opening a summary waiting in the box makes it no longer new. A month without plays has none (a notification of one is
 /// not sent, but one could still be asked for)
 void openWrapped(BuildContext context, DataStore store, DateRange month) {
   WrappedInbox.instance.seen(month);

@@ -1,6 +1,6 @@
 """
-The monthly and yearly summary as data for the desktop window: its slides, the bell's box of summaries not seen
-yet, and when one opens by itself. When a summary is there and who saw it follow the rules of
+The monthly and yearly summary as data for the desktop window: its slides, the bell's box of the summaries of
+the day, and when one opens by itself. When a summary is there and who saw it follow the rules of
 music/wrapped.py, which the phone follows too.
 
 A slide is a caption and parts shown one after another: big (a number counting up), heading, text, image, list,
@@ -36,13 +36,14 @@ def from_id(value: str) -> tuple[datetime, datetime]:
 
 
 def inbox() -> dict:
-    """The summaries waiting behind the bell."""
+    """The summaries waiting behind the bell, each new until seen."""
     items = []
     for summary in wrapped.inbox():
         year = wrapped.is_year(*summary)
         items.append({"id": summary_id(summary),
                       "title": t("wrapped.inbox.item", name=period_title("year" if year else "month", *summary)),
-                      "detail": t("wrapped.inbox.detail.year" if year else "wrapped.inbox.detail")})
+                      "detail": t("wrapped.inbox.detail.year" if year else "wrapped.inbox.detail"),
+                      "seen": wrapped.was_seen(summary)})
     return {"items": items}
 
 
@@ -123,7 +124,7 @@ def genre_message(first: str, second: str | None) -> str:
 
 
 def summary(value: str) -> dict:
-    """The slides of one summary; opening it takes it out of the box."""
+    """The slides of one summary; opening it marks it seen in the box."""
     start, end = from_id(value)
     wrapped.seen((start, end))
     year = wrapped.is_year(start, end)

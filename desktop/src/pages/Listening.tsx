@@ -34,7 +34,7 @@ export default function Listening({ request }: { request: OpenRequest | null }) 
     setDetailMood(mood);
   }, []);
   const tabScroll = useRef(0);
-  // The summary on display, over the tabs; opening one takes it out of the bell's box
+  // The summary on display, over the tabs; opening one makes it no longer new in the bell's box
   const [summary, setSummary] = useState<string | null>(null);
   const [inboxVersion, setInboxVersion] = useState(0);
   const openSummary = useCallback((id: string) => {
@@ -45,7 +45,7 @@ export default function Listening({ request }: { request: OpenRequest | null }) 
     scroller()?.scrollTo(0, 0);
   }, []);
   const closeSummary = useCallback(() => setSummary(null), []);
-  // Opened: the backend took it out of the box, so the bell counts again
+  // Opened: the backend marked it seen, so the bell counts again
   const summarySeen = useCallback(() => setInboxVersion((version) => version + 1), []);
 
   // The summary opens only from the "ready" notification (the one waiting, while its day lasts) or the bell, never

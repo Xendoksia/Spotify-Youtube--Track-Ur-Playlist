@@ -1,5 +1,6 @@
-/** The notifications box: a bell with the number of summaries waiting on it, and the card it opens under itself.
- * It holds the monthly and yearly summaries not seen yet (api/wrapped.py inbox); opening one takes it out. */
+/** The notifications box: a bell with the number of summaries not seen yet on it, and the card it opens under
+ * itself. It holds the monthly and yearly summaries of the day (api/wrapped.py inbox), seen ones too, until
+ * midnight. */
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { get } from "../api";
@@ -10,6 +11,7 @@ interface Item {
   id: string;
   title: string;
   detail: string;
+  seen: boolean;
 }
 
 export default function Inbox({ openSummary, version }: { openSummary: (id: string) => void; version: number }) {
@@ -17,11 +19,12 @@ export default function Inbox({ openSummary, version }: { openSummary: (id: stri
   const [items, setItems] = useState<Item[]>([]);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const unseen = items.filter((item) => !item.seen).length;
 
   const load = useCallback(() => {
     get<{ items: Item[] }>("/api/inbox").then((result) => setItems(result.items), () => {});
   }, []);
-  // version changes when a summary was opened, which takes it out of the box
+  // version changes when a summary was opened, which is then no longer new
   useEffect(load, [load, version]);
   // A summary became ready, or was seen on another device
   useEffect(() => window.tracker.onEvent((message) => {
@@ -57,13 +60,13 @@ export default function Inbox({ openSummary, version }: { openSummary: (id: stri
                 setOpen(!open);
               }}>
         <Icon name="bell" />
-        {items.length > 0 && <span className="badge">{number(items.length)}</span>}
+        {unseen > 0 && <span className="badge">{number(unseen)}</span>}
       </button>
       {open && (
         <div className="inbox-card">
           <header className="inbox-header">
             <span>{t("inbox.title")}</span>
-            {items.length > 0 && <span className="inbox-new">{t("inbox.new", { count: number(items.length) })}</span>}
+            {unseen > 0 && <span className="inbox-new">{t("inbox.new", { count: number(unseen) })}</span>}
           </header>
           {items.length === 0 ? (
             <div className="inbox-empty">
@@ -76,7 +79,7 @@ export default function Inbox({ openSummary, version }: { openSummary: (id: stri
               setOpen(false);
               openSummary(item.id);
             }}>
-              <span className="inbox-dot" />
+              <span className={`inbox-dot${item.seen ? " seen" : ""}`} />
               <span className="inbox-text">
                 <strong>{item.title}</strong>
                 <span className="muted">{item.detail}</span>

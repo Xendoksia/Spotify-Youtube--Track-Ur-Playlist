@@ -1,8 +1,8 @@
 """
 When the monthly (or yearly) summary is there and who saw it: it is there only on the first day of a month from
 FROM_HOUR to midnight, for the month before, and on the first of January for the year before too. It never opens
-by itself: a notification says it is ready (notice_due) and opens it, and until seen or the day is over it waits
-behind the bell (inbox). Once seen, or the next day, it is gone, to keep it special. The slides are made in
+by itself: a notification says it is ready (notice_due) and opens it, and for the rest of its day it waits behind
+the bell (inbox), new until seen. The next day it is gone, to keep it special. The slides are made in
 api/wrapped.py.
 """
 
@@ -61,15 +61,18 @@ def _setting(summary: tuple[datetime, datetime], what: str) -> str:
 
 
 def inbox() -> list[tuple[datetime, datetime]]:
-    """The summaries ready and not seen yet, behind the bell for the rest of their day, so one whose notification
-    was missed is still there. Opening one takes it out (seen)."""
-    config = load_config()
-    return [summary for summary in available() if config.get(_setting(summary, "SHOWN")) != _key(summary)]
+    """The summaries ready, behind the bell for the rest of their day, seen or not, so one whose notification was
+    missed is still there and one seen can be opened again until midnight."""
+    return available()
+
+
+def was_seen(summary: tuple[datetime, datetime]) -> bool:
+    return load_config().get(_setting(summary, "SHOWN")) == _key(summary)
 
 
 def seen(summary: tuple[datetime, datetime]) -> None:
-    """Opened: out of the box, when it was there (another month's summary leaves it as it is)."""
-    if _key(summary) in {_key(waiting) for waiting in inbox()}:
+    """Opened: no longer new in the box, when it was there (another month's summary leaves it as it is)."""
+    if _key(summary) in {_key(waiting) for waiting in inbox()} and not was_seen(summary):
         mark_shown(summary)
 
 

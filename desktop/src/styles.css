@@ -2936,6 +2936,11 @@ polygon.web-before {
   background: var(--focus);
 }
 
+/* Seen: still there until midnight, no longer new */
+.inbox-dot.seen {
+  visibility: hidden;
+}
+
 .inbox-text {
   display: flex;
   flex-direction: column;
