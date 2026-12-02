@@ -375,7 +375,7 @@ function Typewriter({ part }: { part: Extract<EndPart, { type: "typewriter" }> }
         if (n + 1 >= total) window.clearInterval(timer);
         return Math.min(total, n + 1);
       }), TYPE_MS);
-    }, 400);
+    }, TYPE_START_MS);
     return () => {
       window.clearTimeout(start);
       window.clearInterval(timer);
@@ -408,8 +408,9 @@ function Typewriter({ part }: { part: Extract<EndPart, { type: "typewriter" }> }
   );
 }
 
-/** How long a letter takes to type */
-const TYPE_MS = 38;
+/** How long a letter takes to type, and when the first is typed (the sound, effects.ts, keeps to them) */
+export const TYPE_MS = 38;
+export const TYPE_START_MS = 400;
 
 export default function EndPartView({ part }: { part: EndPart }) {
   switch (part.type) {

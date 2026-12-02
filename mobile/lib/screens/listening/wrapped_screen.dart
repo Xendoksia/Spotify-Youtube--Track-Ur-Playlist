@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/artwork.dart';
+import '../../data/effects.dart';
 import '../../data/genres.dart';
 import '../../data/models.dart';
 import '../../data/mood.dart';
@@ -634,6 +635,35 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
     } else {
       Preview.instance.play(song.$1, song.$2);
     }
+    _playEffect(index);
+  }
+
+  /// The place of the rhythm slide, as build lays the slides out
+  int get _rhythmIndex =>
+      1 +
+      [
+        _data.tracks.isNotEmpty,
+        _data.artists.isNotEmpty,
+        _data.tracks.length > 1,
+        _data.artists.length > 1,
+        _data.discoveredTracks.isNotEmpty,
+      ].where((shown) => shown).length;
+
+  /// The analog theme's typewriter and the stage theme's pulse have sounds of their own (data/effects.dart),
+  /// played with the sound on from as far into the slide as it has come
+  void _playEffect(int index) {
+    final effect = !_sound
+        ? null
+        : _analog && index == 0
+            ? (typingSamples([for (final line in _typewriterLines(context, _data)) line.text], typeMs, typeStartMs), false)
+            : _stage && index == _rhythmIndex && _data.summary.plays > 0
+                ? (heartbeatSamples(), true)
+                : null;
+    if (effect == null) {
+      Effects.instance.stop();
+    } else {
+      Effects.instance.play(effect.$1, loop: effect.$2, offset: _slideTime * _timer.value);
+    }
   }
 
   /// This month's look is the stage theme (themeOf): its slides between the first and the last are drawn as a
@@ -677,6 +707,10 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
     super.initState();
     _songs;
     _timer.forward();
+    // The first slide's effect, the typewriter's, starts with it
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _playEffect(0);
+    });
     _readColors();
   }
 
@@ -781,8 +815,9 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
 
   void _pause(bool paused) {
     _paused.value = paused;
-    // Held, the song waits too
+    // Held, the song waits too, and so does the sound
     Preview.instance.hold(paused);
+    Effects.instance.hold(paused);
     if (paused) {
       _timer.stop();
     } else if (!_timer.isCompleted) {
@@ -793,6 +828,7 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
   @override
   void dispose() {
     Preview.instance.stop();
+    Effects.instance.stop();
     _pages.dispose();
     _index.dispose();
     _timer.dispose();
@@ -1033,11 +1069,28 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
         ),
       );
 
-  List<Widget> _intro(BuildContext context, WrappedData data) {
+  /// The analog intro's lines: the period's name, the minutes, the hours, the change and the counts
+  List<({String text, double size, bool bold, bool gap})> _typewriterLines(BuildContext context, WrappedData data) {
+    final (summary, hours, changeText, _, detail) = _introTexts(context, data);
+    return [
+      (text: _upper(_periodName(context)), size: 22, bold: true, gap: true),
+      if (summary.minutes > 0) ...[
+        (text: context.t('wrapped.minutes', {'minutes': context.number(summary.minutes)}), size: 30, bold: true, gap: false),
+        (text: context.t('wrapped.intro.listened'), size: 20, bold: false, gap: true),
+        if (hours >= 2) (text: context.t('wrapped.hours', {'hours': context.number(hours)}), size: 15, bold: false, gap: false),
+      ] else
+        (text: context.plays(summary.plays), size: 30, bold: true, gap: false),
+      if (changeText != null) (text: changeText, size: 15, bold: false, gap: false),
+      (text: detail, size: 15, bold: false, gap: false),
+    ];
+  }
+
+  /// The intro's numbers in words: the summary, its hours, how it compares with the period before (and whether
+  /// it is up) and its counts
+  (Summary, int, String?, bool, String) _introTexts(BuildContext context, WrappedData data) {
     final summary = data.summary;
     final previous = data.previous;
     final hours = summary.minutes ~/ 60;
-    // How this month compares with the one before, by time listened (by plays when lengths are missing)
     final (now, before) =
         previous != null && summary.minutes > 0 && previous.minutes > 0
             ? (summary.minutes, previous.minutes)
@@ -1046,32 +1099,28 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
     final previousName = _year
         ? '${data.range.start.year - 1}'
         : context.dateFormat('MMMM').format(DateTime(data.range.start.year, data.range.start.month - 1));
+    final changeText = before > 0 && change.abs() >= 1
+        ? context.t('${change > 0 ? 'wrapped.change.up' : 'wrapped.change.down'}${_year ? '.year' : ''}',
+            {'value': context.number(change.abs()), 'previous': previousName})
+        : null;
     final detail = context.t('wrapped.intro.detail', {
       'plays': context.plays(summary.plays),
       'tracks': context.number(summary.tracks),
       'artists': context.number(summary.artists),
     });
-    final changeText = before > 0 && change.abs() >= 1
-        ? context.t('${change > 0 ? 'wrapped.change.up' : 'wrapped.change.down'}${_year ? '.year' : ''}',
-            {'value': context.number(change.abs()), 'previous': previousName})
-        : null;
+    return (summary, hours, changeText, change > 0, detail);
+  }
+
+  List<Widget> _intro(BuildContext context, WrappedData data) {
+    // How this month compares with the one before, by time listened (by plays when lengths are missing)
+    final (summary, hours, changeText, up, detail) = _introTexts(context, data);
     if (_analog) {
       // Typed out on a sheet coming up out of a typewriter, the same lines as the others' (api/wrapped_ends.py)
       return [
         _year
             ? _caption(context, 'wrapped.intro.caption.year', {'year': '${data.range.start.year}'})
             : _caption(context, 'wrapped.intro.caption', {'month': context.dateFormat('MMMM').format(data.range.start)}),
-        EndTypewriter(lines: [
-          (text: _upper(_periodName(context)), size: 22, bold: true, gap: true),
-          if (summary.minutes > 0) ...[
-            (text: context.t('wrapped.minutes', {'minutes': context.number(summary.minutes)}), size: 30, bold: true, gap: false),
-            (text: context.t('wrapped.intro.listened'), size: 20, bold: false, gap: true),
-            if (hours >= 2) (text: context.t('wrapped.hours', {'hours': context.number(hours)}), size: 15, bold: false, gap: false),
-          ] else
-            (text: context.plays(summary.plays), size: 30, bold: true, gap: false),
-          if (changeText != null) (text: changeText, size: 15, bold: false, gap: false),
-          (text: detail, size: 15, bold: false, gap: false),
-        ]),
+        EndTypewriter(lines: _typewriterLines(context, data)),
       ];
     }
     return [
@@ -1088,23 +1137,8 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
         if (hours >= 2) _chip(context, context.t('wrapped.hours', {'hours': context.number(hours)}), icon: Icons.schedule),
       ] else
         _big(context, summary.plays, context.plays),
-      if (before > 0 && change.abs() >= 1)
-        _chip(
-          context,
-          context.t(
-            '${change > 0 ? 'wrapped.change.up' : 'wrapped.change.down'}${_year ? '.year' : ''}',
-            {'value': context.number(change.abs()), 'previous': previousName},
-          ),
-          icon: change > 0 ? Icons.trending_up : Icons.trending_down,
-        ),
-      _body(
-          context,
-          context.t('wrapped.intro.detail', {
-            'plays': context.plays(summary.plays),
-            'tracks': context.number(summary.tracks),
-            'artists': context.number(summary.artists),
-          }),
-          top: 20),
+      if (changeText != null) _chip(context, changeText, icon: up ? Icons.trending_up : Icons.trending_down),
+      _body(context, detail, top: 20),
     ];
   }
 

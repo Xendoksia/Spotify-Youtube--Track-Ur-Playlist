@@ -300,8 +300,9 @@ class EndMarquee extends StatelessWidget {
 
 // The analog intro
 
-/// How long a letter takes to type
-const _typeMs = 38;
+/// How long a letter takes to type, and when the first is typed (the sound, data/effects.dart, keeps to them)
+const typeMs = 38;
+const typeStartMs = 400;
 
 /// A sheet typed out a letter at a time while it comes up out of a typewriter, a caret at the letter being typed:
 /// the period's name, the big number and the lines under it (api/wrapped_ends.py typewriter)
@@ -365,8 +366,8 @@ class EndTypewriter extends StatelessWidget {
     return SceneFit(
       width: 350,
       child: ScenePlay(
-        delay: 400,
-        duration: math.max(1, total) * _typeMs,
+        delay: typeStartMs,
+        duration: math.max(1, total) * typeMs,
         curve: Curves.linear,
         builder: (context, t) {
           final typed = (t * total).floor();

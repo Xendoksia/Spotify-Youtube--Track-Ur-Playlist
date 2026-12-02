@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playlist_tracker/data/effects.dart';
 import 'package:playlist_tracker/data/stats.dart';
 import 'package:playlist_tracker/screens/listening/wrapped_screen.dart';
 import 'package:playlist_tracker/screens/listening/wrapped_ends.dart';
@@ -22,5 +23,18 @@ void main() {
     // WrappedEnds.tsx skyStars gives the same for seed 41
     final first = skyStars(2, 41).first;
     expect((first.x * 1e6).round(), 556062);
+  });
+
+  test('the sound effects are made the same each time and fit a WAV file', () {
+    final typing = typingSamples(['KASIM 2026', '3.219 dakika'], 38, 400);
+    // 22 letters a step apart from 0.4 s, and 1.2 s more for the bell to fade
+    expect(typing.length, ((400 + 22 * 38 + 1200) / 1000 * 22050).ceil());
+    expect(typing.every((s) => s >= -1 && s <= 1), isTrue);
+    expect(typing.sublist(0, 8000).every((s) => s == 0), isTrue);
+    expect(typingSamples(['A'], 38, 400), typingSamples(['A'], 38, 400));
+    final beat = heartbeatSamples();
+    expect(beat.length, (0.92 * 22050).round());
+    expect(beat.map((s) => s.abs()).reduce((a, b) => a > b ? a : b), greaterThan(0.3));
+    expect(wavOf(beat).length, 44 + beat.length * 2);
   });
 }

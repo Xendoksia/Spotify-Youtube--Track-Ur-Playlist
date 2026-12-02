@@ -10,12 +10,13 @@ import Icon, { IconName } from "../components/Icon";
 import { useCountUp } from "../components/motion";
 import Picture from "../components/Picture";
 import Sigil from "../components/Sigil";
+import { heartbeatSamples, holdEffect, playEffect, stopEffect, typingSamples } from "../effects";
 import { AppInfo, makeTexts, TextsContext, useTexts } from "../i18n";
 import type { Mood } from "../mood";
 import { Column, useOpenDetail } from "../navigation";
 import { holdPreview, playPreview, preloadPreview, stopPreview } from "../preview";
 import AnalogPartView, { AnalogPart, ANALOG_PARTS } from "./WrappedAnalog";
-import EndPartView, { EndPart, END_PARTS, SkyBackdrop, SkyIntro, StageCurtain } from "./WrappedEnds";
+import EndPartView, { EndPart, END_PARTS, SkyBackdrop, SkyIntro, StageCurtain, TYPE_MS, TYPE_START_MS } from "./WrappedEnds";
 import ScenePartView, { ScenePart, SCENE_PARTS } from "./WrappedScene";
 import SkyPartView, { SkyPart, SKY_PARTS } from "./WrappedSky";
 
@@ -651,6 +652,27 @@ export default function Wrapped({ id, active, onClose, onSeen }: {
   useEffect(() => stopPreview, []);
   // Paused, the song waits too
   useEffect(() => holdPreview(paused || shareOpen), [paused, shareOpen]);
+
+  // The analog theme's typewriter and the stage theme's pulse have sounds of their own (effects.ts), played
+  // with the sound on from as far into the slide as it has come
+  const slideShown = useRef(performance.now());
+  useEffect(() => {
+    slideShown.current = performance.now();
+  }, [index]);
+  const effect = useMemo(() => {
+    const parts = data?.slides[index]?.parts ?? [];
+    const typed = parts.find((part) => part.type === "typewriter");
+    if (typed && typed.type === "typewriter") {
+      return { samples: typingSamples(typed.lines.map((line) => line.text), TYPE_MS, TYPE_START_MS), loop: false };
+    }
+    return parts.some((part) => part.type === "pulse") ? { samples: heartbeatSamples(), loop: true } : null;
+  }, [data, index]);
+  useEffect(() => {
+    if (effect && sound && active) playEffect(effect.samples, effect.loop, (performance.now() - slideShown.current) / 1000);
+    else stopEffect();
+    return stopEffect;
+  }, [effect, sound, active]);
+  useEffect(() => holdEffect(paused || shareOpen), [paused, shareOpen]);
 
   const count = data?.slides.length ?? 0;
   const step = (direction: number) => {
