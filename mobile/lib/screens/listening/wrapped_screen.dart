@@ -23,6 +23,7 @@ import '../../widgets/format.dart';
 import 'detail_screen.dart';
 import 'genre_cards.dart' show capitalized;
 import 'wrapped_analog.dart';
+import 'wrapped_ends.dart';
 import 'wrapped_scene.dart';
 import 'wrapped_sky.dart';
 import 'wrapped_stage.dart';
@@ -803,7 +804,7 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
       if (data.summary.plays > 0) (_Entrance.rise, () => _rhythm(context, data)),
       if (data.age.oldest != null) (_Entrance.spin, () => _identity(context, data, month)),
       if (data.genres.isNotEmpty) (_Entrance.fromRight, () => _genres(context, data)),
-      if (data.summary.plays > 0) (_Entrance.zoom, () => _closing(context, data, month)),
+      if (data.summary.plays > 0) (_Entrance.zoom, () => _closing(context, data)),
     ];
     _count = slides.length;
     final muted = Colors.white.withValues(alpha: 0.72);
@@ -865,7 +866,7 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
                               child: _Slide(
                               key: ValueKey(index),
                               entrance: slides[index].$1,
-                              background: index == 0 ? _wall(data) : null,
+                              background: index == 0 ? (curtainThemes.contains(_look) ? const StageCurtain() : _wall(data)) : null,
                               reach: reach,
                               reachBelow: reachBelow,
                               child: slides[index].$2()),
@@ -1034,9 +1035,13 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
         ? '${data.range.start.year - 1}'
         : context.dateFormat('MMMM').format(DateTime(data.range.start.year, data.range.start.month - 1));
     return [
-      _year
-          ? _caption(context, 'wrapped.intro.caption.year', {'year': '${data.range.start.year}'})
-          : _caption(context, 'wrapped.intro.caption', {'month': context.dateFormat('MMMM').format(data.range.start)}),
+      // On the stage behind the curtain, under the lit sign that carries the period's name
+      if (curtainThemes.contains(_look))
+        EndMarquee(sign: _upper(_periodName(context)), caption: _upper(context.t('wrapped.curtain.caption')))
+      else if (_year)
+        _caption(context, 'wrapped.intro.caption.year', {'year': '${data.range.start.year}'})
+      else
+        _caption(context, 'wrapped.intro.caption', {'month': context.dateFormat('MMMM').format(data.range.start)}),
       if (summary.minutes > 0) ...[
         _big(context, summary.minutes, (m) => context.t('wrapped.minutes', {'minutes': context.number(m)})),
         _body(context, context.t('wrapped.intro.listened'), muted: false),
@@ -2026,200 +2031,138 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
     ];
   }
 
-  List<Widget> _closing(BuildContext context, WrappedData data, String month) =>
-      [_Poster(data: data, month: month, year: _year, open: _open)];
-}
-
-/// The closing slide: the month on one card, made to be looked at (or screenshotted) on its own
-class _Poster extends StatelessWidget {
-  /// How long the card's rows take to come in, one after another
-  static const _rows = Duration(milliseconds: 1600);
-
-  final WrappedData data;
-  final String month;
-
-  /// A year's card: "Your year at a glance", "Genre of the year"
-  final bool year;
-  final void Function(DetailTarget target) open;
-
-  const _Poster({required this.data, required this.month, required this.year, required this.open});
-
-  String _of(String key) => year ? '$key.year' : key;
-
-  /// Fades and slides in its child once [order] of the card's rows have come in
-  Widget _later(int order, Widget child) {
-    final start = (order * 0.07).clamp(0.0, 0.7);
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: _rows,
-      curve: Interval(start, (start + 0.3).clamp(0.0, 1.0), curve: Curves.easeOutCubic),
-      builder: (context, shown, child) => Opacity(
-        opacity: shown,
-        child: Transform.translate(offset: Offset(0, 12 * (1 - shown)), child: child),
-      ),
-      child: child,
-    );
-  }
-
-  /// The top three artists' photos, the first in front and bigger
-  Widget _photos(BuildContext context) {
-    final artists = data.artists.take(3).toList();
-    if (artists.isEmpty) return const SizedBox();
-    const big = 112.0, small = 76.0;
-    Widget ring(Widget child) => Container(
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.85)),
-          child: child,
-        );
-    Widget photo(int index, double size) => GestureDetector(
-          onTap: () => open(DetailTarget.ranked(DetailKind.artist, artists[index])),
-          child: ring(ArtworkImage.artist(artist: artists[index].artist, size: size)),
-        );
-    return SizedBox(
-      height: big + 6,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          if (artists.length > 1) Transform.translate(offset: const Offset(-74, 14), child: photo(1, small)),
-          if (artists.length > 2) Transform.translate(offset: const Offset(74, 14), child: photo(2, small)),
-          photo(0, big),
-        ],
-      ),
-    );
-  }
-
-  Widget _column(BuildContext context, String title, List<Ranked> rows, DetailKind kind, int first) {
-    final muted = Palette.of(context).muted;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _later(first, Text(title, style: TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w600))),
-        const SizedBox(height: 6),
-        for (final (index, row) in rows.indexed)
-          _later(
-            first + 1 + index,
-            InkWell(
-              onTap: () => open(DetailTarget.ranked(kind, row)),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 3),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 18,
-                      child: Text('${index + 1}',
-                          style: TextStyle(
-                              color: index == 0 ? Palette.of(context).chart : muted, fontWeight: FontWeight.w700)),
-                    ),
-                    Expanded(
-                      child: Text(row.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontWeight: index == 0 ? FontWeight.w700 : FontWeight.w500)),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = Palette.of(context);
+  /// The period on one card in the theme's own way (api/wrapped_ends.py): a record's back sleeve, a backstage
+  /// pass, a newspaper's front page or a star chart
+  List<Widget> _closing(BuildContext context, WrappedData data) {
     final summary = data.summary;
-    final big = Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, height: 1.1);
-    final label = TextStyle(color: palette.muted, fontSize: 12, fontWeight: FontWeight.w600);
+    if (data.artists.isEmpty) return const [];
     final genre = data.genres.isEmpty ? null : capitalized(data.genres.first.$1);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: palette.border),
-        // A pane of glass over the stage's color
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Colors.white.withValues(alpha: 0.16), Colors.black.withValues(alpha: 0.22)],
+    final line = [
+      context.plays(summary.plays),
+      context.t('wrapped.poster.tracks', {'count': context.number(summary.tracks)}),
+      context.t('wrapped.poster.artists', {'count': context.number(summary.artists)}),
+    ].join('  ·  ');
+    EndRow song(Ranked row) => (
+          name: row.title,
+          artist: row.subtitle,
+          plays: context.number(row.plays),
+          open: () => _open(DetailTarget.ranked(DetailKind.track, row)),
+        );
+    EndRow artist(Ranked row) =>
+        (name: row.title, artist: '', plays: context.number(row.plays), open: () => _open(DetailTarget.ranked(DetailKind.artist, row)));
+    Widget Function(double size) photo(Ranked row) =>
+        (size) => ArtworkImage.artist(artist: row.artist, size: size, round: false);
+    final star = data.artists.first;
+    final start = data.range.start;
+    final minutes = summary.minutes > 0
+        ? context.t('wrapped.pass.time', {'minutes': context.number(summary.minutes)})
+        : context.plays(summary.plays);
+    if (_stage) {
+      return [
+        EndPass(
+          head: _upper(context.t('wrapped.pass.head')),
+          tour: _upper(_year
+              ? context.t('wrapped.ticket.tour.year', {'year': '${start.year}'})
+              : context.t('wrapped.ticket.tour', {'month': context.dateFormat('MMMM').format(start), 'year': '${start.year}'})),
+          badge: _upper(context.t('wrapped.pass.badge')),
+          starLabel: _upper(context.t('wrapped.pass.star')),
+          starPhoto: photo(star),
+          starName: star.title,
+          starPlays: context.plays(star.plays),
+          openStar: () => _open(DetailTarget.ranked(DetailKind.artist, star)),
+          lineupLabel: _upper(context.t('wrapped.pass.lineup')),
+          lineup: [for (final row in data.artists.skip(1)) (photo(row), artist(row))],
+          setlistLabel: _upper(context.t('wrapped.pass.setlist')),
+          setlist: [for (final row in data.tracks) song(row)],
+          minutesLabel: _upper(context.t('wrapped.pass.minutes')),
+          minutes: minutes,
+          genre: genre == null ? '' : nameUpper(genre),
+          line: line,
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _photos(context),
-          const SizedBox(height: 14),
-          _later(
-            1,
-            Text(month,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-          ),
-          _later(
-            1,
-            Text(context.t(_of('wrapped.poster.caption')),
-                textAlign: TextAlign.center, style: label.copyWith(letterSpacing: 1.5)),
-          ),
-          const SizedBox(height: 18),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                  child: _column(context, context.t('wrapped.artists.caption'), data.artists, DetailKind.artist, 2)),
-              const SizedBox(width: 14),
-              Expanded(child: _column(context, context.t('wrapped.tracks.caption'), data.tracks, DetailKind.track, 3)),
-            ],
-          ),
-          const SizedBox(height: 18),
-          _later(
-            9,
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(context.t('wrapped.poster.minutes'), style: label),
-                      TweenAnimationBuilder<double>(
-                        tween: Tween(begin: 0, end: summary.minutes.toDouble()),
-                        duration: _rows,
-                        curve: const Interval(0.5, 1, curve: Curves.easeOutCubic),
-                        builder: (context, shown, _) =>
-                            Text(context.number(shown.round()), style: big?.copyWith(color: palette.chart)),
-                      ),
-                    ],
-                  ),
-                ),
-                if (genre != null)
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(context.t(_of('wrapped.genre')), style: label),
-                        Text(genre, maxLines: 2, overflow: TextOverflow.ellipsis, style: big?.copyWith(fontSize: 22)),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          _later(
-            10,
-            Text(
-              [
-                context.plays(summary.plays),
-                context.t('wrapped.poster.tracks', {'count': context.number(summary.tracks)}),
-                context.t('wrapped.poster.artists', {'count': context.number(summary.artists)}),
-              ].join('  ·  '),
-              textAlign: TextAlign.center,
-              style: TextStyle(color: palette.muted, fontSize: 13),
-            ),
-          ),
+      ];
+    }
+    if (_analog) {
+      final race = data.raceTop.isEmpty || data.raceTop.last == 0 ? null : raceOf(data.raceTop, data.raceRunner);
+      final period = _year ? '.year' : '';
+      final name = {'name': star.title};
+      final headline = race == null
+          ? context.t('wrapped.news.top$period', name)
+          : switch (race.kind) {
+              RaceKind.late => race.passed == data.raceTop.length - 1
+                  ? context.t('wrapped.news.late.last$period', name)
+                  : context.t('wrapped.news.late', name),
+              RaceKind.never => context.t('wrapped.news.never$period', name),
+              RaceKind.lead => race.changes >= 2 ? context.t('wrapped.news.swaps', name) : context.t('wrapped.news.early', name),
+            };
+      final sentence = _raceWords(context, data)?.$2;
+      return [
+        EndNewspaper(
+          name: context.t('wrapped.news.name'),
+          date: _upper(context.dateFormat('d MMMM y').format(data.range.end)),
+          issue: _upper(context.t('wrapped.news.issue', {'period': _periodName(context)})),
+          price: summary.minutes > 0 ? _upper(context.t('wrapped.news.price', {'minutes': context.number(summary.minutes)})) : '',
+          headline: headline,
+          photo: photo(star),
+          openPhoto: () => _open(DetailTarget.ranked(DetailKind.artist, star)),
+          caption: sentence == null || sentence.isEmpty ? context.plays(star.plays) : sentence,
+          songsTitle: _upper(context.t('wrapped.news.songs')),
+          artistsTitle: _upper(context.t('wrapped.news.artists')),
+          songs: [for (final row in data.tracks) song(row)],
+          artists: [for (final row in data.artists) artist(row)],
+          numberTitle: _upper(context.t(_year ? 'wrapped.news.number.year' : 'wrapped.news.number')),
+          number: minutes,
+          weatherTitle: _upper(context.t('wrapped.news.weather')),
+          weather: genre ?? '',
+          weatherText: genre == null
+              ? ''
+              : context.t('wrapped.genre.share', {'value': context.t('stats.percent', {'value': data.genres.first.$2})}),
+          line: line,
+        ),
+      ];
+    }
+    if (_sky) {
+      return [
+        EndStarMap(
+          title: _upper(context.t('wrapped.stars.title', {'period': _periodName(context)})),
+          text: context.t('wrapped.stars.text', {'count': context.number(summary.artists)}),
+          stars: [
+            for (final row in data.artists)
+              (
+                name: row.title,
+                plays: context.plays(row.plays),
+                size: ((3 + 5 * row.plays / star.plays) * 10).round() / 10,
+                open: () => _open(DetailTarget.ranked(DetailKind.artist, row)),
+              ),
+          ],
+          dim: summary.artists - data.artists.length,
+          songsTitle: _upper(context.t('wrapped.stars.songs')),
+          songs: [for (final row in data.tracks) song(row)],
+          minutesCaption: context.t('wrapped.poster.minutes'),
+          minutes: summary.minutes,
+          number: context.number,
+          genreCaption: context.t(_of('wrapped.genre')),
+          genre: genre ?? '',
+        ),
+      ];
+    }
+    return [
+      EndSleeve(
+        label: _upper(context.t('wrapped.sleeve.label')),
+        code: _year
+            ? 'SL-${start.year}'
+            : 'SL-${(start.year % 100).toString().padLeft(2, '0')}${start.month.toString().padLeft(2, '0')}',
+        title: _upper(_periodName(context)).split(' '),
+        line: line,
+        aTitle: _upper(context.t('wrapped.sleeve.a')),
+        bTitle: _upper(context.t('wrapped.sleeve.b')),
+        a: [for (final row in data.tracks) song(row)],
+        b: [for (final row in data.artists) artist(row)],
+        notes: [
+          if (summary.minutes > 0) (context.t('wrapped.sleeve.time'), context.minutes(summary.minutes)),
+          if (genre != null) (context.t('wrapped.sleeve.genre'), genre),
         ],
       ),
-    );
+    ];
   }
 }
 

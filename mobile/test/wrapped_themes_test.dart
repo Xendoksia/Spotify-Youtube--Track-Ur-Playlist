@@ -83,7 +83,7 @@ Future<void> _show(WidgetTester tester, String theme, String language) async {
 }
 
 /// The phone's own fonts instead of the tests' square letters, so a text is as wide as on the phone: Roboto from
-/// the Flutter SDK and the slides' Caveat hand
+/// the Flutter SDK, the slides' Caveat hand and the newspaper's Playfair Display
 Future<void> _loadFonts() async {
   final sdk = Platform.environment['FLUTTER_ROOT'];
   if (sdk != null) {
@@ -96,6 +96,9 @@ Future<void> _loadFonts() async {
   }
   final caveat = FontLoader('Caveat')..addFont(Future.value(ByteData.sublistView(File('assets/fonts/Caveat.ttf').readAsBytesSync())));
   await caveat.load();
+  final serif = FontLoader('Playfair Display')
+    ..addFont(Future.value(ByteData.sublistView(File('assets/fonts/PlayfairDisplay.ttf').readAsBytesSync())));
+  await serif.load();
 }
 
 void main() {

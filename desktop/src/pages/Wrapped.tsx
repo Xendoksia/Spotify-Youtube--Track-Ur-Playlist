@@ -15,6 +15,7 @@ import type { Mood } from "../mood";
 import { Column, useOpenDetail } from "../navigation";
 import { holdPreview, playPreview, preloadPreview, stopPreview } from "../preview";
 import AnalogPartView, { AnalogPart, ANALOG_PARTS } from "./WrappedAnalog";
+import EndPartView, { EndPart, END_PARTS, StageCurtain } from "./WrappedEnds";
 import ScenePartView, { ScenePart, SCENE_PARTS } from "./WrappedScene";
 import SkyPartView, { SkyPart, SKY_PARTS } from "./WrappedSky";
 
@@ -35,9 +36,6 @@ type Part =
   | { type: "spotlight"; name: string; family: string; share: string; message: string;
       photos: { src: string; title: string; column: Column; key: string }[];
       others: { family: string; name: string; value: number; text: string }[] }
-  | { type: "poster"; month: string; caption: string; artists_caption: string; tracks_caption: string;
-      artists: { name: string; key: string; image: string }[]; tracks: { name: string; key: string }[];
-      minutes_caption: string; minutes: number; genre_caption: string; genre: string | null; line: string }
   | { type: "heading"; text: string }
   | { type: "story"; title: string; text: string }
   | { type: "text"; text: string; muted: boolean; gap: boolean }
@@ -46,6 +44,7 @@ type Part =
   | ScenePart
   | AnalogPart
   | SkyPart
+  | EndPart
 ;
 
 interface Racer {
@@ -75,6 +74,8 @@ interface Slide {
   mood?: Mood | null;
   /** The covers behind the first slide */
   wall?: string[];
+  /** The first slide on a stage behind a curtain instead (the classic and the stage theme) */
+  curtain?: boolean;
   /** The song whose 30 second preview plays while the slide shows */
   song?: { artist: string; title: string } | null;
 }
@@ -466,63 +467,6 @@ function Spotlight({ part, delay }: { part: Extract<Part, { type: "spotlight" }>
   );
 }
 
-/** The month on one card, as the phone's closing poster: the top three's photos, the top five of each, the
- * minutes and the genre, its rows coming in one after another */
-function Poster({ part, delay }: { part: Extract<Part, { type: "poster" }>; delay: number }) {
-  const open = useOpenDetail();
-  const minutes = useCountUp(useShown(delay + 700) ? part.minutes : 0);
-  const { number } = useTexts();
-  const later = (step: number) => ({ animationDelay: `${delay + step * 90}ms` });
-  const [first, second, third] = part.artists;
-  const photo = (artist: { name: string; key: string; image: string } | undefined, className: string) =>
-    artist && (
-      <button className={`poster-photo clickable ${className}`} title={artist.name}
-              onClick={() => open?.("artist_key", artist.key)}>
-        <Picture src={artist.image} alt={artist.name} round />
-      </button>
-    );
-  const column = (title: string, rows: { name: string; key: string }[], target: Column, start: number) => (
-    <div className="poster-column">
-      <span className="poster-label reveal" style={later(start)}>{title}</span>
-      {rows.map((row, index) => (
-        <button key={row.key} className={`poster-row clickable reveal${index === 0 ? " first" : ""}`}
-                style={later(start + 1 + index)} onClick={() => open?.(target, row.key)}>
-          <span className="poster-rank">{index + 1}</span>
-          <span className="poster-name">{row.name}</span>
-        </button>
-      ))}
-    </div>
-  );
-  return (
-    <div className="wrapped-poster">
-      <div className="poster-photos">
-        {photo(second, "side left")}
-        {photo(third, "side right")}
-        {photo(first, "main")}
-      </div>
-      <span className="poster-month reveal" style={later(1)}>{part.month}</span>
-      <span className="poster-caption reveal" style={later(1)}>{part.caption}</span>
-      <div className="poster-columns">
-        {column(part.artists_caption, part.artists, "artist_key", 2)}
-        {column(part.tracks_caption, part.tracks, "track_key", 3)}
-      </div>
-      <div className="poster-numbers reveal" style={later(9)}>
-        <span className="poster-number">
-          <span className="poster-label">{part.minutes_caption}</span>
-          <span className="poster-big">{number(minutes)}</span>
-        </span>
-        {part.genre && (
-          <span className="poster-number">
-            <span className="poster-label">{part.genre_caption}</span>
-            <span className="poster-genre">{part.genre}</span>
-          </span>
-        )}
-      </div>
-      <span className="poster-line reveal" style={later(10)}>{part.line}</span>
-    </div>
-  );
-}
-
 function PartView({ part, order }: { part: Part; order: number }) {
   const delay = REVEAL_DELAY_MS + order * REVEAL_STEP_MS;
   const style = { animationDelay: `${delay}ms` };
@@ -579,10 +523,9 @@ function PartView({ part, order }: { part: Part; order: number }) {
       return <Podium part={part} delay={delay} />;
     case "spotlight":
       return <Spotlight part={part} delay={delay} />;
-    case "poster":
-      return <Poster part={part} delay={delay} />;
     default:
-      if (SKY_PARTS.has(part.type)) content = <SkyPartView part={part as SkyPart} />;
+      if (END_PARTS.has(part.type)) content = <EndPartView part={part as EndPart} />;
+      else if (SKY_PARTS.has(part.type)) content = <SkyPartView part={part as SkyPart} />;
       else if (ANALOG_PARTS.has(part.type)) content = <AnalogPartView part={part as AnalogPart} />;
       else if (SCENE_PARTS.has(part.type)) content = <ScenePartView part={part as ScenePart} />;
       else return null;
@@ -665,6 +608,7 @@ export function WrappedStory({ id, slide }: { id: string; slide: number }) {
       <div className="page wrapped story" style={{ "--stage-h": slideHue(data, slide) } as CSSProperties}>
         <div className="stage-back" aria-hidden="true"><StageLayer hue={slideHue(data, slide)} fade={false} /></div>
         {shown.wall && shown.wall.length > 0 && <CoverWall covers={shown.wall} />}
+        {shown.curtain && <StageCurtain />}
         <div className="wrapped-stage">
           <div className="wrapped-slide">
             {shown.caption && (
@@ -830,6 +774,7 @@ export default function Wrapped({ id, active, onClose, onSeen }: {
       </header>
       {/* Still: a moving wall this big would stutter on the laptop's graphics */}
       {slide.wall && slide.wall.length > 0 && <CoverWall key={index} covers={slide.wall} />}
+      {slide.curtain && <StageCurtain key={index} />}
       <div className={`wrapped-stage${leaving ? " leaving" : ""}`} onClick={onStage}>
         <div key={index} className="wrapped-slide">
           {slide.caption && (

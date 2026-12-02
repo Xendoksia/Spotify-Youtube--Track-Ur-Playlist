@@ -13,6 +13,7 @@ from datetime import datetime, timedelta
 
 from playlist_tracker.api.overview import artist_url, cover_url, period_mood
 from playlist_tracker.api import wrapped_analog as analog_parts
+from playlist_tracker.api import wrapped_ends as ends
 from playlist_tracker.api import wrapped_scene as scene
 from playlist_tracker.api import wrapped_sky as sky_parts
 from playlist_tracker.api.sections import ALL_ROWS, decade_name, percent, share
@@ -76,6 +77,17 @@ def day_text(iso: str) -> str:
     """"4 November" for a play's time."""
     moment = listening.from_utc(iso).astimezone()
     return f"{moment.day} {month_name(moment.month)}"
+
+
+def race_story(start: datetime, end: datetime, top: dict, runner: dict, year: bool) -> tuple[dict, bool, str] | None:
+    """What the top artist's race with the runner-up tells (music/wrapped.py race), whether the lead was taken on
+    the period's last day (month), and the sentence about it, for the analog theme's front page."""
+    parts = race_parts(start, end, top, runner, year)
+    if not parts:
+        return None
+    story = wrapped.race(parts[0]["top"]["values"], parts[0]["runner"]["values"])
+    last = story["passed"] == len(parts[0]["top"]["values"]) - 1
+    return story, last, parts[1]["text"] if len(parts) > 1 else ""
 
 
 def race_parts(start: datetime, end: datetime, top: dict, runner: dict, year: bool) -> list[dict]:
@@ -350,7 +362,11 @@ def summary(value: str) -> dict:
                           "text": t(key, value=number(abs(change)), previous=name)})
     parts.append(text(t("wrapped.intro.detail", plays=plays_text(totals["plays"]), tracks=number(totals["tracks"]),
                         artists=number(totals["artists"])), gap=True))
-    slides.append({"caption": caption, "parts": parts, "wall": wall})
+    if look in ends.CURTAIN_THEMES:
+        # On the stage behind the curtain, under the lit sign that carries the period's name
+        slides.append({"caption": "", "parts": [ends.marquee(title)] + parts, "curtain": True})
+    else:
+        slides.append({"caption": caption, "parts": parts, "wall": wall})
 
     if tracks:
         track = tracks[0]
@@ -523,20 +539,24 @@ def summary(value: str) -> dict:
         }] if not (stage or analog or sky) else scene.mixer(genres, capitalized, year) if stage
             else analog_parts.crates(genres, genre_artists, genre_cover, capitalized) if analog
             else sky_parts.weather(genres, genre_family, capitalized, year)})
-    if totals["plays"]:
-        # The month on one card, as the phone's closing poster: it carries its own title, so no caption above
-        slides.append({"caption": "", "parts": [{
-            "type": "poster", "month": title, "caption": t(of_period("wrapped.poster.caption")),
-            "artists_caption": t("wrapped.artists.caption"), "tracks_caption": t("wrapped.tracks.caption"),
-            "artists": [{"name": r["name"], "key": r["key"], "image": artist_url(r["name"])} for r in artists],
-            "tracks": [{"name": r["name"], "key": r["key"]} for r in tracks],
-            "minutes_caption": t("wrapped.poster.minutes"), "minutes": totals["minutes"],
-            "genre_caption": t(of_period("wrapped.genre")),
-            "genre": capitalized(genres[0][0]) if genres else None,
-            "line": "  \u00b7  ".join([plays_text(totals["plays"]),
-                                       t("wrapped.poster.tracks", count=number(totals["tracks"])),
-                                       t("wrapped.poster.artists", count=number(totals["artists"]))]),
-        }]})
+    if totals["plays"] and artists:
+        # The period on one card in the theme's own way: it carries its own title, so no caption above
+        genre = capitalized(genres[0][0]) if genres else None
+        if stage:
+            end_part = ends.backstage(start, year, totals, tracks, artists, genre)
+        elif analog:
+            told = race_story(start, end, artists[0], artists_all[1], year) if len(artists_all) > 1 else None
+            caption = told[2] if told and told[2] else plays_text(artists[0]["plays"])
+            end_part = ends.newspaper(title, end, year, totals, tracks, artists,
+                                      ends.headline(artists[0]["name"], told[0] if told else None,
+                                                    bool(told and told[1]), year), caption,
+                                      (genre, t("wrapped.genre.share", value=t("stats.percent", value=round(genres[0][1]))))
+                                      if genre else None)
+        elif sky:
+            end_part = ends.starmap(title, totals, tracks, artists, genre, year)
+        else:
+            end_part = ends.sleeve(title, start, year, totals, tracks, artists, genre)
+        slides.append({"caption": "", "parts": [end_part]})
     # The stage takes each slide's color from its picture, and the others turn on from the month's
     return {"id": value, "title": t("wrapped.title", month=title), "slides": slides, "theme": look,
             "mood": period_mood(tracks[:1], artists[:1])}
