@@ -5,7 +5,7 @@
  * moons wax, the petals open, the bubbles pop and float, the planets fly out to their rings, the flowers grow and
  * sway, the sun goes round to the busiest hour, the tiers stack up under flickering candles and the weather moves. */
 
-import { CSSProperties } from "react";
+import { CSSProperties, useEffect, useRef } from "react";
 import { imageUrl } from "../api";
 import Picture from "../components/Picture";
 
@@ -36,6 +36,76 @@ interface Report {
 export const SKY_PARTS = new Set(["moons", "flower", "bubbles", "orbit", "garden", "skyclock", "cake", "weather"]);
 
 const later = (ms: number): CSSProperties => ({ animationDelay: `${ms}ms` });
+
+/** The orbit's turn: once the planets are out on their rings they all go round the first together, so they keep
+ * their places to each other, one turn in this long (as the phone's) */
+export const ORBIT_TURN_MS = 48000;
+/** When they set off, after the last one is out, and how long they take to come up to speed */
+export const ORBIT_START_MS = 2000;
+export const ORBIT_RAMP_MS = 2000;
+
+/** How far round the planets have turned this long after the slide came, in radians: speeding up smoothly at first */
+export function orbitTurn(ms: number): number {
+  const going = Math.max(0, ms - ORBIT_START_MS);
+  const along = going < ORBIT_RAMP_MS ? (going * going) / (2 * ORBIT_RAMP_MS) : going - ORBIT_RAMP_MS / 2;
+  return (along / ORBIT_TURN_MS) * 2 * Math.PI;
+}
+
+type Planet = Extract<SkyPart, { type: "orbit" }>["planets"][number];
+
+/** Where a planet's label sits: inside the slide, its photo on its ring */
+function planetPlace(x: number, y: number) {
+  const left = Math.min(Math.max(x - 60, 0), 358 - 120);
+  return { left, top: y - 23, spot: x - left - 23 };
+}
+
+/** The top artists in orbit round the first, flying out to their rings and then going round, the labels upright.
+ * The story picture keeps them where they came out */
+function Orbit({ part }: { part: Extract<SkyPart, { type: "orbit" }> }) {
+  const planets = useRef<(HTMLSpanElement | null)[]>([]);
+  useEffect(() => {
+    if (document.querySelector(".page.wrapped.story") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const started = performance.now();
+    let frame = requestAnimationFrame(function move(now) {
+      const turn = orbitTurn(now - started);
+      if (turn > 0) {
+        part.planets.forEach((p: Planet, i) => {
+          const element = planets.current[i];
+          if (!element) return;
+          const angle = Math.atan2(p.y - 205, p.x - 179) + turn;
+          const place = planetPlace(179 + Math.cos(angle) * p.radius, 205 + Math.sin(angle) * p.radius);
+          element.style.left = `${place.left}px`;
+          element.style.top = `${place.top}px`;
+          (element.firstElementChild as HTMLElement).style.marginLeft = `${place.spot}px`;
+        });
+      }
+      frame = requestAnimationFrame(move);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [part]);
+  return (
+    <div className="scene scene-orbit">
+      {part.planets.map((p, i) => (
+        <span key={`r${i}`} className="orbit-ring" style={{ width: p.radius * 2, height: p.radius * 2, left: 179 - p.radius, top: 205 - p.radius, ...later(i * 120) }} />
+      ))}
+      <span className="orbit-glow" />
+      <Picture src={part.photo} alt="" round className="orbit-sun" />
+      {part.planets.map((p, i) => {
+        const place = planetPlace(p.x, p.y);
+        return (
+          <span key={p.name} ref={(element) => { planets.current[i] = element; }} className="orbit-planet"
+                style={{ left: place.left, top: place.top, "--dx": `${179 - p.x}px`, "--dy": `${205 - p.y}px`, ...later(500 + i * 180) } as CSSProperties}>
+            <span className="orbit-photo-spot" style={{ marginLeft: place.spot }}>
+              <Picture src={p.photo} alt="" round className="orbit-photo" />
+            </span>
+            <span className="orbit-name">{p.name}</span>
+            <span className="orbit-gap">{p.gap}</span>
+          </span>
+        );
+      })}
+    </div>
+  );
+}
 
 /** The colors of the flower's albums, the garden's flowers and the cake's tiers, as on the phone */
 export const SKY_TONES = ["oklch(0.72 0.16 25)", "oklch(0.82 0.13 85)", "oklch(0.7 0.13 250)", "oklch(0.72 0.12 160)",
@@ -261,27 +331,7 @@ export default function SkyPartView({ part }: { part: SkyPart }) {
       );
     case "orbit":
       return (
-        <div className="scene scene-orbit">
-          {part.planets.map((p, i) => (
-            <span key={`r${i}`} className="orbit-ring" style={{ width: p.radius * 2, height: p.radius * 2, left: 179 - p.radius, top: 205 - p.radius, ...later(i * 120) }} />
-          ))}
-          <span className="orbit-glow" />
-          <Picture src={part.photo} alt="" round className="orbit-sun" />
-          {part.planets.map((p, i) => {
-            // The label stays inside the slide, the photo on its ring
-            const left = Math.min(Math.max(p.x - 60, 0), 358 - 120);
-            return (
-              <span key={p.name} className="orbit-planet"
-                    style={{ left, top: p.y - 23, "--dx": `${179 - p.x}px`, "--dy": `${205 - p.y}px`, ...later(500 + i * 180) } as CSSProperties}>
-                <span className="orbit-photo-spot" style={{ marginLeft: p.x - left - 23 }}>
-                  <Picture src={p.photo} alt="" round className="orbit-photo" />
-                </span>
-                <span className="orbit-name">{p.name}</span>
-                <span className="orbit-gap">{p.gap}</span>
-              </span>
-            );
-          })}
-        </div>
+        <Orbit part={part} />
       );
     case "garden": {
       const n = part.flowers.length;

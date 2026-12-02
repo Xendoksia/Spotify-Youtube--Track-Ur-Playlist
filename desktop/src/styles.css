@@ -314,6 +314,11 @@ button {
   background: var(--bg);
 }
 
+/* The summary open fills the window and does not scroll (pages/Wrapped.tsx) */
+.content:has(div:not([hidden]) > .page.wrapped) {
+  overflow-y: hidden;
+}
+
 .content::-webkit-scrollbar {
   width: 10px;
 }
@@ -3073,7 +3078,8 @@ polygon.web-before {
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: calc(100vh - var(--title-bar) - 24px);
+  /* As tall as the window and no taller: the summary does not scroll, each slide is drawn to fit */
+  height: calc(100vh - var(--title-bar) - 24px);
   margin: 12px auto;
   padding-top: 16px;
   border-radius: 24px;
@@ -3172,6 +3178,7 @@ polygon.web-before {
 .page.wrapped .wrapped-stage {
   flex: 1;
   min-height: 0;
+  padding-bottom: 24px;
   cursor: pointer;
 }
 
@@ -9204,6 +9211,8 @@ a.trk-list-name:hover {
 
 /* The artist of the month as a flower, a petal for each song */
 .scene-flower {
+  /* Tall with the songs and albums under it, a little smaller than the other scenes so it fits the window */
+  zoom: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -10242,7 +10251,7 @@ a.trk-list-name:hover {
 
 /* The stage close: a backstage pass swinging on its lanyard, a sheen running over its laminate */
 .end-pass {
-  /* The tallest card, a little smaller than the other scenes so it fits the window */
+  /* Tall, a little smaller than the other scenes so it fits the window */
   zoom: 1;
   position: relative;
   display: flex;
@@ -10690,6 +10699,8 @@ a.trk-list-name:hover {
 
 /* The sky close: the top artists as a constellation on a star chart */
 .end-stars {
+  /* Tall with its chart, a little smaller than the other scenes so it fits the window */
+  zoom: 1;
   display: flex;
   flex-direction: column;
   gap: 12px;

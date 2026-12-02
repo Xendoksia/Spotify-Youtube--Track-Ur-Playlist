@@ -9,6 +9,7 @@ library;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../../data/mood.dart';
 import 'wrapped_scene.dart';
@@ -33,6 +34,20 @@ const _bubbleMost = 170.0;
 
 /// The orbit's centre in a box 358 wide and 440 high and the turn of each artist after the first round it
 const orbitCenter = (179.0, 205.0);
+
+/// The orbit's turn, as the desktop app's (WrappedSky.tsx): once the planets are out on their rings they all go
+/// round the first together, so they keep their places to each other, one turn in this long, setting off after the
+/// last one is out and coming up to speed smoothly
+const orbitTurnMs = 48000;
+const orbitStartMs = 2000;
+const orbitRampMs = 2000;
+
+/// How far round the planets have turned this long after the slide came, in radians
+double orbitTurn(double ms) {
+  final going = math.max(0.0, ms - orbitStartMs);
+  final along = going < orbitRampMs ? going * going / (2 * orbitRampMs) : going - orbitRampMs / 2;
+  return along / orbitTurnMs * 2 * math.pi;
+}
 const orbitAngles = [-15.0, 165.0, -95.0, 95.0];
 
 /// The most new songs in the garden and the most decades the cake has tiers for
@@ -647,12 +662,16 @@ class SkyOrbit extends StatelessWidget {
                   border: Colors.white, width: 4, shadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 30, offset: Offset(0, 14))]),
             ),
             for (final (i, p) in planets.indexed)
-              () {
+              _Revolving(
+                x: p.x,
+                y: p.y,
+                radius: p.radius,
+                builder: (x, y) {
                 // The label stays inside the slide, the photo on its ring
-                final left = (p.x - 60).clamp(0.0, 358.0 - 120);
+                final left = (x - 60).clamp(0.0, 358.0 - 120);
                 return Positioned(
                   left: left,
-                  top: p.y - 23,
+                  top: y - 23,
                   width: 120,
                   child: ScenePlay(
                     delay: 500 + i * 180,
@@ -667,9 +686,10 @@ class SkyOrbit extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Padding(
-                                padding: EdgeInsets.only(left: p.x - left - 23),
-                                child: _round(p.photo, 46, border: const Color(0xBFFFFFFF), width: 2),
+                              // Moved rather than padded: near the edge the photo sits left of its label
+                              Transform.translate(
+                                offset: Offset(x - left - 23, 0),
+                                child: RepaintBoundary(child: _round(p.photo, 46, border: const Color(0xBFFFFFFF), width: 2)),
                               ),
                               const SizedBox(height: 2),
                               SizedBox(
@@ -693,11 +713,53 @@ class SkyOrbit extends StatelessWidget {
                     ),
                   ),
                 );
-              }(),
+              }),
           ],
         ),
       ),
     );
+  }
+}
+
+/// A planet going round the orbit's centre from where it came out ([x], [y]), at the turn every planet shares
+/// (orbitTurn); [builder] places it where it is now
+class _Revolving extends StatefulWidget {
+  final double x;
+  final double y;
+  final double radius;
+  final Widget Function(double x, double y) builder;
+
+  const _Revolving({required this.x, required this.y, required this.radius, required this.builder});
+
+  @override
+  State<_Revolving> createState() => _RevolvingState();
+}
+
+class _RevolvingState extends State<_Revolving> with SingleTickerProviderStateMixin {
+  late final Ticker _ticker;
+  var _turn = 0.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker((elapsed) {
+      final turn = orbitTurn(elapsed.inMicroseconds / 1000);
+      if (turn != _turn) setState(() => _turn = turn);
+    })
+      ..start();
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final (cx, cy) = orbitCenter;
+    final angle = math.atan2(widget.y - cy, widget.x - cx) + _turn;
+    return widget.builder(cx + math.cos(angle) * widget.radius, cy + math.sin(angle) * widget.radius);
   }
 }
 
