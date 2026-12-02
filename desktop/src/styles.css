@@ -11122,7 +11122,7 @@ a.trk-list-name:hover {
   box-shadow: 0 0 60px oklch(0.9 0.08 95 / 0.55), 0 0 140px oklch(0.85 0.08 95 / 0.3);
 }
 
-/* Each bank starts over the middle and draws back to its side, 120 px of it left in sight */
+/* Each bank starts over the middle and draws back 160 px, stopping 20 px clear of the moon on any window */
 .cloud-half {
   position: absolute;
   display: flex;
@@ -11157,13 +11157,13 @@ a.trk-list-name:hover {
 
 @keyframes clouds-left {
   to {
-    transform: translateX(calc(-100% + 40px));
+    transform: translateX(-160px);
   }
 }
 
 @keyframes clouds-right {
   to {
-    transform: translateX(calc(100% - 40px));
+    transform: translateX(160px);
   }
 }
 

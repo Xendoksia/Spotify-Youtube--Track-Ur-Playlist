@@ -749,7 +749,7 @@ class SkyIntro extends StatelessWidget {
             ]),
           );
         }
-        // Each bank starts over the middle and draws back to its side, 120 px of it left in sight
+        // Each bank starts over the middle and draws back 160 px, stopping 20 px clear of the moon on any screen
         Widget bank(bool left, double top, Color shade, double opacity, int delay) => Positioned(
               top: h * top,
               left: left ? w / 2 - 240 : null,
@@ -759,7 +759,7 @@ class SkyIntro extends StatelessWidget {
                 duration: 2400,
                 curve: const Cubic(0.5, 0, 0.2, 1),
                 builder: (context, t) => Transform.translate(
-                  offset: Offset((left ? -1 : 1) * (w / 2 - 40) * t, 0),
+                  offset: Offset((left ? -1 : 1) * 160 * t, 0),
                   child: Opacity(
                     opacity: opacity,
                     child: RepaintBoundary(child: CustomPaint(size: const Size(320, 200), painter: _CloudPainter(shade))),
