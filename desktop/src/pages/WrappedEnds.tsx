@@ -290,7 +290,7 @@ function StarField({ count, seed, height = 1 }: { count: number; seed: number; h
  * its own. Only the stars and the small clouds move, the sky itself stands still */
 export function SkyBackdrop({ look, moon }: { look: string; moon: boolean }) {
   return (
-    <div className={`sky-backdrop ${look}`} aria-hidden="true">
+    <div className={`sky-backdrop look-${look}`} aria-hidden="true">
       {look === "dawn" && <span className="sky-milky" />}
       <StarField count={look === "dawn" ? 140 : 60} seed={look === "dawn" ? 21 : 41} />
       {look === "moon" && (

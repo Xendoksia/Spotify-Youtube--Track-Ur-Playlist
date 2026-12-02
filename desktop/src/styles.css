@@ -10242,6 +10242,8 @@ a.trk-list-name:hover {
 
 /* The stage close: a backstage pass swinging on its lanyard, a sheen running over its laminate */
 .end-pass {
+  /* The tallest card, a little smaller than the other scenes so it fits the window */
+  zoom: 1;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -10987,18 +10989,19 @@ a.trk-list-name:hover {
   box-shadow: 0 2px 0 oklch(0.2 0 0);
 }
 
-/* The sky theme's night behind every slide: only the stars and the small clouds move */
+/* The sky theme's night behind every slide: only the stars and the small clouds move. Its looks' classes are
+ * look-moon and look-dawn, as a plain moon is the moon phases' dot (.moon) */
 .sky-backdrop {
   position: absolute;
   inset: 0;
   overflow: hidden;
 }
 
-.sky-backdrop.moon {
+.sky-backdrop.look-moon {
   background: linear-gradient(oklch(0.24 0.06 262), oklch(0.13 0.04 280));
 }
 
-.sky-backdrop.dawn {
+.sky-backdrop.look-dawn {
   background: linear-gradient(oklch(0.2 0.06 268), oklch(0.11 0.04 285));
 }
 
