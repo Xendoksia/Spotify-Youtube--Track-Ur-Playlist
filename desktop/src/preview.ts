@@ -67,6 +67,11 @@ audio.addEventListener("ended", () => set({ key: "", state: "idle", progress: 0 
 
 export function stopPreview() {
   audio.pause();
+  // Let the song go, so nothing is left waiting that the system's play key could start again
+  if (audio.getAttribute("src")) {
+    audio.removeAttribute("src");
+    audio.load();
+  }
   if (current.key) set({ key: "", state: "idle", progress: 0 });
 }
 

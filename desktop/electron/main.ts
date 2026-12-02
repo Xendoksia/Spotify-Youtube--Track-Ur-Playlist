@@ -26,6 +26,9 @@ const CUSTOM_DATA_DIR = process.env.PLAYLIST_TRACKER_DATA_DIR;
 const DATA_DIR = CUSTOM_DATA_DIR ?? path.join(app.getPath("appData"), "Playlist Tracker");
 const APP_ID = "com.xendoksia.playlisttracker";
 if (app.isPackaged) app.setPath("userData", path.join(DATA_DIR, "window"));
+// The keyboard's play and pause keys are left to the music player: a song preview stopped in the window would
+// otherwise take them and play again in Spotify's place
+app.commandLine.appendSwitch("disable-features", "HardwareMediaKeyHandling,MediaSessionService");
 const MINIMIZED = process.argv.includes("--minimized");
 // Opens with last month's summary, to look at it on any day (as app.py --summary)
 const SUMMARY = process.argv.includes("--summary");
