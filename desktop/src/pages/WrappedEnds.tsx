@@ -1,5 +1,7 @@
 /** The first and the last slides of the summary in each theme (api/wrapped_ends.py). The classic and the stage
- * theme open on a stage whose curtain draws back under a lit sign, and each theme closes on a card of its own: the
+ * theme open on a stage whose curtain draws back under a lit sign, the analog on a sheet coming out of a typewriter
+ * and the sky on clouds parting before the moon or a sunrise, in turn, over its own night sky. Each theme closes on
+ * a card of its own: the
  * classic on a record's back sleeve, the stage on a backstage pass, the analog on a newspaper's front page and the
  * sky on a star chart. Drawn at the phone's size (wrapped_ends.dart) and scaled up, so both apps show one layout.
  * The record slides out of its sleeve, the pass swings on its lanyard, the paper spins in and the constellation is
@@ -17,6 +19,7 @@ interface SongRow extends Row { artist: string }
 
 export type EndPart =
   | { type: "marquee"; sign: string; caption: string }
+  | { type: "typewriter"; lines: { text: string; size: number; bold: boolean; gap: boolean }[] }
   | { type: "sleeve"; label: string; code: string; title: string[]; line: string; a_title: string; b_title: string;
       a: (SongRow & { code: string })[]; b: (Row & { code: string })[]; notes: { label: string; value: string }[] }
   | { type: "pass"; head: string; tour: string; badge: string; star_label: string;
@@ -31,7 +34,7 @@ export type EndPart =
       dim: [number, number, number, number][]; songs_title: string; songs: SongRow[]; minutes_caption: string;
       minutes: number; genre_caption: string; genre: string };
 
-export const END_PARTS = new Set(["marquee", "sleeve", "pass", "newspaper", "starmap"]);
+export const END_PARTS = new Set(["marquee", "typewriter", "sleeve", "pass", "newspaper", "starmap"]);
 
 /** Where the chart's bright stars shine, the first at the top, in its 340 px square (as the phone's) */
 const CHART_STARS: [number, number][] = [[170, 90], [252, 158], [208, 252], [100, 222], [88, 128]];
@@ -256,8 +259,162 @@ function StarMap({ part }: { part: Extract<EndPart, { type: "starmap" }> }) {
   );
 }
 
+/** A star field's stars as shares of its width and height, the same on the phone for the same seed (wrapped_ends.dart
+ * skyStars): a radius, a light, and every tenth one twinkles */
+export function skyStars(count: number, seed: number): { x: number; y: number; r: number; o: number; twinkle: boolean }[] {
+  let state = seed;
+  const draw = () => (state = (state * 48271) % 2147483647) / 2147483647;
+  // The first few draws of a small seed are small too
+  for (let i = 0; i < 3; i++) draw();
+  return Array.from({ length: count }, (_, i) => {
+    const x = draw(), y = draw();
+    const r = [0.6, 0.8, 1, 1.2, 1.6][Math.floor(draw() * 5)];
+    return { x, y, r, o: 0.35 + draw() * 0.6, twinkle: i % 10 === 0 };
+  });
+}
+
+function StarField({ count, seed, height = 1 }: { count: number; seed: number; height?: number }) {
+  return (
+    <span className="sky-stars">
+      {skyStars(count, seed).map((star, i) => (
+        <span key={i} className={star.twinkle ? "twinkle" : undefined}
+              style={{ left: `${star.x * 100}%`, top: `${star.y * height * 100}%`, width: star.r * 2, height: star.r * 2,
+                       opacity: star.o, animationDelay: `${(i % 7) * 400}ms` }} />
+      ))}
+    </span>
+  );
+}
+
+/** The sky theme behind every slide in its look this time (music/wrapped.py SKY_LOOKS): a moonlit night with
+ * clouds drifting by, or the night with the milky way across it. The moon stays out of the first slide, which has
+ * its own. Only the stars and the small clouds move, the sky itself stands still */
+export function SkyBackdrop({ look, moon }: { look: string; moon: boolean }) {
+  return (
+    <div className={`sky-backdrop ${look}`} aria-hidden="true">
+      {look === "dawn" && <span className="sky-milky" />}
+      <StarField count={look === "dawn" ? 140 : 60} seed={look === "dawn" ? 21 : 41} />
+      {look === "moon" && (
+        <>
+          <span className={moon ? "sky-moon" : "sky-moon hidden"} />
+          <span className="sky-wisp one" />
+          <span className="sky-wisp two" />
+          <span className="sky-wisp three" />
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Where a cloud bank's puffs sit, in its 320 by 200 box (as the phone's) */
+const CLOUD_PUFFS: [number, number, number][] = [
+  [30, 119, 42], [67, 118, 45], [104, 119, 42], [141, 120, 40], [179, 120, 42], [216, 121, 36], [253, 119, 43],
+  [290, 118, 48], [56, 82, 50], [112, 83, 47], [151, 83, 47], [210, 85, 37], [270, 82, 52],
+];
+
+function CloudBank({ id, shade }: { id: string; shade: string }) {
+  return (
+    <svg viewBox="0 0 320 200" width="320" height="200" aria-hidden="true">
+      <defs>
+        <linearGradient id={`cloud-${id}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0.15" stopColor="oklch(0.9 0.03 270)" /><stop offset="0.8" stopColor={shade} />
+        </linearGradient>
+        <linearGradient id={`foot-${id}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0.55" stopColor="#fff" /><stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </linearGradient>
+        <mask id={`mask-${id}`}><rect x="-20" y="0" width="360" height="200" fill={`url(#foot-${id})`} /></mask>
+      </defs>
+      <g fill={`url(#cloud-${id})`} mask={`url(#mask-${id})`}>
+        {CLOUD_PUFFS.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} />)}
+      </g>
+    </svg>
+  );
+}
+
+/** The sky theme's first slide: the clouds part before a full moon, or the sun comes up over the hills while the
+ * stars fade */
+export function SkyIntro({ look }: { look: string }) {
+  if (look === "dawn") {
+    return (
+      <div className="sky-intro dawn" aria-hidden="true">
+        <span className="dawn-stars"><StarField count={60} seed={9} height={0.45} /></span>
+        <span className="dawn-sun" />
+        <svg className="dawn-hills" viewBox="0 0 390 230" preserveAspectRatio="none">
+          <path d="M0 90 Q70 50 140 80 T280 70 T390 60 V230 H0Z" />
+          <path d="M0 140 Q90 100 190 130 T390 115 V230 H0Z" />
+        </svg>
+      </div>
+    );
+  }
+  const banks: [string, string, string][] = [
+    ["left one", "oklch(0.55 0.05 275)", "a"], ["right two", "oklch(0.5 0.05 280)", "b"],
+    ["left three", "oklch(0.42 0.05 280)", "c"], ["right four", "oklch(0.4 0.05 285)", "d"],
+  ];
+  return (
+    <div className="sky-intro clouds" aria-hidden="true">
+      <span className="clouds-moon" />
+      {banks.map(([place, shade, id]) => (
+        <span key={id} className={`cloud-half ${place}`}><CloudBank id={id} shade={shade} /></span>
+      ))}
+    </div>
+  );
+}
+
+/** The analog intro's sheet: its lines typed out a letter at a time while the sheet comes up out of the
+ * typewriter, a caret at the letter being typed. The story picture shows it typed */
+function Typewriter({ part }: { part: Extract<EndPart, { type: "typewriter" }> }) {
+  const total = part.lines.reduce((n, line) => n + line.text.length, 0);
+  const [typed, setTyped] = useState(0);
+  useEffect(() => {
+    if (document.querySelector(".page.wrapped.story")) {
+      setTyped(total);
+      return;
+    }
+    let timer = 0;
+    const start = window.setTimeout(() => {
+      timer = window.setInterval(() => setTyped((n) => {
+        if (n + 1 >= total) window.clearInterval(timer);
+        return Math.min(total, n + 1);
+      }), TYPE_MS);
+    }, 400);
+    return () => {
+      window.clearTimeout(start);
+      window.clearInterval(timer);
+    };
+  }, [total]);
+  let left = typed;
+  return (
+    <div className="scene end-typewriter">
+      <div className="typewriter-paper" style={{ transform: `translateY(${Math.round(60 * (1 - typed / Math.max(1, total)))}px)` }}>
+        {part.lines.map((line, i) => {
+          const shown = Math.max(0, Math.min(line.text.length, left));
+          const typing = left > 0 && left <= line.text.length && typed < total;
+          left -= line.text.length;
+          return (
+            <span key={i} className={`typewriter-line${line.bold ? " bold" : ""}${line.gap ? " gap" : ""}`}
+                  style={{ fontSize: line.size }}>
+              {line.text.slice(0, shown)}{typing && <span className="typewriter-caret" />}
+              {shown === 0 && " "}
+            </span>
+          );
+        })}
+      </div>
+      <div className="typewriter-machine">
+        <span className="typewriter-roller" />
+        <span className="typewriter-keys">{Array.from({ length: 10 }, (_, i) => <span key={i} />)}</span>
+        <span className="typewriter-keys second">{Array.from({ length: 9 }, (_, i) => <span key={i} />)}</span>
+        <span className="typewriter-space" />
+      </div>
+    </div>
+  );
+}
+
+/** How long a letter takes to type */
+const TYPE_MS = 38;
+
 export default function EndPartView({ part }: { part: EndPart }) {
   switch (part.type) {
+    case "typewriter":
+      return <Typewriter part={part} />;
     case "marquee":
       return (
         <div className="scene end-marquee">

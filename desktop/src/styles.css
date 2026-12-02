@@ -4515,71 +4515,6 @@ select.field {
   z-index: 2;
 }
 
-.wrapped-wall {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.wrapped-wall::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at center, rgb(0 0 0 / 0.82) 20%, rgb(0 0 0 / 0.45) 75%);
-}
-
-.wall-tilt {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  transform: translate(-50%, -50%) rotate(-11deg);
-}
-
-.wall-row-frame {
-  width: calc(9 * 164px - 14px);
-}
-
-/* A row moves by one set of its covers (9 of 150 px and their gaps) and starts over, slower than the phone's */
-.wall-row {
-  display: flex;
-  gap: 14px;
-  width: max-content;
-  will-change: transform;
-  animation: wall-glide 120s linear infinite;
-}
-
-.wall-row.back {
-  animation-direction: reverse;
-}
-
-@keyframes wall-glide {
-  to {
-    transform: translateX(-1476px);
-  }
-}
-
-/* The story picture is still */
-.page.wrapped.story .wall-row {
-  animation: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wall-row {
-    animation: none;
-  }
-}
-
-.wall-cover {
-  flex: none;
-  width: 150px;
-  height: 150px;
-  border-radius: 14px;
-}
-
 .wrapped-chip {
   display: inline-flex;
   align-items: center;
@@ -5683,13 +5618,6 @@ select.field {
 .story-footer strong {
   font-size: 27px;
   font-weight: 800;
-}
-
-/* The first slide's wall reaches under the names, darker there so they stay readable */
-.page.wrapped.story .wrapped-wall::after {
-  background:
-    linear-gradient(transparent 70%, oklch(0.2 0.07 calc(var(--stage-h) + 30) / 0.95)),
-    radial-gradient(ellipse at center, rgb(0 0 0 / 0.82) 20%, rgb(0 0 0 / 0.45) 75%);
 }
 
 /* The listening streak (pages/Sections.tsx Streak) */
@@ -10938,5 +10866,359 @@ a.trk-list-name:hover {
   .marquee-bulbs span {
     animation-duration: 1ms;
     animation-iteration-count: 1;
+  }
+}
+
+@font-face {
+  font-family: "Courier Prime";
+  src: url("./fonts/CourierPrime-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Courier Prime";
+  src: url("./fonts/CourierPrime-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: block;
+}
+
+/* The analog intro: a sheet typed out as it comes up out of the typewriter */
+.end-typewriter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 350px;
+  margin-top: 14px;
+}
+
+.typewriter-paper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-sizing: border-box;
+  width: 300px;
+  min-height: 270px;
+  padding: 26px 22px 40px 40px;
+  background: linear-gradient(90deg, transparent 30px, oklch(0.8 0.08 20 / 0.5) 30px 31px, transparent 31px), oklch(0.97 0.012 90);
+  color: oklch(0.22 0.02 260);
+  font-family: "Courier Prime", "Courier New", monospace;
+  text-align: left;
+  box-shadow: 0 10px 20px rgb(0 0 0 / 0.35);
+  transition: transform 300ms ease-out;
+}
+
+.typewriter-line {
+  line-height: 1.2;
+}
+
+.typewriter-line.bold {
+  font-weight: 700;
+}
+
+.typewriter-line.gap {
+  margin-bottom: 10px;
+}
+
+.typewriter-caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 1em;
+  margin-left: 1px;
+  vertical-align: -0.12em;
+  background: oklch(0.22 0.02 260 / 0.75);
+  animation: typewriter-caret 700ms steps(1) infinite;
+}
+
+@keyframes typewriter-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+.typewriter-machine {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 350px;
+  margin-top: -30px;
+  padding: 10px 16px 16px;
+  border-radius: 20px 20px 14px 14px;
+  background: linear-gradient(oklch(0.3 0.05 160), oklch(0.2 0.04 160));
+  box-shadow: 0 22px 40px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.18);
+}
+
+.typewriter-roller {
+  width: 270px;
+  height: 18px;
+  margin-bottom: 4px;
+  border-radius: 9px;
+  background: linear-gradient(oklch(0.25 0 0), oklch(0.12 0 0));
+}
+
+.typewriter-keys {
+  display: flex;
+  gap: 8px;
+}
+
+.typewriter-keys.second {
+  margin-left: 14px;
+}
+
+.typewriter-keys span {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, oklch(0.95 0.01 90), oklch(0.75 0.01 90));
+  box-shadow: 0 2px 0 oklch(0.2 0 0), 0 0 0 2px oklch(0.25 0.01 260);
+}
+
+.typewriter-space {
+  width: 170px;
+  height: 18px;
+  margin-top: 2px;
+  border-radius: 9px;
+  background: radial-gradient(circle at 50% 30%, oklch(0.95 0.01 90), oklch(0.75 0.01 90));
+  box-shadow: 0 2px 0 oklch(0.2 0 0);
+}
+
+/* The sky theme's night behind every slide: only the stars and the small clouds move */
+.sky-backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.sky-backdrop.moon {
+  background: linear-gradient(oklch(0.24 0.06 262), oklch(0.13 0.04 280));
+}
+
+.sky-backdrop.dawn {
+  background: linear-gradient(oklch(0.2 0.06 268), oklch(0.11 0.04 285));
+}
+
+.sky-stars {
+  position: absolute;
+  inset: 0;
+}
+
+.sky-stars span {
+  position: absolute;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.sky-stars .twinkle {
+  animation: sky-twinkle 2600ms ease-in-out infinite;
+}
+
+@keyframes sky-twinkle {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.sky-milky {
+  position: absolute;
+  top: 31%;
+  left: -30%;
+  width: 165%;
+  height: 22%;
+  background: radial-gradient(ellipse at center, oklch(0.7 0.05 270 / 0.22), transparent 70%);
+  filter: blur(8px);
+  rotate: -28deg;
+}
+
+.sky-moon {
+  position: absolute;
+  top: 70px;
+  right: 34px;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 38%, oklch(0.98 0.03 95), oklch(0.86 0.04 90));
+  box-shadow: 0 0 40px oklch(0.9 0.06 95 / 0.6), 0 0 120px oklch(0.85 0.06 95 / 0.35);
+  transition: opacity 600ms;
+}
+
+/* The first slide has its own moon */
+.sky-moon.hidden {
+  opacity: 0;
+}
+
+.sky-wisp {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, oklch(0.75 0.03 270 / 0.25), transparent 70%);
+  will-change: transform;
+  animation: sky-drift 44s linear infinite alternate;
+}
+
+.sky-wisp.one {
+  top: 12%;
+  left: -15%;
+  width: 300px;
+  height: 70px;
+}
+
+.sky-wisp.two {
+  top: 39%;
+  left: 41%;
+  width: 320px;
+  height: 80px;
+  animation-duration: 55s;
+}
+
+.sky-wisp.three {
+  top: 73%;
+  left: -23%;
+  width: 360px;
+  height: 90px;
+  animation-duration: 48s;
+}
+
+@keyframes sky-drift {
+  to {
+    transform: translateX(60px);
+  }
+}
+
+/* The sky theme's first slide: clouds parting before the full moon */
+.sky-intro {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.clouds-moon {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  width: 120px;
+  height: 120px;
+  margin-left: -60px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 38%, oklch(0.98 0.03 95), oklch(0.88 0.05 90));
+  box-shadow: 0 0 60px oklch(0.9 0.08 95 / 0.55), 0 0 140px oklch(0.85 0.08 95 / 0.3);
+}
+
+/* Each bank starts over the middle and draws back to its side, 120 px of it left in sight */
+.cloud-half {
+  position: absolute;
+  display: flex;
+  width: 50%;
+  will-change: transform;
+  animation: clouds-left 2400ms 200ms cubic-bezier(0.5, 0, 0.2, 1) both;
+}
+
+.cloud-half.left {
+  left: 0;
+  justify-content: flex-end;
+}
+
+.cloud-half.left svg {
+  margin-right: -80px;
+}
+
+.cloud-half.right {
+  right: 0;
+  justify-content: flex-start;
+  animation-name: clouds-right;
+}
+
+.cloud-half.right svg {
+  margin-left: -80px;
+}
+
+.cloud-half.one { top: 8%; }
+.cloud-half.two { top: 14%; animation-delay: 300ms; }
+.cloud-half.three { top: 71%; opacity: 0.85; animation-delay: 450ms; }
+.cloud-half.four { top: 77%; opacity: 0.8; animation-delay: 550ms; }
+
+@keyframes clouds-left {
+  to {
+    transform: translateX(calc(-100% + 40px));
+  }
+}
+
+@keyframes clouds-right {
+  to {
+    transform: translateX(calc(100% - 40px));
+  }
+}
+
+/* Or the sun coming up over the hills while the stars fade */
+.sky-intro.dawn {
+  background: linear-gradient(oklch(0.16 0.05 275) 0%, oklch(0.24 0.08 290) 35%, oklch(0.42 0.12 330) 58%,
+    oklch(0.68 0.14 45) 72%, oklch(0.8 0.12 75) 80%);
+}
+
+.dawn-stars {
+  position: absolute;
+  inset: 0;
+  animation: dawn-fade 2600ms 600ms ease-in both;
+}
+
+@keyframes dawn-fade {
+  to {
+    opacity: 0.25;
+  }
+}
+
+.dawn-sun {
+  position: absolute;
+  top: 68%;
+  left: 50%;
+  width: 150px;
+  height: 150px;
+  margin-left: -75px;
+  border-radius: 50%;
+  background: radial-gradient(circle, oklch(0.97 0.08 95), oklch(0.88 0.15 75));
+  box-shadow: 0 0 80px oklch(0.85 0.16 70 / 0.8), 0 0 180px oklch(0.8 0.15 60 / 0.5);
+  will-change: transform;
+  animation: dawn-rise 2600ms 200ms cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+
+@keyframes dawn-rise {
+  from {
+    transform: translateY(200px);
+  }
+}
+
+.dawn-hills {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 27%;
+}
+
+.dawn-hills path:first-child {
+  fill: oklch(0.22 0.05 300);
+}
+
+.dawn-hills path:last-child {
+  fill: oklch(0.15 0.04 290);
+}
+
+/* The story picture shows them where they come to rest */
+.page.wrapped.story .cloud-half,
+.page.wrapped.story .dawn-sun,
+.page.wrapped.story .dawn-stars {
+  animation-duration: 1ms;
+  animation-delay: 0ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky-wisp,
+  .sky-stars .twinkle {
+    animation: none;
   }
 }

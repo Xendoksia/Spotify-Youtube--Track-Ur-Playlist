@@ -56,9 +56,6 @@ class WrappedData {
   /// The five biggest genres with their share of the plays in percent (the classic slide shows three)
   final List<(String, int)> genres;
 
-  /// The month's most played tracks, one per cover, for the wall behind the first slide
-  final List<Ranked> wall;
-
   /// The month (or year) before, to say how this one compares; null when nothing was recorded then
   final Summary? previous;
 
@@ -77,7 +74,7 @@ class WrappedData {
   final MusicAge age;
 
   WrappedData._(this.range, this.summary, this.tracks, this.artists, this.discoveredTracks, this.discoveredArtists,
-      this.firstMonth, this.busiest, this.daysListened, this.hours, this.genres, this.wall, this.previous,
+      this.firstMonth, this.busiest, this.daysListened, this.hours, this.genres, this.previous,
       this.calendar, this.genreArtists, this.raceTop, this.raceRunner, this.age);
 
   factory WrappedData.of(List<Play> all, DateRange range, {Map<String, int?> years = const {}}) {
@@ -106,11 +103,6 @@ class WrappedData {
         year
             ? DateRange(DateTime(range.start.year - 1), range.start)
             : DateRange(DateTime(range.start.year, range.start.month - 1), range.start));
-    final covers = <String>{};
-    final wall = [
-      for (final track in topTracks(plays, limit: 60))
-        if (covers.add('${track.artist}|${track.album.isEmpty ? track.title : track.album}')) track,
-    ].take(21).toList();
     final calendar = year
         ? [for (var m = 1; m <= 12; m++) plays.where((p) => p.playedAt.month == m).length]
         : [
@@ -142,7 +134,6 @@ class WrappedData {
           .take(5)
           .map((e) => (e.key, share(e.value, plays.length)))
           .toList(),
-      wall,
       before.isEmpty ? null : Summary.of(before),
       calendar,
       genreArtists,
@@ -160,9 +151,20 @@ const wrappedThemes = ['classic', 'stage', 'analog', 'sky'];
 /// For checking the designs, a build made with --dart-define=WRAPPED_THEME=stage shows that theme every month
 const _forcedTheme = String.fromEnvironment('WRAPPED_THEME');
 
-String themeOf(DateRange range) => wrappedThemes.contains(_forcedTheme)
-    ? _forcedTheme
-    : wrappedThemes[(isYear(range) ? range.start.year : range.start.year * 12 + range.start.month - 1) % wrappedThemes.length];
+/// The looks the bell's test list offers, the sky in both of its looks ('sky2' is the second)
+const wrappedLooks = [...wrappedThemes, 'sky2'];
+
+int _turn(DateRange range) => isYear(range) ? range.start.year : range.start.year * 12 + range.start.month - 1;
+
+String themeOf(DateRange range) =>
+    wrappedThemes.contains(_forcedTheme) ? _forcedTheme : wrappedThemes[_turn(range) % wrappedThemes.length];
+
+/// The sky theme's two looks, in turn each time the theme comes round (as the desktop app's music/wrapped.py
+/// SKY_LOOKS): moonlit clouds that part on the first slide, then a sunrise over the first slide and the milky way
+/// behind the rest
+const skyLooks = ['moon', 'dawn'];
+
+String skyLookOf(DateRange range) => skyLooks[(_turn(range) ~/ wrappedThemes.length) % skyLooks.length];
 
 String _mainArtist(String artist) => textKey(credited(artist, const {}).first);
 
@@ -474,7 +476,7 @@ class WrappedInboxButton extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
                 child: Text(sheet.t('wrapped.themes.title'), style: Theme.of(sheet).textTheme.titleLarge),
               ),
-              for (final theme in wrappedThemes)
+              for (final theme in wrappedLooks)
                 ListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 24),
                   leading: Icon(Icons.palette_outlined, color: Palette.of(sheet).muted),
@@ -644,7 +646,15 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
   /// This month's look is the sky theme: a night sky's (wrapped_sky.dart)
   late final _sky = _look == 'sky';
 
-  late final _look = wrappedThemes.contains(widget.theme) ? widget.theme! : themeOf(widget.month);
+  late final _look = widget.theme == 'sky2' ? 'sky' : wrappedThemes.contains(widget.theme) ? widget.theme! : themeOf(widget.month);
+
+  /// The sky theme's look this time: its night behind every slide and its first slide ('sky' in the test list is
+  /// the first, 'sky2' the second)
+  late final _skyLook = widget.theme == 'sky2'
+      ? skyLooks[1]
+      : widget.theme == 'sky'
+          ? skyLooks[0]
+          : skyLookOf(widget.month);
 
   /// "November 2026", "2026"
   String _periodName(BuildContext context) =>
@@ -740,7 +750,8 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
       if (boundary is! RenderRepaintBoundary) return;
       final slide = await boundary.toImage(pixelRatio: 3);
       // The first slide's wall of covers fills the whole picture
-      final bytes = await storyImage(slide, _hue(index), title, fill: index == 0);
+      final bytes = await storyImage(slide, _hue(index), title,
+          fill: index == 0 && !_analog, sky: _sky ? _skyLook : null);
       slide.dispose();
       if (bytes == null) return;
       final name = 'playlist-tracker-${widget.month.start.year}-${widget.month.start.month}-${index + 1}';
@@ -820,7 +831,8 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
             children: [
               ValueListenableBuilder(
                 valueListenable: _index,
-                builder: (context, index, _) => StageBackdrop(hue: _hue(index)),
+                builder: (context, index, _) =>
+                    _sky ? SkyBackdrop(look: _skyLook, moon: index != 0) : StageBackdrop(hue: _hue(index)),
               ),
               Positioned.fill(
                 child: SafeArea(
@@ -866,7 +878,13 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
                               child: _Slide(
                               key: ValueKey(index),
                               entrance: slides[index].$1,
-                              background: index == 0 ? (curtainThemes.contains(_look) ? const StageCurtain() : _wall(data)) : null,
+                              background: index == 0
+                                  ? curtainThemes.contains(_look)
+                                      ? const StageCurtain()
+                                      : _sky
+                                          ? SkyIntro(look: _skyLook)
+                                          : null
+                                  : null,
                               reach: reach,
                               reachBelow: reachBelow,
                               child: slides[index].$2()),
@@ -1015,12 +1033,6 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
         ),
       );
 
-  /// The wall of the month's covers behind the first slide
-  Widget _wall(WrappedData data) => CoverWall(covers: [
-        for (final track in data.wall)
-          (size) => ArtworkImage.cover(artist: track.artist, album: track.album, name: track.title, size: size),
-      ]);
-
   List<Widget> _intro(BuildContext context, WrappedData data) {
     final summary = data.summary;
     final previous = data.previous;
@@ -1034,6 +1046,34 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
     final previousName = _year
         ? '${data.range.start.year - 1}'
         : context.dateFormat('MMMM').format(DateTime(data.range.start.year, data.range.start.month - 1));
+    final detail = context.t('wrapped.intro.detail', {
+      'plays': context.plays(summary.plays),
+      'tracks': context.number(summary.tracks),
+      'artists': context.number(summary.artists),
+    });
+    final changeText = before > 0 && change.abs() >= 1
+        ? context.t('${change > 0 ? 'wrapped.change.up' : 'wrapped.change.down'}${_year ? '.year' : ''}',
+            {'value': context.number(change.abs()), 'previous': previousName})
+        : null;
+    if (_analog) {
+      // Typed out on a sheet coming up out of a typewriter, the same lines as the others' (api/wrapped_ends.py)
+      return [
+        _year
+            ? _caption(context, 'wrapped.intro.caption.year', {'year': '${data.range.start.year}'})
+            : _caption(context, 'wrapped.intro.caption', {'month': context.dateFormat('MMMM').format(data.range.start)}),
+        EndTypewriter(lines: [
+          (text: _upper(_periodName(context)), size: 22, bold: true, gap: true),
+          if (summary.minutes > 0) ...[
+            (text: context.t('wrapped.minutes', {'minutes': context.number(summary.minutes)}), size: 30, bold: true, gap: false),
+            (text: context.t('wrapped.intro.listened'), size: 20, bold: false, gap: true),
+            if (hours >= 2) (text: context.t('wrapped.hours', {'hours': context.number(hours)}), size: 15, bold: false, gap: false),
+          ] else
+            (text: context.plays(summary.plays), size: 30, bold: true, gap: false),
+          if (changeText != null) (text: changeText, size: 15, bold: false, gap: false),
+          (text: detail, size: 15, bold: false, gap: false),
+        ]),
+      ];
+    }
     return [
       // On the stage behind the curtain, under the lit sign that carries the period's name
       if (curtainThemes.contains(_look))

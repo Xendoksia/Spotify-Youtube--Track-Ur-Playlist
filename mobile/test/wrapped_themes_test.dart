@@ -99,6 +99,10 @@ Future<void> _loadFonts() async {
   final serif = FontLoader('Playfair Display')
     ..addFont(Future.value(ByteData.sublistView(File('assets/fonts/PlayfairDisplay.ttf').readAsBytesSync())));
   await serif.load();
+  final typewriter = FontLoader('Courier Prime')
+    ..addFont(Future.value(ByteData.sublistView(File('assets/fonts/CourierPrime-Regular.ttf').readAsBytesSync())))
+    ..addFont(Future.value(ByteData.sublistView(File('assets/fonts/CourierPrime-Bold.ttf').readAsBytesSync())));
+  await typewriter.load();
 }
 
 void main() {
@@ -107,13 +111,13 @@ void main() {
     await _loadFonts();
   });
 
-  for (final theme in wrappedThemes) {
+  for (final theme in wrappedLooks) {
     testWidgets('the $theme summary draws all its slides on a phone', (tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
       // The test phone's own size: 1080 by 2400 at 480 dpi, 360 wide
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
-      await _show(tester, theme, theme == 'sky' ? 'tr' : 'en');
+      await _show(tester, theme, theme.startsWith('sky') ? 'tr' : 'en');
       // Each slide comes in and plays its effects, then a tap on the right turns to the next
       for (var slide = 0; slide < 11; slide++) {
         for (var step = 0; step < 6; step++) {
@@ -148,7 +152,7 @@ void main() {
     await tester.longPress(find.byType(WrappedInboxButton));
     await tester.pumpAndSettle();
     expect(find.text('Summary themes, for testing'), findsOneWidget);
-    await tester.tap(find.text('Sky'));
+    await tester.tap(find.text('Sky, sunrise'));
     for (var step = 0; step < 6; step++) {
       await tester.pump(const Duration(milliseconds: 500));
     }

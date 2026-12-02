@@ -8,7 +8,8 @@ import { get } from "../api";
 import { useTexts } from "../i18n";
 import Icon from "./Icon";
 
-const THEMES = ["classic", "stage", "analog", "sky"];
+// Each theme, the sky in both of its looks ("sky2" is the second, music/wrapped.py TEST_LOOKS)
+const THEMES = ["classic", "stage", "analog", "sky", "sky2"];
 
 interface Item {
   id: string;

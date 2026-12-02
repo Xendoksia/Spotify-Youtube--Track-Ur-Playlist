@@ -2,6 +2,7 @@ import unittest
 from datetime import datetime
 
 from playlist_tracker.api import wrapped_ends as ends
+from playlist_tracker.music import wrapped
 
 
 class WrappedEndsTest(unittest.TestCase):
@@ -34,6 +35,25 @@ class WrappedEndsTest(unittest.TestCase):
         self.assertEqual(part["notes"], [])
         self.assertEqual(ends.sleeve("2026", datetime(2026, 1, 1), True, totals, [track], [artist], None)["code"],
                          "SL-2026")
+
+
+class SkyLookTest(unittest.TestCase):
+    def test_the_sky_takes_its_other_look_each_time(self):
+        # As the phone's skyLookOf (mobile/test/wrapped_ends_test.dart)
+        months = [(2026, 12), (2027, 4), (2027, 8), (2027, 12)]
+        looks = [wrapped.sky_look(datetime(y, m, 1), datetime(y + m // 12, m % 12 + 1, 1)) for y, m in months]
+        self.assertEqual(looks, ["moon", "dawn", "moon", "dawn"])
+        self.assertEqual(wrapped.theme(datetime(2026, 12, 1), datetime(2027, 1, 1)), "sky")
+
+    def test_the_typewriter_lines(self):
+        parts = [{"type": "big", "value": 3219, "kind": "minutes"},
+                 {"type": "text", "text": "of music", "muted": False, "gap": False},
+                 {"type": "chip", "icon": "clock", "text": "That is about 53 hours"},
+                 {"type": "text", "text": "956 plays", "muted": True, "gap": True}]
+        lines = ends.typewriter("November 2026", parts)["lines"]
+        self.assertEqual([line["text"] for line in lines],
+                         ["NOVEMBER 2026", "3,219 minutes", "of music", "That is about 53 hours", "956 plays"])
+        self.assertEqual([line["size"] for line in lines], [22, 30, 20, 15, 15])
 
 
 if __name__ == "__main__":

@@ -1,12 +1,14 @@
 /// The first and the last slides of the summary in each theme, as the desktop app's (api/wrapped_ends.py,
-/// WrappedEnds.tsx). The classic and the stage theme open on a stage whose curtain draws back under a lit sign, and
-/// each theme closes on a card of its own: the classic on a record's back sleeve, the stage on a backstage pass, the
+/// WrappedEnds.tsx). The classic and the stage theme open on a stage whose curtain draws back under a lit sign, the
+/// analog on a sheet coming out of a typewriter and the sky on clouds parting before the moon or a sunrise, in turn,
+/// over its own night sky. Each theme closes on a card of its own: the classic on a record's back sleeve, the stage on a backstage pass, the
 /// analog on a newspaper's front page and the sky on a star chart. Each is drawn at one size and shrunk to the
 /// slide's width, so both apps show one layout. The record slides out of its sleeve, the pass swings on its
 /// lanyard, the paper spins in and the constellation is drawn between the stars.
 library;
 
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
@@ -294,6 +296,485 @@ class EndMarquee extends StatelessWidget {
       ),
     );
   }
+}
+
+// The analog intro
+
+/// How long a letter takes to type
+const _typeMs = 38;
+
+/// A sheet typed out a letter at a time while it comes up out of a typewriter, a caret at the letter being typed:
+/// the period's name, the big number and the lines under it (api/wrapped_ends.py typewriter)
+class EndTypewriter extends StatelessWidget {
+  final List<({String text, double size, bool bold, bool gap})> lines;
+
+  const EndTypewriter({super.key, required this.lines});
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = oklchColor(0.22, 0.02, 260);
+    final total = lines.fold<int>(0, (n, line) => n + line.text.length);
+    Widget key() => Container(
+          width: 22,
+          height: 22,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(center: const Alignment(-0.2, -0.3), colors: [oklchColor(0.95, 0.01, 90), oklchColor(0.75, 0.01, 90)]),
+            boxShadow: [
+              BoxShadow(color: oklchColor(0.25, 0.01, 260), spreadRadius: 2),
+              BoxShadow(color: oklchColor(0.2, 0, 0), offset: const Offset(0, 2)),
+            ],
+          ),
+        );
+    Widget keys(int count) => Row(mainAxisSize: MainAxisSize.min, children: [
+          for (var i = 0; i < count; i++) ...[key(), if (i < count - 1) const SizedBox(width: 8)],
+        ]);
+    final machine = Container(
+      width: 350,
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+      decoration: BoxDecoration(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20), bottom: Radius.circular(14)),
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [oklchColor(0.3, 0.05, 160), oklchColor(0.2, 0.04, 160)]),
+        boxShadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 40, offset: Offset(0, 22))],
+      ),
+      child: Column(children: [
+        Container(
+          width: 270,
+          height: 18,
+          margin: const EdgeInsets.only(bottom: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(9),
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [oklchColor(0.25, 0, 0), oklchColor(0.12, 0, 0)]),
+          ),
+        ),
+        keys(10),
+        const SizedBox(height: 8),
+        Padding(padding: const EdgeInsets.only(left: 14), child: keys(9)),
+        const SizedBox(height: 10),
+        Container(
+          width: 170,
+          height: 18,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(9),
+            gradient: RadialGradient(center: const Alignment(0, -0.4), radius: 4, colors: [oklchColor(0.95, 0.01, 90), oklchColor(0.75, 0.01, 90)]),
+            boxShadow: [BoxShadow(color: oklchColor(0.2, 0, 0), offset: const Offset(0, 2))],
+          ),
+        ),
+      ]),
+    );
+    return SceneFit(
+      width: 350,
+      child: ScenePlay(
+        delay: 400,
+        duration: math.max(1, total) * _typeMs,
+        curve: Curves.linear,
+        builder: (context, t) {
+          final typed = (t * total).floor();
+          var left = typed;
+          final rows = <Widget>[];
+          for (final line in lines) {
+            final shown = left.clamp(0, line.text.length);
+            final typing = left > 0 && left <= line.text.length && typed < total;
+            left -= line.text.length;
+            final style = TextStyle(
+                fontFamily: 'Courier Prime',
+                fontSize: line.size,
+                fontWeight: line.bold ? FontWeight.w700 : FontWeight.w400,
+                color: ink,
+                height: 1.2);
+            rows.add(Padding(
+              padding: EdgeInsets.only(bottom: line.gap ? 14 : 4),
+              child: Text.rich(
+                TextSpan(children: [
+                  TextSpan(text: shown == 0 ? ' ' : line.text.substring(0, shown)),
+                  if (typing)
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: SceneLoop(
+                        period: const Duration(milliseconds: 700),
+                        builder: (context, blink) => Opacity(
+                          opacity: blink < 0.5 ? 0.75 : 0,
+                          child: Container(width: line.size * 0.55, height: line.size, margin: const EdgeInsets.only(left: 1), color: ink),
+                        ),
+                      ),
+                    ),
+                ]),
+                style: style,
+              ),
+            ));
+          }
+          return Column(
+            children: [
+              Transform.translate(
+                offset: Offset(0, 60 * (1 - t)),
+                child: Container(
+                  width: 300,
+                  constraints: const BoxConstraints(minHeight: 270),
+                  padding: const EdgeInsets.fromLTRB(40, 26, 22, 40),
+                  decoration: BoxDecoration(
+                    color: oklchColor(0.97, 0.012, 90),
+                    boxShadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 20, offset: Offset(0, 10))],
+                  ),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      // The margin's red line
+                      Positioned(
+                          left: -10, top: -26, bottom: -40, child: Container(width: 1, color: oklchColor(0.8, 0.08, 20).withValues(alpha: 0.5))),
+                      Column(crossAxisAlignment: CrossAxisAlignment.start, children: rows),
+                    ],
+                  ),
+                ),
+              ),
+              Transform.translate(offset: const Offset(0, -30), child: machine),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+// The sky theme's night and first slide
+
+/// A star field's stars as shares of its width and height, the same as the desktop app's for the same seed
+/// (WrappedEnds.tsx skyStars): a radius, a light, and every tenth one twinkles
+List<({double x, double y, double r, double o, bool twinkle})> skyStars(int count, int seed) {
+  var state = seed;
+  double draw() => (state = (state * 48271) % 2147483647) / 2147483647;
+  // The first few draws of a small seed are small too
+  for (var i = 0; i < 3; i++) {
+    draw();
+  }
+  return [
+    for (var i = 0; i < count; i++)
+      (() {
+        final x = draw(), y = draw();
+        final r = const [0.6, 0.8, 1.0, 1.2, 1.6][(draw() * 5).floor()];
+        return (x: x, y: y, r: r, o: 0.35 + draw() * 0.6, twinkle: i % 10 == 0);
+      })(),
+  ];
+}
+
+/// The stars that stay still, or (twinkling) only those that twinkle at the time [t] of their 2.6 s turn
+class _StarsPainter extends CustomPainter {
+  final List<({double x, double y, double r, double o, bool twinkle})> stars;
+  final double height;
+  final double? t;
+
+  _StarsPainter(this.stars, this.height, [this.t]);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final (i, star) in stars.indexed) {
+      if (star.twinkle != (t != null)) continue;
+      var light = star.o;
+      if (t != null) {
+        // Dims to a quarter halfway through its turn, each a little later than the one before
+        final phase = (t! - (i % 7) * 400 / 2600) % 1;
+        light = star.o * (1 - 0.75 * (0.5 - 0.5 * math.cos(2 * math.pi * phase)));
+      }
+      canvas.drawCircle(Offset(star.x * size.width, star.y * height * size.height), star.r,
+          Paint()..color = Colors.white.withValues(alpha: light));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_StarsPainter old) => old.t != t;
+}
+
+Widget _starField(int count, int seed, {double height = 1}) {
+  final stars = skyStars(count, seed);
+  return Stack(fit: StackFit.expand, children: [
+    RepaintBoundary(child: CustomPaint(painter: _StarsPainter(stars, height))),
+    RepaintBoundary(
+      child: SceneLoop(
+        period: const Duration(milliseconds: 2600),
+        builder: (context, t) => CustomPaint(painter: _StarsPainter(stars, height, t)),
+      ),
+    ),
+  ]);
+}
+
+Widget _moonDisc(double size, {double glow = 40}) => Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(center: const Alignment(-0.2, -0.24), colors: [oklchColor(0.98, 0.03, 95), oklchColor(0.86, 0.04, 90)]),
+        boxShadow: [
+          BoxShadow(color: oklchColor(0.9, 0.06, 95).withValues(alpha: 0.6), blurRadius: glow),
+          BoxShadow(color: oklchColor(0.85, 0.06, 95).withValues(alpha: 0.35), blurRadius: glow * 3),
+        ],
+      ),
+    );
+
+/// The sky's colors in its two looks, top to bottom
+List<Color> skyColors(String look) => look == 'dawn'
+    ? [oklchColor(0.2, 0.06, 268), oklchColor(0.11, 0.04, 285)]
+    : [oklchColor(0.24, 0.06, 262), oklchColor(0.13, 0.04, 280)];
+
+/// The sky theme behind every slide in its look this time (skyLookOf): a moonlit night with clouds drifting by, or
+/// the night with the milky way across it. The moon stays out of the first slide, which has its own. Only the
+/// stars and the small clouds move, the sky itself stands still
+class SkyBackdrop extends StatelessWidget {
+  final String look;
+  final bool moon;
+
+  const SkyBackdrop({super.key, required this.look, required this.moon});
+
+  @override
+  Widget build(BuildContext context) {
+    final dawn = look == 'dawn';
+    return LayoutBuilder(builder: (context, box) {
+      final w = box.maxWidth, h = box.maxHeight;
+      Widget wisp(double top, double left, double width, double height, int seconds) => Positioned(
+            top: h * top,
+            left: w * left,
+            width: width,
+            height: height,
+            child: SceneLoop(
+              period: Duration(seconds: seconds * 2),
+              builder: (context, t) => Transform.translate(
+                offset: Offset(60 * (t < 0.5 ? t * 2 : 2 - t * 2), 0),
+                // A round glow stretched to the wisp's width
+                child: Transform.scale(
+                  scaleX: width / height,
+                  child: Center(
+                    child: SizedBox(
+                      width: height,
+                      height: height,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(colors: [
+                            oklchColor(0.75, 0.03, 270).withValues(alpha: 0.25),
+                            oklchColor(0.75, 0.03, 270).withValues(alpha: 0),
+                          ], stops: const [0, 0.7]),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+      return DecoratedBox(
+        decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: skyColors(look))),
+        child: Stack(
+          clipBehavior: Clip.hardEdge,
+          children: [
+            if (dawn)
+              Positioned(
+                top: h * 0.31,
+                left: -w * 0.3,
+                width: w * 1.65,
+                height: h * 0.22,
+                child: Transform.rotate(
+                  angle: -28 * math.pi / 180,
+                  child: ImageFiltered(
+                    imageFilter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: RadialGradient(colors: [oklchColor(0.7, 0.05, 270).withValues(alpha: 0.22), oklchColor(0.7, 0.05, 270).withValues(alpha: 0)]),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            Positioned.fill(child: _starField(dawn ? 140 : 60, dawn ? 21 : 41)),
+            if (!dawn) ...[
+              Positioned(
+                top: 70,
+                right: 34,
+                child: AnimatedOpacity(opacity: moon ? 1 : 0, duration: const Duration(milliseconds: 600), child: _moonDisc(64)),
+              ),
+              wisp(0.12, -0.15, 300, 70, 44),
+              wisp(0.39, 0.41, 320, 80, 55),
+              wisp(0.73, -0.23, 360, 90, 48),
+            ],
+          ],
+        ),
+      );
+    });
+  }
+}
+
+/// Paints the sky theme's night still, for a story picture: its colors and its stars
+void paintSky(Canvas canvas, Size size, String look) {
+  final rect = Offset.zero & size;
+  canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: skyColors(look)).createShader(rect));
+  final dawn = look == 'dawn';
+  for (final star in skyStars(dawn ? 140 : 60, dawn ? 21 : 41)) {
+    canvas.drawCircle(Offset(star.x * size.width, star.y * size.height), star.r * size.width / 390,
+        Paint()..color = Colors.white.withValues(alpha: star.o));
+  }
+}
+
+/// Where a cloud bank's puffs sit, in its 320 by 200 box (as the desktop app's)
+const _cloudPuffs = [
+  (30.0, 119.0, 42.0), (67.0, 118.0, 45.0), (104.0, 119.0, 42.0), (141.0, 120.0, 40.0), (179.0, 120.0, 42.0),
+  (216.0, 121.0, 36.0), (253.0, 119.0, 43.0), (290.0, 118.0, 48.0), (56.0, 82.0, 50.0), (112.0, 83.0, 47.0),
+  (151.0, 83.0, 47.0), (210.0, 85.0, 37.0), (270.0, 82.0, 52.0),
+];
+
+/// A soft cloud bank lit from above by the moon, fading out at its foot
+class _CloudPainter extends CustomPainter {
+  final Color shade;
+
+  const _CloudPainter(this.shade);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final box = Offset.zero & size;
+    canvas.saveLayer(box.inflate(60), Paint());
+    final fill = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [oklchColor(0.9, 0.03, 270), shade],
+        stops: const [0.15, 0.8],
+      ).createShader(box);
+    for (final (x, y, r) in _cloudPuffs) {
+      canvas.drawCircle(Offset(x, y), r, fill);
+    }
+    canvas.drawRect(
+        box.inflate(60),
+        Paint()
+          ..blendMode = BlendMode.dstIn
+          ..shader = const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.white, Colors.white, Color(0x00FFFFFF)],
+            stops: [0, 0.55, 1],
+          ).createShader(box));
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// The hills the sun comes up behind, the far ones lighter
+class _HillsPainter extends CustomPainter {
+  const _HillsPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final sx = size.width / 390, sy = size.height / 230;
+    Path hill(double start, List<(double, double, double, double)> curves) {
+      final path = Path()..moveTo(0, start * sy);
+      for (final (cx, cy, x, y) in curves) {
+        path.quadraticBezierTo(cx * sx, cy * sy, x * sx, y * sy);
+      }
+      return path
+        ..lineTo(size.width, size.height)
+        ..lineTo(0, size.height)
+        ..close();
+    }
+
+    // The desktop app's "M0 90 Q70 50 140 80 T280 70 T390 60" and "M0 140 Q90 100 190 130 T390 115", with the
+    // smooth curves' reflected control points written out
+    canvas.drawPath(hill(90, [(70, 50, 140, 80), (210, 110, 280, 70), (350, 30, 390, 60)]), Paint()..color = oklchColor(0.22, 0.05, 300));
+    canvas.drawPath(hill(140, [(90, 100, 190, 130), (290, 160, 390, 115)]), Paint()..color = oklchColor(0.15, 0.04, 290));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// The sky theme's first slide: the clouds part before a full moon, or the sun comes up over the hills while the
+/// stars fade
+class SkyIntro extends StatelessWidget {
+  final String look;
+
+  const SkyIntro({super.key, required this.look});
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final w = box.maxWidth, h = box.maxHeight;
+        if (look == 'dawn') {
+          return DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  oklchColor(0.16, 0.05, 275),
+                  oklchColor(0.24, 0.08, 290),
+                  oklchColor(0.42, 0.12, 330),
+                  oklchColor(0.68, 0.14, 45),
+                  oklchColor(0.8, 0.12, 75),
+                ],
+                stops: const [0, 0.35, 0.58, 0.72, 0.8],
+              ),
+            ),
+            child: Stack(clipBehavior: Clip.hardEdge, children: [
+              Positioned.fill(
+                child: ScenePlay(
+                  delay: 600,
+                  duration: 2600,
+                  curve: Curves.easeIn,
+                  builder: (context, t) => Opacity(opacity: 1 - 0.75 * t, child: _starField(60, 9, height: 0.45)),
+                ),
+              ),
+              Positioned(
+                top: h * 0.68,
+                left: w / 2 - 75,
+                child: ScenePlay(
+                  delay: 200,
+                  duration: 2600,
+                  curve: const Cubic(0.3, 0.7, 0.3, 1),
+                  builder: (context, t) => Transform.translate(
+                    offset: Offset(0, 200 * (1 - t)),
+                    child: Container(
+                      width: 150,
+                      height: 150,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(colors: [oklchColor(0.97, 0.08, 95), oklchColor(0.88, 0.15, 75)]),
+                        boxShadow: [
+                          BoxShadow(color: oklchColor(0.85, 0.16, 70).withValues(alpha: 0.8), blurRadius: 80),
+                          BoxShadow(color: oklchColor(0.8, 0.15, 60).withValues(alpha: 0.5), blurRadius: 180),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(left: 0, right: 0, bottom: 0, height: h * 0.27, child: const CustomPaint(painter: _HillsPainter())),
+            ]),
+          );
+        }
+        // Each bank starts over the middle and draws back to its side, 120 px of it left in sight
+        Widget bank(bool left, double top, Color shade, double opacity, int delay) => Positioned(
+              top: h * top,
+              left: left ? w / 2 - 240 : null,
+              right: left ? null : w / 2 - 240,
+              child: ScenePlay(
+                delay: delay,
+                duration: 2400,
+                curve: const Cubic(0.5, 0, 0.2, 1),
+                builder: (context, t) => Transform.translate(
+                  offset: Offset((left ? -1 : 1) * (w / 2 - 40) * t, 0),
+                  child: Opacity(
+                    opacity: opacity,
+                    child: RepaintBoundary(child: CustomPaint(size: const Size(320, 200), painter: _CloudPainter(shade))),
+                  ),
+                ),
+              ),
+            );
+        return Stack(clipBehavior: Clip.hardEdge, children: [
+          Positioned(top: h * 0.12, left: w / 2 - 60, child: _moonDisc(120, glow: 60)),
+          bank(true, 0.08, oklchColor(0.55, 0.05, 275), 1, 200),
+          bank(false, 0.14, oklchColor(0.5, 0.05, 280), 1, 300),
+          bank(true, 0.71, oklchColor(0.42, 0.05, 280), 0.85, 450),
+          bank(false, 0.77, oklchColor(0.4, 0.05, 285), 0.8, 550),
+        ]);
+      });
 }
 
 // The classic close

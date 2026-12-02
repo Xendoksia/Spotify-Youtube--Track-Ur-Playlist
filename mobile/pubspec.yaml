@@ -79,8 +79,8 @@ flutter:
     - assets/models/song_neighbours_rp3.i32.gz
 
   # The handwriting on the summary's stage theme (lib/screens/listening/wrapped_scene.dart) and the newspaper's
-  # letters on the analog theme's last slide (wrapped_ends.dart), as the desktop app's (desktop/src/fonts), under the
-  # SIL Open Font License (assets/fonts/Caveat-OFL.txt, assets/fonts/PlayfairDisplay-OFL.txt)
+  # letters on the analog theme's last slide and its typewriter on the first (wrapped_ends.dart), as the desktop
+  # app's (desktop/src/fonts), under the SIL Open Font License (assets/fonts/*-OFL.txt)
   fonts:
     - family: Caveat
       fonts:
@@ -88,6 +88,11 @@ flutter:
     - family: Playfair Display
       fonts:
         - asset: assets/fonts/PlayfairDisplay.ttf
+    - family: Courier Prime
+      fonts:
+        - asset: assets/fonts/CourierPrime-Regular.ttf
+        - asset: assets/fonts/CourierPrime-Bold.ttf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:

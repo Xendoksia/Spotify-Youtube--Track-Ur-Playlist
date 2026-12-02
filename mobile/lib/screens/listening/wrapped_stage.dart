@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/mood.dart';
 import '../../theme/palette.dart';
+import 'wrapped_ends.dart' show paintSky;
 
 /// The hue a slide without a picture of its own takes: the month's color turned a little further each slide,
 /// so the slides never look alike
@@ -182,12 +183,26 @@ ThemeData stageTheme(ThemeData dark) {
 
 /// A slide as a story picture (1080 x 1920) to share: the stage in the slide's hue with its lights held still, the
 /// slide in the middle and the summary's name with the app's under it. A slide with a picture behind it ([fill],
-/// the first one's wall of covers) covers the whole picture instead, darker under the names so they stay readable
-Future<Uint8List?> storyImage(ui.Image slide, double hue, String title, {bool fill = false}) async {
+/// the first one's curtain or sky) covers the whole picture instead, darker under the names so they stay readable
+Future<Uint8List?> storyImage(ui.Image slide, double hue, String title, {bool fill = false, String? sky}) async {
   const size = Size(1080, 1920);
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder, Offset.zero & size);
   final colors = _StageColors.of(hue);
+  // The sky theme's night instead of the stage's lights (wrapped_ends.dart)
+  if (sky != null) {
+    paintSky(canvas, size, sky);
+  } else {
+    _paintStage(canvas, size, colors);
+  }
+  _paintStory(canvas, size, slide, title, colors, fill);
+  final image = await recorder.endRecording().toImage(size.width.toInt(), size.height.toInt());
+  final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  return bytes?.buffer.asUint8List();
+}
+
+void _paintStage(Canvas canvas, Size size, _StageColors colors) {
   final rect = Offset.zero & size;
   canvas.drawRect(
       rect,
@@ -204,6 +219,10 @@ Future<Uint8List?> storyImage(ui.Image slide, double hue, String title, {bool fi
           ..shader = RadialGradient(colors: [color, color.withValues(alpha: 0)])
               .createShader(Rect.fromCircle(center: center, radius: radius)));
   }
+}
+
+void _paintStory(Canvas canvas, Size size, ui.Image slide, String title, _StageColors colors, bool fill) {
+  final rect = Offset.zero & size;
   // The slide as big as it fits between a margin and the footer, or over all of it, cut at the edges
   final area = fill ? rect : Rect.fromLTWH(48, 120, size.width - 96, size.height - 120 - 260);
   final scale = (fill ? math.max : math.min)(area.width / slide.width, area.height / slide.height);
@@ -236,8 +255,4 @@ Future<Uint8List?> storyImage(ui.Image slide, double hue, String title, {bool fi
     painter.paint(canvas, Offset((size.width - painter.width) / 2, bottom));
     bottom -= 10;
   }
-  final image = await recorder.endRecording().toImage(size.width.toInt(), size.height.toInt());
-  final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-  image.dispose();
-  return bytes?.buffer.asUint8List();
 }

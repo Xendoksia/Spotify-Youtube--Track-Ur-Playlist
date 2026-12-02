@@ -82,14 +82,30 @@ def seen(summary: tuple[datetime, datetime]) -> None:
 THEMES = ("classic", "stage", "analog", "sky")
 
 
+# The sky theme's two looks, in turn each time the theme comes round (as the phone's skyLookOf): moonlit clouds that
+# part on the first slide, then a sunrise over the first slide and the milky way behind the rest
+SKY_LOOKS = ("moon", "dawn")
+
+# The looks the bell's test list offers, the sky in both of its looks ("sky2" is the second)
+TEST_LOOKS = THEMES + ("sky2",)
+
+
+def _turn(start: datetime, end: datetime) -> int:
+    return start.year if is_year(start, end) else start.year * 12 + start.month - 1
+
+
+def sky_look(start: datetime, end: datetime) -> str:
+    """Which of the sky theme's looks a summary in it takes: the other one than the sky's summary before."""
+    return SKY_LOOKS[(_turn(start, end) // len(THEMES)) % len(SKY_LOOKS)]
+
+
 def theme(start: datetime, end: datetime) -> str:
     """The theme of a month's summary by its place in the calendar, of a year's by the year. For checking the
     designs, PLAYLIST_TRACKER_WRAPPED_THEME names one."""
     forced = os.environ.get("PLAYLIST_TRACKER_WRAPPED_THEME")
     if forced in THEMES:
         return forced
-    turn = start.year if is_year(start, end) else start.year * 12 + start.month - 1
-    return THEMES[turn % len(THEMES)]
+    return THEMES[_turn(start, end) % len(THEMES)]
 
 
 def main_artist(artist: str) -> str:

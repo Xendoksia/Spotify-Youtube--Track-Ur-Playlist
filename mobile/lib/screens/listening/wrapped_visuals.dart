@@ -1,4 +1,4 @@
-/// The pictures that fill the summary's slides: a wall of the month's covers, a record turning out of its sleeve,
+/// The pictures that fill the summary's slides: a record turning out of its sleeve,
 /// a ring of the artist's share, a constellation of new artists, the top artist's race, a clock
 /// of the hours, a calendar of dots and the music ID card.
 ///
@@ -12,107 +12,6 @@ import 'package:flutter/material.dart';
 
 import '../../data/genres.dart';
 import '../../data/mood.dart';
-
-/// A tilted wall of covers behind a slide, its rows gliding slowly in turns, darker in the middle so the text over
-/// it stays readable
-class CoverWall extends StatefulWidget {
-  final List<Widget Function(double size)> covers;
-
-  const CoverWall({super.key, required this.covers});
-
-  @override
-  State<CoverWall> createState() => _CoverWallState();
-}
-
-class _CoverWallState extends State<CoverWall> with SingleTickerProviderStateMixin {
-  static const _size = 96.0;
-  static const _gap = 10.0;
-
-  late final _glide = AnimationController(vsync: this, duration: const Duration(seconds: 60))..repeat();
-
-  @override
-  void dispose() {
-    _glide.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final covers = widget.covers;
-    if (covers.isEmpty) return const SizedBox();
-    const step = _size + _gap;
-    // Enough rows for the tilted wall to cover however tall it is drawn, up behind the bars too
-    return LayoutBuilder(builder: (context, box) {
-      final rows = (box.maxHeight.isFinite ? box.maxHeight / step : 6).ceil() + 2;
-      return ClipRect(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          OverflowBox(
-            maxWidth: double.infinity,
-            maxHeight: double.infinity,
-            child: Transform.rotate(
-              angle: -0.2,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (var row = 0; row < rows; row++)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: _gap),
-                      child: _row(row, step),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          // Darker in the middle, where the slide's text is
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                radius: 0.9,
-                colors: [Color(0xCC000000), Color(0x66000000)],
-              ),
-            ),
-          ),
-        ],
-      ),
-      );
-    });
-  }
-
-  Widget _row(int row, double step) {
-    final covers = widget.covers;
-    // Each row starts further along the covers, so neighbouring rows do not repeat each other
-    const count = 7;
-    final items = [for (var i = 0; i < count * 2; i++) covers[(row * 3 + i) % covers.length]];
-    final width = count * step;
-    final cached = RepaintBoundary(
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final cover in items) Padding(padding: const EdgeInsets.only(right: _gap), child: cover(_size)),
-        ],
-      ),
-    );
-    return SizedBox(
-      width: width,
-      height: _size,
-      child: OverflowBox(
-        alignment: Alignment.centerLeft,
-        maxWidth: double.infinity,
-        child: AnimatedBuilder(
-          animation: _glide,
-          // Every other row glides the other way, by one set of covers per turn so that it loops without a jump
-          builder: (context, child) {
-            final shift = (_glide.value * (row.isEven ? 1 : -1) + row * 0.37) % 1;
-            return Transform.translate(offset: Offset(-shift * width, 0), child: child);
-          },
-          child: cached,
-        ),
-      ),
-    );
-  }
-}
 
 /// The song's cover with its record sliding out from behind it and turning
 class SpinningRecord extends StatefulWidget {

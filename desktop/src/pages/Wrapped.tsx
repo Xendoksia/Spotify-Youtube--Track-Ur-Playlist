@@ -15,7 +15,7 @@ import type { Mood } from "../mood";
 import { Column, useOpenDetail } from "../navigation";
 import { holdPreview, playPreview, preloadPreview, stopPreview } from "../preview";
 import AnalogPartView, { AnalogPart, ANALOG_PARTS } from "./WrappedAnalog";
-import EndPartView, { EndPart, END_PARTS, StageCurtain } from "./WrappedEnds";
+import EndPartView, { EndPart, END_PARTS, SkyBackdrop, SkyIntro, StageCurtain } from "./WrappedEnds";
 import ScenePartView, { ScenePart, SCENE_PARTS } from "./WrappedScene";
 import SkyPartView, { SkyPart, SKY_PARTS } from "./WrappedSky";
 
@@ -72,10 +72,10 @@ interface Slide {
   caption: string;
   parts: Part[];
   mood?: Mood | null;
-  /** The covers behind the first slide */
-  wall?: string[];
-  /** The first slide on a stage behind a curtain instead (the classic and the stage theme) */
+  /** The first slide on a stage behind a curtain (the classic and the stage theme) */
   curtain?: boolean;
+  /** The sky theme's first slide: the clouds parting before the moon or the sun coming up */
+  sky_intro?: string | null;
   /** The song whose 30 second preview plays while the slide shows */
   song?: { artist: string; title: string } | null;
 }
@@ -85,6 +85,8 @@ interface SummaryData {
   title: string;
   /** The month's look (music/wrapped.py THEMES) */
   theme: string;
+  /** The sky theme's look this time (music/wrapped.py SKY_LOOKS), its night behind every slide */
+  sky: string | null;
   slides: Slide[];
   mood: Mood | null;
 }
@@ -552,31 +554,6 @@ function StageLayer({ hue, fade }: { hue: number; fade: boolean }) {
   );
 }
 
-/** The month's covers as a tilted wall behind the first slide, darker in the middle under its text. Its rows glide
- * slowly sideways, every other one the other way, as on the phone: each row is its covers twice, moved by one
- * set's width before it starts over, by transform alone so the graphics card moves it without painting */
-function CoverWall({ covers }: { covers: string[] }) {
-  // Enough to reach the corners of the tall story picture too (WrappedStory)
-  const rows = 9;
-  const perRow = 9;
-  return (
-    <div className="wrapped-wall" aria-hidden="true">
-      <div className="wall-tilt">
-        {Array.from({ length: rows }, (_, row) => (
-          <div key={row} className="wall-row-frame" style={{ marginLeft: row % 2 ? -60 : 0 }}>
-            <div className={`wall-row${row % 2 ? " back" : ""}`}>
-              {Array.from({ length: perRow * 2 }, (_, column) => (
-                <Picture key={column} src={covers[(row * 3 + (column % perRow)) % covers.length]} alt=""
-                         className="wall-cover" />
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /** One slide alone as a story picture, in the hidden window that draws it (electron/main.ts storyPicture): the
  * stage still, the slide in its final state with nothing moving, the summary's name with the app's under it. It
  * says when its numbers have counted up and its pictures are in */
@@ -606,9 +583,11 @@ export function WrappedStory({ id, slide }: { id: string; slide: number }) {
   return (
     <TextsContext.Provider value={texts}>
       <div className="page wrapped story" style={{ "--stage-h": slideHue(data, slide) } as CSSProperties}>
-        <div className="stage-back" aria-hidden="true"><StageLayer hue={slideHue(data, slide)} fade={false} /></div>
-        {shown.wall && shown.wall.length > 0 && <CoverWall covers={shown.wall} />}
+        <div className="stage-back" aria-hidden="true">
+          {data.sky ? <SkyBackdrop look={data.sky} moon={slide !== 0} /> : <StageLayer hue={slideHue(data, slide)} fade={false} />}
+        </div>
         {shown.curtain && <StageCurtain />}
+        {shown.sky_intro && <SkyIntro look={shown.sky_intro} />}
         <div className="wrapped-stage">
           <div className="wrapped-slide">
             {shown.caption && (
@@ -736,8 +715,12 @@ export default function Wrapped({ id, active, onClose, onSeen }: {
   return (
     <div className="page wrapped" style={{ "--stage-h": slideHue(data, index) } as CSSProperties}>
       <div className="stage-back" aria-hidden="true">
-        {below !== index && below < count && <StageLayer key={`below${below}`} hue={slideHue(data, below)} fade={false} />}
-        <StageLayer key={`stage${index}`} hue={slideHue(data, index)} fade={below !== index} />
+        {data.sky ? <SkyBackdrop look={data.sky} moon={index !== 0} /> : (
+          <>
+            {below !== index && below < count && <StageLayer key={`below${below}`} hue={slideHue(data, below)} fade={false} />}
+            <StageLayer key={`stage${index}`} hue={slideHue(data, index)} fade={below !== index} />
+          </>
+        )}
       </div>
       <div className="story-bars">
         {data.slides.map((_, bar) => (
@@ -772,9 +755,8 @@ export default function Wrapped({ id, active, onClose, onSeen }: {
                 onClick={() => setPaused(!paused)}><Icon name={paused ? "play" : "pause"} /></button>
         <button className="icon-button" onClick={onClose}><Icon name="close" /></button>
       </header>
-      {/* Still: a moving wall this big would stutter on the laptop's graphics */}
-      {slide.wall && slide.wall.length > 0 && <CoverWall key={index} covers={slide.wall} />}
       {slide.curtain && <StageCurtain key={index} />}
+      {slide.sky_intro && <SkyIntro key={index} look={slide.sky_intro} />}
       <div className={`wrapped-stage${leaving ? " leaving" : ""}`} onClick={onStage}>
         <div key={index} className="wrapped-slide">
           {slide.caption && (

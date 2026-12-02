@@ -30,6 +30,22 @@ def marquee(title: str) -> dict:
     return {"type": "marquee", "sign": upper(title), "caption": upper(t("wrapped.curtain.caption"))}
 
 
+def typewriter(title: str, parts: list[dict]) -> dict:
+    """The analog intro: the classic intro's parts as lines typed on a sheet, the period's name first, the big
+    number as the biggest line and a little room after it and after the line under it."""
+    lines = [{"text": upper(title), "size": 22, "bold": True, "gap": True}]
+    for part in parts:
+        if part["type"] == "big":
+            value = number(part["value"])
+            lines.append({"text": t("wrapped.minutes", minutes=value) if part["kind"] == "minutes"
+                          else plays_text(part["value"]), "size": 30, "bold": True, "gap": False})
+        elif part["type"] == "text" and not part["muted"]:
+            lines.append({"text": part["text"], "size": 20, "bold": False, "gap": True})
+        else:
+            lines.append({"text": part["text"], "size": 15, "bold": False, "gap": False})
+    return {"type": "typewriter", "lines": lines}
+
+
 def _issue_date(end: datetime) -> str:
     """The day after the period, when its summary comes out: "1 ARALIK 2026"."""
     return upper(f"{end.day} {month_name(end.month)} {end.year}")

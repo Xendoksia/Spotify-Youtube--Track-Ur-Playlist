@@ -58,7 +58,7 @@ def due(force: bool = False, theme: str | None = None) -> dict:
     none once its day is over; force gives the last month with plays on any day (the window's --summary), in the
     theme given for checking the designs ("2026-11~sky", see summary)."""
     if force:
-        return {"id": summary_id(wrapped.month_to_show()) + (f"~{theme}" if theme in wrapped.THEMES else "")}
+        return {"id": summary_id(wrapped.month_to_show()) + (f"~{theme}" if theme in wrapped.TEST_LOOKS else "")}
     waiting = wrapped.inbox()
     return {"id": summary_id(waiting[0]) if waiting else None}
 
@@ -275,11 +275,14 @@ def summary(value: str) -> dict:
     shows the summary in that theme, to check the designs on any day, and leaves the box as it is."""
     start, end = from_id(value)
     forced = value.partition("~")[2]
-    if forced not in wrapped.THEMES:
+    if forced not in wrapped.TEST_LOOKS:
         wrapped.seen((start, end))
     year = wrapped.is_year(start, end)
     # The month's look: its slides between the first and the last are drawn in its theme
-    look = forced if forced in wrapped.THEMES else wrapped.theme(start, end)
+    look = ("sky" if forced == "sky2" else forced) if forced in wrapped.TEST_LOOKS else wrapped.theme(start, end)
+    # The sky's own look this time ("sky" in the test list is the first, "sky2" the second)
+    sky_look = (wrapped.SKY_LOOKS[forced == "sky2"] if forced in ("sky", "sky2") else wrapped.sky_look(start, end)) \
+        if look == "sky" else None
     stage, analog, sky = look == "stage", look == "analog", look == "sky"
 
     def of_period(key: str) -> str:
@@ -329,16 +332,9 @@ def summary(value: str) -> dict:
         return song_of(listening.top_tracks(start, end, 10, artist_key=artist["key"]))
 
     slides = []
-    # Intro, over a wall of the month's covers (one per album)
+    # Intro, in the theme's own way (api/wrapped_ends.py)
     caption = (t("wrapped.intro.caption.year", year=start.year) if year
                else t("wrapped.intro.caption", month=month_name(start.month)))
-    seen_covers: set[str] = set()
-    wall = []
-    for row in listening.top_tracks(start, end, 60):
-        cover = f"{row['artist']}|{row['album'] or row['name']}"
-        if cover not in seen_covers and len(wall) < 21:
-            seen_covers.add(cover)
-            wall.append(cover_url(row["artist"], row["album"], row["name"]))
     parts = []
     if totals["minutes"]:
         parts += [{"type": "big", "value": totals["minutes"], "kind": "minutes"},
@@ -365,8 +361,12 @@ def summary(value: str) -> dict:
     if look in ends.CURTAIN_THEMES:
         # On the stage behind the curtain, under the lit sign that carries the period's name
         slides.append({"caption": "", "parts": [ends.marquee(title)] + parts, "curtain": True})
+    elif analog:
+        # Typed out on a sheet coming up out of a typewriter, the same lines as the others' parts
+        slides.append({"caption": caption, "parts": [ends.typewriter(title, parts)]})
     else:
-        slides.append({"caption": caption, "parts": parts, "wall": wall})
+        # The clouds part before the moon, or the sun comes up
+        slides.append({"caption": caption, "parts": parts, "sky_intro": sky_look})
 
     if tracks:
         track = tracks[0]
@@ -558,5 +558,5 @@ def summary(value: str) -> dict:
             end_part = ends.sleeve(title, start, year, totals, tracks, artists, genre)
         slides.append({"caption": "", "parts": [end_part]})
     # The stage takes each slide's color from its picture, and the others turn on from the month's
-    return {"id": value, "title": t("wrapped.title", month=title), "slides": slides, "theme": look,
+    return {"id": value, "title": t("wrapped.title", month=title), "slides": slides, "theme": look, "sky": sky_look,
             "mood": period_mood(tracks[:1], artists[:1])}
