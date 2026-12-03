@@ -2899,6 +2899,11 @@ polygon.web-before {
   font-size: 11px;
 }
 
+/* Under Discover's head, apart from the week's pick below it */
+.discover > .premium-lock {
+  margin-bottom: 16px;
+}
+
 /* What opens with Premium, standing in its place: a lock, what it is, and the way to the Premium card */
 .premium-lock {
   display: flex;
