@@ -270,6 +270,19 @@ def pull_settings(client: account.AccountClient) -> bool:
     return changed
 
 
+def pull_plan(client: account.AccountClient) -> bool:
+    """Read the account's plan (public.current_plan()) and keep it; return whether it changed."""
+    found = client.rest("POST", "rpc/current_plan", {})
+    if found not in ("free", "premium"):
+        return False
+    config = load_config()
+    if config.get(account.PLAN_KEY) == found:
+        return False
+    config[account.PLAN_KEY] = found
+    save_config(config)
+    return True
+
+
 def sync_now() -> dict:
     """Send and fetch once; returns {"sent", "received"}. Raises TrackerError when offline or logged out."""
     user = account.profile()
@@ -295,8 +308,12 @@ def sync_now() -> dict:
         push_years(client, user["id"])
     except Exception:  # the song_years table missing (before its migration) must not stop the rest of the sync
         pass
+    try:
+        plan = pull_plan(client)
+    except Exception:  # the plan read failing keeps the last one and must not stop the sync
+        plan = False
     return {"sent": sent, "received": received, "playlists": playlists, "events": events, "settings": settings,
-            "check": check}
+            "check": check, "plan": plan}
 
 
 def push_years(client: account.AccountClient, user_id: str) -> int:

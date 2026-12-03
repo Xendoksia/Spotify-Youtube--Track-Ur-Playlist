@@ -63,6 +63,20 @@ class AppController extends ChangeNotifier {
 
   String get fame => readFame(_prefs);
 
+  /// The account's plan as last read, 'free' until it is
+  String get plan => _prefs.getString(planSetting) ?? 'free';
+
+  bool get premium => plan == 'premium';
+
+  /// Read the account's plan and keep it (after logging in and on every refresh)
+  Future<void> syncPlan() async {
+    final found = await repository.plan();
+    if ((found == 'free' || found == 'premium') && found != plan) {
+      await _prefs.setString(planSetting, found);
+      notifyListeners();
+    }
+  }
+
   /// Leave a suggestion out for good, or suggest it again
   Future<void> hide(Hidden hidden) =>
       _setHidden([...this.hidden.where((h) => h.kind != hidden.kind || h.key != hidden.key), hidden]);

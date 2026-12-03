@@ -51,6 +51,17 @@ class AccountScreen extends StatelessWidget {
                             {'date': context.dateFormat('yMMMd').format(DateTime.parse(user.createdAt).toLocal())}),
                         style: TextStyle(color: muted, fontSize: 13),
                       ),
+                      if (controller.premium)
+                        Container(
+                          margin: const EdgeInsets.only(top: 6),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: Palette.of(context).added.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(context.t('account.plan.premium'),
+                              style: TextStyle(color: Palette.of(context).added, fontSize: 12, fontWeight: FontWeight.w700)),
+                        ),
                     ],
                   ),
                 ),

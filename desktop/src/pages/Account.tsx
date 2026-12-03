@@ -20,6 +20,7 @@ export interface AccountData {
     detail: string;
     avatar: string | null;
     details: { label: string; value: string }[];
+    premium: boolean;
   } | null;
   sync?: {
     state: "done" | "failed" | "waiting";
@@ -183,7 +184,10 @@ export default function Account({ onLoggedOut }: { onLoggedOut: () => void }) {
                 <span className={data.sync.all_sent ? "event-added" : ""}>{data.sync.waiting}</span>
               </section>
               <section className="card account-card">
-                <h2 className="card-title"><Icon name="account" />{t("account.details")}</h2>
+                <h2 className="card-title">
+                  <Icon name="account" />{t("account.details")}
+                  {profile.premium && <span className="plan-badge">{t("account.plan.premium")}</span>}
+                </h2>
                 <dl className="account-details">
                   {profile.details.map((item) => (
                     <div key={item.label}><dt className="muted">{item.label}</dt><dd>{item.value}</dd></div>

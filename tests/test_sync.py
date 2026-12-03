@@ -254,6 +254,20 @@ class SyncTest(ListeningTestCase):
         self.assertEqual((self.config["LANGUAGE"], self.config["THEME"]), ("en", "dark"))
         self.assertFalse(sync.push_settings(FakeClient(), "user"))
 
+    def test_the_plan_is_kept_for_offline_and_free_when_logged_out(self):
+        client = mock.Mock()
+        client.rest.return_value = "premium"
+        self.assertTrue(sync.pull_plan(client))
+        client.rest.assert_called_once_with("POST", "rpc/current_plan", {})
+        self.assertEqual(self.config["ACCOUNT_PLAN"], "premium")
+        self.assertFalse(sync.pull_plan(client))
+        client.rest.return_value = None  # an unexpected answer keeps the last plan
+        self.assertFalse(sync.pull_plan(client))
+        logged_in = {"ACCOUNT_REFRESH_TOKEN": "x", "ACCOUNT": {"id": "u"}, "ACCOUNT_PLAN": "premium"}
+        self.assertEqual(sync.account.plan(logged_in), "premium")
+        self.assertEqual(sync.account.plan({**logged_in, "ACCOUNT_PLAN": None}), "free")
+        self.assertEqual(sync.account.plan({"ACCOUNT_PLAN": "premium"}), "free")
+
 
 if __name__ == "__main__":
     unittest.main()

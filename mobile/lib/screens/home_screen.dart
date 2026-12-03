@@ -99,7 +99,11 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   Future<void> refresh() async {
     final controller = AppScope.read(context);
     await _nowPlaying.sendPlays().catchError((_) => 0);
-    await Future.wait([_store.refresh(), controller.syncSettings().catchError((_) {})]);
+    await Future.wait([
+      _store.refresh(),
+      controller.syncSettings().catchError((_) {}),
+      controller.syncPlan().catchError((_) {}),
+    ]);
   }
 
   /// A song just recorded shows in the lists at once

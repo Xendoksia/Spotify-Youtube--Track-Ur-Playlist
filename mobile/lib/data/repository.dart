@@ -5,6 +5,9 @@ import '../config.dart';
 import 'models.dart';
 
 /// Reads what the desktop app synced to Supabase. Row level security gives every user only their own rows.
+/// Where the account's plan as last read is kept, so it holds offline
+const planSetting = 'ACCOUNT_PLAN';
+
 class Repository {
   /// Supabase returns at most this many rows per request (max_rows), so longer lists are read in pages
   static const pageSize = 1000;
@@ -89,12 +92,17 @@ class Repository {
     }, onConflict: 'user_id');
   }
 
+  /// The account's plan now, 'free' or 'premium' (public.current_plan(), as the desktop app's sync.pull_plan)
+  Future<String> plan() async => '${await _db.rpc('current_plan')}';
+
   Future<void> logIn() => _db.auth.signInWithOAuth(OAuthProvider.google,
       redirectTo: Config.loginRedirect, authScreenLaunchMode: LaunchMode.externalApplication);
 
   /// Log out; the next login asks for the notification access again if it is still not given
   Future<void> logOut() async {
-    await (await SharedPreferences.getInstance()).remove('ACCESS_ASKED');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('ACCESS_ASKED');
+    await prefs.remove(planSetting);
     await _db.auth.signOut();
   }
 

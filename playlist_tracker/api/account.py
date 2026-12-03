@@ -102,7 +102,9 @@ class Account:
                 "avatar": "/api/avatar" if AVATAR_PATH.exists() else None,
                 "details": [{"label": t("account.provider"), "value": (user.get("provider") or "").capitalize() or "—"},
                             {"label": t("account.created"), "value": day(user.get("created_at")) or "—"},
-                            {"label": t("account.user_id"), "value": (user.get("id") or "")[:8] or "—"}],
+                            {"label": t("account.user_id"), "value": (user.get("id") or "")[:8] or "—"},
+                            {"label": t("account.plan"), "value": t(f"account.plan.{account.plan()}")}],
+                "premium": account.premium(),
             }
             result["sync"] = sync_state()
         return result

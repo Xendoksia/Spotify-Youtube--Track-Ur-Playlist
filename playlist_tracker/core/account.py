@@ -51,6 +51,21 @@ def profile(config: dict | None = None) -> dict | None:
     return config.get("ACCOUNT") if config.get("ACCOUNT_REFRESH_TOKEN") else None
 
 
+# The account's plan as last read from the database (public.current_plan()), so it holds offline: "free" or
+# "premium"
+PLAN_KEY = "ACCOUNT_PLAN"
+
+
+def plan(config: dict | None = None) -> str:
+    """The logged-in account's plan as last seen, "free" when logged out or not read yet."""
+    config = load_config() if config is None else config
+    return (config.get(PLAN_KEY) or "free") if profile(config) else "free"
+
+
+def premium(config: dict | None = None) -> bool:
+    return plan(config) == "premium"
+
+
 def _profile_of(user: dict) -> dict:
     metadata = user.get("user_metadata") or {}
     return {
@@ -179,6 +194,7 @@ class AccountClient:
         config = load_config()
         config.pop("ACCOUNT_REFRESH_TOKEN", None)
         config.pop("ACCOUNT", None)
+        config.pop(PLAN_KEY, None)
         save_config(config)
 
 
