@@ -164,6 +164,11 @@ void main() {
     expect((report.listened, report.favorites, report.days.length), (1, 1, 1));
   });
 
+  test('the mix is the same as on the desktop', () {
+    // As test_recommend.py's, so both apps pick the same alike songs for a song
+    expect((mix('metallica|one|Slayer'), mix('ş#Kurşuni Renkler')), (1746117843, 2005960483));
+  });
+
   test('alike songs skip the song itself and one spelt twice, and an unknown one has none', () {
     final songs = Model.parse(models[2], models[3], songs: true);
     expect(alikeIn(songs, songKey('Metallica', 'One - Remastered'), 12, songs: true).map((s) => s.title),

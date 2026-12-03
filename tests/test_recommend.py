@@ -344,6 +344,11 @@ class ReportTest(ModelTest):
 
 
 class AlikeTest(ModelTest):
+    def test_the_mix_is_the_same_as_on_the_phone(self):
+        # As discover_test.dart's, so both apps pick the same alike songs for a song
+        self.assertEqual((recommend.mix("metallica|one|Slayer"), recommend.mix("ş#Kurşuni Renkler")),
+                         (1746117843, 2005960483))
+
     def test_alike_songs_say_which_are_played_and_open_their_page(self):
         self.play("Metallica", "One", "2026-11-19 10:00")
         self.play("Metallica", "Enter Sandman", "2026-11-19 10:10")

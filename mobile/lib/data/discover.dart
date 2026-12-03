@@ -807,6 +807,23 @@ List<Alike> alikeIn(Model model, String key, int limit, {required bool songs}) {
 const alikeSameArtist = 2;
 const alikePerArtist = 2;
 
+/// The rest come from the artists most alike to the song's artist, the same for all its songs, so each song takes
+/// them from the first [alikeArtists] in an order of its own (each moved down by up to [alikeShuffle] - 1 places)
+/// and one of each one's [alikeChoice] most listened unplayed songs, as the desktop app's
+const alikeArtists = 20;
+const alikeShuffle = 8;
+const alikeChoice = 3;
+
+/// A number from a text, the same on every run and as the desktop app's recommend.mix (FNV-1a of its UTF-8 bytes,
+/// 32 bits)
+int mix(String text) {
+  var found = 2166136261;
+  for (final byte in utf8.encode(text)) {
+    found = ((found ^ byte) * 16777619) & 0xFFFFFFFF;
+  }
+  return found;
+}
+
 /// The model's songs of each artist (by its first artist's key), most listened first
 Map<String, List<int>> songsByArtist(Model songs) {
   final found = <String, List<int>>{};
@@ -843,12 +860,19 @@ List<Alike> alikeSongs(Model songs, Model artists, Map<String, List<int>> songsO
     if (found.length == limit) return found;
     add(j);
   }
-  for (final other in alikeIn(artists, own, 50, songs: false)) {
+  final seed = songKey(artist, title);
+  final others = alikeIn(artists, own, alikeArtists, songs: false);
+  final order = List.generate(others.length, (i) => i);
+  // Sorted with the place as the tie-break, as Python's stable sort keeps it
+  int moved(int i) => i + mix('$seed|${others[i].artist}') % alikeShuffle;
+  order.sort((a, b) => moved(a) != moved(b) ? moved(a).compareTo(moved(b)) : a.compareTo(b));
+  for (final other in order.map((i) => others[i])) {
     if (found.length == limit) break;
     final theirs = songsOf[other.key] ?? const <int>[];
     if ((per[other.key] ?? 0) > 0 || theirs.isEmpty) continue;
-    final unplayed = theirs.where((j) => !played.contains(loose(songs.keys[j])));
-    add(unplayed.isEmpty ? theirs.first : unplayed.first);
+    final unplayed = theirs.where((j) => !played.contains(loose(songs.keys[j]))).toList();
+    final choice = unplayed.isEmpty ? theirs : unplayed;
+    add(choice[mix('$seed#${other.artist}') % min(alikeChoice, choice.length)]);
   }
   return found;
 }

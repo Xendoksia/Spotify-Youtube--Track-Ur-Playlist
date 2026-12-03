@@ -622,13 +622,28 @@ ALIKE = 12
 # artist's and of any other, and the rest from the artists most alike to its artist
 ALIKE_SAME_ARTIST = 2
 ALIKE_PER_ARTIST = 2
+# The rest come from the artists most alike to the song's artist, the same for all its songs, so each song takes them
+# from the first ALIKE_ARTISTS in an order of its own (each moved down by up to ALIKE_SHUFFLE - 1 places) and one of
+# each one's ALIKE_CHOICE most listened unplayed songs: an artist's songs show different ones, a song always the same
+ALIKE_ARTISTS = 20
+ALIKE_SHUFFLE = 8
+ALIKE_CHOICE = 3
+
+
+def mix(text: str) -> int:
+    """A number from a text, the same on every run and in the phone app (FNV-1a of its UTF-8 bytes, 32 bits)."""
+    found = 2166136261
+    for byte in text.encode("utf-8"):
+        found = ((found ^ byte) * 16777619) & 0xFFFFFFFF
+    return found
 
 
 def alike_songs(artist: str, name: str, limit: int = ALIKE, db_path: Path = DB_PATH) -> list[dict]:
     """The songs most alike to a song, best first: {artist, title, track_key}, track_key the played song's own key
     or None for one not played. First the song model's (ALIKE_SAME_ARTIST of the song's own artist and
     ALIKE_PER_ARTIST of each other), then one song of each artist the artist model finds most alike to its artist,
-    the most listened one not played yet. [] when neither model knows the song."""
+    one of the most listened not played yet, both picked by the song (ALIKE_ARTISTS). [] when neither model knows
+    the song."""
     index = model.songs.find(song_key(artist, name)) if model.songs.available() else None
     own = loose(fold(listening._credit_parts(artist)[0]))
     with listening.open_db(db_path) as db:
@@ -650,14 +665,17 @@ def alike_songs(artist: str, name: str, limit: int = ALIKE, db_path: Path = DB_P
         if len(found) == limit:
             return found
         add(j)
-    for other in alike_artists(artist, limit=50, db_path=db_path):
+    seed = song_key(artist, name)
+    others = alike_artists(artist, limit=ALIKE_ARTISTS, db_path=db_path)
+    order = sorted(range(len(others)), key=lambda i: i + mix(f"{seed}|{others[i]['name']}") % ALIKE_SHUFFLE)
+    for other in (others[i] for i in order):
         if len(found) == limit:
             break
         songs = model.songs_of(fold(other["name"]))
         if per.get(loose(fold(other["name"]))) or not songs:
             continue
-        unplayed = [j for j in songs if loose(model.songs.items[j]["key"]) not in played]
-        add((unplayed or songs)[0])
+        choice = [j for j in songs if loose(model.songs.items[j]["key"]) not in played] or songs
+        add(choice[mix(f"{seed}#{other['name']}") % min(ALIKE_CHOICE, len(choice))])
     return found
 
 
