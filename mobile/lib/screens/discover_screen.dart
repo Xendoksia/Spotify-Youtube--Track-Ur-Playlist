@@ -15,6 +15,7 @@ import '../widgets/artwork_image.dart';
 import '../widgets/cards.dart';
 import '../widgets/format.dart';
 import '../widgets/skeleton.dart';
+import '../widgets/premium.dart';
 import 'listening/detail_screen.dart';
 
 const _spotifyGreen = Color(0xFF1AA34A);
@@ -227,7 +228,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     if (!widget.active || !store.loaded || _working || store.plays.length == _plays) return;
     _working = true;
     try {
-      final found = await discover(store.plays);
+      final found = await discover(store.plays, limits: AppScope.read(context).limits);
       _plays = store.plays.length;
       if (mounted) {
         setState(() {
@@ -248,6 +249,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   }
 
   var _again = false;
+
+  /// A setting that opens with Premium was chosen: the lock card says so
+  var _askedLocked = false;
 
   @override
   Widget build(BuildContext context) {
@@ -278,12 +282,24 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 segments: [
                   for (final fame in fameBands.keys)
                     ButtonSegment(
-                        value: fame, label: Text(context.t('discover.fame.$fame'), maxLines: 1, softWrap: false)),
+                        value: fame,
+                        // One that opens with Premium shows a lock
+                        icon: AppScope.of(context).limits.fame.contains(fame) ? null : const Icon(Icons.lock_outline, size: 16),
+                        label: Text(context.t('discover.fame.$fame'), maxLines: 1, softWrap: false)),
                 ],
-                selected: {AppScope.of(context).fame},
-                onSelectionChanged: (chosen) => AppScope.read(context).chooseFame(chosen.first),
+                selected: {AppScope.of(context).limits.fame.contains(AppScope.of(context).fame) ? AppScope.of(context).fame : 'balanced'},
+                onSelectionChanged: (chosen) {
+                  final controller = AppScope.read(context);
+                  final locked = !controller.limits.fame.contains(chosen.first);
+                  setState(() => _askedLocked = locked);
+                  if (!locked) controller.chooseFame(chosen.first);
+                },
               ),
             ),
+            if (_askedLocked) ...[
+              const SizedBox(height: 12),
+              PremiumLock(text: context.t('discover.lesser_locked')),
+            ],
             const SizedBox(height: 12),
             if (found.artists.isNotEmpty) _TopPick(artist: found.artists.first),
             if (found.artists.length > 1) ...[
@@ -315,6 +331,11 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               songs: found.knownSongs,
               onArtist: (artist) => openDetail(context, widget.store, DetailTarget.artist(artist)),
             ),
+            // Without Premium: when the next ones come, and what Premium would bring
+            if (!AppScope.of(context).premium && found.next != null) ...[
+              const SizedBox(height: 12),
+              PremiumLock(text: context.t('discover.premium_note', {'day': context.dateFormat('d MMM').format(found.next!)})),
+            ],
             if (found.report case final report? when report.rows.isNotEmpty) ...[
               const SizedBox(height: 12),
               _ReportCard(
@@ -400,7 +421,8 @@ class _TopPick extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            context.t('discover.top_pick').toUpperCase(),
+                            // Worked out weekly without Premium: the week's pick
+                            context.t(AppScope.of(context).limits.discoverDays > 1 ? 'discover.top_pick.week' : 'discover.top_pick').toUpperCase(),
                             style: TextStyle(
                                 color: palette.muted, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 0.8),
                           ),

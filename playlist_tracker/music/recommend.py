@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import urlencode
 
+from playlist_tracker.core import plan
 from playlist_tracker.core.config import load_config
 from playlist_tracker.music import listening, model
 from playlist_tracker.music.model import loose
@@ -26,19 +27,22 @@ from playlist_tracker.music.artwork import ART_DIR, RETRY_SECONDS, SEARCH_URL, _
 from playlist_tracker.music.listening import DB_PATH, key
 
 CACHE_PATH = ART_DIR / "related.json"
-# The Discover section's suggestions, worked out again once this many days have begun since the last time (later
-# daily for premium and weekly for the others): between two, what is played since is only taken out of them
+# The Discover section's suggestions, worked out again once the plan's discover_days have begun since the last time
+# (core/plan.py, daily with Premium and weekly without): between two, what is played since is only taken out of them
 DISCOVER_PATH = ART_DIR / "discover.json"
-DISCOVER_DAYS = 1
 # Raised when the models in models/ change, so the saved suggestions are worked out again with them at once
 MODEL_VERSION = 5
 # The artists suggested each day, kept for the discovery report: which of them were played afterwards
 HISTORY_PATH = ART_DIR / "discover_history.json"
 # The songs suggested each day, so the next days suggest others
 SONG_HISTORY_PATH = ART_DIR / "discover_songs.json"
-# What was suggested on this many days before today gives its place to the next, so each day brings new ones, and
-# comes back only when nothing new is left
+# What was suggested on this many days before the suggestions are worked out gives its place to the next, so each
+# time brings new ones, and comes back only when nothing new is left. Worked out weekly, the two weeks before
 ROTATE_DAYS = 2
+
+
+def rotate_days(discover_days: int) -> int:
+    return max(ROTATE_DAYS, 2 * discover_days)
 HISTORY_DAYS = 60
 REPORT_DAYS = 30
 # A suggested artist among this many most played of the report's days has become a favorite
@@ -251,7 +255,8 @@ def fame_band(artists: list[dict], limit: int, setting: str = "balanced") -> lis
     count = len(artists)
     if not count:
         return []
-    order = sorted(range(count), key=lambda i: (-fame(artists[i].get("listeners", 0), artists[i].get("deezer_fans", 0)), i))
+    known = [fame(a.get("listeners", 0), a.get("deezer_fans", 0)) for a in artists]
+    order = sorted(range(count), key=lambda i: (-known[i], i))
     band = FAME_BANDS.get(setting, 1)
     start, end = round(count * band / 3), round(count * (band + 1) / 3)
     if end - start < limit:
@@ -497,19 +502,25 @@ def _write_discover(found: dict) -> None:
     temporary.replace(DISCOVER_PATH)
 
 
+def fame_setting(limits: dict | None = None) -> str:
+    """The fame setting in use: the chosen one when the plan offers it, else the balanced one."""
+    chosen = load_config().get("DISCOVER_FAME") or "balanced"
+    return chosen if chosen in (limits or plan.limits())["fame"] else "balanced"
+
+
 def discover(limit: int = 12, song_limit: int = 10, fetch: bool = False, force: bool = False, get: Callable = _get,
              now: datetime | None = None, db_path: Path = DB_PATH) -> dict:
     """{at, complete, artists, new, known}: the suggested artists and songs. They are worked out again only once
-    DISCOVER_SECONDS have passed (or with force, when an incomplete answer is completed), otherwise the saved ones
-    are used. Either way the artists and songs played since are left out."""
+    the plan's discover_days have begun (or with force, when an incomplete answer is completed), otherwise the saved
+    ones are used. Either way the artists and songs played since are left out."""
+    limits = plan.limits()
     saved = None if force else _read_discover()
-    if saved is None or (date.fromtimestamp(time.time()) - date.fromtimestamp(saved["at"])).days >= DISCOVER_DAYS \
-            or saved.get("model") != MODEL_VERSION:
+    days = (date.fromtimestamp(time.time()) - date.fromtimestamp(saved["at"])).days if saved else 0
+    if saved is None or days >= limits["discover_days"] or saved.get("model") != MODEL_VERSION:
         found = suggestions(max(limit, ARTIST_POOL), fetch, get, now, db_path)
-        recent = recent_keys(now)
+        recent = recent_keys(now, rotate_days(limits["discover_days"]))
         played_artists, played_songs = heard(db_path), heard_songs(db_path)
-        shown = pick_artists(found["artists"], limit, hidden_keys("artist"),
-                             load_config().get("DISCOVER_FAME") or "balanced", recent["artists"])
+        shown = pick_artists(found["artists"], limit, hidden_keys("artist"), fame_setting(limits), recent["artists"])
         songs = song_suggestions(max(song_limit, SONG_POOL), now, db_path, skip_artists={a["key"] for a in shown})
         saved = {"at": time.time(), "model": MODEL_VERSION, "complete": found["complete"], "artists": found["artists"],
                  **songs}
@@ -566,12 +577,13 @@ def _remember(names: list[str], now: datetime | None = None, path: Path | None =
     path.write_text(json.dumps(history, ensure_ascii=False), encoding="utf-8")
 
 
-def recent_keys(now: datetime | None = None) -> dict[str, set[str]]:
-    """{artists, songs}: the keys of what was suggested on the ROTATE_DAYS days before today, so today brings
-    others. Today's own stay, so the page shows the same all day."""
+def recent_keys(now: datetime | None = None, rotate: int = ROTATE_DAYS) -> dict[str, set[str]]:
+    """{artists, songs}: the keys of what was suggested on the rotate days before the day of now (the day the
+    suggestions were worked out), so that day brings others. That day's own stay, so the page shows the same until
+    they are worked out again."""
     today = (now or datetime.now(timezone.utc)).astimezone().date()
     days = lambda history: [names for day, names in history.items()
-                            if today - timedelta(days=ROTATE_DAYS) <= date.fromisoformat(day) < today]
+                            if today - timedelta(days=rotate) <= date.fromisoformat(day) < today]
     return {"artists": {loose(fold(name)) for names in days(_read_history()) for name in names},
             "songs": {key for keys in days(_read_history(SONG_HISTORY_PATH)) for key in keys}}
 

@@ -61,7 +61,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     _ahead?.cancel();
     _ahead = Timer(const Duration(seconds: 4), () async {
       if (!mounted || !_store.loaded) return;
-      await discover(_store.plays).then((_) {}, onError: (_) {});
+      await discover(_store.plays, limits: AppScope.read(context).limits).then((_) {}, onError: (_) {});
       if (mounted) await ModelWorker.instance.warm().catchError((_) {});
     });
   }

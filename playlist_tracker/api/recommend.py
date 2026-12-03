@@ -14,18 +14,15 @@ from typing import Callable
 from urllib.parse import quote, urlencode
 
 from playlist_tracker.api.overview import artist_url, cover_url
-from playlist_tracker.core import sync
+from playlist_tracker.core import plan, sync
 from playlist_tracker.core.config import load_config, save_config
 from playlist_tracker.core.i18n import number, t
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 from playlist_tracker.music import listening, recommend
 from playlist_tracker.music.text import month_name
 from playlist_tracker.music.model import loose
 
-# The closest artist and two rows of five tiles
-LIMIT = 11
-SONG_LIMIT = 10
 # A preview's address is signed for a while, so it is kept this long
 PREVIEW_SECONDS = 30 * 60
 # An incomplete answer (Deezer unreachable) is tried again after this long, not on every visit
@@ -118,7 +115,8 @@ def preview(artist: str, title: str) -> dict:
 def _look_up(arrived: Callable[[], None]) -> None:
     global _lookup
     try:
-        recommend.discover(LIMIT, SONG_LIMIT, fetch=True, force=True)
+        limits = plan.limits()
+        recommend.discover(limits["discover_artists"], limits["discover_songs"], fetch=True, force=True)
     finally:
         with _lookup_lock:
             _lookup = None
@@ -208,7 +206,10 @@ def show(kind: str, key: str) -> dict:
 
 
 def set_fame(setting: str) -> dict:
-    """Suggest the best known third of the artists, the middle one or the lesser known one."""
+    """Suggest the best known third of the artists, the middle one or the lesser known one, the last with Premium
+    only."""
+    if setting not in plan.limits()["fame"]:
+        return {"ok": False, "locked": True}
     _set("DISCOVER_FAME", setting if setting in recommend.FAME_BANDS else "balanced")
     return {"ok": True}
 
@@ -217,7 +218,8 @@ def recommendations(arrived: Callable[[], None]) -> dict:
     """{title, artists, new_songs, known_songs, loading, empty}: the suggested artists with the reason and their
     top tracks, and the suggested songs by new artists and by artists played."""
     global _lookup, _looked_up_at
-    found = recommend.discover(LIMIT, SONG_LIMIT)
+    limits = plan.limits()
+    found = recommend.discover(limits["discover_artists"], limits["discover_songs"])
     looking = False
     if not found["complete"]:
         with _lookup_lock:
@@ -227,13 +229,20 @@ def recommendations(arrived: Callable[[], None]) -> dict:
                 _lookup.start()
             looking = _lookup is not None
     config = load_config()
-    fame = config.get("DISCOVER_FAME") or "balanced"
+    fame = recommend.fame_setting(limits)
     hidden_songs = recommend.hidden_keys("song")
-    recent = recommend.recent_keys()
-    left = lambda songs: recommend.pick_songs(songs, SONG_LIMIT, hidden_songs, recent["songs"])
+    worked_out = datetime.fromtimestamp(found["at"], timezone.utc)
+    recent = recommend.recent_keys(worked_out, recommend.rotate_days(limits["discover_days"]))
+    left = lambda songs: recommend.pick_songs(songs, limits["discover_songs"], hidden_songs, recent["songs"])
+    # Without Premium: when the next ones come, and what Premium would bring
+    next_day = worked_out.astimezone().date() + timedelta(days=limits["discover_days"])
     return {
         "title": t("recommend.title"), "empty": t("recommend.none"), "loading": looking, "why": t("discover.why"),
         "fame": fame, "hidden": config.get("DISCOVER_HIDDEN") or [],
+        "locked_fames": [f for f in recommend.FAME_BANDS if f not in limits["fame"]],
+        "lesser_lock": t("discover.lesser_locked"),
+        "premium_note": None if plan.current() == plan.PREMIUM
+        else t("discover.premium_note", day=_day(next_day.isoformat())),
         "artists": [{
             "key": loose(recommend.fold(a["name"])), "why": why(a),
             "title": a["name"], "subtitle": because_text(a["because"]), "because": a["because"],
@@ -242,8 +251,8 @@ def recommendations(arrived: Callable[[], None]) -> dict:
                         "image": cover_url(tr["artist"], tr["album"], tr["title"]),
                         "link": spotify_search(tr["artist"], tr["title"]), "deezer": tr["link"]}
                        for tr in a["tracks"]],
-        } for a in recommend.pick_artists(found["artists"], LIMIT, recommend.hidden_keys("artist"), fame,
-                                          recent["artists"])],
+        } for a in recommend.pick_artists(found["artists"], limits["discover_artists"],
+                                          recommend.hidden_keys("artist"), fame, recent["artists"])],
         "new_songs": [_song(s, False) for s in left(found["new"])],
         "known_songs": [_song(s, True) for s in left(found["known"])],
         "report": discovery_report(),

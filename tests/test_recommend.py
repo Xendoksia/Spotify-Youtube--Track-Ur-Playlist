@@ -41,6 +41,10 @@ class RecommendTestCase(ListeningTestCase):
         self.addCleanup(patcher.stop)
         recommend._cache = None
         self.addCleanup(setattr, recommend, "_cache", None)
+        # Premium unless a test says otherwise: daily suggestions, every fame setting
+        patcher = mock.patch.dict("os.environ", {"PLAYLIST_TRACKER_PLAN": "premium"})
+        patcher.start()
+        self.addCleanup(patcher.stop)
         for name in ("DISCOVER_PATH", "HISTORY_PATH", "SONG_HISTORY_PATH"):
             patcher = mock.patch.object(recommend, name, Path(self._folder.name) / f"{name}.json")
             patcher.start()
@@ -300,7 +304,8 @@ class DiscoverTest(ModelTest):
         self.play("Metallica", "One", "2026-11-19 10:00")
         recommend.discover(now=NOW, db_path=self.db)
         day_later = recommend.time.time() + 24 * 3600
-        with mock.patch.object(recommend.time, "time", return_value=day_later),                 mock.patch.object(recommend, "suggestions", wraps=recommend.suggestions) as worked_out:
+        with mock.patch.object(recommend.time, "time", return_value=day_later), \
+                mock.patch.object(recommend, "suggestions", wraps=recommend.suggestions) as worked_out:
             recommend.discover(now=NOW, db_path=self.db)
         worked_out.assert_called_once()
 
@@ -321,6 +326,26 @@ class DiscoverTest(ModelTest):
                          ["Enter Sandman"])
         # Today's own stay all day
         self.assertEqual(recommend.recent_keys(tomorrow)["artists"], {"megadeth"})
+
+
+    def test_without_premium_they_come_once_a_week_and_the_lesser_known_are_locked(self):
+        self.play("Metallica", "One", "2026-11-19 10:00")
+        with mock.patch.dict("os.environ", {"PLAYLIST_TRACKER_PLAN": "free"}):
+            recommend.discover(now=NOW, db_path=self.db)
+            six_days = recommend.time.time() + 6 * 24 * 3600
+            with mock.patch.object(recommend.time, "time", return_value=six_days), \
+                    mock.patch.object(recommend, "suggestions", side_effect=AssertionError("worked out again")):
+                recommend.discover(now=NOW, db_path=self.db)
+            week = recommend.time.time() + 7 * 24 * 3600
+            with mock.patch.object(recommend.time, "time", return_value=week), \
+                    mock.patch.object(recommend, "suggestions", wraps=recommend.suggestions) as worked_out:
+                recommend.discover(now=NOW, db_path=self.db)
+            worked_out.assert_called_once()
+            # The lesser known setting can't be chosen, and one chosen with Premium falls back to balanced
+            self.assertEqual(recommend_api.set_fame("lesser"), {"ok": False, "locked": True})
+            with mock.patch.object(recommend, "load_config", return_value={"DISCOVER_FAME": "lesser"}):
+                self.assertEqual(recommend.fame_setting(), "balanced")
+        self.assertEqual(recommend.rotate_days(7), 14)
 
 
 class ReportTest(ModelTest):

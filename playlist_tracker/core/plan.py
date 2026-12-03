@@ -5,6 +5,8 @@ phone's data/plan.dart holds the same table. None means no limit. Everything not
 
 from __future__ import annotations
 
+import os
+
 from playlist_tracker.core import account
 from playlist_tracker.core.i18n import t
 
@@ -54,9 +56,16 @@ LIMITS: dict[str, dict] = {
 BENEFITS = ("history", "discover", "lesser", "lists", "range", "import", "playlists", "wrapped", "alike", "ads")
 
 
+# For checking how the free plan looks on an account with Premium: PLAYLIST_TRACKER_PLAN=free
+FORCED_ENV = "PLAYLIST_TRACKER_PLAN"
+
+
 def current() -> str:
     """The plan in use: the account's, free without one. An app without an account service set up (built for one
     person) has everything."""
+    forced = os.environ.get(FORCED_ENV)
+    if forced in LIMITS:
+        return forced
     if not account.configured():
         return PREMIUM
     return account.plan()

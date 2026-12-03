@@ -2893,6 +2893,12 @@ polygon.web-before {
   line-height: 20px;
 }
 
+/* A setting that opens with Premium shows a lock before its name */
+.discover-fame button .icon {
+  margin-right: 5px;
+  font-size: 11px;
+}
+
 /* What opens with Premium, standing in its place: a lock, what it is, and the way to the Premium card */
 .premium-lock {
   display: flex;

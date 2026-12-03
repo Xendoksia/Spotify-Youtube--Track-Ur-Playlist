@@ -107,6 +107,9 @@ void main() {
     final now = DateTime(2026, 11, 20, 12);
     final history = {'2026-11-17': ['Old'], '2026-11-18': ['Two days'], '2026-11-19': ['Yesterday'], '2026-11-20': ['Today']};
     expect(recentIn(history, now, artistMatch), {'two days', 'yesterday'});
+    // Worked out weekly, the two weeks before
+    expect(rotateFor(7), 14);
+    expect(recentIn(history, now, artistMatch, rotate: 14), {'old', 'two days', 'yesterday'});
     // Few ListenBrainz listeners do not make an artist with many Deezer fans unknown
     expect(fame(300, 900000), greaterThan(fame(50, 400) + 2));
   });

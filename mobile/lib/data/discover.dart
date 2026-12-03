@@ -17,6 +17,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models.dart';
+import 'plan.dart';
 import 'search.dart' show fold;
 import 'stats.dart' show plainTitle;
 
@@ -34,12 +35,14 @@ const songLimit = 10;
 /// At most this many suggested songs of one artist in a list
 const songsPerArtist = 2;
 
-/// Worked out again once this many days have begun since the last time (later daily for premium and weekly for the
-/// others), and an incomplete answer (Deezer unreachable) after [retryIncomplete]
-const discoverDays = 1;
+/// Worked out again once the plan's discoverDays have begun since the last time (data/plan.dart, daily with Premium
+/// and weekly without), and an incomplete answer (Deezer unreachable) after [retryIncomplete]
 
 /// Raised when the models change, so the saved suggestions are worked out again with them at once
 const modelVersion = 5;
+
+/// Worked out weekly, the two weeks before, as the desktop app's rotate_days
+int rotateFor(int discoverDays) => max(rotateDays, 2 * discoverDays);
 
 /// What was suggested on this many days before today gives its place to the next, so each day brings new ones, and
 /// comes back only when nothing new is left
@@ -363,7 +366,8 @@ Future<Map<String, Object?>> workOut(List<Uint8List> files, List<PlayRow> plays,
     Map<String, Object?> fans = const {},
     Set<String> hidden = const {},
     String setting = 'balanced',
-    Set<String> recent = const {}}) async {
+    Set<String> recent = const {},
+    int artistCount = artistLimit}) async {
   deezer ??= Deezer();
   final knownFans = {...fans};
   final artistModel = Model.parse(files[0], files[1], songs: false);
@@ -463,7 +467,7 @@ Future<Map<String, Object?>> workOut(List<Uint8List> files, List<PlayRow> plays,
   final knn = ranked(songModel.neighbours);
   final songRanked = songModel.hasRp3 ? fuse([knn, ranked(songModel.neighboursRp3)]) : knn;
   final skip = {
-    for (final a in pickArtists(artists, artistLimit, hidden: hidden, setting: setting, recent: recent)) a['key'] as String,
+    for (final a in pickArtists(artists, artistCount, hidden: hidden, setting: setting, recent: recent)) a['key'] as String,
   };
   final lists = <String, List<Item>>{'new': [], 'known': []};
   final perArtist = <String, int>{};
@@ -525,9 +529,9 @@ DateTime _dayStart(String day) => DateTime.parse(day); // a date alone parses as
 
 /// The keys of what was suggested on the [rotateDays] days before today in a history (artist names or song keys), so
 /// today brings others. Today's own stay, so the page shows the same all day
-Set<String> recentIn(Map<String, List<String>> history, DateTime now, String Function(String) key) {
+Set<String> recentIn(Map<String, List<String>> history, DateTime now, String Function(String) key, {int rotate = rotateDays}) {
   final today = _dayStart(dayKey(now));
-  final first = today.subtract(const Duration(days: rotateDays));
+  final first = today.subtract(Duration(days: rotate));
   return {
     for (final entry in history.entries)
       if (!_dayStart(entry.key).isBefore(first) && _dayStart(entry.key).isBefore(today))
@@ -618,7 +622,10 @@ class Suggestions {
   final List<Item> knownSongs;
   final Report? report;
 
-  const Suggestions(this.artists, this.newSongs, this.knownSongs, [this.report]);
+  /// When the next suggestions come
+  final DateTime? next;
+
+  const Suggestions(this.artists, this.newSongs, this.knownSongs, [this.report, this.next]);
 
   bool get isEmpty => artists.isEmpty && newSongs.isEmpty && knownSongs.isEmpty;
 
@@ -627,7 +634,10 @@ class Suggestions {
       List<Hidden> hidden = const [],
       String setting = 'balanced',
       Set<String> recentArtists = const {},
-      Set<String> recentSongs = const {}}) {
+      Set<String> recentSongs = const {},
+      int artistCount = artistLimit,
+      int songCount = songLimit,
+      DateTime? next}) {
     final playedArtists = heardArtists(plays);
     final playedSongs = heardSongs(plays);
     final hiddenSongs = {for (final h in hidden) if (h.kind == 'song') h.key};
@@ -636,7 +646,7 @@ class Suggestions {
           for (final song in items(name))
             if (!playedSongs.contains(loose(song['key'] as String)) && !hiddenSongs.contains(loose(song['key'] as String)))
               song,
-        ], songLimit, recent: recentSongs);
+        ], songCount, recent: recentSongs);
     final artists = [
       for (final artist in items('artists'))
         if (!playedArtists.contains(artistMatch(artist['name'] as String)))
@@ -649,11 +659,12 @@ class Suggestions {
           },
     ];
     return Suggestions(
-      pickArtists(artists, artistLimit,
+      pickArtists(artists, artistCount,
           hidden: {for (final h in hidden) if (h.kind == 'artist') h.key}, setting: setting, recent: recentArtists),
       songs('new'),
       songs('known'),
       report,
+      next,
     );
   }
 }
@@ -706,10 +717,10 @@ Future<Suggestions>? _working;
 /// The suggestions: the saved ones while they are fresh, else worked out again on a background isolate. Asked
 /// again while they are being worked out, as when the page opens just after the app's start began them, the same
 /// answer is waited for
-Future<Suggestions> discover(List<Play> plays, {DateTime? now}) =>
-    _working ??= _discover(plays, now).whenComplete(() => _working = null);
+Future<Suggestions> discover(List<Play> plays, {required Limits limits, DateTime? now}) =>
+    _working ??= _discover(plays, now, limits).whenComplete(() => _working = null);
 
-Future<Suggestions> _discover(List<Play> plays, DateTime? now) async {
+Future<Suggestions> _discover(List<Play> plays, DateTime? now, Limits limits) async {
   final rows = playRows(plays);
   final moment = (now ?? DateTime.now()).millisecondsSinceEpoch;
   final prefs = await SharedPreferences.getInstance();
@@ -723,7 +734,7 @@ Future<Suggestions> _discover(List<Play> plays, DateTime? now) async {
       (_dayStart(dayKey(DateTime.fromMillisecondsSinceEpoch(moment))).difference(_dayStart(dayKey(DateTime.fromMillisecondsSinceEpoch(at)))).inHours / 24)
           .round();
   final stale = age == null ||
-      daysSince(saved!['at'] as int) >= discoverDays ||
+      daysSince(saved!['at'] as int) >= limits.discoverDays ||
       age.isNegative ||
       saved['model'] != modelVersion ||
       (saved['complete'] != true && age >= retryIncomplete);
@@ -739,16 +750,19 @@ Future<Suggestions> _discover(List<Play> plays, DateTime? now) async {
   var history = readHistory(_historyKey);
   var songHistory = readHistory(_songHistoryKey);
   final day = DateTime.fromMillisecondsSinceEpoch(moment);
-  final recentArtists = recentIn(history, day, artistMatch);
-  final recentSongs = recentIn(songHistory, day, loose);
+  // What was suggested before the day they are worked out (today, or the day the saved ones were)
+  final rotate = rotateFor(limits.discoverDays);
+  var recentArtists = recentIn(history, day, artistMatch, rotate: rotate);
+  var recentSongs = recentIn(songHistory, day, loose, rotate: rotate);
   List<String> names(Map<String, Object?> found) =>
       [for (final artist in (found['artists'] as List).cast<Map>()) artist['name'] as String];
   final hidden = readHidden(prefs);
-  final setting = readFame(prefs);
+  // A setting the plan does not offer gives way to the balanced one
+  final setting = limits.fame.contains(readFame(prefs)) ? readFame(prefs) : 'balanced';
   final hiddenArtists = {for (final h in hidden) if (h.kind == 'artist') h.key};
   List<String> shown(Map<String, Object?> found) => [
         for (final artist in pickArtists((found['artists'] as List).cast<Map>().map((m) => m.cast<String, Object?>()).toList(),
-            artistLimit,
+            limits.discoverArtists,
             hidden: hiddenArtists, setting: setting, recent: recentArtists))
           artist['name'] as String,
       ];
@@ -759,27 +773,36 @@ Future<Suggestions> _discover(List<Play> plays, DateTime? now) async {
       fans = (jsonDecode(prefs.getString(_fansKey) ?? '{}') as Map).cast<String, Object?>();
     } catch (_) {}
     final found = await Isolate.run(
-        () => workOut(files, rows, moment, fans: fans, hidden: hiddenArtists, setting: setting, recent: recentArtists));
+        () => workOut(files, rows, moment,
+            fans: fans, hidden: hiddenArtists, setting: setting, recent: recentArtists, artistCount: limits.discoverArtists));
     await prefs.setString(_fansKey, jsonEncode(found.remove('fans')));
     saved = found;
     await prefs.setString(_savedKey, jsonEncode(saved));
     history = remember(history, shown(saved), day);
     await prefs.setString(_historyKey, jsonEncode(history));
-    final fresh = Suggestions.of(saved, rows, hidden: hidden, setting: setting, recentSongs: recentSongs);
+    final fresh = Suggestions.of(saved, rows,
+        hidden: hidden, setting: setting, recentSongs: recentSongs, songCount: limits.discoverSongs);
     songHistory = remember(songHistory, [for (final song in [...fresh.newSongs, ...fresh.knownSongs]) loose(song['key'] as String)], day);
     await prefs.setString(_songHistoryKey, jsonEncode(songHistory));
   } else if (saved != null && history.isEmpty) {
     // Suggestions saved before the history was kept start it, on the day they were worked out
-    history = remember(history, names(saved).take(artistLimit).toList(), DateTime.fromMillisecondsSinceEpoch(saved['at'] as int));
+    history = remember(history, names(saved).take(limits.discoverArtists).toList(), DateTime.fromMillisecondsSinceEpoch(saved['at'] as int));
     await prefs.setString(_historyKey, jsonEncode(history));
   }
   if (saved == null) return const Suggestions([], [], []);
+  // Shown as they were picked on the day they were worked out, until they are worked out again
+  final workedOut = DateTime.fromMillisecondsSinceEpoch(saved['at'] as int);
+  recentArtists = recentIn(history, workedOut, artistMatch, rotate: rotate);
+  recentSongs = recentIn(songHistory, workedOut, loose, rotate: rotate);
   return Suggestions.of(saved, rows,
       report: Report.of(history, rows, day),
       hidden: hidden,
       setting: setting,
       recentArtists: recentArtists,
-      recentSongs: recentSongs);
+      recentSongs: recentSongs,
+      artistCount: limits.discoverArtists,
+      songCount: limits.discoverSongs,
+      next: _dayStart(dayKey(workedOut)).add(Duration(days: limits.discoverDays)));
 }
 
 /// One of the most alike songs or artists: a song's artist and title, or an artist's name with an empty title

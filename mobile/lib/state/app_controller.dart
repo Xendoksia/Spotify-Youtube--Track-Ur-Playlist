@@ -64,8 +64,11 @@ class AppController extends ChangeNotifier {
 
   String get fame => readFame(_prefs);
 
-  /// The account's plan as last read, 'free' until it is
-  String get plan => _prefs.getString(planSetting) ?? 'free';
+  /// The account's plan as last read, 'free' until it is. For checking how the free plan looks on an account with
+  /// Premium: --dart-define=PLAN=free
+  String get plan => planLimits.containsKey(_forcedPlan) ? _forcedPlan : _prefs.getString(planSetting) ?? freePlan;
+
+  static const _forcedPlan = String.fromEnvironment('PLAN');
 
   bool get premium => plan == premiumPlan;
 
@@ -88,7 +91,9 @@ class AppController extends ChangeNotifier {
   Future<void> show(Hidden hidden) =>
       _setHidden(this.hidden.where((h) => h.kind != hidden.kind || h.key != hidden.key).toList());
 
+  /// A fame setting the plan does not offer is not taken
   Future<void> chooseFame(String fame) async {
+    if (!limits.fame.contains(fame)) return;
     await _prefs.setString(fameSetting, fame);
     _discoverChanged();
     await _save().catchError((_) {});

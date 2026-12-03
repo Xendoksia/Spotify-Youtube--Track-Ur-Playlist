@@ -8,6 +8,7 @@ import { get, imageUrl, post } from "../api";
 import Card from "../components/Card";
 import Icon from "../components/Icon";
 import Picture from "../components/Picture";
+import { PremiumLock, usePlan } from "../components/Premium";
 import { DiscoverSkeleton } from "../components/Skeleton";
 import { useTexts } from "../i18n";
 import { stopPreview, usePreview } from "../preview";
@@ -84,6 +85,11 @@ interface DiscoverData {
   why: string;
   loading: boolean;
   fame: Fame;
+  /** The fame settings that open with Premium only, the sentence that says so, and without Premium when the next
+   * suggestions come */
+  locked_fames: Fame[];
+  lesser_lock: string;
+  premium_note: string | null;
   hidden: Hidden[];
   artists: Artist[];
   new_songs: Song[];
@@ -157,13 +163,15 @@ function HideButton({ hidden, onHide, className = "" }: { hidden: Hidden; onHide
 /** The closest artist, large, with its songs */
 function TopPick({ artist, onHide, whyTitle }: { artist: Artist; onHide: Hide; whyTitle: string }) {
   const { t } = useTexts();
+  // Worked out weekly without Premium: the week's pick
+  const weekly = (usePlan()?.limits.discover_days ?? 1) > 1;
   return (
     <section className="hero discover-top">
       <div className="hero-backdrop" style={{ backgroundImage: `url("${imageUrl(artist.image)}")` }} />
       <div className="hero-body">
         <Picture src={artist.image} alt={artist.title} round className="hero-picture" />
         <div className="hero-text">
-          <span className="hero-caption">{t("discover.top_pick")}</span>
+          <span className="hero-caption">{t(weekly ? "discover.top_pick.week" : "discover.top_pick")}</span>
           <span className="hero-title">{artist.title}</span>
           <span className="hero-detail">{artist.subtitle}</span>
           <WhyList title={whyTitle} why={artist.why} />
@@ -331,7 +339,14 @@ export default function Discover({ hidden, openArtist }: { hidden: boolean; open
     setNote(null);
     post("/api/recommend/show", hidden).then(load, load);
   };
+  const [askedLocked, setAskedLocked] = useState(false);
   const chooseFame = (fame: Fame) => {
+    // A setting that opens with Premium says so instead
+    if (data?.locked_fames.includes(fame)) {
+      setAskedLocked(true);
+      return;
+    }
+    setAskedLocked(false);
     setData((now) => now && { ...now, fame });
     post("/api/recommend/fame", { fame }).then(load, load);
   };
@@ -352,6 +367,7 @@ export default function Discover({ hidden, openArtist }: { hidden: boolean; open
               {FAMES.map((fame) => (
                 <button key={fame} role="radio" aria-checked={data.fame === fame}
                         className={data.fame === fame ? "selected" : ""} onClick={() => chooseFame(fame)}>
+                  {data.locked_fames.includes(fame) && <Icon name="lock" />}
                   {t(`discover.fame.${fame}`)}
                 </button>
               ))}
@@ -366,6 +382,7 @@ export default function Discover({ hidden, openArtist }: { hidden: boolean; open
           <button className="button" onClick={() => show(note)}>{t("discover.undo")}</button>
         </div>
       )}
+      {askedLocked && data && <PremiumLock text={data.lesser_lock} />}
       {!data && !failed && <DiscoverSkeleton />}
       {failed && !data && <p className="empty error">{t("discover.failed")}</p>}
       {empty && <p className="empty">{data.empty}</p>}
@@ -385,6 +402,7 @@ export default function Discover({ hidden, openArtist }: { hidden: boolean; open
             <SongList title={t("discover.known_songs")} summary={t("discover.known_songs_summary")}
                       songs={data.known_songs} openArtist={openArtist} onHide={hide} />
           </div>
+          {data.premium_note && <PremiumLock text={data.premium_note} />}
           {data.report && <DiscoveryReport report={data.report} openArtist={openArtist} />}
           {data.hidden.length > 0 && (
             <Card icon="hide" title={t("discover.hidden_title")} summary={t("discover.hidden_summary")}>
