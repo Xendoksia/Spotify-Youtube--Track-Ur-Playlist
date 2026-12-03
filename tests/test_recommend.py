@@ -41,7 +41,7 @@ class RecommendTestCase(ListeningTestCase):
         self.addCleanup(patcher.stop)
         recommend._cache = None
         self.addCleanup(setattr, recommend, "_cache", None)
-        for name in ("DISCOVER_PATH", "HISTORY_PATH"):
+        for name in ("DISCOVER_PATH", "HISTORY_PATH", "SONG_HISTORY_PATH"):
             patcher = mock.patch.object(recommend, name, Path(self._folder.name) / f"{name}.json")
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -191,15 +191,25 @@ class ModelTest(RecommendTestCase):
         for item in ranked:
             self.assertAlmostEqual(sum(share for _, share in item["shares"]), item["score"], places=2)
 
-    def test_hidden_artists_are_left_out_and_the_fame_setting_reorders_the_rest(self):
+    def test_hidden_artists_are_left_out_and_each_fame_setting_shows_its_own_third(self):
         artists = [{"name": "Duman", "score": 3.0, "listeners": 300, "deezer_fans": 900_000},
                    {"name": "Small Band", "score": 2.8, "listeners": 50, "deezer_fans": 400},
                    {"name": "Metallica", "score": 2.0, "listeners": 90_000, "deezer_fans": 12_000_000}]
         names = lambda found: [a["name"] for a in found]
+        # Too few for three thirds, so all of them in the model's order
         self.assertEqual(names(recommend.pick_artists(artists, 3)), ["Duman", "Small Band", "Metallica"])
         self.assertEqual(names(recommend.pick_artists(artists, 2, {"duman"})), ["Small Band", "Metallica"])
-        self.assertEqual(names(recommend.pick_artists(artists, 3, setting="known")), ["Metallica", "Duman", "Small Band"])
+        self.assertEqual(names(recommend.pick_artists(artists, 1, setting="known")), ["Metallica"])
+        self.assertEqual(names(recommend.pick_artists(artists, 1)), ["Duman"])
         self.assertEqual(names(recommend.pick_artists(artists, 1, setting="lesser")), ["Small Band"])
+        # Ninety worked out: each setting shows thirty of its own, none of them shown by another
+        many = [{"name": f"A{i}", "score": 100 - i, "listeners": 0, "deezer_fans": (i * 37) % 90 * 1000} for i in range(90)]
+        bands = {setting: names(recommend.pick_artists(many, 30, setting=setting)) for setting in recommend.FAME_BANDS}
+        self.assertEqual(len(set().union(*bands.values())), 90)
+        # The ones suggested on the days before come last
+        self.assertEqual(names(recommend.pick_artists(artists, 3, recent={"duman"})), ["Small Band", "Metallica", "Duman"])
+        self.assertEqual([s["key"] for s in recommend.pick_songs([{"key": "a"}, {"key": "b"}, {"key": "c"}], 2, {"c"}, {"a"})],
+                         ["b", "a"])
         # Few ListenBrainz listeners do not make an artist with many Deezer fans unknown
         self.assertGreater(recommend.fame(300, 900_000), recommend.fame(50, 400) + 2)
 
@@ -289,10 +299,28 @@ class DiscoverTest(ModelTest):
     def test_a_day_later_it_is_worked_out_again(self):
         self.play("Metallica", "One", "2026-11-19 10:00")
         recommend.discover(now=NOW, db_path=self.db)
-        day_later = recommend.time.time() + recommend.DISCOVER_SECONDS
+        day_later = recommend.time.time() + 24 * 3600
         with mock.patch.object(recommend.time, "time", return_value=day_later),                 mock.patch.object(recommend, "suggestions", wraps=recommend.suggestions) as worked_out:
             recommend.discover(now=NOW, db_path=self.db)
         worked_out.assert_called_once()
+
+
+    def test_the_next_day_brings_other_suggestions(self):
+        self.play("Metallica", "One", "2026-11-19 10:00")
+        first = recommend.pick_artists(recommend.discover(1, 1, now=NOW, db_path=self.db)["artists"], 1,
+                                       recent=recommend.recent_keys(NOW)["artists"])
+        self.assertEqual([a["name"] for a in first], ["Megadeth"])
+        self.assertEqual(recommend._read_history(recommend.SONG_HISTORY_PATH), {"2026-11-20": ["metallica|fade to black"]})
+        tomorrow = NOW + timedelta(days=1)
+        with mock.patch.object(recommend.time, "time", return_value=recommend.time.time() + 24 * 3600):
+            found = recommend.discover(1, 1, now=tomorrow, db_path=self.db)
+        recent = recommend.recent_keys(tomorrow)
+        self.assertEqual([a["name"] for a in recommend.pick_artists(found["artists"], 1, recent=recent["artists"])],
+                         ["Slayer"])
+        self.assertEqual([s["name"] for s in recommend.pick_songs(found["known"], 1, recent=recent["songs"])],
+                         ["Enter Sandman"])
+        # Today's own stay all day
+        self.assertEqual(recommend.recent_keys(tomorrow)["artists"], {"megadeth"})
 
 
 class ReportTest(ModelTest):

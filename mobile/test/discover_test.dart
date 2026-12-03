@@ -82,17 +82,31 @@ void main() {
     expect(many.last.share, closeTo(2 / 6, 1e-9));
   });
 
-  test('hidden artists and songs are left out and the fame setting reorders the artists', () {
+  test('hidden artists and songs are left out and each fame setting shows its own third', () {
     final artists = <Item>[
       {'name': 'Duman', 'score': 3.0, 'listeners': 300, 'deezer_fans': 900000},
       {'name': 'Small Band', 'score': 2.8, 'listeners': 50, 'deezer_fans': 400},
       {'name': 'Metallica', 'score': 2.0, 'listeners': 90000, 'deezer_fans': 12000000},
     ];
     List<Object?> names(List<Item> found) => found.map((a) => a['name']).toList();
+    // Too few for three thirds, so all of them in the model's order
     expect(names(pickArtists(artists, 3)), ['Duman', 'Small Band', 'Metallica']);
     expect(names(pickArtists(artists, 2, hidden: {'duman'})), ['Small Band', 'Metallica']);
-    expect(names(pickArtists(artists, 3, setting: 'known')), ['Metallica', 'Duman', 'Small Band']);
+    expect(names(pickArtists(artists, 1, setting: 'known')), ['Metallica']);
+    expect(names(pickArtists(artists, 1)), ['Duman']);
     expect(names(pickArtists(artists, 1, setting: 'lesser')), ['Small Band']);
+    // Ninety worked out: each setting shows thirty of its own, none of them shown by another (as on the desktop)
+    final many = <Item>[
+      for (var i = 0; i < 90; i++) {'name': 'A$i', 'score': 100.0 - i, 'listeners': 0, 'deezer_fans': (i * 37) % 90 * 1000},
+    ];
+    final bands = {for (final setting in fameBands.keys) ...names(pickArtists(many, 30, setting: setting))};
+    expect(bands.length, 90);
+    // The ones suggested on the days before come last, today's own stay
+    expect(names(pickArtists(artists, 3, recent: {'duman'})), ['Small Band', 'Metallica', 'Duman']);
+    expect([for (final s in pickSongs([{'key': 'a'}, {'key': 'b'}], 2, recent: {'a'})) s['key']], ['b', 'a']);
+    final now = DateTime(2026, 11, 20, 12);
+    final history = {'2026-11-17': ['Old'], '2026-11-18': ['Two days'], '2026-11-19': ['Yesterday'], '2026-11-20': ['Today']};
+    expect(recentIn(history, now, artistMatch), {'two days', 'yesterday'});
     // Few ListenBrainz listeners do not make an artist with many Deezer fans unknown
     expect(fame(300, 900000), greaterThan(fame(50, 400) + 2));
   });

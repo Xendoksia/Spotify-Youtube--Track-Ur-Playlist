@@ -276,7 +276,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 showSelectedIcon: false,
                 style: const ButtonStyle(visualDensity: VisualDensity.compact),
                 segments: [
-                  for (final fame in fameDirection.keys)
+                  for (final fame in fameBands.keys)
                     ButtonSegment(
                         value: fame, label: Text(context.t('discover.fame.$fame'), maxLines: 1, softWrap: false)),
                 ],

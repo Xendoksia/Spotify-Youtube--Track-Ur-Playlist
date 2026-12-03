@@ -208,8 +208,8 @@ def show(kind: str, key: str) -> dict:
 
 
 def set_fame(setting: str) -> dict:
-    """Suggest better known artists, lesser known ones or the model's order."""
-    _set("DISCOVER_FAME", setting if setting in recommend.FAME_DIRECTION else "balanced")
+    """Suggest the best known third of the artists, the middle one or the lesser known one."""
+    _set("DISCOVER_FAME", setting if setting in recommend.FAME_BANDS else "balanced")
     return {"ok": True}
 
 
@@ -229,7 +229,8 @@ def recommendations(arrived: Callable[[], None]) -> dict:
     config = load_config()
     fame = config.get("DISCOVER_FAME") or "balanced"
     hidden_songs = recommend.hidden_keys("song")
-    left = lambda songs: [s for s in songs if loose(s["key"]) not in hidden_songs][:SONG_LIMIT]
+    recent = recommend.recent_keys()
+    left = lambda songs: recommend.pick_songs(songs, SONG_LIMIT, hidden_songs, recent["songs"])
     return {
         "title": t("recommend.title"), "empty": t("recommend.none"), "loading": looking, "why": t("discover.why"),
         "fame": fame, "hidden": config.get("DISCOVER_HIDDEN") or [],
@@ -241,7 +242,8 @@ def recommendations(arrived: Callable[[], None]) -> dict:
                         "image": cover_url(tr["artist"], tr["album"], tr["title"]),
                         "link": spotify_search(tr["artist"], tr["title"]), "deezer": tr["link"]}
                        for tr in a["tracks"]],
-        } for a in recommend.pick_artists(found["artists"], LIMIT, recommend.hidden_keys("artist"), fame)],
+        } for a in recommend.pick_artists(found["artists"], LIMIT, recommend.hidden_keys("artist"), fame,
+                                          recent["artists"])],
         "new_songs": [_song(s, False) for s in left(found["new"])],
         "known_songs": [_song(s, True) for s in left(found["known"])],
         "report": discovery_report(),

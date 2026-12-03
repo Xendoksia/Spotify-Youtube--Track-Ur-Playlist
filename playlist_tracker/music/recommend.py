@@ -26,14 +26,19 @@ from playlist_tracker.music.artwork import ART_DIR, RETRY_SECONDS, SEARCH_URL, _
 from playlist_tracker.music.listening import DB_PATH, key
 
 CACHE_PATH = ART_DIR / "related.json"
-# The Discover section's suggestions, worked out at most once a day: between two, what is played since is only
-# taken out of them
+# The Discover section's suggestions, worked out again once this many days have begun since the last time (later
+# daily for premium and weekly for the others): between two, what is played since is only taken out of them
 DISCOVER_PATH = ART_DIR / "discover.json"
-DISCOVER_SECONDS = 24 * 3600
+DISCOVER_DAYS = 1
 # Raised when the models in models/ change, so the saved suggestions are worked out again with them at once
-MODEL_VERSION = 4
+MODEL_VERSION = 5
 # The artists suggested each day, kept for the discovery report: which of them were played afterwards
 HISTORY_PATH = ART_DIR / "discover_history.json"
+# The songs suggested each day, so the next days suggest others
+SONG_HISTORY_PATH = ART_DIR / "discover_songs.json"
+# What was suggested on this many days before today gives its place to the next, so each day brings new ones, and
+# comes back only when nothing new is left
+ROTATE_DAYS = 2
 HISTORY_DAYS = 60
 REPORT_DAYS = 30
 # A suggested artist among this many most played of the report's days has become a favorite
@@ -64,15 +69,13 @@ EMPTY_RETRY_SECONDS = 3600
 # Related artists and top tracks change slowly, so they are looked up again after this long
 REFRESH_SECONDS = 30 * 24 * 3600
 
-# More artists and songs are worked out than shown, so one hidden or moved down by the fame setting gives its
-# place to the next
-ARTIST_POOL = 30
-SONG_POOL = 20
-# The fame setting (DISCOVER_FAME) ranks by the square root of an artist's score, so the model's first few do not
-# always stay on top, times ten for each power of ten it is better known (or lesser known) than the middle of the
-# suggestions, at most FAME_LIMIT times either way
-FAME_DIRECTION = {"known": 1, "balanced": 0, "lesser": -1}
-FAME_LIMIT = 5.0
+# More artists and songs are worked out than shown: a third of the artists for each fame setting, and enough left
+# for the days after when one is hidden or was suggested lately
+ARTIST_POOL = 90
+SONG_POOL = 40
+# The fame setting (DISCOVER_FAME) shows one third of the artists worked out, by how well known they are: the best
+# known, the middle or the lesser known third, each in the model's order, so no two settings show the same
+FAME_BANDS = {"known": 0, "balanced": 1, "lesser": 2}
 # ListenBrainz's listener counts, in the model, are about a hundredth of Deezer's fan counts, and low for many
 # artists Deezer knows well (Turkish ones above all), so the larger of the two on one scale is taken
 LISTENERS_SCALE = 2.0
@@ -242,18 +245,39 @@ def fame(listeners: int, fans: int) -> float:
     return max(math.log10(1 + fans), math.log10(1 + listeners) + LISTENERS_SCALE)
 
 
-def pick_artists(artists: list[dict], limit: int, hidden: set[str] = frozenset(), setting: str = "balanced") \
-        -> list[dict]:
-    """The suggested artists to show: without the hidden ones (by key), in the model's order for the balanced
-    setting, else with their scores weighed toward the better or the lesser known."""
+def fame_band(artists: list[dict], limit: int, setting: str = "balanced") -> list[dict]:
+    """The setting's third of the artists by how well known they are, in the model's order: the best known, the
+    middle or the lesser known third, widened round its middle to at least limit when the list is short."""
+    count = len(artists)
+    if not count:
+        return []
+    order = sorted(range(count), key=lambda i: (-fame(artists[i].get("listeners", 0), artists[i].get("deezer_fans", 0)), i))
+    band = FAME_BANDS.get(setting, 1)
+    start, end = round(count * band / 3), round(count * (band + 1) / 3)
+    if end - start < limit:
+        start = max(0, min(count - limit, round((start + end - limit) / 2)))
+        end = min(count, start + limit)
+    chosen = set(order[start:end])
+    return [a for i, a in enumerate(artists) if i in chosen]
+
+
+def pick_artists(artists: list[dict], limit: int, hidden: set[str] = frozenset(), setting: str = "balanced",
+                 recent: set[str] = frozenset()) -> list[dict]:
+    """The suggested artists to show: without the hidden ones (by key), the setting's third by fame (fame_band) of
+    the ones not suggested on the days before today (recent, by key), and of those only when nothing new is left."""
     left = [a for a in artists if loose(fold(a["name"])) not in hidden]
-    direction = FAME_DIRECTION.get(setting, 0)
-    if direction and left:
-        known = {id(a): fame(a.get("listeners", 0), a.get("deezer_fans", 0)) for a in left}
-        middle = sorted(known.values())[len(known) // 2]
-        factor = lambda a: min(FAME_LIMIT, max(1 / FAME_LIMIT, 10 ** (direction * (known[id(a)] - middle))))
-        left = sorted(left, key=lambda a: -math.sqrt(max(0.0, a.get("score", 0))) * factor(a))
-    return left[:limit]
+    chosen = fame_band([a for a in left if loose(fold(a["name"])) not in recent], limit, setting)
+    if len(chosen) < limit:
+        chosen += [a for a in fame_band(left, limit, setting) if a not in chosen]
+    return chosen[:limit]
+
+
+def pick_songs(songs: list[dict], limit: int, hidden: set[str] = frozenset(), recent: set[str] = frozenset()) \
+        -> list[dict]:
+    """The suggested songs to show: without the hidden ones, the ones suggested lately only when nothing new is
+    left (both by key)."""
+    left = [s for s in songs if loose(s["key"]) not in hidden]
+    return ([s for s in left if loose(s["key"]) not in recent] + [s for s in left if loose(s["key"]) in recent])[:limit]
 
 
 def hidden_keys(kind: str) -> set[str]:
@@ -479,15 +503,22 @@ def discover(limit: int = 12, song_limit: int = 10, fetch: bool = False, force: 
     DISCOVER_SECONDS have passed (or with force, when an incomplete answer is completed), otherwise the saved ones
     are used. Either way the artists and songs played since are left out."""
     saved = None if force else _read_discover()
-    if saved is None or time.time() - saved["at"] >= DISCOVER_SECONDS or saved.get("model") != MODEL_VERSION:
+    if saved is None or (date.fromtimestamp(time.time()) - date.fromtimestamp(saved["at"])).days >= DISCOVER_DAYS \
+            or saved.get("model") != MODEL_VERSION:
         found = suggestions(max(limit, ARTIST_POOL), fetch, get, now, db_path)
+        recent = recent_keys(now)
+        played_artists, played_songs = heard(db_path), heard_songs(db_path)
         shown = pick_artists(found["artists"], limit, hidden_keys("artist"),
-                             load_config().get("DISCOVER_FAME") or "balanced")
+                             load_config().get("DISCOVER_FAME") or "balanced", recent["artists"])
         songs = song_suggestions(max(song_limit, SONG_POOL), now, db_path, skip_artists={a["key"] for a in shown})
         saved = {"at": time.time(), "model": MODEL_VERSION, "complete": found["complete"], "artists": found["artists"],
                  **songs}
         _write_discover(saved)
         _remember([a["name"] for a in shown], now)
+        hidden_songs = hidden_keys("song")
+        _remember([loose(s["key"]) for kind in ("new", "known")
+                   for s in pick_songs([s for s in songs[kind] if loose(s["key"]) not in played_songs], song_limit,
+                                       hidden_songs, recent["songs"])], now, SONG_HISTORY_PATH)
     else:
         # An artist saved without songs or fans, as Deezer could not be reached, takes them once they are found
         filled = False
@@ -516,22 +547,33 @@ def discover(limit: int = 12, song_limit: int = 10, fetch: bool = False, force: 
     return {**saved, "artists": artists, "new": left(saved["new"]), "known": left(saved["known"])}
 
 
-def _read_history() -> dict[str, list[str]]:
+def _read_history(path: Path | None = None) -> dict[str, list[str]]:
     try:
-        return json.loads(HISTORY_PATH.read_text(encoding="utf-8"))
+        return json.loads((path or HISTORY_PATH).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
 
 
-def _remember(names: list[str], now: datetime | None = None) -> None:
-    """Keep the day's suggested artists (local date → names), the last HISTORY_DAYS days of them. Worked out again
-    the same day, the day keeps the newer ones."""
+def _remember(names: list[str], now: datetime | None = None, path: Path | None = None) -> None:
+    """Keep the day's suggested artists (local date → names), or songs (keys) in SONG_HISTORY_PATH, the last
+    HISTORY_DAYS days of them. Worked out again the same day, the day keeps the newer ones."""
+    path = path or HISTORY_PATH
     today = (now or datetime.now(timezone.utc)).astimezone().date()
-    history = {day: kept for day, kept in _read_history().items()
+    history = {day: kept for day, kept in _read_history(path).items()
                if date.fromisoformat(day) > today - timedelta(days=HISTORY_DAYS)}
     history[today.isoformat()] = names
-    HISTORY_PATH.parent.mkdir(parents=True, exist_ok=True)
-    HISTORY_PATH.write_text(json.dumps(history, ensure_ascii=False), encoding="utf-8")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(history, ensure_ascii=False), encoding="utf-8")
+
+
+def recent_keys(now: datetime | None = None) -> dict[str, set[str]]:
+    """{artists, songs}: the keys of what was suggested on the ROTATE_DAYS days before today, so today brings
+    others. Today's own stay, so the page shows the same all day."""
+    today = (now or datetime.now(timezone.utc)).astimezone().date()
+    days = lambda history: [names for day, names in history.items()
+                            if today - timedelta(days=ROTATE_DAYS) <= date.fromisoformat(day) < today]
+    return {"artists": {loose(fold(name)) for names in days(_read_history()) for name in names},
+            "songs": {key for keys in days(_read_history(SONG_HISTORY_PATH)) for key in keys}}
 
 
 def report(now: datetime | None = None, db_path: Path = DB_PATH) -> dict:

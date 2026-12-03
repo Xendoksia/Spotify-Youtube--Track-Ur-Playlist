@@ -34,22 +34,25 @@ const songLimit = 10;
 /// At most this many suggested songs of one artist in a list
 const songsPerArtist = 2;
 
-/// Worked out again after this long, and an incomplete answer (Deezer unreachable) after the shorter one
-const discoverEvery = Duration(hours: 24);
+/// Worked out again once this many days have begun since the last time (later daily for premium and weekly for the
+/// others), and an incomplete answer (Deezer unreachable) after [retryIncomplete]
+const discoverDays = 1;
 
 /// Raised when the models change, so the saved suggestions are worked out again with them at once
-const modelVersion = 4;
+const modelVersion = 5;
 
-/// More artists and songs are worked out than shown, so one hidden or moved down by the fame setting gives its
-/// place to the next
-const artistPool = 30;
-const songPool = 20;
+/// What was suggested on this many days before today gives its place to the next, so each day brings new ones, and
+/// comes back only when nothing new is left
+const rotateDays = 2;
 
-/// The fame setting (DISCOVER_FAME) ranks by the square root of an artist's score, so the model's first few do not
-/// always stay on top, times ten for each power of ten it is better known (or lesser known) than the middle of the
-/// suggestions, at most [fameLimit] times either way
-const fameDirection = {'known': 1, 'balanced': 0, 'lesser': -1};
-const fameLimit = 5.0;
+/// More artists and songs are worked out than shown: a third of the artists for each fame setting, and enough left
+/// for the days after when one is hidden or was suggested lately
+const artistPool = 90;
+const songPool = 40;
+
+/// The fame setting (DISCOVER_FAME) shows one third of the artists worked out, by how well known they are: the best
+/// known, the middle or the lesser known third, each in the model's order, so no two settings show the same
+const fameBands = {'known': 0, 'balanced': 1, 'lesser': 2};
 
 /// ListenBrainz's listener counts, in the model, are about a hundredth of Deezer's fan counts, and low for many
 /// artists Deezer knows well (Turkish ones above all), so the larger of the two on one scale is taken
@@ -302,32 +305,65 @@ class Deezer {
 double fame(int listeners, int fans) =>
     max(log(1 + fans) / ln10, log(1 + listeners) / ln10 + listenersScale);
 
-/// The suggested artists to show: without the hidden ones (by key), in the model's order for the balanced setting,
-/// else with their scores weighed toward the better or the lesser known
-List<Item> pickArtists(List<Item> artists, int limit, {Set<String> hidden = const {}, String setting = 'balanced'}) {
-  final left = [for (final a in artists) if (!hidden.contains(artistMatch(a['name'] as String))) a];
-  final direction = fameDirection[setting] ?? 0;
-  if (direction != 0 && left.isNotEmpty) {
-    final known = {for (final a in left) a: fame((a['listeners'] as int?) ?? 0, (a['deezer_fans'] as int?) ?? 0)};
-    final middle = (known.values.toList()..sort())[known.length ~/ 2];
-    double weight(Item a) =>
-        sqrt(max(0, ((a['score'] as num?) ?? 0).toDouble())) *
-        pow(10, direction * (known[a]! - middle)).toDouble().clamp(1 / fameLimit, fameLimit);
-    // Sorted with the place as the tie-break, so equal weights keep the model's order
-    final place = {for (final (i, a) in left.indexed) a: i};
-    left.sort((a, b) {
-      final order = weight(b).compareTo(weight(a));
-      return order != 0 ? order : place[a]!.compareTo(place[b]!);
+/// The setting's third of the artists by how well known they are, in the model's order (as the desktop app's
+/// fame_band): the best known, the middle or the lesser known third, widened round its middle to at least [limit]
+/// when the list is short
+List<Item> fameBand(List<Item> artists, int limit, String setting) {
+  final count = artists.length;
+  if (count == 0) return [];
+  final known = [for (final a in artists) fame((a['listeners'] as int?) ?? 0, (a['deezer_fans'] as int?) ?? 0)];
+  final order = List.generate(count, (i) => i)
+    ..sort((a, b) {
+      final first = known[b].compareTo(known[a]);
+      return first != 0 ? first : a.compareTo(b);
     });
+  final band = fameBands[setting] ?? 1;
+  // Rounded half away from zero, as Python's round of these thirds (never exactly half)
+  var start = (count * band / 3).round();
+  var end = (count * (band + 1) / 3).round();
+  if (end - start < limit) {
+    start = max(0, min(count - limit, _roundHalfEven((start + end - limit) / 2)));
+    end = min(count, start + limit);
   }
-  return left.take(limit).toList();
+  final chosen = order.sublist(start, end).toSet();
+  return [for (final (i, a) in artists.indexed) if (chosen.contains(i)) a];
 }
+
+/// Python's round: a half goes to the even neighbour
+int _roundHalfEven(double value) {
+  final floor = value.floorToDouble();
+  final rest = value - floor;
+  if (rest != 0.5) return value.round();
+  return floor.toInt().isEven ? floor.toInt() : floor.toInt() + 1;
+}
+
+/// The suggested artists to show: without the hidden ones (by key), the setting's third by fame ([fameBand]) of the
+/// ones not suggested on the days before today ([recent], by key), and of those only when nothing new is left
+List<Item> pickArtists(List<Item> artists, int limit,
+    {Set<String> hidden = const {}, String setting = 'balanced', Set<String> recent = const {}}) {
+  final left = [for (final a in artists) if (!hidden.contains(artistMatch(a['name'] as String))) a];
+  final chosen = fameBand([for (final a in left) if (!recent.contains(artistMatch(a['name'] as String))) a], limit, setting);
+  if (chosen.length < limit) {
+    chosen.addAll(fameBand(left, limit, setting).where((a) => !chosen.contains(a)));
+  }
+  return chosen.take(limit).toList();
+}
+
+/// The suggested songs to show: the ones suggested lately ([recent], by key) only when nothing new is left
+List<Item> pickSongs(List<Item> songs, int limit, {Set<String> recent = const {}}) => [
+      ...songs.where((s) => !recent.contains(loose(s['key'] as String))),
+      ...songs.where((s) => recent.contains(loose(s['key'] as String))),
+    ].take(limit).toList();
 
 /// Everything worked out from the models: {at, complete, artists, new, known, fans}. [fans] are the Deezer fans
 /// looked up before, by artist key, {fans, at}, given back with the new ones; the songs leave out the artists
 /// shown, the first [artistLimit] not [hidden] in the [setting]'s order
 Future<Map<String, Object?>> workOut(List<Uint8List> files, List<PlayRow> plays, int now,
-    {Deezer? deezer, Map<String, Object?> fans = const {}, Set<String> hidden = const {}, String setting = 'balanced'}) async {
+    {Deezer? deezer,
+    Map<String, Object?> fans = const {},
+    Set<String> hidden = const {},
+    String setting = 'balanced',
+    Set<String> recent = const {}}) async {
   deezer ??= Deezer();
   final knownFans = {...fans};
   final artistModel = Model.parse(files[0], files[1], songs: false);
@@ -426,7 +462,9 @@ Future<Map<String, Object?>> workOut(List<Uint8List> files, List<PlayRow> plays,
       }, playedSongs);
   final knn = ranked(songModel.neighbours);
   final songRanked = songModel.hasRp3 ? fuse([knn, ranked(songModel.neighboursRp3)]) : knn;
-  final skip = {for (final a in pickArtists(artists, artistLimit, hidden: hidden, setting: setting)) a['key'] as String};
+  final skip = {
+    for (final a in pickArtists(artists, artistLimit, hidden: hidden, setting: setting, recent: recent)) a['key'] as String,
+  };
   final lists = <String, List<Item>>{'new': [], 'known': []};
   final perArtist = <String, int>{};
   for (final song in songRanked) {
@@ -484,6 +522,18 @@ String dayKey(DateTime moment) {
 }
 
 DateTime _dayStart(String day) => DateTime.parse(day); // a date alone parses as local midnight
+
+/// The keys of what was suggested on the [rotateDays] days before today in a history (artist names or song keys), so
+/// today brings others. Today's own stay, so the page shows the same all day
+Set<String> recentIn(Map<String, List<String>> history, DateTime now, String Function(String) key) {
+  final today = _dayStart(dayKey(now));
+  final first = today.subtract(const Duration(days: rotateDays));
+  return {
+    for (final entry in history.entries)
+      if (!_dayStart(entry.key).isBefore(first) && _dayStart(entry.key).isBefore(today))
+        for (final name in entry.value) key(name),
+  };
+}
 
 /// The history with the day's suggested artists, a day worked out again keeping the newer ones
 Map<String, List<String>> remember(Map<String, List<String>> history, List<String> names, DateTime now) {
@@ -573,16 +623,20 @@ class Suggestions {
   bool get isEmpty => artists.isEmpty && newSongs.isEmpty && knownSongs.isEmpty;
 
   factory Suggestions.of(Map<String, Object?> saved, List<PlayRow> plays,
-      {Report? report, List<Hidden> hidden = const [], String setting = 'balanced'}) {
+      {Report? report,
+      List<Hidden> hidden = const [],
+      String setting = 'balanced',
+      Set<String> recentArtists = const {},
+      Set<String> recentSongs = const {}}) {
     final playedArtists = heardArtists(plays);
     final playedSongs = heardSongs(plays);
     final hiddenSongs = {for (final h in hidden) if (h.kind == 'song') h.key};
     List<Item> items(String name) => ((saved[name] as List?) ?? const []).cast<Map>().map((m) => m.cast<String, Object?>()).toList();
-    List<Item> songs(String name) => [
+    List<Item> songs(String name) => pickSongs([
           for (final song in items(name))
             if (!playedSongs.contains(loose(song['key'] as String)) && !hiddenSongs.contains(loose(song['key'] as String)))
               song,
-        ].take(songLimit).toList();
+        ], songLimit, recent: recentSongs);
     final artists = [
       for (final artist in items('artists'))
         if (!playedArtists.contains(artistMatch(artist['name'] as String)))
@@ -595,7 +649,8 @@ class Suggestions {
           },
     ];
     return Suggestions(
-      pickArtists(artists, artistLimit, hidden: {for (final h in hidden) if (h.kind == 'artist') h.key}, setting: setting),
+      pickArtists(artists, artistLimit,
+          hidden: {for (final h in hidden) if (h.kind == 'artist') h.key}, setting: setting, recent: recentArtists),
       songs('new'),
       songs('known'),
       report,
@@ -630,7 +685,7 @@ List<Hidden> readHidden(SharedPreferences prefs) {
 
 String readFame(SharedPreferences prefs) {
   final setting = prefs.getString(fameSetting);
-  return fameDirection.containsKey(setting) ? setting! : 'balanced';
+  return fameBands.containsKey(setting) ? setting! : 'balanced';
 }
 
 
@@ -643,6 +698,7 @@ Future<List<Uint8List>> _readModels(Iterable<String> paths) async =>
 
 const _savedKey = 'DISCOVER';
 const _historyKey = 'DISCOVER_HISTORY';
+const _songHistoryKey = 'DISCOVER_SONG_HISTORY';
 const _fansKey = 'DISCOVER_FANS';
 
 Future<Suggestions>? _working;
@@ -662,16 +718,29 @@ Future<Suggestions> _discover(List<Play> plays, DateTime? now) async {
     saved = (jsonDecode(prefs.getString(_savedKey) ?? 'null') as Map?)?.cast<String, Object?>();
   } catch (_) {}
   final age = saved == null ? null : Duration(milliseconds: moment - (saved['at'] as int));
+  // The days begun since they were worked out, by the calendar (rounded, as a day may be 23 or 25 hours long)
+  int daysSince(int at) =>
+      (_dayStart(dayKey(DateTime.fromMillisecondsSinceEpoch(moment))).difference(_dayStart(dayKey(DateTime.fromMillisecondsSinceEpoch(at)))).inHours / 24)
+          .round();
   final stale = age == null ||
-      age >= discoverEvery ||
+      daysSince(saved!['at'] as int) >= discoverDays ||
       age.isNegative ||
-      saved!['model'] != modelVersion ||
+      saved['model'] != modelVersion ||
       (saved['complete'] != true && age >= retryIncomplete);
-  var history = <String, List<String>>{};
-  try {
-    history = (jsonDecode(prefs.getString(_historyKey) ?? '{}') as Map)
-        .map((day, names) => MapEntry(day as String, (names as List).cast<String>()));
-  } catch (_) {}
+  Map<String, List<String>> readHistory(String key) {
+    try {
+      return (jsonDecode(prefs.getString(key) ?? '{}') as Map)
+          .map((day, names) => MapEntry(day as String, (names as List).cast<String>()));
+    } catch (_) {
+      return {};
+    }
+  }
+
+  var history = readHistory(_historyKey);
+  var songHistory = readHistory(_songHistoryKey);
+  final day = DateTime.fromMillisecondsSinceEpoch(moment);
+  final recentArtists = recentIn(history, day, artistMatch);
+  final recentSongs = recentIn(songHistory, day, loose);
   List<String> names(Map<String, Object?> found) =>
       [for (final artist in (found['artists'] as List).cast<Map>()) artist['name'] as String];
   final hidden = readHidden(prefs);
@@ -680,7 +749,7 @@ Future<Suggestions> _discover(List<Play> plays, DateTime? now) async {
   List<String> shown(Map<String, Object?> found) => [
         for (final artist in pickArtists((found['artists'] as List).cast<Map>().map((m) => m.cast<String, Object?>()).toList(),
             artistLimit,
-            hidden: hiddenArtists, setting: setting))
+            hidden: hiddenArtists, setting: setting, recent: recentArtists))
           artist['name'] as String,
       ];
   if (stale && rows.isNotEmpty) {
@@ -689,12 +758,16 @@ Future<Suggestions> _discover(List<Play> plays, DateTime? now) async {
     try {
       fans = (jsonDecode(prefs.getString(_fansKey) ?? '{}') as Map).cast<String, Object?>();
     } catch (_) {}
-    final found = await Isolate.run(() => workOut(files, rows, moment, fans: fans, hidden: hiddenArtists, setting: setting));
+    final found = await Isolate.run(
+        () => workOut(files, rows, moment, fans: fans, hidden: hiddenArtists, setting: setting, recent: recentArtists));
     await prefs.setString(_fansKey, jsonEncode(found.remove('fans')));
     saved = found;
     await prefs.setString(_savedKey, jsonEncode(saved));
-    history = remember(history, shown(saved), DateTime.fromMillisecondsSinceEpoch(moment));
+    history = remember(history, shown(saved), day);
     await prefs.setString(_historyKey, jsonEncode(history));
+    final fresh = Suggestions.of(saved, rows, hidden: hidden, setting: setting, recentSongs: recentSongs);
+    songHistory = remember(songHistory, [for (final song in [...fresh.newSongs, ...fresh.knownSongs]) loose(song['key'] as String)], day);
+    await prefs.setString(_songHistoryKey, jsonEncode(songHistory));
   } else if (saved != null && history.isEmpty) {
     // Suggestions saved before the history was kept start it, on the day they were worked out
     history = remember(history, names(saved).take(artistLimit).toList(), DateTime.fromMillisecondsSinceEpoch(saved['at'] as int));
@@ -702,7 +775,11 @@ Future<Suggestions> _discover(List<Play> plays, DateTime? now) async {
   }
   if (saved == null) return const Suggestions([], [], []);
   return Suggestions.of(saved, rows,
-      report: Report.of(history, rows, DateTime.fromMillisecondsSinceEpoch(moment)), hidden: hidden, setting: setting);
+      report: Report.of(history, rows, day),
+      hidden: hidden,
+      setting: setting,
+      recentArtists: recentArtists,
+      recentSongs: recentSongs);
 }
 
 /// One of the most alike songs or artists: a song's artist and title, or an artist's name with an empty title
