@@ -78,6 +78,15 @@ void main() {
     expect(themeOf(DateRange(DateTime(2027), DateTime(2028))), 'newyear');
   });
 
+  test('every year has the same themes as on the desktop', () {
+    // The turn of four comes back to its start every year, the seasons in place of their months (the user's table of
+    // 2026-12-03, as the desktop app's test_every_year_has_the_same_themes)
+    const table = ['classic', 'stage', 'spring', 'sky', 'classic', 'summer', 'analog', 'sky', 'autumn', 'stage', 'analog', 'sky'];
+    for (final year in [2026, 2027, 2030]) {
+      expect([for (var m = 1; m <= 12; m++) themeOf(DateRange(DateTime(year, m), DateTime(year, m + 1)))], table);
+    }
+  });
+
   test('the top five tell what the desktop app tells', () {
     List<Ranked> rows(List<int> plays, [List<String>? artists]) => [
           for (final (i, p) in plays.indexed)

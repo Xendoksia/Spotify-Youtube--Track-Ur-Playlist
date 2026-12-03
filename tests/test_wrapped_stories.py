@@ -27,6 +27,16 @@ class WrappedStoryTest(unittest.TestCase):
         with mock.patch.dict(os.environ, {"PLAYLIST_TRACKER_WRAPPED_THEME": "sky"}):
             self.assertEqual(wrapped.theme(datetime(2026, 9, 1), datetime(2026, 10, 1)), "sky")
 
+    def test_every_year_has_the_same_themes(self):
+        # The turn of four comes back to its start every year, the seasons in place of their months: the user's
+        # table of 2026-12-03, the same on the phone (wrapped_test.dart)
+        table = ["classic", "stage", "spring", "sky", "classic", "summer", "analog", "sky", "autumn", "stage", "analog",
+                 "sky"]
+        with mock.patch.dict(os.environ, {"PLAYLIST_TRACKER_WRAPPED_THEME": ""}):
+            for year in (2026, 2027, 2030):
+                months = [wrapped.theme(datetime(year, m, 1), datetime(year + m // 12, m % 12 + 1, 1)) for m in range(1, 13)]
+                self.assertEqual(months, table)
+
     def test_the_top_songs_story(self):
         # November 2026: Snuff 46, Sign Of Life 26
         self.assertEqual(wrapped.tracks_story(rows(46, 26, 19, 19, 17)), {"kind": "unrivalled", "diff": 20})
