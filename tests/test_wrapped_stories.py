@@ -13,14 +13,17 @@ def rows(*plays, artists=None):
 class WrappedStoryTest(unittest.TestCase):
     def test_the_theme_turns_month_by_month(self):
         with mock.patch.dict(os.environ, {"PLAYLIST_TRACKER_WRAPPED_THEME": ""}):
-            months = [wrapped.theme(datetime(2026, m, 1), datetime(2026, m + 1, 1)) for m in (9, 10, 11)]
-            self.assertEqual(months, ["classic", "stage", "analog"])
+            months = [wrapped.theme(datetime(2026, m, 1), datetime(2026, m + 1, 1)) for m in (8, 10, 11)]
+            self.assertEqual(months, ["sky", "stage", "analog"])
             self.assertEqual(wrapped.theme(datetime(2026, 12, 1), datetime(2027, 1, 1)), "sky")
             # The year's summary always has the New Year's look
             self.assertEqual(wrapped.theme(datetime(2026, 1, 1), datetime(2027, 1, 1)), "newyear")
             self.assertEqual(wrapped.theme(datetime(2027, 1, 1), datetime(2028, 1, 1)), "newyear")
             # March, whose summary opens on the first of April, has the spring's look
             self.assertEqual(wrapped.theme(datetime(2027, 3, 1), datetime(2027, 4, 1)), "spring")
+            # June's and September's have the summer's and the autumn's
+            self.assertEqual(wrapped.theme(datetime(2027, 6, 1), datetime(2027, 7, 1)), "summer")
+            self.assertEqual(wrapped.theme(datetime(2026, 9, 1), datetime(2026, 10, 1)), "autumn")
         with mock.patch.dict(os.environ, {"PLAYLIST_TRACKER_WRAPPED_THEME": "sky"}):
             self.assertEqual(wrapped.theme(datetime(2026, 9, 1), datetime(2026, 10, 1)), "sky")
 

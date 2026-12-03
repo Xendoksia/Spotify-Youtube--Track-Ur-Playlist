@@ -1,7 +1,8 @@
 /// The summary's sound effects, worked out here rather than recorded (as the desktop app's effects.ts, by the same
 /// sums so both apps sound alike): a typewriter's keys and its bell on the analog theme's first slide, a heartbeat
 /// on the stage theme's pulse, the New Year's fireworks and its fire crackling in the fireplace, the spring's
-/// morning on its first slide and the summer's waves. One plays at a time, beside the songs' previews (preview.dart)
+/// morning on its first slide, the summer's waves and the autumn's rain. One plays at a time, beside the songs'
+/// previews (preview.dart)
 library;
 
 import 'dart:math' as math;
@@ -295,6 +296,37 @@ Float64List waveSamples() {
     out[s] = s < fade ? wash[s] * (s / fade) + wash[length + s] * (1 - s / fade) : wash[s];
   }
   return _clip(_loudest(out, 0.85));
+}
+
+/// The rain on the autumn's window, six seconds to play over and over: a soft patter of noise, brighter than a
+/// rumble so small speakers carry it, and drops ticking on the glass at uneven times, each a short high note dying
+/// away. The patter's end fades into its start and the drops wrap round, so the loop has no seam
+Float64List rainSamples() {
+  const length = 6 * _rate;
+  final fade = (0.3 * _rate).round();
+  final draw = _noise(91);
+  final patter = Float64List(length + fade);
+  var low = 0.0, before = 0.0;
+  for (var s = 0; s < patter.length; s++) {
+    low += (draw() - low) * 0.5;
+    patter[s] = low - before;
+    before = low;
+  }
+  final out = Float64List(length);
+  for (var s = 0; s < length; s++) {
+    out[s] = s < fade ? patter[s] * (s / fade) + patter[length + s] * (1 - s / fade) : patter[s];
+  }
+  final pick = _noise(93);
+  for (var k = 0; k < 90; k++) {
+    final at = ((pick() * 0.5 + 0.5) * length).floor();
+    final freq = 1800 + 1800 * (pick() * 0.5 + 0.5);
+    final loud = 0.6 + 1.4 * (pick() * 0.5 + 0.5);
+    for (var s = 0; s < 0.05 * _rate; s++) {
+      final t = s / _rate;
+      out[(at + s) % length] += loud * math.sin(2 * math.pi * freq * t) * math.exp(-t / 0.01);
+    }
+  }
+  return _clip(_loudest(out, 0.8));
 }
 
 Float64List _clip(Float64List out) {

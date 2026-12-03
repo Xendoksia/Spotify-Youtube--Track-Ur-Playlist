@@ -14488,3 +14488,1163 @@ a.trk-list-name:hover {
     animation: none;
   }
 }
+
+/* The summary's autumn theme (WrappedAutumn.tsx), drawn at the phone's size and scaled up: amber afternoons, rainy
+ * windows and forest dusk in maple red, gold and olive. Its sky uses the New Year's layers (.ny-backdrop, .ny-sky) */
+.page.wrapped.season-autumn {
+  --au-maple: oklch(0.64 0.19 38);
+  --au-gold: oklch(0.8 0.15 75);
+  --au-rust: oklch(0.52 0.14 35);
+  --au-cream: oklch(0.95 0.03 85);
+  --au-ink: oklch(0.3 0.05 50);
+  /* The knitted stitches over a stripe's color */
+  --au-knit: linear-gradient(60deg, transparent 50%, rgb(0 0 0 / 0.14) 50%) 0 0 / 12px 10px,
+    linear-gradient(-60deg, transparent 50%, rgb(0 0 0 / 0.14) 50%) 0 0 / 12px 10px,
+    linear-gradient(90deg, rgb(255 255 255 / 0.08), transparent 30%, transparent 70%, rgb(0 0 0 / 0.12));
+}
+
+.page.wrapped.season-autumn .wrapped-caption {
+  color: oklch(0.92 0.09 80);
+}
+
+.au-amber {
+  background: radial-gradient(circle at 75% 8%, oklch(0.78 0.14 70 / 0.45), transparent 45%),
+    linear-gradient(oklch(0.42 0.11 50), oklch(0.22 0.07 30));
+}
+
+.au-forest {
+  background: radial-gradient(circle at 50% 0%, oklch(0.55 0.1 90 / 0.4), transparent 55%),
+    linear-gradient(oklch(0.33 0.06 110), oklch(0.17 0.04 140));
+}
+
+.au-rain {
+  background: radial-gradient(circle at 30% 0%, oklch(0.6 0.04 240 / 0.4), transparent 55%),
+    linear-gradient(oklch(0.38 0.03 240), oklch(0.19 0.03 250));
+}
+
+.au-dusk {
+  background: radial-gradient(circle at 50% 100%, oklch(0.6 0.15 45 / 0.45), transparent 55%),
+    linear-gradient(oklch(0.3 0.07 300), oklch(0.22 0.08 30));
+}
+
+.au-leaves {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.au-leaves span {
+  position: absolute;
+  top: -30px;
+  will-change: transform;
+  animation: au-fall linear infinite;
+}
+
+.au-leaves span.off {
+  display: none;
+}
+
+.au-leaves svg {
+  display: block;
+}
+
+/* Swaying from side to side as it falls, turning */
+@keyframes au-fall {
+  25% {
+    transform: translate(var(--dx), calc(25vh + 15px)) rotate(100deg);
+  }
+  50% {
+    transform: translate(0, calc(50vh + 30px)) rotate(200deg);
+  }
+  75% {
+    transform: translate(var(--dx), calc(75vh + 45px)) rotate(300deg);
+  }
+  100% {
+    transform: translate(0, calc(100vh + 60px)) rotate(400deg);
+  }
+}
+
+.au-name {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.au-by {
+  color: rgb(255 255 255 / 0.85);
+  font-size: 17px;
+}
+
+.au-line {
+  margin-top: 4px;
+  color: var(--au-gold);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.au-note {
+  margin-top: 4px;
+  color: rgb(255 255 255 / 0.85);
+  font-size: 14px;
+}
+
+/* The intro: a maple leaf drifting down, the minutes on it */
+.au-intro {
+  position: relative;
+  width: 358px;
+  height: 290px;
+}
+
+.au-big-leaf {
+  position: absolute;
+  top: 10px;
+  left: 49px;
+  width: 260px;
+  height: 260px;
+  filter: drop-shadow(0 14px 20px rgb(0 0 0 / 0.35));
+  animation: au-drift 3000ms 200ms cubic-bezier(0.4, 0.1, 0.3, 1) both;
+}
+
+.au-big-leaf svg {
+  display: block;
+}
+
+@keyframes au-drift {
+  0% {
+    transform: translate(-120px, -420px) rotate(-60deg);
+  }
+  30% {
+    transform: translate(90px, -260px) rotate(30deg);
+  }
+  60% {
+    transform: translate(-50px, -100px) rotate(-20deg);
+  }
+  100% {
+    transform: rotate(-6deg);
+  }
+}
+
+.au-leaf-number {
+  position: absolute;
+  top: 100px;
+  right: 0;
+  left: 0;
+  color: oklch(0.98 0.02 85);
+  font-size: 44px;
+  font-weight: 900;
+  line-height: 1;
+  text-align: center;
+  text-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+  animation: au-fade 600ms 3000ms both;
+}
+
+.au-leaf-number span {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+@keyframes au-fade {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* The song of the month as a drop on a leaf, falling into the puddle below */
+.au-drop,
+.au-maple {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 340px;
+}
+
+.au-drop-box {
+  position: relative;
+  width: 340px;
+  height: 440px;
+}
+
+.au-branch {
+  position: absolute;
+  top: 0;
+  left: -10px;
+}
+
+.au-drop-water {
+  position: absolute;
+  top: 110px;
+  left: 110px;
+  width: 120px;
+  height: 150px;
+  overflow: hidden;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.6), 0 10px 30px rgb(0 0 0 / 0.3);
+  transform-origin: top;
+  animation: au-grow 1600ms 300ms ease-in both;
+}
+
+.au-drop-water .picture {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  transform: scale(1.3);
+}
+
+.au-drop-water i {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 30% 25%, rgb(255 255 255 / 0.7), transparent 25%);
+}
+
+@keyframes au-grow {
+  from {
+    transform: scale(0.1);
+  }
+}
+
+/* A small drop gathering under the big one, falling into the puddle and gone as it lands */
+.au-drip {
+  position: absolute;
+  top: 256px;
+  left: 163px;
+  width: 14px;
+  height: 18px;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: rgb(255 255 255 / 0.7);
+  opacity: 0;
+  animation: au-drip 2200ms infinite;
+}
+
+@keyframes au-drip {
+  0% {
+    opacity: 1;
+    transform: scale(0);
+  }
+  15% {
+    opacity: 1;
+    transform: scale(1);
+    animation-timing-function: cubic-bezier(0.5, 0, 1, 0.5);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(126px);
+  }
+  61%,
+  100% {
+    opacity: 0;
+    transform: translateY(126px);
+  }
+}
+
+.au-puddle {
+  position: absolute;
+  top: 370px;
+  left: 30px;
+  width: 280px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: oklch(0.5 0.04 240 / 0.6);
+}
+
+.au-puddle .picture {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  opacity: 0.8;
+  transform: scaleY(-1);
+  animation: au-show 1000ms 3300ms both;
+}
+
+@keyframes au-show {
+  from {
+    opacity: 0;
+  }
+}
+
+.au-ripple {
+  position: absolute;
+  top: 382px;
+  left: 50px;
+  width: 240px;
+  height: 40px;
+  box-sizing: border-box;
+  border: 2px solid rgb(255 255 255 / 0.6);
+  border-radius: 50%;
+  opacity: 0;
+  animation: au-ripple 2200ms infinite;
+}
+
+/* Spreading out as each drop lands */
+@keyframes au-ripple {
+  0%,
+  60% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  61% {
+    opacity: 1;
+    transform: scale(0.05);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+/* The artist of the month as a maple tree, a leaf turning red for each play */
+.au-tree {
+  position: relative;
+  width: 300px;
+  height: 340px;
+}
+
+.au-trunk {
+  fill: none;
+  stroke: oklch(0.33 0.05 40);
+  stroke-width: 16;
+  stroke-linecap: round;
+}
+
+.au-maple-leaf {
+  animation: au-show 500ms both;
+}
+
+.au-tree-photo {
+  position: absolute;
+  top: 80px;
+  left: 100px;
+  width: 100px;
+  height: 100px;
+  box-shadow: 0 0 0 4px var(--au-gold);
+  animation: au-pop 600ms 200ms cubic-bezier(0.3, 1.5, 0.6, 1) both;
+}
+
+@keyframes au-pop {
+  from {
+    transform: scale(0);
+  }
+}
+
+/* The top songs as pumpkins rolling into a field of two rows */
+.au-pumpkins {
+  position: relative;
+  width: 358px;
+  height: 350px;
+  margin-top: 10px;
+}
+
+.au-pumpkin-spot {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 110px;
+  animation: au-roll-in 800ms cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+
+@keyframes au-roll-in {
+  from {
+    transform: translateX(-300px);
+  }
+}
+
+.au-pumpkin {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 45%;
+  background: radial-gradient(ellipse at 50% 40%, oklch(0.75 0.16 55), oklch(0.6 0.17 45));
+  box-shadow: inset 8px 0 0 -4px rgb(0 0 0 / 0.12), inset -8px 0 0 -4px rgb(0 0 0 / 0.12), 0 6px 10px rgb(0 0 0 / 0.3);
+  animation: au-roll 800ms cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+
+@keyframes au-roll {
+  from {
+    transform: rotate(-180deg);
+  }
+}
+
+.au-stem {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 6px;
+  height: 14px;
+  margin-left: -3px;
+  border-radius: 3px;
+  background: oklch(0.45 0.08 120);
+}
+
+.au-pumpkin-cover {
+  overflow: hidden;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px oklch(0.9 0.12 85), 0 0 14px oklch(0.9 0.15 85);
+}
+
+.au-pumpkin-cover .picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.au-pumpkin-name {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 100%;
+  margin-top: 4px;
+  padding: 0 2px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.au-pumpkin-spot b {
+  color: var(--au-gold);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* The field's two rows of earth, under each row of pumpkins */
+.au-ground {
+  position: absolute;
+  top: 280px;
+  right: -16px;
+  left: -16px;
+  height: 40px;
+  border-radius: 50%;
+  background: oklch(0.32 0.06 60 / 0.8);
+}
+
+.au-ground.back {
+  top: 122px;
+  right: 10px;
+  left: 10px;
+  height: 32px;
+  background: oklch(0.3 0.06 60 / 0.6);
+}
+
+/* The top artists as books put on a library shelf */
+.au-books {
+  width: 358px;
+  margin-top: 16px;
+}
+
+.au-shelf-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+}
+
+.au-book {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 62px;
+  box-sizing: border-box;
+  padding-top: 10px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--book), color-mix(in oklch, var(--book), black 20%));
+  box-shadow: inset 0 0 0 2px rgb(0 0 0 / 0.15);
+  transform-origin: bottom;
+  animation: au-shelve 700ms cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+
+@keyframes au-shelve {
+  from {
+    transform: translateY(-400px) rotate(-12deg);
+  }
+}
+
+.au-book-photo {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  box-shadow: 0 0 0 2px var(--au-gold);
+}
+
+.au-book-name {
+  overflow: hidden;
+  color: var(--au-cream);
+  font-size: 13px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+}
+
+.au-book b {
+  position: absolute;
+  bottom: 8px;
+  color: var(--au-gold);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.au-shelf {
+  display: block;
+  height: 16px;
+  margin: 0 -16px;
+  background: oklch(0.42 0.07 50);
+  box-shadow: 0 8px 14px rgb(0 0 0 / 0.35);
+}
+
+/* The new artists as acorns a squirrel gathers */
+.au-acorns {
+  width: 358px;
+}
+
+.au-acorn-box {
+  position: relative;
+  height: 460px;
+}
+
+.au-acorn-small {
+  position: absolute;
+  animation: au-acorn-drop 400ms both;
+}
+
+.au-acorn-small svg,
+.au-acorn svg {
+  display: block;
+}
+
+@keyframes au-acorn-drop {
+  from {
+    opacity: 0;
+    translate: 0 -300px;
+  }
+}
+
+.au-acorn {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 110px;
+  animation: au-acorn-drop 600ms cubic-bezier(0.3, 1.5, 0.6, 1) both;
+}
+
+.au-acorn span {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.au-acorn.gold span {
+  color: var(--au-gold);
+}
+
+.au-squirrel {
+  position: absolute;
+  top: 340px;
+  left: 0;
+  animation: au-hop 1400ms ease-in-out infinite;
+}
+
+@keyframes au-hop {
+  50% {
+    transform: translateY(-14px);
+  }
+}
+
+.au-acorn-foot {
+  margin-top: 8px;
+  color: var(--au-gold);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* The hours as rain running down a window, a trail for each as long as its plays */
+.au-window {
+  width: 358px;
+}
+
+.au-pane {
+  position: relative;
+  padding: 14px 10px;
+  border-radius: 10px;
+  background: linear-gradient(oklch(0.45 0.04 240 / 0.6), oklch(0.3 0.04 250 / 0.6));
+  box-shadow: inset 0 0 0 8px oklch(0.42 0.06 50), 0 16px 30px rgb(0 0 0 / 0.35);
+}
+
+.au-glow {
+  position: absolute;
+  bottom: 30px;
+  left: 20px;
+  width: 120px;
+  height: 90px;
+  border-radius: 50%;
+  background: radial-gradient(oklch(0.85 0.14 80 / 0.4), transparent 70%);
+}
+
+.au-mullion {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 50%;
+  width: 8px;
+  margin-left: -4px;
+  background: oklch(0.42 0.06 50);
+}
+
+.au-trails {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.au-trail-column {
+  position: relative;
+  width: 11px;
+  height: 300px;
+}
+
+.au-run {
+  position: absolute;
+  left: 2px;
+  width: 7px;
+  height: 10px;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: rgb(255 255 255 / 0.55);
+  animation: au-run ease-in infinite;
+}
+
+@keyframes au-run {
+  to {
+    transform: translateY(300px);
+  }
+}
+
+.au-trail {
+  position: absolute;
+  bottom: 0;
+  left: 3px;
+  width: 5px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.35);
+  transform-origin: bottom;
+  animation: au-trail 1500ms both;
+}
+
+.au-trail.peak {
+  background: var(--au-gold);
+}
+
+@keyframes au-trail {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.au-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  color: rgb(255 255 255 / 0.7);
+  font-size: 11px;
+}
+
+/* The music age as a library card */
+.au-library {
+  width: 340px;
+  padding-top: 10px;
+}
+
+.au-card {
+  width: 320px;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 16px 18px;
+  border-radius: 4px;
+  background: oklch(0.93 0.04 85);
+  box-shadow: 0 20px 40px rgb(0 0 0 / 0.4);
+  color: var(--au-ink);
+  text-align: left;
+  rotate: -2deg;
+  animation: au-card-in 1000ms 200ms cubic-bezier(0.3, 1.2, 0.5, 1) both;
+}
+
+@keyframes au-card-in {
+  from {
+    transform: translateY(-500px) rotate(-12deg);
+  }
+}
+
+.au-card-heading {
+  display: block;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--au-ink);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+}
+
+.au-card-year {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.au-card-year b {
+  font-size: 44px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.au-card-year .hand {
+  font-size: 21px;
+  line-height: 1.1;
+}
+
+.au-card-row {
+  display: grid;
+  grid-template-columns: 80px 1fr 64px;
+  align-items: center;
+  height: 34px;
+  border-bottom: 1px solid oklch(0.7 0.05 60);
+  font-size: 12px;
+}
+
+.au-card-row.head {
+  height: auto;
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--au-ink);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.au-card-row > :last-child {
+  justify-self: end;
+}
+
+.au-card-bar {
+  height: 10px;
+  border-radius: 5px;
+  background: oklch(0.65 0.06 60);
+  transform-origin: left;
+  animation: au-bar 600ms both;
+}
+
+.au-card-bar.top {
+  background: var(--au-rust);
+}
+
+@keyframes au-bar {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.au-stamp {
+  padding: 2px 6px;
+  border: 2px solid oklch(0.45 0.12 260 / 0.7);
+  color: oklch(0.45 0.12 260 / 0.85);
+  font-weight: 900;
+  animation: au-stamp 300ms cubic-bezier(0.3, 1.6, 0.6, 1) both;
+}
+
+@keyframes au-stamp {
+  from {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+/* The genres as the stripes of a knitted scarf, knitted stripe by stripe from a ball of yarn */
+.au-scarf {
+  position: relative;
+  width: 358px;
+  height: 460px;
+}
+
+.au-peg {
+  position: absolute;
+  top: 0;
+  left: 10px;
+  width: 200px;
+  height: 16px;
+  border-radius: 8px;
+  background: linear-gradient(oklch(0.5 0.07 50), oklch(0.38 0.06 45));
+  box-shadow: 0 6px 10px rgb(0 0 0 / 0.35);
+}
+
+.au-scarf-hang {
+  position: absolute;
+  top: 26px;
+  left: 40px;
+  width: 140px;
+  transform-origin: top;
+  animation: au-hang 4s ease-in-out infinite alternate;
+}
+
+@keyframes au-hang {
+  to {
+    transform: rotate(1.5deg);
+  }
+}
+
+.au-knit {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px 10px 4px 4px;
+  box-shadow: 0 18px 30px rgb(0 0 0 / 0.35);
+}
+
+.au-knit > span:not(.au-needles) {
+  display: block;
+  clip-path: inset(0 0 100% 0);
+  animation: au-knit steps(9) both;
+}
+
+@keyframes au-knit {
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.au-needles {
+  position: absolute;
+  top: 0;
+  left: -26px;
+  width: 200px;
+  height: 20px;
+  animation: au-needles linear 500ms both;
+}
+
+.au-needles span {
+  position: absolute;
+  top: 8px;
+  left: 0;
+  width: 200px;
+  height: 5px;
+  border-radius: 3px;
+  background: oklch(0.86 0.02 260);
+  rotate: -6deg;
+}
+
+.au-needles span + span {
+  top: 10px;
+  background: oklch(0.74 0.02 260);
+  rotate: 5deg;
+}
+
+.au-needles i {
+  position: absolute;
+  top: 0;
+  right: -4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--au-maple);
+}
+
+@keyframes au-needles {
+  to {
+    opacity: 0;
+    transform: translateY(var(--down));
+  }
+}
+
+.au-fringe {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 6px;
+}
+
+.au-fringe span {
+  width: 7px;
+  border-radius: 3px;
+  transform-origin: top;
+  animation: au-sway ease-in-out infinite alternate;
+}
+
+@keyframes au-sway {
+  to {
+    transform: rotate(8deg);
+  }
+}
+
+.au-tag {
+  position: absolute;
+  left: 180px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  animation: au-pop 400ms cubic-bezier(0.3, 1.6, 0.6, 1) both;
+}
+
+.au-tag i {
+  width: 22px;
+  border-top: 2px dashed var(--au-cream);
+}
+
+.au-tag > span {
+  overflow: hidden;
+  max-width: 150px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: var(--au-cream);
+  box-shadow: 0 4px 8px rgb(0 0 0 / 0.3);
+  color: var(--au-ink);
+  font-size: 12.5px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.au-yarn {
+  position: absolute;
+  left: 200px;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  box-shadow: 0 8px 14px rgb(0 0 0 / 0.35);
+  animation: au-unwind linear both;
+}
+
+@keyframes au-unwind {
+  from {
+    transform: scale(1.5);
+  }
+  to {
+    transform: rotate(-720deg);
+  }
+}
+
+/* The close: a letter sealed with wax, the seal breaking, the flap opening and the letter coming out */
+.au-letter {
+  width: 340px;
+}
+
+.au-envelope {
+  position: relative;
+  height: 390px;
+}
+
+.au-env-back,
+.au-pocket,
+.au-flap-closed {
+  position: absolute;
+  top: 230px;
+  right: 0;
+  left: 0;
+}
+
+.au-env-back {
+  z-index: 0;
+  height: 160px;
+  border-radius: 8px;
+  background: oklch(0.72 0.06 65);
+}
+
+.au-flap-open {
+  position: absolute;
+  top: 120px;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  height: 110px;
+  background: oklch(0.78 0.06 68);
+  clip-path: polygon(0 100%, 50% 0, 100% 100%);
+  transform-origin: bottom;
+  animation: au-flap-open 400ms 1100ms ease-out both;
+}
+
+@keyframes au-flap-open {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* Down to the envelope's bottom, so the letter never shows below it, the letter's foot ending 16 into it */
+.au-letter-room {
+  position: absolute;
+  top: -200px;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  padding-bottom: 144px;
+  overflow: hidden;
+}
+
+.au-paper {
+  margin: 0 14px;
+  padding: 14px 16px;
+  border-radius: 4px;
+  background: var(--au-cream);
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.25);
+  color: var(--au-ink);
+  text-align: left;
+  animation: au-letter-out 1100ms 1500ms cubic-bezier(0.3, 1.2, 0.5, 1) both;
+}
+
+@keyframes au-letter-out {
+  from {
+    transform: translateY(300px);
+  }
+}
+
+.au-paper-title {
+  display: block;
+  color: var(--au-rust);
+  font-size: 30px;
+  line-height: 1;
+}
+
+.au-letter-lists {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 12.5px;
+}
+
+.au-letter-list {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.au-letter-list > b {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+}
+
+.au-letter-list button {
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.au-paper-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed oklch(0.6 0.05 60);
+}
+
+.au-paper-foot > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.au-paper-foot > span.right {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.au-paper-foot b {
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.au-paper-foot b.big {
+  color: var(--au-rust);
+  font-size: 24px;
+  font-weight: 900;
+}
+
+.au-paper-foot b.genre {
+  font-size: 16px;
+}
+
+.au-pocket {
+  z-index: 3;
+  height: 160px;
+  border-radius: 0 0 8px 8px;
+  background: oklch(0.82 0.06 70);
+  box-shadow: 0 20px 40px rgb(0 0 0 / 0.4);
+  clip-path: polygon(0 0, 50% 50%, 100% 0, 100% 100%, 0 100%);
+}
+
+.au-flap-closed {
+  z-index: 4;
+  height: 110px;
+  background: oklch(0.78 0.06 68);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: top;
+  animation: au-flap-close 400ms 700ms ease-in both;
+}
+
+@keyframes au-flap-close {
+  to {
+    transform: scaleY(0);
+  }
+}
+
+.au-seal {
+  position: absolute;
+  top: 306px;
+  left: 140px;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, oklch(0.6 0.18 25), oklch(0.45 0.16 25));
+  box-shadow: 0 4px 10px rgb(0 0 0 / 0.35);
+  animation: au-crack 500ms 200ms both;
+}
+
+@keyframes au-crack {
+  60% {
+    transform: scale(1.15) rotate(10deg);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+
+.au-letter-line {
+  margin: 10px 0 0;
+  color: rgb(255 255 255 / 0.85);
+  font-size: 13px;
+}
+
+.page.wrapped.story .au-leaves {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .au-leaves span,
+  .au-ripple,
+  .au-squirrel,
+  .au-run,
+  .au-fringe span,
+  .au-scarf-hang {
+    animation: none;
+  }
+}

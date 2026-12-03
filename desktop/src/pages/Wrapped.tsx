@@ -10,12 +10,13 @@ import Icon, { IconName } from "../components/Icon";
 import { useCountUp } from "../components/motion";
 import Picture from "../components/Picture";
 import Sigil from "../components/Sigil";
-import { crackleSamples, fireworksSamples, heartbeatSamples, springSamples, waveSamples, holdEffect, playEffect, stopEffect, typingSamples } from "../effects";
+import { crackleSamples, fireworksSamples, heartbeatSamples, rainSamples, springSamples, waveSamples, holdEffect, playEffect, stopEffect, typingSamples } from "../effects";
 import { AppInfo, makeTexts, TextsContext, useTexts } from "../i18n";
 import type { Mood } from "../mood";
 import { Column, useOpenDetail } from "../navigation";
 import { holdPreview, playPreview, preloadPreview, stopPreview } from "../preview";
 import AnalogPartView, { AnalogPart, ANALOG_PARTS } from "./WrappedAnalog";
+import AutumnPartView, { AutumnBackdrop, AutumnPart, AUTUMN_PARTS } from "./WrappedAutumn";
 import EndPartView, { EndPart, END_PARTS, SkyBackdrop, SkyIntro, StageCurtain, TYPE_MS, TYPE_START_MS } from "./WrappedEnds";
 import NewYearPartView, { NewYearBackdrop, NewYearFireworks, NewYearPart, NEWYEAR_PARTS, NY_BURSTS, NY_RISE_MS } from "./WrappedNewYear";
 import SpringPartView, { SpringBackdrop, SpringPart, SPRING_PARTS } from "./WrappedSpring";
@@ -51,6 +52,7 @@ type Part =
   | NewYearPart
   | SpringPart
   | SummerPart
+  | AutumnPart
   | EndPart
 ;
 
@@ -553,6 +555,7 @@ function PartView({ part, order, wait = 0 }: { part: Part; order: number; wait?:
       else if (NEWYEAR_PARTS.has(part.type)) content = <NewYearPartView part={part as NewYearPart} />;
       else if (SPRING_PARTS.has(part.type)) content = <SpringPartView part={part as SpringPart} />;
       else if (SUMMER_PARTS.has(part.type)) content = <SummerPartView part={part as SummerPart} />;
+      else if (AUTUMN_PARTS.has(part.type)) content = <AutumnPartView part={part as AutumnPart} />;
       else if (SKY_PARTS.has(part.type)) content = <SkyPartView part={part as SkyPart} />;
       else if (ANALOG_PARTS.has(part.type)) content = <AnalogPartView part={part as AnalogPart} />;
       else if (SCENE_PARTS.has(part.type)) content = <ScenePartView part={part as ScenePart} />;
@@ -565,6 +568,7 @@ function PartView({ part, order, wait = 0 }: { part: Part; order: number; wait?:
 function SeasonBackdrop({ season, look, count = 0 }: { season: string; look?: string; count?: number }) {
   if (season === "spring") return <SpringBackdrop look={look ?? "morning"} petals={count} />;
   if (season === "summer") return <SummerBackdrop look={look ?? "sea"} glints={count} />;
+  if (season === "autumn") return <AutumnBackdrop look={look ?? "amber"} leaves={count} />;
   return <NewYearBackdrop look={look ?? "night"} snow={count} />;
 }
 
@@ -702,6 +706,8 @@ export default function Wrapped({ id, active, onClose, onSeen }: {
     if (parts.some((part) => part.type === "bloom")) return { samples: springSamples(400, 80, 1300), loop: false };
     // The sea under the summer's rising sun and at its tide
     if (parts.some((part) => part.type === "tide" || part.type === "sunrise")) return { samples: waveSamples(), loop: true };
+    // The rain running down the autumn's window
+    if (parts.some((part) => part.type === "window")) return { samples: rainSamples(), loop: true };
     return parts.some((part) => part.type === "pulse") ? { samples: heartbeatSamples(), loop: true } : null;
   }, [data, index]);
   useEffect(() => {

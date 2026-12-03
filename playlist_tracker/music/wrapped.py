@@ -88,9 +88,9 @@ SKY_LOOKS = ("moon", "dawn")
 
 # The seasons' looks, each in place of the turn of THEMES: the year's summary on New Year's Day always has the New
 # Year's, and the months whose summaries open on the first day of a season have that season's: March's on the
-# first of April spring's, June's on the first of July summer's
+# first of April spring's, June's on the first of July summer's, September's on the first of October autumn's
 YEAR_THEME = "newyear"
-SEASON_THEMES: dict[int, str] = {3: "spring", 6: "summer"}
+SEASON_THEMES: dict[int, str] = {3: "spring", 6: "summer", 9: "autumn"}
 SEASONS = (YEAR_THEME, *SEASON_THEMES.values())
 
 # The looks the bell's test list offers, the sky in both of its looks ("sky2" is the second) and the seasons

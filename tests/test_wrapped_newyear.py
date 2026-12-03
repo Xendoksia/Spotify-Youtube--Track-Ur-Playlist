@@ -1,6 +1,7 @@
 import unittest
 from unittest import mock
 
+from playlist_tracker.api import wrapped_autumn as autumn
 from playlist_tracker.api import wrapped_newyear as newyear
 from playlist_tracker.api import wrapped_spring as spring
 
@@ -36,6 +37,13 @@ class WrappedNewYearTest(unittest.TestCase):
             self.assertEqual(spring.kites_fact(artists(85, 60, 40)), "wrapped.lights.gap")
             self.assertEqual(spring.kites_fact(artists(50, 50)), "wrapped.kites.tie")
         self.assertEqual(set(spring.BACKDROPS), set(newyear.BACKDROPS))
+
+    def test_the_library_shelf(self):
+        with mock.patch.object(autumn, "t", side_effect=lambda key, **values: key):
+            self.assertEqual(autumn.shelf_fact(artists(85, 84, 79)), "wrapped.shelf.close")
+            self.assertEqual(autumn.shelf_fact(artists(85, 60, 40)), "wrapped.lights.gap")
+            self.assertEqual(autumn.shelf_fact(artists(50, 50)), "wrapped.shelf.tie")
+        self.assertEqual(set(autumn.BACKDROPS), set(newyear.BACKDROPS))
 
 
 if __name__ == "__main__":

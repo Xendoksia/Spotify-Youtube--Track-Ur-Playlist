@@ -24,6 +24,7 @@ import '../../widgets/format.dart';
 import 'detail_screen.dart';
 import 'genre_cards.dart' show capitalized;
 import 'wrapped_analog.dart';
+import 'wrapped_autumn.dart';
 import 'wrapped_ends.dart';
 import 'wrapped_newyear.dart';
 import 'wrapped_spring.dart';
@@ -157,10 +158,11 @@ const _forcedTheme = String.fromEnvironment('WRAPPED_THEME');
 
 /// The seasons' looks, each in place of the turn of wrappedThemes (as the desktop app's music/wrapped.py SEASONS):
 /// the year's summary on New Year's Day always has the New Year's, and the months whose summaries open on the first
-/// day of a season have that season's: March's on the first of April spring's, June's on the first of July summer's
+/// day of a season have that season's: March's on the first of April spring's, June's on the first of July summer's,
+/// September's on the first of October autumn's
 const yearTheme = 'newyear';
-const seasonThemes = <int, String>{3: 'spring', 6: 'summer'};
-const wrappedSeasons = [yearTheme, 'spring', 'summer'];
+const seasonThemes = <int, String>{3: 'spring', 6: 'summer', 9: 'autumn'};
+const wrappedSeasons = [yearTheme, 'spring', 'summer', 'autumn'];
 
 /// The looks the bell's test list offers, the sky in both of its looks ('sky2' is the second) and the seasons
 const wrappedLooks = [...wrappedThemes, 'sky2', ...wrappedSeasons];
@@ -697,7 +699,10 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
                         // The sea under the summer's rising sun and at its tide
                         : _summer && (index == 0 || (index == _rhythmIndex && _data.summary.plays > 0))
                             ? (waveSamples(), true)
-                            : null;
+                            // The rain running down the autumn's window
+                            : _autumn && index == _rhythmIndex && _data.summary.plays > 0
+                                ? (rainSamples(), true)
+                                : null;
     if (effect == null) {
       Effects.instance.stop();
     } else {
@@ -723,6 +728,9 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
 
   /// June's look is the summer's: a day at the sea (wrapped_summer.dart)
   late final _summer = _look == 'summer';
+
+  /// September's look is the autumn's: amber afternoons and rainy windows (wrapped_autumn.dart)
+  late final _autumn = _look == 'autumn';
 
   late final _look = widget.theme == 'sky2'
       ? 'sky'
@@ -841,7 +849,7 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
       // The first slide's wall of covers fills the whole picture
       final kind = _kinds[index];
       final bytes = await storyImage(slide, _hue(index), title,
-          fill: index == 0 && !_analog && !_newYear && !_spring && !_summer,
+          fill: index == 0 && !_analog && !_newYear && !_spring && !_summer && !_autumn,
           sky: _sky ? _skyLook : null,
           backdrop: _newYear
               ? (canvas, size) => paintNewYearSky(canvas, size, newYearBackdrops[kind]!.$1)
@@ -849,7 +857,9 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
                   ? (canvas, size) => paintSpringSky(canvas, size, springBackdrops[kind]!.$1)
                   : _summer
                       ? (canvas, size) => paintSummerSky(canvas, size, summerBackdrops[kind]!.$1)
-                      : null);
+                      : _autumn
+                          ? (canvas, size) => paintAutumnSky(canvas, size, autumnBackdrops[kind]!.$1)
+                          : null);
       slide.dispose();
       if (bytes == null) return;
       final name = 'playlist-tracker-${widget.month.start.year}-${widget.month.start.month}-${index + 1}';
@@ -938,6 +948,8 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
                     ? SpringBackdrop(look: springBackdrops[_kinds[index]]!.$1, petals: springBackdrops[_kinds[index]]!.$2)
                     : _summer
                     ? SummerBackdrop(look: summerBackdrops[_kinds[index]]!.$1, glints: summerBackdrops[_kinds[index]]!.$2)
+                    : _autumn
+                    ? AutumnBackdrop(look: autumnBackdrops[_kinds[index]]!.$1, leaves: autumnBackdrops[_kinds[index]]!.$2)
                     : _sky
                         ? SkyBackdrop(look: _skyLook, moon: index != 0)
                         : StageBackdrop(hue: _hue(index)),
@@ -1088,7 +1100,9 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
                         ? _springCaption
                         : _summer
                             ? _summerCaption
-                            : Palette.of(context).added,
+                            : _autumn
+                                ? _autumnCaption
+                                : Palette.of(context).added,
                 fontWeight: FontWeight.w700,
                 fontSize: 15,
                 letterSpacing: 1.2)),
@@ -1097,6 +1111,7 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
   static final _newYearCaption = oklchColor(0.9, 0.09, 85);
   static final _springCaption = oklchColor(0.93, 0.07, 100);
   static final _summerCaption = oklchColor(0.95, 0.08, 95);
+  static final _autumnCaption = oklchColor(0.92, 0.09, 80);
 
   Widget _big(BuildContext context, int value, String Function(int) text, {Color? color}) =>
       TweenAnimationBuilder<double>(
@@ -1230,6 +1245,33 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
         ),
       ];
     }
+    if (_autumn) {
+      // A maple leaf drifting down onto the big number, the rest after it
+      return [
+        _year
+            ? _caption(context, 'wrapped.intro.caption.year', {'year': '${data.range.start.year}'})
+            : _caption(context, 'wrapped.intro.caption', {'month': context.dateFormat('MMMM').format(data.range.start)}),
+        AuLeaf(
+          value: summary.minutes > 0 ? summary.minutes : summary.plays,
+          unit: context.t(summary.minutes > 0 ? 'wrapped.bloom.minutes' : 'wrapped.bloom.plays'),
+          number: context.number,
+        ),
+        nyLater(
+          leafMs,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (summary.minutes > 0) ...[
+                _body(context, context.t('wrapped.leaf.listened'), muted: false),
+                if (hours >= 2) _chip(context, context.t('wrapped.hours', {'hours': context.number(hours)}), icon: Icons.schedule),
+              ],
+              if (changeText != null) _chip(context, changeText, icon: up ? Icons.trending_up : Icons.trending_down),
+              _body(context, detail, top: 20),
+            ],
+          ),
+        ),
+      ];
+    }
     if (_summer) {
       // The sun rising from the sea on the big number, the rest after it
       return [
@@ -1314,6 +1356,17 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
 
   List<Widget> _topTrack(BuildContext context, WrappedData data) {
     final track = data.tracks.first;
+    if (_autumn) {
+      return [
+        _caption(context, _of('wrapped.track.caption')),
+        AuDrop(
+          cover: (size) => ArtworkImage.cover(artist: track.artist, album: track.album, name: track.title, size: size, corner: 0),
+          name: track.title,
+          artist: track.artist,
+          line: context.t('wrapped.drop.line', {'count': context.number(track.plays)}),
+        ),
+      ];
+    }
     if (_summer) {
       return [
         _caption(context, _of('wrapped.track.caption')),
@@ -1447,6 +1500,18 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
 
   List<Widget> _topArtist(BuildContext context, WrappedData data) {
     final artist = data.artists.first;
+    if (_autumn) {
+      return [
+        _caption(context, _of('wrapped.artist.caption')),
+        AuMaple(
+          photo: (size) => ArtworkImage.artist(artist: artist.artist, size: size, round: false),
+          name: artist.title,
+          leaves: math.min(artist.plays, mapleMost),
+          line: context.t('wrapped.maple.line', {'count': context.number(artist.plays)}),
+          note: _raceWords(context, data)?.$1 ?? '',
+        ),
+      ];
+    }
     if (_summer) {
       return [
         _caption(context, _of('wrapped.artist.caption')),
@@ -1730,6 +1795,24 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
       _ => (null, null),
     };
     final total = data.summary.plays;
+    if (_autumn) {
+      return [
+        _caption(context, 'wrapped.tracks.caption'),
+        _body(context, context.t('wrapped.pumpkins.text'), top: 0),
+        AuPumpkins(pumpkins: [
+          for (final (i, row) in rows.take(5).indexed)
+            (
+              n: i + 1,
+              title: row.title,
+              plays: context.number(row.plays),
+              cover: (size) => ArtworkImage.cover(artist: row.artist, album: row.album, name: row.title, size: size, corner: 0),
+              size: row.plays / rows.first.plays,
+            ),
+        ]),
+        _body(context, context.t('wrapped.pumpkins.foot', {'name': rows.first.title, 'count': context.number(rows.first.plays)}),
+            muted: false, top: 10),
+      ];
+    }
     if (_summer) {
       return [
         _caption(context, 'wrapped.tracks.caption'),
@@ -1880,6 +1963,29 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
       return context.t('wrapped.artists.$kind', {for (final MapEntry(:key, :value) in args.entries) key: value is int ? context.number(value) : value});
     }
 
+    if (_autumn) {
+      // How close the top three books are, else how far the first is from the second (as the desktop app's shelf_fact)
+      final gap = rows[0].plays - rows[1].plays;
+      final fact = rows.length >= 3 && rows[2].plays * 10 >= rows[0].plays * 9
+          ? context.t('wrapped.shelf.close', {'plays': context.plays(rows[0].plays - rows[2].plays)})
+          : gap == 0
+              ? context.t('wrapped.shelf.tie', {'first': rows[0].title, 'second': rows[1].title})
+              : context.t('wrapped.lights.gap', {'first': rows[0].title, 'second': rows[1].title, 'plays': context.plays(gap)});
+      return [
+        _caption(context, 'wrapped.artists.caption'),
+        _body(context, context.t('wrapped.books.text'), top: 0),
+        AuBooks(books: [
+          for (final row in rows.take(5))
+            (
+              name: row.title,
+              plays: context.number(row.plays),
+              photo: (double size) => ArtworkImage.artist(artist: row.artist, size: size, round: false),
+              height: row.plays / rows.first.plays,
+            ),
+        ]),
+        _body(context, fact, muted: false, top: 10),
+      ];
+    }
     if (_summer) {
       // How close the top three are, else how far the first is from the second (as the desktop app's lights_fact)
       final gap = rows[0].plays - rows[1].plays;
@@ -2055,6 +2161,22 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
     var shown = artists.take(7).toList();
     if (bright != null && !shown.contains(bright)) shown = [...shown.take(6), bright];
     shown.sort((a, b) => a.at.compareTo(b.at));
+    if (_autumn && bright != null) {
+      final named = shown.take(acornsNamed).toList();
+      return [
+        _caption(context, 'wrapped.discoveries.caption'),
+        _story(context, context.t('wrapped.acorns.title', {'count': context.number(artists.length)}), null),
+        AuAcorns(
+          small: math.min(artists.length - named.length, acornsSmall),
+          acorns: [for (final found in named) (name: found.row.title, gold: found == bright)],
+          foot: best != null && best.plays > 1
+              ? context.t(_year ? 'wrapped.acorns.foot.year' : 'wrapped.acorns.foot',
+                  {'artist': bright.row.title, 'song': best.title, 'count': context.number(best.plays)})
+              : '',
+        ),
+        _body(context, context.t('wrapped.new_tracks.and', {'count': context.number(data.discoveredTracks.length)}), top: 8),
+      ];
+    }
     if (_summer && bright != null) {
       final named = shown.take(fishNamed).toList();
       return [
@@ -2234,6 +2356,25 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
     final columns = age.columns.where((column) => column.plays > 0).toList();
     String percent(int plays) => context.t('stats.percent', {'value': context.number(shareOf(plays, age.found))});
     final years = (start.year - age.median!).clamp(0, 9999);
+    if (_autumn) {
+      final most = columns.map((column) => column.plays).reduce(math.max);
+      return [
+        _caption(context, 'wrapped.identity.caption'),
+        _story(context, context.t('wrapped.library.title', {'year': '${age.median}'}), null),
+        AuLibrary(
+          heading: _upper(context.t('wrapped.library.heading')),
+          year: age.median!,
+          text: context.t('wrapped.library.text', {'age': context.number(years)}),
+          columns: [
+            for (final key in ['wrapped.library.decade', 'wrapped.library.borrowed', 'wrapped.library.stamp']) _upper(context.t(key)),
+          ],
+          rows: [
+            for (final column in columns)
+              (label: context.t(decadeKey(column.decade)), share: percent(column.plays), value: column.plays / most, top: column.top),
+          ],
+        ),
+      ];
+    }
     if (_summer) {
       final most = columns.map((column) => column.plays).reduce(math.max);
       return [
@@ -2388,6 +2529,18 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
     final hours = data.hours;
     final peak = List.generate(24, (h) => h).reduce((a, b) => hours[b] > hours[a] ? b : a);
     String hour(int h) => '${(h % 24).toString().padLeft(2, '0')}:00';
+    if (_autumn) {
+      final total = hours.fold<int>(0, (a, b) => a + b);
+      return [
+        _caption(context, 'wrapped.rhythm.caption'),
+        _story(context, context.t('wrapped.window.title', {'hour': hour(peak)}), null),
+        AuWindow(hours: hours, peak: peak),
+        _body(context, context.t('wrapped.window.text'), top: 10),
+        if (total > 0)
+          _body(context, context.t('wrapped.eq.night', {'value': context.number((hours.take(6).fold<int>(0, (a, b) => a + b) * 100 / total).round())}),
+              muted: false, top: 6),
+      ];
+    }
     if (_summer) {
       final total = hours.fold<int>(0, (a, b) => a + b);
       return [
@@ -2543,6 +2696,19 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
   List<Widget> _genres(BuildContext context, WrappedData data) {
     final (name, percent) = data.genres.first;
     String share(int value) => context.t('stats.percent', {'value': value});
+    if (_autumn) {
+      final shown = data.genres.take(scarfStripesMost).toList();
+      final total = shown.fold<int>(0, (sum, genre) => sum + genre.$2);
+      final leaders = data.genreArtists[name] ?? const <Ranked>[];
+      return [
+        _caption(context, 'wrapped.genres.caption'),
+        _story(context, context.t('wrapped.scarf.title', {'genre': capitalized(name)}), null),
+        AuScarf(stripes: [
+          for (final (genre, value) in shown) (name: capitalized(genre), share: share(value), size: total == 0 ? 0 : value / total),
+        ]),
+        if (leaders.isNotEmpty) _body(context, context.t('wrapped.scarf.text', {'artist': leaders.first.title}), top: 12),
+      ];
+    }
     if (_summer) {
       final shown = data.genres.take(standTubs).toList();
       final leaders = data.genreArtists[name] ?? const <Ranked>[];
@@ -2675,6 +2841,22 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
     final minutes = summary.minutes > 0
         ? context.t('wrapped.pass.time', {'minutes': context.number(summary.minutes)})
         : context.plays(summary.plays);
+    if (_autumn) {
+      return [
+        AuLetter(
+          title: context.t('wrapped.letter.title', {'month': context.dateFormat('MMMM').format(start)}),
+          artistsTitle: _upper(context.t('wrapped.finale.artists')),
+          songsTitle: _upper(context.t('wrapped.finale.songs')),
+          artists: [for (final row in data.artists) artist(row)],
+          songs: [for (final row in data.tracks) song(row)],
+          minutesCaption: _upper(context.t('wrapped.bloom.minutes')),
+          minutes: summary.minutes > 0 ? context.number(summary.minutes) : context.plays(summary.plays),
+          genreCaption: _upper(context.t(_of('wrapped.genre'))),
+          genre: genre ?? '',
+          line: line,
+        ),
+      ];
+    }
     if (_summer) {
       return [
         SuVacation(

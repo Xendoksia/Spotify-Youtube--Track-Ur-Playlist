@@ -1,7 +1,8 @@
 /** The summary's sound effects, worked out here rather than recorded (as the phone's data/effects.dart, by the same
  * sums so both apps sound alike): a typewriter's keys and its bell on the analog theme's first slide, a
  * heartbeat on the stage theme's pulse, the New Year's fireworks and its fire crackling in the fireplace, the
- * spring's morning on its first slide and the summer's waves. One plays at a time, beside the songs' previews (preview.ts) */
+ * spring's morning on its first slide, the summer's waves and the autumn's rain. One plays at a time, beside the
+ * songs' previews (preview.ts) */
 
 const RATE = 22050;
 
@@ -270,6 +271,36 @@ export function waveSamples(): Float32Array {
   const out = new Float32Array(length);
   for (let s = 0; s < length; s++) out[s] = s < fade ? wash[s] * (s / fade) + wash[length + s] * (1 - s / fade) : wash[s];
   return clip(loudest(out, 0.85));
+}
+
+/** The rain on the autumn's window, six seconds to play over and over: a soft patter of noise, brighter than a
+ * rumble so small speakers carry it, and drops ticking on the glass at uneven times, each a short high note dying
+ * away. The patter's end fades into its start and the drops wrap round, so the loop has no seam */
+export function rainSamples(): Float32Array {
+  const length = 6 * RATE;
+  const fade = Math.round(0.3 * RATE);
+  const draw = noise(91);
+  const patter = new Float32Array(length + fade);
+  let low = 0;
+  let before = 0;
+  for (let s = 0; s < patter.length; s++) {
+    low += (draw() - low) * 0.5;
+    patter[s] = low - before;
+    before = low;
+  }
+  const out = new Float32Array(length);
+  for (let s = 0; s < length; s++) out[s] = s < fade ? patter[s] * (s / fade) + patter[length + s] * (1 - s / fade) : patter[s];
+  const pick = noise(93);
+  for (let k = 0; k < 90; k++) {
+    const at = Math.floor((pick() * 0.5 + 0.5) * length);
+    const freq = 1800 + 1800 * (pick() * 0.5 + 0.5);
+    const loud = 0.6 + 1.4 * (pick() * 0.5 + 0.5);
+    for (let s = 0; s < 0.05 * RATE; s++) {
+      const t = s / RATE;
+      out[(at + s) % length] += loud * Math.sin(2 * Math.PI * freq * t) * Math.exp(-t / 0.01);
+    }
+  }
+  return clip(loudest(out, 0.8));
 }
 
 function clip(out: Float32Array): Float32Array {

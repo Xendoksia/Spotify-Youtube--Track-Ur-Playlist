@@ -61,4 +61,10 @@ void main() {
     expect(sea.length, 8 * 22050);
     expect([for (final s in sea.sublist(30000, 30004)) s.toStringAsFixed(6)], ['0.022075', '-0.060934', '-0.019762', '-0.005442']);
   });
+
+  test('the autumn rain sounds the same as on the desktop app', () {
+    final rain = rainSamples();
+    expect(rain.length, 6 * 22050);
+    expect([for (final s in rain.sublist(30000, 30004)) s.toStringAsFixed(6)], ['0.214401', '-0.126657', '0.170296', '0.089139']);
+  });
 }

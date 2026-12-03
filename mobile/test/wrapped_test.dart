@@ -70,7 +70,9 @@ void main() {
 
   test('the theme turns month by month as on the desktop', () {
     String month(int y, int m) => themeOf(DateRange(DateTime(y, m), DateTime(y, m + 1)));
-    expect([month(2026, 9), month(2026, 10), month(2026, 11), month(2026, 12)], ['classic', 'stage', 'analog', 'sky']);
+    expect([month(2026, 8), month(2026, 10), month(2026, 11), month(2026, 12)], ['sky', 'stage', 'analog', 'sky']);
+    // September, whose summary opens on the first of October, has the autumn's look
+    expect(month(2026, 9), 'autumn');
     // The year's summary always has the New Year's look
     expect(themeOf(DateRange(DateTime(2026), DateTime(2027))), 'newyear');
     expect(themeOf(DateRange(DateTime(2027), DateTime(2028))), 'newyear');
