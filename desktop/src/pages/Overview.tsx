@@ -13,6 +13,7 @@ import { useTexts } from "../i18n";
 import { Mood, moodStyle } from "../mood";
 import { useOpenDetail } from "../navigation";
 import SearchBox from "../components/SearchBox";
+import { usePlan } from "../components/Premium";
 import { ListVisit } from "./TopList";
 import {
   Collage, Discoveries, Diversity, Genres, GenresData, GenreShift, Milestones, MusicAge, SectionsData, Streak, YearAgo,
@@ -72,6 +73,8 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
   const [sections, , loadSections] = usePeriodData<SectionsData>("/api/sections", period, offset);
   const [genres, , loadGenres] = usePeriodData<GenresData>("/api/genres", period, offset);
   const openDetail = useOpenDetail()!;
+  // Without Premium all time is the last 12 months
+  const recent = usePlan()?.limits.history_days != null;
 
   useEffect(() => {
     const loadAll = () => {
@@ -113,7 +116,7 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
                 setOffset(0);
               }}
             >
-              {t(`stats.period.${name}`)}
+              {t(name === "all" && recent ? "stats.period.recent" : `stats.period.${name}`)}
             </button>
           ))}
         </div>

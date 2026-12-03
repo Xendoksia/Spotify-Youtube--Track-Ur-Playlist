@@ -35,6 +35,15 @@ DateRange periodRange(Period period, int offset, DateTime now) {
 
 List<Play> playsIn(List<Play> plays, DateRange range) => plays.where((p) => range.contains(p.playedAt)).toList();
 
+/// How far back the statistics reach on a plan, as the desktop app's history_floor: the start of the day
+/// [historyDays] ago (the free plan's last 12 months), null when they reach all the way
+DateTime? historyFloor(int? historyDays, DateTime now) =>
+    historyDays == null ? null : DateTime(now.year, now.month, now.day - historyDays);
+
+/// The plays the plan's statistics reach
+List<Play> withinReach(List<Play> plays, DateTime? floor) =>
+    floor == null ? plays : plays.where((p) => !p.playedAt.isBefore(floor)).toList();
+
 class Summary {
   final int plays;
   final int minutes;

@@ -92,6 +92,19 @@ void main() {
       expect(periodRange(Period.week, 1, now).start, DateTime(2026, 10, 26));
     });
 
+    test('without Premium the statistics reach the last 12 months, with it all the way', () {
+      expect(historyFloor(null, now), isNull);
+      final floor = historyFloor(365, now)!;
+      expect(floor, DateTime(2025, 11, 7));
+      final plays = [
+        play('A', 'Old', DateTime(2025, 11, 6, 23)),
+        play('A', 'Kept', DateTime(2025, 11, 7, 9)),
+        play('A', 'New', DateTime(2026, 11, 1)),
+      ];
+      expect(withinReach(plays, floor).map((p) => p.name), ['Kept', 'New']);
+      expect(withinReach(plays, null), hasLength(3));
+    });
+
     test('months go back across years', () {
       final range = periodRange(Period.month, 11, now);
       expect(range.start, DateTime(2025, 12));

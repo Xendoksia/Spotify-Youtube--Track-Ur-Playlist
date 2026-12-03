@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import Callable
 
-from playlist_tracker.api.overview import artist_url, cover_url
+from playlist_tracker.api.overview import artist_url, bounds, cover_url, history_floor, previous_range
 from playlist_tracker.core.i18n import number, t
 from playlist_tracker.core.text import format_date
 from playlist_tracker.music import artist_info, artwork, collage, listening, years
@@ -34,12 +34,8 @@ ALL_ROWS = 1_000_000
 
 
 def period_bounds(period: str, offset: int) -> tuple[str, int, datetime, datetime]:
-    if period not in listening.PERIODS:
-        raise ValueError(period)
-    offset = 0 if period == "all" else max(0, offset)
-    start, end = listening.period_range(period, offset)
-    if period == "all":
-        start = listening.first_play() or start
+    """As overview.bounds: none of the period before the plan's reach"""
+    offset, start, end = bounds(period, offset)
     return period, offset, start, end
 
 
@@ -111,7 +107,7 @@ def forgotten() -> dict:
     """Over all time, the tracks once played a lot but not lately, as that looks back from today."""
     today = datetime.now().astimezone()
     rows = []
-    for r in listening.forgotten(FORGOTTEN_DAYS, FORGOTTEN_MIN_PLAYS, FORGOTTEN_COUNT):
+    for r in listening.forgotten(FORGOTTEN_DAYS, FORGOTTEN_MIN_PLAYS, FORGOTTEN_COUNT, since=history_floor()):
         days = (today - listening.from_utc(r["last_played"])).days
         rows.append(track_row(r, t("stats.forgotten.last", date=format_date(r["last_played"]), days=number(days))))
     return {"title": t("stats.forgotten"),
@@ -136,7 +132,7 @@ def diversity(period: str, offset: int, start: datetime, end: datetime) -> dict:
     # Over all time every track is new, so there is nothing to compare
     if period != "all":
         values.append(("new", new))
-        previous_start, previous_end = listening.period_range(period, offset + 1)
+        previous_start, previous_end = previous_range(period, offset)
         first = listening.first_play()
         # Only once the whole period before was recorded, or everything in it would look new
         if first is not None and first <= previous_start:
@@ -347,7 +343,7 @@ def genres(period: str, offset: int, arrived: Callable[[], None]) -> dict:
     """The genre share and the genres over time. Genres are looked up one artist at a time in the
     background; arrived() is called as each is found, so the window can ask again."""
     period, offset, start, end = period_bounds(period, offset)
-    previous = None if period == "all" else listening.period_range(period, offset + 1)
+    previous = None if period == "all" else previous_range(period, offset)
     return {"genres": genre_share(start, end, arrived, period, previous), "shift": genre_shift(period, start, end),
             "age": music_age(start, end, arrived, period, offset)}
 

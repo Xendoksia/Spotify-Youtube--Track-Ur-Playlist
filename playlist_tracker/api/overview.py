@@ -30,13 +30,55 @@ def artist_url(name: str) -> str:
     return "/api/artist-photo?" + urlencode({"name": name or ""})
 
 
-def overview(period: str, offset: int) -> dict:
+def history_floor(now: datetime | None = None) -> datetime | None:
+    """How far back the statistics reach on this plan: the start of the day history_days ago (the free plan's
+    last 12 months), None when they reach all the way."""
+    days = plan.limits()["history_days"]
+    if days is None:
+        return None
+    today = (now or datetime.now()).astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
+    return today - timedelta(days=days)
+
+
+def bounds(period: str, offset: int) -> tuple[int, datetime, datetime]:
+    """The period's offset and [start, end), all time from its first play, none of it before the plan's reach: a
+    period wholly before it gives way to the earliest one it reaches, and one partly before it starts there."""
     if period not in listening.PERIODS:
         raise ValueError(period)
     offset = 0 if period == "all" else max(0, offset)
+    floor = history_floor()
+    while floor and offset > 0 and listening.period_range(period, offset)[1] <= floor:
+        offset -= 1
     start, end = listening.period_range(period, offset)
     if period == "all":
         start = listening.first_play() or start
+    return offset, clipped(start, floor), end
+
+
+def clipped(start: datetime, floor: datetime | None = None) -> datetime:
+    return max(start, floor) if floor else start
+
+
+def previous_range(period: str, offset: int) -> tuple[datetime, datetime]:
+    """The period before, none of it before the plan's reach (empty when it is wholly before it)."""
+    start, end = listening.period_range(period, offset + 1)
+    return min(clipped(start, history_floor()), end), end
+
+
+def can_go_back(period: str, offset: int) -> bool:
+    floor = history_floor()
+    return period != "all" and (floor is None or listening.period_range(period, offset + 1)[1] > floor)
+
+
+def title(period: str, start: datetime, end: datetime) -> str:
+    """The period's name, the plan's last 12 months standing for all time without Premium"""
+    if period == "all" and history_floor():
+        return t("stats.recent")
+    return period_title(period, start, end)
+
+
+def overview(period: str, offset: int) -> dict:
+    offset, start, end = bounds(period, offset)
     tracks = listening.top_tracks(start, end, TOP_COUNT)
     artists = listening.top_artists(start, end, TOP_COUNT)
     track_change = rank_changes(period, offset, start, "track_key")
@@ -44,8 +86,8 @@ def overview(period: str, offset: int) -> dict:
     return {
         "period": period,
         "offset": offset,
-        "title": period_title(period, start, end),
-        "can_previous": period != "all",
+        "title": title(period, start, end),
+        "can_previous": can_go_back(period, offset),
         "can_next": period != "all" and offset > 0,
         "tiles": tiles(period, offset, start, end),
         "track_hero": track_hero(tracks[0], track_change) if tracks else None,
@@ -73,12 +115,9 @@ def overview(period: str, offset: int) -> dict:
 def top_list(kind: str, period: str, offset: int) -> dict:
     """The whole top list of the period a top list card opens, up to LIST_COUNT rows. Without Premium the first
     few show and the rest stay blurred under a lock (open is how many show, None when all do)."""
-    if kind not in LIST_KINDS or period not in listening.PERIODS:
+    if kind not in LIST_KINDS:
         raise ValueError(kind)
-    offset = 0 if period == "all" else max(0, offset)
-    start, end = listening.period_range(period, offset)
-    if period == "all":
-        start = listening.first_play() or start
+    offset, start, end = bounds(period, offset)
     if kind == "tracks":
         rows = [{"key": r["key"], "column": "track_key", "title": r["name"], "subtitle": r["artist"],
                  "plays": r["plays"], "minutes": r["minutes"], "image": cover_url(r["artist"], r["album"], r["name"]),
@@ -101,7 +140,7 @@ def top_list(kind: str, period: str, offset: int) -> dict:
     shown = plan.limits()["top_rows"]
     locked = len(rows) - shown if shown is not None and shown < len(rows) else 0
     return {
-        "kind": kind, "period": period, "offset": offset, "period_title": period_title(period, start, end),
+        "kind": kind, "period": period, "offset": offset, "period_title": title(period, start, end),
         "title": t("list.title"), "head": {"title": t(f"list.head.{kind}"), "plays": t("list.head.plays"),
                                             "time": t("list.head.time")},
         "rows": rows, "open": shown if locked else None,
@@ -133,7 +172,7 @@ def tiles(period: str, offset: int, start: datetime, end: datetime) -> list[dict
     current = listening.summary(start, end)
     previous = None
     if period != "all":
-        previous_start, previous_end = listening.period_range(period, offset + 1)
+        previous_start, previous_end = previous_range(period, offset)
         if offset == 0:
             # The current period is still running, so compare with the same stretch of the previous one
             previous_end = min(previous_end, previous_start + (datetime.now().astimezone() - start))
@@ -198,7 +237,7 @@ def rank_changes(period: str, offset: int, start: datetime, column: str):
     """change(key, rank) → {kind, short, long} compared with the whole previous period, or None."""
     if period == "all":
         return lambda key, rank: None
-    previous_start, previous_end = listening.period_range(period, offset + 1)
+    previous_start, previous_end = previous_range(period, offset)
     previous = listening.ranks(previous_start, previous_end, column)
     known = listening.heard_before(start, column)
     # Songs heard before recording began look new too, so new and back are only told apart
@@ -265,7 +304,7 @@ def previous_timeline(period: str, offset: int, count: int) -> dict:
     """The previous week's days, month's days or year's months beside the period's own, by their place in it (the
     first day by the first day), with the legend's names; a day the previous month did not have is None. Nothing
     when the previous period has no plays."""
-    start, end = listening.period_range(period, offset + 1)
+    start, end = previous_range(period, offset)
     if period == "year":
         counts = listening.timeline(start, end, "month")
         values = [(f"{month_name(month)} {start.year}", counts.get(f"{start.year}-{month:02d}", 0))

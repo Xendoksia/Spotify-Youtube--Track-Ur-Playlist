@@ -6,7 +6,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { get } from "../api";
 import Icon from "../components/Icon";
 import Picture from "../components/Picture";
-import { ShowPremiumContext } from "../components/Premium";
+import { ShowPremiumContext, usePlan } from "../components/Premium";
 import { useTexts } from "../i18n";
 import { curveStyle, Mood } from "../mood";
 import { Column, useOpenDetail } from "../navigation";
@@ -56,6 +56,8 @@ export default function TopList({ visit, onClose }: { visit: ListVisit; onClose:
   const latest = useRef(0);
   const openDetail = useOpenDetail();
   const showPremium = useContext(ShowPremiumContext);
+  // Without Premium all time is the last 12 months
+  const recent = usePlan()?.limits.history_days != null;
 
   useEffect(() => {
     const request = ++latest.current;
@@ -118,7 +120,7 @@ export default function TopList({ visit, onClose }: { visit: ListVisit; onClose:
                           setPeriod(name);
                           setOffset(0);
                         }}>
-                  {t(`stats.period.${name}`)}
+                  {t(name === "all" && recent ? "stats.period.recent" : `stats.period.${name}`)}
                 </button>
               ))}
             </div>

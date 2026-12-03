@@ -91,8 +91,11 @@ class _TopListScreenState extends State<TopListScreen> {
       body: ListenableBuilder(
         listenable: widget.store,
         builder: (context, _) {
-          final range = periodRange(_period, _offset, DateTime.now());
-          final plays = playsIn(widget.store.plays, range);
+          final now = DateTime.now();
+          final range = periodRange(_period, _offset, now);
+          // Without Premium the statistics reach the last 12 months
+          final floor = historyFloor(AppScope.of(context).limits.historyDays, now);
+          final plays = playsIn(withinReach(widget.store.plays, floor), range);
           const count = TopListScreen.listCount;
           final rows = switch (_kind) {
             ListKind.tracks => topTracks(plays, limit: count),
@@ -109,6 +112,7 @@ class _TopListScreenState extends State<TopListScreen> {
                 period: _period,
                 offset: _offset,
                 range: range,
+                floor: floor,
                 onPeriod: (period) => setState(() {
                   _period = period;
                   _offset = 0;

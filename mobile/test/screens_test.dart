@@ -14,8 +14,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'stats_test.dart' show event, play;
 
 /// The screens are drawn from a store filled by hand, without Supabase
-Future<void> pump(WidgetTester tester, Widget Function(DataStore) screen, {String language = 'en'}) async {
-  SharedPreferences.setMockInitialValues({'LANGUAGE': language});
+Future<void> pump(WidgetTester tester, Widget Function(DataStore) screen,
+    {String language = 'en', String plan = 'premium'}) async {
+  SharedPreferences.setMockInitialValues({'LANGUAGE': language, 'ACCOUNT_PLAN': plan});
   final controller = AppController(Repository());
   await controller.load();
   final now = DateTime.now();
@@ -63,6 +64,14 @@ void main() {
     await tester.tap(find.text('All time'));
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.chevron_left), findsNothing);
+  });
+
+  testWidgets('without Premium all time is named the last 12 months', (tester) async {
+    await pump(tester, (store) => ListeningScreen(store: store, onRefresh: noRefresh), plan: 'free');
+    expect(find.text('All time'), findsNothing);
+    await tester.tap(find.text('12 mo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Plays'), findsOneWidget);
   });
 
   testWidgets('playlists show their latest changes and open their history', (tester) async {

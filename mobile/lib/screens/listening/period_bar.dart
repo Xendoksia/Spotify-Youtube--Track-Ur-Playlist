@@ -17,6 +17,10 @@ class PeriodBar extends StatelessWidget {
   /// Beside the period buttons (the notifications' bell)
   final Widget? trailing;
 
+  /// How far back the plan's statistics reach (historyFloor): no going back to a period wholly before it, and all
+  /// time is named the last 12 months
+  final DateTime? floor;
+
   const PeriodBar({
     super.key,
     required this.period,
@@ -25,6 +29,7 @@ class PeriodBar extends StatelessWidget {
     required this.onPeriod,
     required this.onOffset,
     this.trailing,
+    this.floor,
   });
 
   String _title(BuildContext context) {
@@ -54,7 +59,7 @@ class PeriodBar extends StatelessWidget {
               child: SlidingSegments<Period>(
                 values: Period.values,
                 selected: period,
-                label: (p) => context.t('period.${p.name}'),
+                label: (p) => context.t(p == Period.all && floor != null ? 'period.recent' : 'period.${p.name}'),
                 onChanged: onPeriod,
                 color: mood,
               ),
@@ -65,7 +70,12 @@ class PeriodBar extends StatelessWidget {
         if (period != Period.all)
           Row(
             children: [
-              IconButton(onPressed: () => onOffset(offset + 1), icon: const Icon(Icons.chevron_left)),
+              IconButton(
+                onPressed: floor == null || periodRange(period, offset + 1, DateTime.now()).end.isAfter(floor!)
+                    ? () => onOffset(offset + 1)
+                    : null,
+                icon: const Icon(Icons.chevron_left),
+              ),
               Expanded(
                 child: Text(_title(context),
                     textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),

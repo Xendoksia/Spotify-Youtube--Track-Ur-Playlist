@@ -5,6 +5,7 @@ import '../../data/models.dart';
 import '../../data/mood.dart';
 import '../../data/stats.dart';
 import '../../l10n/strings.dart';
+import '../../state/app_controller.dart';
 import '../../state/data_store.dart';
 import '../../theme/palette.dart';
 import '../../widgets/artwork_image.dart';
@@ -147,8 +148,11 @@ class _ListeningScreenState extends State<ListeningScreen> {
     );
   }
 
-  List<Widget> _content(BuildContext context, List<Play> all) {
+  List<Widget> _content(BuildContext context, List<Play> played) {
     final now = DateTime.now();
+    // Without Premium the statistics reach the last 12 months
+    final floor = historyFloor(AppScope.of(context).limits.historyDays, now);
+    final all = withinReach(played, floor);
     final range = periodRange(_period, _offset, now);
     final plays = playsIn(all, range);
     final summary = Summary.of(plays);
@@ -168,6 +172,7 @@ class _ListeningScreenState extends State<ListeningScreen> {
         period: _period,
         offset: _offset,
         range: range,
+        floor: floor,
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
