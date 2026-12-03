@@ -15,6 +15,8 @@ from playlist_tracker.music.text import (duration_text, hour_buckets, month_name
                                             summary_text, tracks_text)
 
 TOP_COUNT = 10
+# The longest stretch drawn day by day
+DAILY_DAYS = 62
 # The whole list a top list card opens, of these kinds
 LIST_COUNT = 50
 LIST_KINDS = ("tracks", "artists", "albums")
@@ -43,9 +45,11 @@ def history_floor(now: datetime | None = None) -> datetime | None:
 def bounds(period: str, offset: int) -> tuple[int, datetime, datetime]:
     """The period's offset and [start, end), all time from its first play, none of it before the plan's reach: a
     period wholly before it gives way to the earliest one it reaches, and one partly before it starts there."""
-    if period not in listening.PERIODS:
+    if not listening.valid_period(period):
         raise ValueError(period)
-    offset = 0 if period == "all" else max(0, offset)
+    if listening.picked_range(period) and not plan.limits()["custom_range"]:
+        raise ValueError("A range of days opens with Premium")
+    offset = 0 if period == "all" or listening.picked_range(period) else max(0, offset)
     floor = history_floor()
     while floor and offset > 0 and listening.period_range(period, offset)[1] <= floor:
         offset -= 1
@@ -67,7 +71,17 @@ def previous_range(period: str, offset: int) -> tuple[datetime, datetime]:
 
 def can_go_back(period: str, offset: int) -> bool:
     floor = history_floor()
-    return period != "all" and (floor is None or listening.period_range(period, offset + 1)[1] > floor)
+    return (period in ("week", "month", "year")
+            and (floor is None or listening.period_range(period, offset + 1)[1] > floor))
+
+
+def shape(period: str, start: datetime, end: datetime) -> str:
+    """The period its charts are drawn as: itself, or for a range of days picked by hand the one its length is
+    like, a week by the days of the week, up to two months by day and longer by month"""
+    if not listening.picked_range(period):
+        return period
+    days = (end - start).days
+    return "week" if days <= 7 else "month" if days <= DAILY_DAYS else "year"
 
 
 def title(period: str, start: datetime, end: datetime) -> str:
@@ -186,7 +200,7 @@ def tiles(period: str, offset: int, start: datetime, end: datetime) -> list[dict
         if previous and previous[key]:
             change = round((current[key] - previous[key]) * 100 / previous[key])
             arrow = "▲" if change > 0 else "▼" if change < 0 else "="
-            delta = {"text": f"{arrow} {t('stats.percent', value=abs(change))}  {t(f'stats.vs.{period}')}",
+            delta = {"text": f"{arrow} {t('stats.percent', value=abs(change))}  {t(f'stats.vs.{listening.period_kind(period)}')}",
                      "kind": "up" if change > 0 else "down" if change < 0 else "same"}
         result.append({"name": name, "label": label, "value": current[key],
                        "text": text(current[key]), "kind": "duration" if name == "time" else "number",
@@ -207,7 +221,7 @@ def trend(by_bucket: dict[str, dict], points: list[tuple[str, str]], key: str, l
 def trend_points(period: str, start: datetime, end: datetime) -> tuple[str, list[tuple[str, str]]]:
     """The tiles' trend lines: the period's days (or months, or years) up to now as (bucket, label)."""
     last = min(end, datetime.now().astimezone()) - timedelta(seconds=1)
-    if period in ("week", "month") or (last - start).days < 62:
+    if shape(period, start, end) in ("week", "month") or (last - start).days < DAILY_DAYS:
         days = [start + timedelta(days=i) for i in range((last - start).days + 1)]
         return "day", [(day.strftime("%Y-%m-%d"), f"{day.day} {month_name(day.month)}") for day in days]
     months = []
@@ -264,11 +278,12 @@ def rank_changes(period: str, offset: int, start: datetime, column: str):
 
 
 def timeline(period: str, start: datetime, end: datetime, offset: int = 0) -> dict:
-    if period in ("week", "month"):
+    drawn = shape(period, start, end)
+    if drawn in ("week", "month"):
         counts = listening.timeline(start, end, "day")
         days = [start + timedelta(days=i) for i in range((end - start).days)]
         buckets = [{
-            "label": t("stats.weekdays").split(",")[day.weekday()] if period == "week" else str(day.day),
+            "label": t("stats.weekdays").split(",")[day.weekday()] if drawn == "week" else str(day.day),
             "value": counts.get(day.strftime("%Y-%m-%d"), 0),
             "tooltip": f"{day.day} {month_name(day.month)}\n{plays_text(counts.get(day.strftime('%Y-%m-%d'), 0))}",
         } for day in days]
@@ -291,7 +306,7 @@ def timeline(period: str, start: datetime, end: datetime, offset: int = 0) -> di
     for year, month in months:
         value = counts.get(f"{year}-{month:02d}", 0)
         label = month_name(month, True)
-        if period == "all":
+        if period == "all" or (drawn != period and start.year != last.year):
             label += f" {year % 100:02d}"
         buckets.append({"label": label, "value": value, "tooltip": f"{month_name(month)} {year}\n{plays_text(value)}"})
     result = {"title": t("stats.per_month"), "buckets": buckets}
@@ -318,4 +333,5 @@ def previous_timeline(period: str, offset: int, count: int) -> dict:
         return {}
     previous = [{"value": value, "tooltip": f"{when}\n{plays_text(value)}"} for when, value in values[:count]]
     return {"previous": previous + [None] * (count - len(previous)),
-            "legend": {"current": t(f"stats.this.{period}"), "previous": t(f"stats.previous.{period}")}}
+            "legend": {"current": t(f"stats.this.{listening.period_kind(period)}"),
+                       "previous": t(f"stats.previous.{listening.period_kind(period)}")}}

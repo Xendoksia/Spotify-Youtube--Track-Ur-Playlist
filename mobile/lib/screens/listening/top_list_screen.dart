@@ -28,7 +28,17 @@ class TopListScreen extends StatefulWidget {
   final Period period;
   final int offset;
 
-  const TopListScreen({super.key, required this.store, required this.kind, required this.period, required this.offset});
+  /// Days picked by hand in place of the period
+  final DateRange? picked;
+
+  const TopListScreen({
+    super.key,
+    required this.store,
+    required this.kind,
+    required this.period,
+    required this.offset,
+    this.picked,
+  });
 
   /// Rows of the whole list, as the desktop app's LIST_COUNT
   static const listCount = 50;
@@ -41,6 +51,7 @@ class _TopListScreenState extends State<TopListScreen> {
   late var _kind = widget.kind;
   late var _period = widget.period;
   late var _offset = widget.offset;
+  late var _picked = widget.picked;
 
   DetailKind get _detailKind => switch (_kind) {
     ListKind.tracks => DetailKind.track,
@@ -92,7 +103,7 @@ class _TopListScreenState extends State<TopListScreen> {
         listenable: widget.store,
         builder: (context, _) {
           final now = DateTime.now();
-          final range = periodRange(_period, _offset, now);
+          final range = _picked ?? periodRange(_period, _offset, now);
           // Without Premium the statistics reach the last 12 months
           final floor = historyFloor(AppScope.of(context).limits.historyDays, now);
           final plays = playsIn(withinReach(widget.store.plays, floor), range);
@@ -113,9 +124,13 @@ class _TopListScreenState extends State<TopListScreen> {
                 offset: _offset,
                 range: range,
                 floor: floor,
+                picked: _picked,
+                canPick: AppScope.of(context).limits.customRange,
+                onPick: (days) => setState(() => _picked = days),
                 onPeriod: (period) => setState(() {
                   _period = period;
                   _offset = 0;
+                  _picked = null;
                 }),
                 onOffset: (offset) => setState(() => _offset = offset),
               ),
@@ -268,6 +283,7 @@ class ListMoreButton extends StatelessWidget {
   final ListKind kind;
   final Period period;
   final int offset;
+  final DateRange? picked;
 
   const ListMoreButton({
     super.key,
@@ -275,6 +291,7 @@ class ListMoreButton extends StatelessWidget {
     required this.kind,
     required this.period,
     required this.offset,
+    this.picked,
   });
 
   @override
@@ -287,7 +304,8 @@ class ListMoreButton extends StatelessWidget {
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
           onPressed: () => Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (_) => TopListScreen(store: store, kind: kind, period: period, offset: offset),
+              builder: (_) =>
+                  TopListScreen(store: store, kind: kind, period: period, offset: offset, picked: picked),
             ),
           ),
           child: Row(

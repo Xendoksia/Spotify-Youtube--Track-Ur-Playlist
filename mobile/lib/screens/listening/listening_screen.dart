@@ -41,6 +41,12 @@ class _ListeningScreenState extends State<ListeningScreen> {
   // Opens on the current week, as the desktop app does
   var _period = Period.week;
   var _offset = 0;
+
+  /// Days picked by hand in place of the period, with Premium
+  DateRange? _picked;
+
+  /// The period's name in the texts that speak of it, "range" for days picked by hand
+  String get _kind => _picked != null ? 'range' : _period.name;
   var _recentShown = recentFirst;
   var _wrappedChecked = false;
 
@@ -153,16 +159,26 @@ class _ListeningScreenState extends State<ListeningScreen> {
     // Without Premium the statistics reach the last 12 months
     final floor = historyFloor(AppScope.of(context).limits.historyDays, now);
     final all = withinReach(played, floor);
-    final range = periodRange(_period, _offset, now);
+    final range = _picked ?? periodRange(_period, _offset, now);
+    // Days picked by hand are drawn as the period their length is like
+    final drawn = _picked != null ? drawnAs(_picked!) : _period;
     final plays = playsIn(all, range);
     final summary = Summary.of(plays);
-    final previous = previousSummary(all, _period, _offset, now);
+    final previous = previousSummary(all, _period, _offset, now, picked: _picked);
     final tracks = topTracks(plays);
     final artists = topArtists(plays);
-    final trackChange = rankChanges(all, _period, _offset, now, trackKeyOf);
-    final artistChange = rankChanges(all, _period, _offset, now, artistKeyOf);
-    final days = trend(_period, range, plays, now);
-    final previousTimeline = _period == Period.all ? null : previousBuckets(all, _period, _offset, now);
+    final trackChange = rankChanges(all, _period, _offset, now, trackKeyOf, picked: _picked);
+    final artistChange = rankChanges(all, _period, _offset, now, artistKeyOf, picked: _picked);
+    final days = trend(drawn, range, plays, now);
+    // Days picked by hand longer than two months stand alone, as on the desktop app
+    final previousTimeline = drawn == Period.all || (_picked != null && drawn == Period.year)
+        ? null
+        : previousBuckets(all, _period, _offset, now, picked: _picked);
+    final previousRange = _picked != null
+        ? before(_picked!)
+        : _period == Period.all
+        ? null
+        : periodRange(_period, _offset + 1, now);
     final yearAgo = yearAgoMonth(now);
     final yearAgoPlays = playsIn(all, yearAgo);
     _findMood(tracks.firstOrNull, artists.firstOrNull);
@@ -173,6 +189,12 @@ class _ListeningScreenState extends State<ListeningScreen> {
         offset: _offset,
         range: range,
         floor: floor,
+        picked: _picked,
+        canPick: AppScope.of(context).limits.customRange,
+        onPick: (days) => setState(() {
+          _direction = 0;
+          _picked = days;
+        }),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -189,6 +211,7 @@ class _ListeningScreenState extends State<ListeningScreen> {
           _direction = 0;
           _period = period;
           _offset = 0;
+          _picked = null;
         }),
         onOffset: (offset) => setState(() {
           _direction = offset > _offset ? -1 : 1;
@@ -280,6 +303,7 @@ class _ListeningScreenState extends State<ListeningScreen> {
                                 kind: ListKind.tracks,
                                 period: _period,
                                 offset: _offset,
+                                picked: _picked,
                               ),
                             ],
                           ),
@@ -308,6 +332,7 @@ class _ListeningScreenState extends State<ListeningScreen> {
                                 kind: ListKind.artists,
                                 period: _period,
                                 offset: _offset,
+                                picked: _picked,
                               ),
                             ],
                           ),
@@ -334,6 +359,7 @@ class _ListeningScreenState extends State<ListeningScreen> {
                               kind: ListKind.albums,
                               period: _period,
                               offset: _offset,
+                              picked: _picked,
                             ),
                           ],
                         ),
@@ -341,20 +367,20 @@ class _ListeningScreenState extends State<ListeningScreen> {
                       gap,
                       SectionCard(
                         // Plays, as on the desktop app: per day of a week or month, per month of a year, per year of all
-                        title: context.t(switch (_period) {
+                        title: context.t(switch (drawn) {
                           Period.week || Period.month => 'stats.per_day',
                           Period.year => 'stats.per_month',
                           Period.all => 'stats.per_year',
                         }),
                         child: ListeningChart(
-                          period: _period,
+                          period: drawn,
                           plays: true,
-                          buckets: buckets(_period, range, plays),
+                          buckets: buckets(drawn, range, plays),
                           values: true,
                           previous: previousTimeline,
                           legend: previousTimeline == null
                               ? null
-                              : (context.t('stats.this.${_period.name}'), context.t('stats.previous.${_period.name}')),
+                              : (context.t('stats.this.$_kind'), context.t('stats.previous.$_kind')),
                         ),
                       ),
                       gap,
@@ -363,9 +389,9 @@ class _ListeningScreenState extends State<ListeningScreen> {
                         child: HourClock(hours: playsPerHour(plays)),
                       ),
                       gap,
-                      Discoveries(store: widget.store, period: _period, range: range, plays: plays),
+                      Discoveries(store: widget.store, period: drawn, range: range, plays: plays),
                       gap,
-                      DiversityCard(store: widget.store, period: _period, offset: _offset, range: range, plays: plays),
+                      DiversityCard(store: widget.store, previous: previousRange, range: range, plays: plays),
                       gap,
                       StreakCard(store: widget.store),
                       gap,
@@ -383,20 +409,27 @@ class _ListeningScreenState extends State<ListeningScreen> {
                       GenresCard(
                         all: all,
                         plays: plays,
-                        period: _period,
-                        previous: _period == Period.all ? null : playsIn(all, periodRange(_period, _offset + 1, now)),
+                        kind: _kind,
+                        previous: previousRange == null ? null : playsIn(all, previousRange),
                       ),
                       gap,
-                      GenreShiftCard(period: _period, range: range, plays: plays),
+                      GenreShiftCard(period: drawn, range: range, plays: plays),
                       gap,
                       CollageCard(store: widget.store, plays: plays),
                       gap,
-                      MusicAgeCard(store: widget.store, plays: plays, period: _period, offset: _offset, range: range),
+                      MusicAgeCard(
+                        store: widget.store,
+                        plays: plays,
+                        period: _period,
+                        offset: _offset,
+                        range: range,
+                        picked: _picked != null,
+                      ),
                     ])
               .indexed)
         card is SizedBox
             ? card
-            : _Appear(key: ValueKey('$_period/$_offset/$index'), direction: _direction, child: card),
+            : _Appear(key: ValueKey('$_period/$_offset/${_picked?.start}/${_picked?.end}/$index'), direction: _direction, child: card),
       gap,
       SectionCard(
         title: context.t('stats.recent'),
@@ -427,7 +460,7 @@ class _ListeningScreenState extends State<ListeningScreen> {
           : change < 0
           ? '▼'
           : '=';
-      note = '$arrow ${context.t('stats.percent', {'value': change.abs()})}  ${context.t('stats.vs.${_period.name}')}';
+      note = '$arrow ${context.t('stats.percent', {'value': change.abs()})}  ${context.t('stats.vs.$_kind')}';
     }
     final when = context.dateFormat(switch (days.unit) {
       TrendUnit.day => 'd MMM',

@@ -19,7 +19,8 @@ const KINDS: ListKind[] = ["tracks", "artists", "albums"];
 /** The list asked for: which kind, of which period */
 export interface ListVisit {
   kind: ListKind;
-  period: Period;
+  /** One of PERIODS, or a range of days picked by hand */
+  period: string;
   offset: number;
 }
 
@@ -49,7 +50,7 @@ interface ListData {
 export default function TopList({ visit, onClose }: { visit: ListVisit; onClose: () => void }) {
   const { t } = useTexts();
   const [kind, setKind] = useState<ListKind>(visit.kind);
-  const [period, setPeriod] = useState<Period>(visit.period);
+  const [period, setPeriod] = useState<string>(visit.period);
   const [offset, setOffset] = useState(visit.offset);
   const [data, setData] = useState<ListData | null>(null);
   const [error, setError] = useState<string | null>(null);

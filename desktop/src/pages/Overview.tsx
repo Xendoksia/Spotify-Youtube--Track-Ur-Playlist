@@ -13,6 +13,7 @@ import { useTexts } from "../i18n";
 import { Mood, moodStyle } from "../mood";
 import { useOpenDetail } from "../navigation";
 import SearchBox from "../components/SearchBox";
+import RangePicker from "../components/RangePicker";
 import { ShowPremiumContext, usePlan } from "../components/Premium";
 import { ListVisit } from "./TopList";
 import {
@@ -25,7 +26,8 @@ const PERIODS: Period[] = ["week", "month", "year", "all"];
 const REFRESH_MS = 60_000;
 
 interface OverviewData {
-  period: Period;
+  /** One of PERIODS, or a range of days picked by hand ("range:2026-11-04:2026-11-20") */
+  period: string;
   offset: number;
   title: string;
   can_previous: boolean;
@@ -43,7 +45,7 @@ interface OverviewData {
 }
 
 /** The route's answer for the period; an answer for a period clicked past meanwhile is dropped. */
-function usePeriodData<T>(route: string, period: Period, offset: number): [T | null, string | null, () => void] {
+function usePeriodData<T>(route: string, period: string, offset: number): [T | null, string | null, () => void] {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const latest = useRef(0);
@@ -67,7 +69,7 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
   hidden: boolean; openSummary: (id: string) => void; inboxVersion: number; openList: (visit: ListVisit) => void;
 }) {
   const { t } = useTexts();
-  const [period, setPeriod] = useState<Period>("week");
+  const [period, setPeriod] = useState<string>("week");
   const [offset, setOffset] = useState(0);
   const [data, error, loadOverview] = usePeriodData<OverviewData>("/api/overview", period, offset);
   const [sections, , loadSections] = usePeriodData<SectionsData>("/api/sections", period, offset);
@@ -122,6 +124,10 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
             </button>
           ))}
         </div>
+        <RangePicker period={period} onPick={(picked) => {
+          setPeriod(picked);
+          setOffset(0);
+        }} />
         <button className="icon-button" disabled={!data?.can_previous} onClick={() => setOffset(offset + 1)}>
           <Icon name="back" />
         </button>

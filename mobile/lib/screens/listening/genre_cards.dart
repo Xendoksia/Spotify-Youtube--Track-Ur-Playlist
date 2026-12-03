@@ -37,9 +37,10 @@ class GenresCard extends StatelessWidget {
 
   /// The previous period's plays, whose families the web outlines; null for all time
   final List<Play>? previous;
-  final Period period;
+  /// The period's name in the legend's texts ("week", "range" for days picked by hand)
+  final String kind;
 
-  const GenresCard({super.key, required this.all, required this.plays, required this.period, this.previous});
+  const GenresCard({super.key, required this.all, required this.plays, required this.kind, this.previous});
 
   /// The share of each genre family of the plays by genre, as the desktop app's family_shares
   static Map<String, double> _families(Map<String, int> plays) {
@@ -82,7 +83,7 @@ class GenresCard extends StatelessWidget {
                 else ...[
                   _ring(context, result.genres, result.known),
                   const SizedBox(height: 20),
-                  _web(context, {for (final genre in result.genres) genre.name: genre.plays}, previous, period),
+                  _web(context, {for (final genre in result.genres) genre.name: genre.plays}, previous, kind),
                 ],
               ],
             ),
@@ -203,7 +204,7 @@ class _RingPainter extends CustomPainter {
 /// The genre families' weight as a web, the period's shape in the page's color over the previous period's dashed
 /// outline, as the desktop app's FamilyWeb. The distance from the middle grows with the square root of the share,
 /// so a family of a few percent still shows beside one of half the plays.
-Widget _web(BuildContext context, Map<String, int> plays, List<Play>? previous, Period period) {
+Widget _web(BuildContext context, Map<String, int> plays, List<Play>? previous, String kind) {
   final palette = Palette.of(context);
   final now = GenresCard._families(plays);
   var before = <String, double>{};
@@ -243,7 +244,7 @@ Widget _web(BuildContext context, Map<String, int> plays, List<Play>? previous, 
               height: 10,
               decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
             ),
-            context.t('stats.this.${period.name}'),
+            context.t('stats.this.$kind'),
           ),
           swatch(
             Container(
@@ -254,7 +255,7 @@ Widget _web(BuildContext context, Map<String, int> plays, List<Play>? previous, 
                 borderRadius: BorderRadius.circular(3),
               ),
             ),
-            context.t('stats.previous.${period.name}'),
+            context.t('stats.previous.$kind'),
           ),
         ]),
       SizedBox(

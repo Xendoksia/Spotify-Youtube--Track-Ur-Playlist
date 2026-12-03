@@ -23,8 +23,9 @@ class DiversityCard extends StatelessWidget {
   static const wide = 40;
 
   final DataStore store;
-  final Period period;
-  final int offset;
+
+  /// The period before, to compare the new tracks' share with; null for all time, where every track is new
+  final DateRange? previous;
   final DateRange range;
 
   /// The period's plays
@@ -33,8 +34,7 @@ class DiversityCard extends StatelessWidget {
   const DiversityCard(
       {super.key,
       required this.store,
-      required this.period,
-      required this.offset,
+      required this.previous,
       required this.range,
       required this.plays});
 
@@ -47,8 +47,7 @@ class DiversityCard extends StatelessWidget {
     final fresh = share(now.fresh, now.plays);
     final sentences = <String>[];
     // Over all time every track is new, so there is nothing to compare
-    if (period != Period.all) {
-      final previous = periodRange(period, offset + 1, DateTime.now());
+    if (previous case final previous?) {
       final first = all.map((p) => p.playedAt).reduce((a, b) => a.isBefore(b) ? a : b);
       // Only once the whole period before was recorded, or everything in it would look new
       if (!first.isAfter(previous.start)) {
@@ -82,7 +81,7 @@ class DiversityCard extends StatelessWidget {
               children: [
                 Expanded(child: _value(context, 'stats.diversity.top5', percent(top5))),
                 Expanded(child: _value(context, 'stats.diversity.variety', percent(share(now.tracks, now.plays)))),
-                if (period != Period.all) Expanded(child: _value(context, 'stats.diversity.new', percent(fresh))),
+                if (previous != null) Expanded(child: _value(context, 'stats.diversity.new', percent(fresh))),
               ],
             ),
           ),

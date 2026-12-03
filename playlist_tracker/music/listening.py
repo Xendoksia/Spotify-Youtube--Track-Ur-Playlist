@@ -307,8 +307,42 @@ def recent_plays(limit: int = 200, db_path: Path = DB_PATH) -> list[dict]:
         return [dict(r) for r in db.execute("SELECT * FROM listens ORDER BY played_at DESC LIMIT ?", (limit,))]
 
 
+RANGE = "range"
+
+
+def picked_range(period: str) -> tuple[datetime, datetime] | None:
+    """The local [start, end) of a range of days picked by hand, written "range:2026-11-04:2026-11-20" (both days
+    in it); None for another period. Raises ValueError for a range that is not one."""
+    if not period.startswith(RANGE + ":"):
+        return None
+    _, first, last = period.split(":")
+    start = datetime.strptime(first, "%Y-%m-%d").astimezone()
+    end = datetime.strptime(last, "%Y-%m-%d").astimezone() + timedelta(days=1)
+    if end <= start:
+        raise ValueError(period)
+    return start, end
+
+
+def period_kind(period: str) -> str:
+    """The period's kind, "range" for one picked by hand"""
+    return RANGE if period.startswith(RANGE + ":") else period
+
+
+def valid_period(period: str) -> bool:
+    try:
+        return period in PERIODS or picked_range(period) is not None
+    except ValueError:
+        return False
+
+
 def period_range(period: str, offset: int = 0, now: datetime | None = None) -> tuple[datetime, datetime]:
-    """Return the local [start, end) of the current week/month/year, or `offset` periods back from it."""
+    """Return the local [start, end) of the current week/month/year, or `offset` periods back from it; for a range
+    picked by hand its days, or as many days just before it `offset` times back."""
+    if picked := picked_range(period):
+        start, end = picked
+        back = (end.date() - start.date()).days * offset
+        return (datetime.combine(start.date() - timedelta(days=back), datetime.min.time()).astimezone(),
+                datetime.combine(end.date() - timedelta(days=back), datetime.min.time()).astimezone())
     now = (now or datetime.now()).astimezone()
     day = now.replace(hour=0, minute=0, second=0, microsecond=0)
     if period == "week":

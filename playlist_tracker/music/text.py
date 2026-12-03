@@ -40,7 +40,10 @@ def date_text(iso: str) -> str:
 
 def period_title(period: str, start: datetime, end: datetime) -> str:
     last = end - timedelta(days=1)
-    if period == "week":
+    # A range picked by hand is named by its days, as a week
+    if period == "week" or period.startswith("range:"):
+        if start.date() == last.date():
+            return f"{last.day} {month_name(last.month)} {last.year}"
         if start.month == last.month:
             return f"{start.day} – {last.day} {month_name(last.month)} {last.year}"
         first_year = f" {start.year}" if start.year != last.year else ""

@@ -16014,3 +16014,42 @@ a.trk-list-name:hover {
   margin-left: 6px;
   font-size: 11px;
 }
+
+/* Days picked by hand (components/RangePicker.tsx): a calendar beside the periods, two dates under it */
+.range-picker {
+  position: relative;
+  margin-right: 12px;
+}
+
+.range-picker .icon-button.selected {
+  border-color: var(--focus);
+  background: var(--focus);
+  color: white;
+}
+
+.range-picker .icon-button.locked {
+  color: var(--muted);
+}
+
+.range-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 240px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+}
+
+.range-popover label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}

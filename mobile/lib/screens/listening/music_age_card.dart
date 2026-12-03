@@ -21,6 +21,9 @@ class MusicAgeCard extends StatelessWidget {
   final List<Play> plays;
   final Period period;
   final int offset;
+
+  /// Whether the period is days picked by hand
+  final bool picked;
   final DateRange range;
 
   const MusicAgeCard({
@@ -29,6 +32,7 @@ class MusicAgeCard extends StatelessWidget {
     required this.plays,
     required this.period,
     required this.offset,
+    this.picked = false,
     required this.range,
   });
 
@@ -38,9 +42,9 @@ class MusicAgeCard extends StatelessWidget {
     if (age.total == 0) return const SizedBox.shrink();
     final palette = Palette.of(context);
     final theme = Theme.of(context);
-    final when = ageWhen(period, offset);
+    final when = ageWhen(period, offset, picked: picked);
     // All time is told in this year's terms
-    final reference = period == Period.all ? DateTime.now().year : range.start.year;
+    final reference = period == Period.all && !picked ? DateTime.now().year : range.start.year;
     String percent(int plays) => context.t('stats.percent', {'value': context.number(shareOf(plays, age.found))});
     return SectionCard(
       title: context.t('stats.age.title.$when'),

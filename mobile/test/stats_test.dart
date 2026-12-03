@@ -105,6 +105,18 @@ void main() {
       expect(withinReach(plays, null), hasLength(3));
     });
 
+    test('days picked by hand compare with as many days before and are drawn by their length', () {
+      final picked = DateRange(DateTime(2026, 11, 4), DateTime(2026, 11, 21));
+      final previous = before(picked);
+      expect(previous.start, DateTime(2026, 10, 18));
+      expect(previous.end, DateTime(2026, 11, 4));
+      expect(drawnAs(DateRange(DateTime(2026, 11, 24), DateTime(2026, 11, 28))), Period.week);
+      expect(drawnAs(picked), Period.month);
+      expect(drawnAs(DateRange(DateTime(2026, 6, 1), DateTime(2026, 12, 1))), Period.year);
+      // Its months, not the whole year's
+      expect(buckets(Period.year, DateRange(DateTime(2026, 6, 1), DateTime(2026, 12, 1)), []).length, 6);
+    });
+
     test('months go back across years', () {
       final range = periodRange(Period.month, 11, now);
       expect(range.start, DateTime(2025, 12));

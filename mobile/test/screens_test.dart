@@ -69,13 +69,21 @@ void main() {
 
   testWidgets('without Premium all time shows a lock and leads to Premium', (tester) async {
     await pump(tester, (store) => ListeningScreen(store: store, onRefresh: noRefresh), plan: 'free');
-    expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+    // All time and picking days both open with Premium
+    expect(find.byIcon(Icons.lock_outline), findsNWidgets(2));
     final asked = showPremium.value;
     await tester.tap(find.text('All'));
     await tester.pumpAndSettle();
     expect(showPremium.value, asked + 1);
     // The week stays chosen, its arrows still there
     expect(find.byIcon(Icons.chevron_left), findsOneWidget);
+  });
+
+  testWidgets('with Premium the period name opens a calendar to pick days', (tester) async {
+    await pump(tester, (store) => ListeningScreen(store: store, onRefresh: noRefresh));
+    await tester.tap(find.byIcon(Icons.date_range));
+    await tester.pumpAndSettle();
+    expect(find.byType(DateRangePickerDialog), findsOneWidget);
   });
 
   testWidgets('playlists show their latest changes and open their history', (tester) async {

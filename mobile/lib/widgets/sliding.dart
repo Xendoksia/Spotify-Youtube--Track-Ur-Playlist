@@ -12,7 +12,9 @@ const _slideCurve = Curves.easeOutCubic;
 /// Equal segments in a rounded frame, with a filled thumb under the chosen one
 class SlidingSegments<T> extends StatelessWidget {
   final List<T> values;
-  final T selected;
+
+  /// The chosen one, none when null (the thumb then hides)
+  final T? selected;
   final String Function(T value) label;
   final ValueChanged<T> onChanged;
 
@@ -37,7 +39,7 @@ class SlidingSegments<T> extends StatelessWidget {
     final palette = Palette.of(context);
     final theme = Theme.of(context);
     final thumb = color ?? theme.colorScheme.primary;
-    final index = values.indexOf(selected);
+    final index = selected == null ? -1 : values.indexOf(selected as T);
     return Container(
       height: 40,
       padding: const EdgeInsets.all(3),

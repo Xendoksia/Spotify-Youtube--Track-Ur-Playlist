@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import Callable
 
-from playlist_tracker.api.overview import artist_url, bounds, cover_url, history_floor, previous_range
+from playlist_tracker.api.overview import artist_url, bounds, cover_url, history_floor, previous_range, shape
 from playlist_tracker.core.i18n import number, t
 from playlist_tracker.core.text import format_date
 from playlist_tracker.music import artist_info, artwork, collage, listening, years
@@ -356,7 +356,7 @@ def decade_name(decade: int, of: bool = False) -> str:
 
 def age_when(period: str, offset: int) -> str:
     """"this_month", "that_week", "all": which of the card's texts speak of the period."""
-    return "all" if period == "all" else f"{'this' if offset == 0 else 'that'}_{period}"
+    return "all" if period == "all" else f"{'this' if offset == 0 else 'that'}_{listening.period_kind(period)}"
 
 
 def music_age(start: datetime, end: datetime, arrived: Callable[[], None], period: str = "all",
@@ -500,7 +500,8 @@ def family_web(plays: dict[str, int], period: str, previous: tuple[datetime, dat
             break
         if name not in names:
             names.append(name)
-    legend = {"current": t(f"stats.this.{period}"), "previous": t(f"stats.previous.{period}")} if before else None
+    kind = listening.period_kind(period)
+    legend = {"current": t(f"stats.this.{kind}"), "previous": t(f"stats.previous.{kind}")} if before else None
 
     def tooltip(name: str) -> str:
         lines = [t(f"stats.family.{name}")]
@@ -595,6 +596,8 @@ def genre_shift(period: str, start: datetime, end: datetime) -> dict:
     month of a year (or of all time, per year past three years). The biggest genres get a color (series 0-3),
     the rest is "other"; plays by artists of unknown genre are left out."""
     days = listening.artist_days(start, end)
+    # A range of days picked by hand goes by the period its length is like
+    period = shape(period, start, end)
     yearly = yearly_shift(period, days)
     buckets: dict[str, dict[str, int]] = {}
     totals: dict[str, int] = {}

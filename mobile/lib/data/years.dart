@@ -118,4 +118,8 @@ String decadeKey(int decade, {bool of = false}) =>
     'stats.age.decade${of ? '_of' : ''}.${decade < 2000 ? decade % 100 : decade}';
 
 /// Which of the card's texts speak of the period, as the desktop app's age_when: "this_month", "that_week", "all"
-String ageWhen(Period period, int offset) => period == Period.all ? 'all' : '${offset == 0 ? 'this' : 'that'}_${period.name}';
+String ageWhen(Period period, int offset, {bool picked = false}) => picked
+    ? 'this_range'
+    : period == Period.all
+    ? 'all'
+    : '${offset == 0 ? 'this' : 'that'}_${period.name}';

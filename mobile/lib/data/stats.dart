@@ -33,6 +33,22 @@ DateRange periodRange(Period period, int offset, DateTime now) {
   }
 }
 
+/// As many days as a range picked by hand, just before it: what it is compared with, as the desktop app's
+/// period_range for "range:..." one back
+DateRange before(DateRange range) {
+  final days = DateTime.utc(range.end.year, range.end.month, range.end.day)
+      .difference(DateTime.utc(range.start.year, range.start.month, range.start.day))
+      .inDays;
+  return DateRange(DateTime(range.start.year, range.start.month, range.start.day - days), range.start);
+}
+
+/// The period a range picked by hand is drawn as, by its length, as the desktop app's shape: a week by the days
+/// of the week, up to two months by day, longer by month
+Period drawnAs(DateRange range) {
+  final days = range.end.difference(range.start).inHours / 24;
+  return days <= 7.5 ? Period.week : days <= 62.5 ? Period.month : Period.year;
+}
+
 List<Play> playsIn(List<Play> plays, DateRange range) => plays.where((p) => range.contains(p.playedAt)).toList();
 
 /// How far back the statistics reach on a plan, as the desktop app's history_floor: the start of the day
@@ -175,11 +191,12 @@ RankChange? Function(String key, int rank) rankChanges(
   Period period,
   int offset,
   DateTime now,
-  String Function(Play) keyOf,
-) {
-  if (period == Period.all) return (_, _) => null;
-  final range = periodRange(period, offset, now);
-  final previousRange = periodRange(period, offset + 1, now);
+  String Function(Play) keyOf, {
+  DateRange? picked,
+}) {
+  if (period == Period.all && picked == null) return (_, _) => null;
+  final range = picked ?? periodRange(period, offset, now);
+  final previousRange = picked != null ? before(picked) : periodRange(period, offset + 1, now);
   // Artists are ranked by the artists collaborations credit, as topArtists ranks them
   List<String> keysOf(Play play) => keyOf == artistKeyOf ? artistKeysOf(play) : [keyOf(play)];
   final previous = {
@@ -451,10 +468,10 @@ class Bucket {
 /// The previous period's bars, to stand beside the period's own by their place in it (the first day by the first
 /// day): the previous week's or month's days, or the previous year's months. Null when the previous period has no
 /// plays, as before the first ones were recorded.
-List<Bucket>? previousBuckets(List<Play> all, Period period, int offset, DateTime now) {
-  final range = periodRange(period, offset + 1, now);
+List<Bucket>? previousBuckets(List<Play> all, Period period, int offset, DateTime now, {DateRange? picked}) {
+  final range = picked != null ? before(picked) : periodRange(period, offset + 1, now);
   final plays = playsIn(all, range);
-  return plays.isEmpty ? null : buckets(period, range, plays);
+  return plays.isEmpty ? null : buckets(picked != null ? drawnAs(picked) : period, range, plays);
 }
 
 List<Bucket> buckets(Period period, DateRange range, List<Play> plays) {
@@ -466,8 +483,9 @@ List<Bucket> buckets(Period period, DateRange range, List<Play> plays) {
         starts.add(d);
       }
     case Period.year:
-      for (var m = 1; m <= 12; m++) {
-        starts.add(DateTime(range.start.year, m));
+      // A year's months, or those of a range of days picked by hand
+      for (var m = DateTime(range.start.year, range.start.month); m.isBefore(range.end); m = DateTime(m.year, m.month + 1)) {
+        starts.add(m);
       }
     case Period.all:
       final first = plays.isEmpty ? range.end.year : plays.map((p) => p.playedAt.year).reduce((a, b) => a < b ? a : b);
@@ -638,10 +656,10 @@ List<DayChanges>? dailyChanges(Iterable<PlaylistEvent> events, DateTime now) {
 
 /// The summary of the previous period to compare with, as the desktop app's tiles: while the current period
 /// still runs, only the same stretch of the previous one. Nothing for all time.
-Summary? previousSummary(List<Play> all, Period period, int offset, DateTime now) {
-  if (period == Period.all) return null;
-  final range = periodRange(period, offset, now);
-  final previous = periodRange(period, offset + 1, now);
+Summary? previousSummary(List<Play> all, Period period, int offset, DateTime now, {DateRange? picked}) {
+  if (period == Period.all && picked == null) return null;
+  final range = picked ?? periodRange(period, offset, now);
+  final previous = picked != null ? before(picked) : periodRange(period, offset + 1, now);
   var end = previous.end;
   if (offset == 0) {
     final stretch = previous.start.add(now.difference(range.start));
