@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/discover.dart';
+import '../data/plan.dart';
 import '../data/repository.dart';
 import '../l10n/strings.dart';
 
@@ -66,7 +67,10 @@ class AppController extends ChangeNotifier {
   /// The account's plan as last read, 'free' until it is
   String get plan => _prefs.getString(planSetting) ?? 'free';
 
-  bool get premium => plan == 'premium';
+  bool get premium => plan == premiumPlan;
+
+  /// What this plan may use (data/plan.dart)
+  Limits get limits => planLimits[plan] ?? planLimits[freePlan]!;
 
   /// Read the account's plan and keep it (after logging in and on every refresh)
   Future<void> syncPlan() async {

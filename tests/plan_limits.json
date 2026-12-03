@@ -1,0 +1,51 @@
+{
+  "free": {
+    "discover_days": 7,
+    "discover_artists": 5,
+    "discover_songs": 5,
+    "fame": [
+      "known",
+      "balanced"
+    ],
+    "alike": 3,
+    "collage": [
+      3
+    ],
+    "top_rows": 10,
+    "history_days": 365,
+    "custom_range": false,
+    "import_history": false,
+    "playlists": 3,
+    "check_hours": 24,
+    "wrapped_mark": true,
+    "wrapped_again": 0,
+    "ads": true,
+    "ai_days": 7
+  },
+  "premium": {
+    "discover_days": 1,
+    "discover_artists": 11,
+    "discover_songs": 10,
+    "fame": [
+      "known",
+      "balanced",
+      "lesser"
+    ],
+    "alike": 12,
+    "collage": [
+      3,
+      4,
+      5
+    ],
+    "top_rows": null,
+    "history_days": null,
+    "custom_range": true,
+    "import_history": true,
+    "playlists": null,
+    "check_hours": 1,
+    "wrapped_mark": false,
+    "wrapped_again": 3,
+    "ads": false,
+    "ai_days": 1
+  }
+}

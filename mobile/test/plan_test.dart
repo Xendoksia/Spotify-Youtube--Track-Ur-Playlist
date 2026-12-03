@@ -1,0 +1,33 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:playlist_tracker/data/plan.dart';
+
+/// A plan's limits as the desktop app's core/plan.py writes them
+Map<String, Object?> _asJson(Limits limits) => {
+      'discover_days': limits.discoverDays,
+      'discover_artists': limits.discoverArtists,
+      'discover_songs': limits.discoverSongs,
+      'fame': limits.fame,
+      'alike': limits.alike,
+      'collage': limits.collage,
+      'top_rows': limits.topRows,
+      'history_days': limits.historyDays,
+      'custom_range': limits.customRange,
+      'import_history': limits.importHistory,
+      'playlists': limits.playlists,
+      'check_hours': limits.checkHours,
+      'wrapped_mark': limits.wrappedMark,
+      'wrapped_again': limits.wrappedAgain,
+      'ads': limits.ads,
+      'ai_days': limits.aiDays,
+    };
+
+void main() {
+  test('the plans are the same as on the desktop', () {
+    // The table both apps hold, checked by the desktop app's tests/test_plan.py too
+    final shared = jsonDecode(File('../tests/plan_limits.json').readAsStringSync()) as Map<String, dynamic>;
+    expect({for (final MapEntry(:key, :value) in planLimits.entries) key: _asJson(value)}, shared);
+  });
+}

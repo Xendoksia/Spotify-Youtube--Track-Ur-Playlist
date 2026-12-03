@@ -6,6 +6,7 @@ import { get, post } from "../api";
 import Hero from "../components/Hero";
 import Icon from "../components/Icon";
 import Logo from "../components/Logo";
+import { PlanCard, PlanCardData } from "../components/Premium";
 import { useTexts } from "../i18n";
 
 export interface AccountData {
@@ -22,6 +23,7 @@ export interface AccountData {
     details: { label: string; value: string }[];
     premium: boolean;
   } | null;
+  plan?: PlanCardData;
   sync?: {
     state: "done" | "failed" | "waiting";
     text: string;
@@ -151,6 +153,7 @@ export default function Account({ onLoggedOut }: { onLoggedOut: () => void }) {
                   data={{ caption: t("account.caption"), title: profile.name, subtitle: profile.email,
                           detail: profile.detail, image: profile.avatar ?? "/api/avatar" }} />
             <div className="account-cards">
+              {data.plan && <PlanCard card={data.plan} />}
               <section className="card account-card">
                 <h2 className="card-title"><Icon name="sync" />{t("account.sync")}</h2>
                 <span className={`account-state sync-${data.sync.state}`}>● {data.sync.text}</span>

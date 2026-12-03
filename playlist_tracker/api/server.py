@@ -17,7 +17,7 @@ from urllib.parse import parse_qs, urlparse
 from playlist_tracker.api import detail, listening, overview, recommend, search, sections, settings, wrapped
 from playlist_tracker.api.account import AVATAR_PATH, Account
 from playlist_tracker.api.playlists import Playlists
-from playlist_tracker.core import i18n
+from playlist_tracker.core import i18n, plan
 from playlist_tracker.core.config import load_config
 from playlist_tracker.music import artwork
 
@@ -64,6 +64,7 @@ class Api:
             ("POST", "/api/settings"): lambda q, b: settings.save(b, emit),
             ("GET", "/api/help"): lambda q, b: settings.help_page(),
             ("GET", "/api/account"): lambda q, b: account.page(),
+            ("GET", "/api/plan"): lambda q, b: plan.info(),
             ("POST", "/api/account/skip"): lambda q, b: account.skip(),
             ("POST", "/api/account/login"): lambda q, b: account.login(b.get("remember")),
             ("POST", "/api/account/refresh"): lambda q, b: account.refresh(),

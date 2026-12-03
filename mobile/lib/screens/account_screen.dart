@@ -8,6 +8,7 @@ import '../state/app_controller.dart';
 import '../state/data_store.dart';
 import '../theme/palette.dart';
 import '../widgets/cards.dart';
+import '../widgets/premium.dart';
 import '../widgets/format.dart';
 
 /// The logged-in user, the devices that recorded plays, the language and theme (shared by all devices), log out
@@ -69,6 +70,8 @@ class AccountScreen extends StatelessWidget {
             ),
           ),
         ),
+        gap,
+        PlanCard(premium: controller.premium),
         gap,
         ListenableBuilder(
           listenable: store,

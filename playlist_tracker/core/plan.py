@@ -1,0 +1,83 @@
+"""
+What each plan may use, in one table every feature reads (decided 2026-12-03, ROADMAP "PREMIUM KARARLARI"). The
+phone's data/plan.dart holds the same table. None means no limit. Everything not named here is open to all.
+"""
+
+from __future__ import annotations
+
+from playlist_tracker.core import account
+from playlist_tracker.core.i18n import t
+
+FREE = "free"
+PREMIUM = "premium"
+
+LIMITS: dict[str, dict] = {
+    FREE: {
+        "discover_days": 7,  # Discover worked out again once a week
+        "discover_artists": 5,
+        "discover_songs": 5,
+        "fame": ["known", "balanced"],  # the fame settings offered (recommend.FAME_BANDS)
+        "alike": 3,  # alike songs and artists on a song's or artist's page
+        "collage": [3],  # the album collage's sizes, columns
+        "top_rows": 10,  # rows of a top list
+        "history_days": 365,  # how far back the statistics reach
+        "custom_range": False,
+        "import_history": False,
+        "playlists": 3,  # playlists tracked
+        "check_hours": 24,  # automatic playlist checks
+        "wrapped_mark": True,  # Songlog's name in the corner of a shared summary
+        "wrapped_again": 0,  # past summaries that open again
+        "ads": True,
+        "ai_days": 7,
+    },
+    PREMIUM: {
+        "discover_days": 1,
+        "discover_artists": 11,
+        "discover_songs": 10,
+        "fame": ["known", "balanced", "lesser"],
+        "alike": 12,
+        "collage": [3, 4, 5],
+        "top_rows": None,
+        "history_days": None,
+        "custom_range": True,
+        "import_history": True,
+        "playlists": None,
+        "check_hours": 1,
+        "wrapped_mark": False,
+        "wrapped_again": 3,
+        "ads": False,
+        "ai_days": 1,
+    },
+}
+
+# What Premium adds, as the account page lists it
+BENEFITS = ("history", "discover", "lesser", "lists", "range", "import", "playlists", "wrapped", "alike", "ads")
+
+
+def current() -> str:
+    """The plan in use: the account's, free without one. An app without an account service set up (built for one
+    person) has everything."""
+    if not account.configured():
+        return PREMIUM
+    return account.plan()
+
+
+def limits(plan: str | None = None) -> dict:
+    return LIMITS[plan or current()]
+
+
+def info() -> dict:
+    """The plan for the window: {plan, premium, limits}."""
+    plan = current()
+    return {"plan": plan, "premium": plan == PREMIUM, "limits": LIMITS[plan]}
+
+
+def card() -> dict:
+    """The Premium card of the account page: the plan, what Premium adds, and the way to it."""
+    premium = current() == PREMIUM
+    return {
+        "title": t("premium.title"), "premium": premium,
+        "state": t("premium.state.premium" if premium else "premium.state.free"),
+        "benefits": [t(f"premium.benefit.{name}") for name in BENEFITS],
+        "upgrade": t("premium.upgrade"), "soon": t("premium.soon"),
+    }

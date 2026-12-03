@@ -11,7 +11,7 @@ import threading
 from datetime import datetime, timedelta
 from typing import Callable
 
-from playlist_tracker.core import account, sync
+from playlist_tracker.core import account, plan, sync
 from playlist_tracker.core.config import load_config
 from playlist_tracker.core.errors import TrackerError
 from playlist_tracker.core.i18n import number, t
@@ -107,6 +107,7 @@ class Account:
                 "premium": account.premium(),
             }
             result["sync"] = sync_state()
+            result["plan"] = plan.card()
         return result
 
     def skip(self) -> dict:

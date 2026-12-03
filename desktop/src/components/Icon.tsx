@@ -6,7 +6,7 @@ const GLYPHS = {
   star: "", tag: "", history: "", disc: "",
   layers: "", area: "", flag: "", bell: "",
   list: "", account: "", sync: "", device: "", help: "", settings: "",
-  search: "", discover: "",
+  search: "", lock: "", discover: "",
   music: "", check: "", link: "", add: "", download: "", play: "", pause: "", share: "", hide: "", volume: "\ue767", mute: "\ue74f",
 } as const;
 

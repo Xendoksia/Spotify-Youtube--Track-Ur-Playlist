@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/discover.dart';
 import '../l10n/strings.dart';
 import '../data/now_playing.dart';
+import '../data/plan.dart';
 import '../state/app_controller.dart';
 import '../state/data_store.dart';
 import '../widgets/mini_player.dart';
@@ -48,6 +49,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     _sending = Timer.periodic(const Duration(minutes: 1), (_) => _sendPlays());
     _nowPlaying.addListener(_songChanged);
     WidgetsBinding.instance.addObserver(this);
+    showPremium.addListener(_openAccount);
     refresh().whenComplete(_readySoon);
     _askAccess();
   }
@@ -106,6 +108,13 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     ]);
   }
 
+  /// A lock card asked for the Premium card: the account page shows it
+  void _openAccount() {
+    if (_page == 3) return;
+    setState(() => _page = 3);
+    _shown.forward(from: 0);
+  }
+
   /// A song just recorded shows in the lists at once
   void _songChanged() {
     final recorded = _nowPlaying.song?.recorded ?? false;
@@ -121,6 +130,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    showPremium.removeListener(_openAccount);
     _ahead?.cancel();
     _store.dispose();
     _sending?.cancel();

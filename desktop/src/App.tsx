@@ -10,6 +10,7 @@ import Playlists from "./pages/Playlists";
 import Discover from "./pages/Discover";
 import Account, { AccountContext, LoginScreen, useAccountState } from "./pages/Account";
 import { DialogProvider } from "./components/Dialog";
+import { PlanContext, ShowPremiumContext, usePlanState } from "./components/Premium";
 import Marker from "./components/Marker";
 import Help from "./pages/Help";
 import Settings, { NarrowContext, OpenSettingsContext } from "./pages/Settings";
@@ -65,6 +66,7 @@ export default function App() {
   }), [narrow]);
   const now = useNowPlayingPoll();
   const account = useAccountState();
+  const plan = usePlanState();
   // The login screen covers the window when it opens logged out, once the account is known (not in the tray)
   const [loginScreen, setLoginScreen] = useState<boolean | null>(null);
   useEffect(() => {
@@ -107,6 +109,7 @@ export default function App() {
     setRequest((before) => ({ column, key, n: (before?.n ?? 0) + 1, back: from === "listening" ? undefined : back }));
   };
   const openTrack = (key: string) => openPage("track_key", key);
+  const showPremium = useCallback(() => setSection("account"), []);
 
   useEffect(() => {
     get<AppInfo>("/api/app").then(setInfo, (reason) => setError(String(reason)));
@@ -126,6 +129,8 @@ export default function App() {
   return (
     <TextsContext.Provider value={texts}>
       <NowPlayingContext.Provider value={now}>
+      <PlanContext.Provider value={plan}>
+      <ShowPremiumContext.Provider value={showPremium}>
       <DialogProvider>
       <AccountContext.Provider value={account}>
       <OpenSettingsContext.Provider value={openSettings}>
@@ -173,6 +178,8 @@ export default function App() {
       </OpenSettingsContext.Provider>
       </AccountContext.Provider>
       </DialogProvider>
+      </ShowPremiumContext.Provider>
+      </PlanContext.Provider>
       </NowPlayingContext.Provider>
     </TextsContext.Provider>
   );

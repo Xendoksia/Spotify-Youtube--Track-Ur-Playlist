@@ -2866,6 +2866,65 @@ polygon.web-before {
   background: var(--selected);
 }
 
+/* The Premium card of the account page: what Premium adds, ticked */
+.plan-card.premium {
+  border-color: color-mix(in oklch, var(--added), transparent 50%);
+}
+
+.plan-benefits {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.plan-benefits li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.plan-benefits .icon {
+  color: var(--added);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+/* What opens with Premium, standing in its place: a lock, what it is, and the way to the Premium card */
+.premium-lock {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.premium-lock-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: color-mix(in oklch, var(--added), transparent 82%);
+  color: var(--added);
+  font-size: 18px;
+}
+
+.premium-lock-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 13px;
+}
+
 /* The premium plan, next to the account's details */
 .plan-badge {
   margin-left: auto;
