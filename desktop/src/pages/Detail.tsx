@@ -1,7 +1,7 @@
 /** The page of one track, artist or album (api/detail.py), with back / forward between the pages visited
  * and a close button back to the statistics. */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { get } from "../api";
 import { BarRow } from "../components/BarList";
 import Card from "../components/Card";
@@ -10,6 +10,7 @@ import DayCurve from "../components/DayCurve";
 import Hero, { ArtistLink, HeroData } from "../components/Hero";
 import Icon, { IconName } from "../components/Icon";
 import Picture from "../components/Picture";
+import { ShowPremiumContext } from "../components/Premium";
 import Tile, { TileData } from "../components/Tile";
 import RankJourney, { Journey } from "../components/RankJourney";
 import TimelineCurve, { Trend } from "../components/TimelineCurve";
@@ -44,19 +45,27 @@ interface Alike {
     artist: string;
     song: string;
   }[];
+  /** Without Premium how many show, the rest blurred under a lock, else null */
+  open: number | null;
+  unlock: string;
 }
 
-/** What the suggestion models find most alike: the played ones open their page, the others Spotify */
+/** What the suggestion models find most alike: the played ones open their page, the others Spotify. Without
+ * Premium the first few show and the rest stay blurred under a lock that leads to the Premium card */
 function AlikeCard({ data }: { data: Alike }) {
   const { t } = useTexts();
   const open = useOpenDetail()!;
+  const showPremium = useContext(ShowPremiumContext);
   const round = data.kind === "artist";
+  const locked = (index: number) => data.open !== null && index >= data.open;
   return (
     <Card icon={round ? "artists" : "tracks"} title={data.title} summary={data.summary}>
-      <div className={`alike-grid${round ? " people" : ""}`}>
-        {data.rows.map((row) => (
-          <button key={`${row.artist}|${row.song}`} className={`alike-item${row.key ? " played" : ""}`}
-                  title={row.key ? "" : t("discover.open_spotify")}
+      <div className={`alike-grid${round ? " people" : ""}${data.open !== null ? " has-locked" : ""}`}>
+        {data.rows.map((row, index) => (
+          <button key={`${row.artist}|${row.song}`}
+                  className={`alike-item${row.key ? " played" : ""}${locked(index) ? " locked" : ""}`}
+                  title={row.key ? "" : t("discover.open_spotify")} aria-hidden={locked(index) || undefined}
+                  inert={locked(index)}
                   onClick={() => row.key ? open(row.column, row.key) : openSpotify(row.artist, row.song)()}>
             <Picture src={row.image} fallback={row.fallback || undefined} alt={row.title} round={round}
                      className="alike-picture" />
@@ -65,6 +74,11 @@ function AlikeCard({ data }: { data: Alike }) {
             {row.key && <span className="alike-played">{data.played}</span>}
           </button>
         ))}
+        {data.open !== null && (
+          <button className="alike-unlock" onClick={showPremium}>
+            <Icon name="lock" />{data.unlock}
+          </button>
+        )}
       </div>
     </Card>
   );

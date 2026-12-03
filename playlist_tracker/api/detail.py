@@ -11,6 +11,7 @@ from datetime import date, datetime, timedelta
 from typing import Callable
 
 from playlist_tracker.api.overview import artist_url, cover_url
+from playlist_tracker.core import plan
 from playlist_tracker.core.i18n import number, t
 from playlist_tracker.core.text import format_length
 from playlist_tracker.music import artist_info, artwork, listening, recommend
@@ -297,8 +298,10 @@ def alike(kind: str, title: str, info: dict) -> dict | None:
         return None
     if not rows:
         return None
+    # Without Premium the first few show and the rest stay blurred under a lock
+    shown = plan.limits()["alike"]
     return {"kind": kind, "title": t(f"detail.alike.{kind}"), "summary": t(f"detail.alike.{kind}_summary", name=title),
-            "played": played, "rows": rows}
+            "played": played, "rows": rows, "open": shown if shown < len(rows) else None, "unlock": t("premium.unlock")}
 
 
 def detail(column: str, key: str, arrived: Callable[[], None]) -> dict | None:
