@@ -160,13 +160,14 @@ function Lighthouse({ part }: { part: Extract<SummerPart, { type: "lighthouse" }
   );
 }
 
-/** Where each scoop sits on the cone, the first at the bottom, as the phone's: its left, its top and its width */
+/** Where each scoop sits on the cone in the middle of the box, the first at the bottom, as the phone's: its left,
+ * its top and its width */
 export function scoopSpots(sizes: number[]): [number, number, number][] {
   let y = 330;
-  return sizes.map((size, i) => {
+  return sizes.map((size) => {
     const width = 62 + 40 * size;
     y -= width * 0.74;
-    return [110 - width / 2 + (i % 2) * 6 - 3, y, width];
+    return [179 - width / 2, y, width];
   });
 }
 
@@ -182,8 +183,10 @@ function Cone({ part }: { part: Extract<SummerPart, { type: "cone" }> }) {
             <span className="su-scoop" style={{ left: x, top: y, width, height: width * 0.86, boxShadow: `0 0 0 4px ${FLAVOURS[i]}` }}>
               <Picture src={scoop.cover} alt="" />
             </span>
-            <span className="su-scoop-name" style={{ left: x + width + 8, top: y + width * 0.3 }}>
-              {scoop.n}. {scoop.title} <b>{scoop.plays}</b>
+            {/* The names on either side in turn, so the cone stands in the middle */}
+            <span className={`su-scoop-name${i % 2 ? " left" : ""}`}
+                  style={i % 2 ? { right: 358 - x + 10, top: y + width * 0.3 } : { left: x + width + 10, top: y + width * 0.3 }}>
+              <span>{scoop.n}. {scoop.title}</span><b>{scoop.plays}</b>
             </span>
           </span>
         );

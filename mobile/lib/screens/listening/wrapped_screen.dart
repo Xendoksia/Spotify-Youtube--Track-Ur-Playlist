@@ -694,7 +694,8 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
                     ? (crackleSamples(), true)
                     : _spring && index == 0
                         ? (springSamples(bloomOpenMs, bloomStepMs, bloomNumberMs), false)
-                        : _summer && index == _rhythmIndex && _data.summary.plays > 0
+                        // The sea under the summer's rising sun and at its tide
+                        : _summer && (index == 0 || (index == _rhythmIndex && _data.summary.plays > 0))
                             ? (waveSamples(), true)
                             : null;
     if (effect == null) {

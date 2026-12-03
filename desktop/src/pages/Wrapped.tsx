@@ -700,7 +700,8 @@ export default function Wrapped({ id, active, onClose, onSeen }: {
     }
     if (parts.some((part) => part.type === "fireplace")) return { samples: crackleSamples(), loop: true };
     if (parts.some((part) => part.type === "bloom")) return { samples: springSamples(400, 80, 1300), loop: false };
-    if (parts.some((part) => part.type === "tide")) return { samples: waveSamples(), loop: true };
+    // The sea under the summer's rising sun and at its tide
+    if (parts.some((part) => part.type === "tide" || part.type === "sunrise")) return { samples: waveSamples(), loop: true };
     return parts.some((part) => part.type === "pulse") ? { samples: heartbeatSamples(), loop: true } : null;
   }, [data, index]);
   useEffect(() => {

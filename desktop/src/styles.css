@@ -13776,7 +13776,7 @@ a.trk-list-name:hover {
 .su-wafer {
   position: absolute;
   top: 330px;
-  left: 55px;
+  left: 124px;
   width: 110px;
   height: 170px;
   clip-path: polygon(0 0, 100% 0, 50% 100%);
@@ -13806,18 +13806,29 @@ a.trk-list-name:hover {
   border-radius: 0;
 }
 
+/* The name on up to two lines, its plays always under it */
 .su-scoop-name {
   position: absolute;
-  max-width: 170px;
-  overflow: hidden;
+  width: 120px;
   font-size: 12px;
   font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.su-scoop-name span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .su-scoop-name b {
+  display: block;
   color: var(--su-sun);
+}
+
+.su-scoop-name.left {
+  text-align: right;
 }
 
 /* The top artists as fireflies on a summer night */

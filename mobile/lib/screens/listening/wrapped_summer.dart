@@ -46,15 +46,16 @@ List<({double x, double y, double seconds, double start})> summerGlints(int coun
   return [for (var i = 0; i < count; i++) (x: draw(), y: draw(), seconds: 2 + draw() * 2, start: draw())];
 }
 
-/// Where each scoop sits on the cone, the first at the bottom (as the desktop app's scoopSpots): left, top, width
+/// Where each scoop sits on the cone in the middle of the box, the first at the bottom (as the desktop app's
+/// scoopSpots): left, top, width
 List<(double, double, double)> scoopSpots(List<double> sizes) {
   var y = 330.0;
   return [
-    for (final (i, size) in sizes.indexed)
+    for (final size in sizes)
       () {
         final width = 62 + 40 * size;
         y -= width * 0.74;
-        return (110 - width / 2 + (i % 2) * 6 - 3, y, width);
+        return (179 - width / 2, y, width);
       }(),
   ];
 }
@@ -626,7 +627,7 @@ class SuCone extends StatelessWidget {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            Positioned(left: 55, top: 330, width: 110, height: 170, child: ClipPath(clipper: _ConeClipper(), child: CustomPaint(painter: _WaferPainter()))),
+            Positioned(left: 124, top: 330, width: 110, height: 170, child: ClipPath(clipper: _ConeClipper(), child: CustomPaint(painter: _WaferPainter()))),
             for (final (i, scoop) in scoops.indexed)
               Positioned.fill(
                 child: ScenePlay(
@@ -653,18 +654,22 @@ class SuCone extends StatelessWidget {
                               child: ClipRRect(borderRadius: _scoopShape(spots[i].$3), child: sceneCover(scoop.cover, spots[i].$3, spots[i].$3 * 0.86, 0)),
                             ),
                           ),
+                          // The names on either side in turn, so the cone stands in the middle
                           Positioned(
-                            left: spots[i].$1 + spots[i].$3 + 8,
+                            left: i.isOdd ? spots[i].$1 - 130 : spots[i].$1 + spots[i].$3 + 10,
                             top: spots[i].$2 + spots[i].$3 * 0.3,
-                            width: 170,
-                            child: Text.rich(
-                              TextSpan(children: [
-                                TextSpan(text: '${scoop.n}. ${scoop.title} '),
-                                TextSpan(text: scoop.plays, style: TextStyle(color: suSun)),
-                              ]),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                            width: 120,
+                            // The name on up to two lines, its plays always under it
+                            child: Column(
+                              crossAxisAlignment: i.isOdd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                              children: [
+                                Text('${scoop.n}. ${scoop.title}',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: i.isOdd ? TextAlign.right : TextAlign.left,
+                                    style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700, height: 1.2)),
+                                Text(scoop.plays, style: TextStyle(color: suSun, fontSize: 12, fontWeight: FontWeight.w700)),
+                              ],
                             ),
                           ),
                         ],
