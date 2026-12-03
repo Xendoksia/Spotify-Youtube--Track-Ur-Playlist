@@ -264,31 +264,37 @@ Float64List springSamples(int openMs, int stepMs, int numberMs) {
 }
 
 /// The sea for the summer's tide, eight seconds to play over and over: a calm wash with two waves rolling in, each
-/// swelling, breaking with a hiss of foam and drawing back, the swells repeating with the loop so it has no seam
+/// swelling, breaking with a hiss of foam and drawing back. The water is noise that grows brighter and louder as a
+/// wave rises, so it carries on small speakers, and the swells repeat with the loop so it has no seam
 Float64List waveSamples() {
   const length = 8 * _rate;
   final fade = (0.3 * _rate).round();
-  final body = _rumble(length + fade, 81, 0.08);
+  final draw = _noise(81);
   final foam = _noise(83);
-  final out = Float64List(length);
-  var before = 0.0;
-  for (var s = 0; s < length; s++) {
-    final t = s / _rate;
-    var swell = 0.25;
-    for (final at in [0.6, 4.4, 8.6, 12.4, -3.6, -7.4]) {
+  final wash = Float64List(length + fade);
+  var low = 0.0, before = 0.0;
+  for (var s = 0; s < wash.length; s++) {
+    final t = (s % length) / _rate;
+    var swell = 0.0;
+    for (final at in [0.6, 4.4, 8.6, -3.6]) {
       final d = t - at;
       if (d > -1.6 && d < 0) {
-        swell += 0.9 * math.pow(1 + d / 1.6, 2);
+        swell += math.pow(1 + d / 1.6, 2);
       } else if (d >= 0 && d < 6) {
-        swell += 0.9 * math.exp(-d / 0.9);
+        swell += math.exp(-d / 0.9);
       }
     }
-    final low = s < fade ? body[s] * (s / fade) + body[length + s] * (1 - s / fade) : body[s];
+    swell = math.min(1, swell);
+    low += (draw() - low) * (0.06 + 0.4 * swell);
     final now = foam();
-    out[s] = 5 * low * swell + 0.05 * (now - before) * swell * swell;
+    wash[s] = low * (0.35 + swell) + 0.35 * (now - before) * swell * swell;
     before = now;
   }
-  return _clip(_loudest(out, 0.8));
+  final out = Float64List(length);
+  for (var s = 0; s < length; s++) {
+    out[s] = s < fade ? wash[s] * (s / fade) + wash[length + s] * (1 - s / fade) : wash[s];
+  }
+  return _clip(_loudest(out, 0.85));
 }
 
 Float64List _clip(Float64List out) {

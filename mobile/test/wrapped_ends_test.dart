@@ -55,4 +55,10 @@ void main() {
     expect(morning.length, 5 * 22050);
     expect([for (final s in morning.sublist(9000, 9004)) s.toStringAsFixed(6)], ['0.045616', '-0.082804', '-0.202595', '-0.247422']);
   });
+
+  test('the summer sea sounds the same as on the desktop app', () {
+    final sea = waveSamples();
+    expect(sea.length, 8 * 22050);
+    expect([for (final s in sea.sublist(30000, 30004)) s.toStringAsFixed(6)], ['0.022075', '-0.060934', '-0.019762', '-0.005442']);
+  });
 }
