@@ -21,6 +21,7 @@ import 'genre_cards.dart';
 import 'listening_chart.dart';
 import 'period_bar.dart';
 import 'search_screen.dart';
+import 'top_list_screen.dart';
 import 'trends.dart';
 import 'wrapped_screen.dart';
 
@@ -253,19 +254,29 @@ class _ListeningScreenState extends State<ListeningScreen> {
                         gap,
                         SectionCard(
                           title: context.t('stats.top_tracks'),
-                          child: RankedList(
-                            rows: tracks.sublist(1),
-                            firstRank: 2,
-                            change: trackChange,
-                            picture: (row) => Artwork.instance.cover(row.artist, row.album, row.title),
-                            image: (row) => ArtworkImage.cover(
-                              artist: row.artist,
-                              album: row.album,
-                              name: row.title,
-                              hero: heroTag(DetailKind.track, row.key, 1),
-                            ),
-                            onTap: (row) =>
-                                openDetail(context, widget.store, DetailTarget.ranked(DetailKind.track, row)),
+                          child: Column(
+                            children: [
+                              RankedList(
+                                rows: tracks.sublist(1),
+                                firstRank: 2,
+                                change: trackChange,
+                                picture: (row) => Artwork.instance.cover(row.artist, row.album, row.title),
+                                image: (row) => ArtworkImage.cover(
+                                  artist: row.artist,
+                                  album: row.album,
+                                  name: row.title,
+                                  hero: heroTag(DetailKind.track, row.key, 1),
+                                ),
+                                onTap: (row) =>
+                                    openDetail(context, widget.store, DetailTarget.ranked(DetailKind.track, row)),
+                              ),
+                              ListMoreButton(
+                                store: widget.store,
+                                kind: ListKind.tracks,
+                                period: _period,
+                                offset: _offset,
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -273,30 +284,53 @@ class _ListeningScreenState extends State<ListeningScreen> {
                         gap,
                         SectionCard(
                           title: context.t('stats.top_artists'),
-                          child: RankedList(
-                            rows: artists.sublist(1),
-                            firstRank: 2,
-                            change: artistChange,
-                            picture: (row) => Artwork.instance.artistPhoto(row.artist),
-                            image: (row) =>
-                                ArtworkImage.artist(artist: row.artist, hero: heroTag(DetailKind.artist, row.key, 1)),
-                            onTap: (row) =>
-                                openDetail(context, widget.store, DetailTarget.ranked(DetailKind.artist, row)),
+                          child: Column(
+                            children: [
+                              RankedList(
+                                rows: artists.sublist(1),
+                                firstRank: 2,
+                                change: artistChange,
+                                picture: (row) => Artwork.instance.artistPhoto(row.artist),
+                                image: (row) => ArtworkImage.artist(
+                                  artist: row.artist,
+                                  hero: heroTag(DetailKind.artist, row.key, 1),
+                                ),
+                                onTap: (row) =>
+                                    openDetail(context, widget.store, DetailTarget.ranked(DetailKind.artist, row)),
+                              ),
+                              ListMoreButton(
+                                store: widget.store,
+                                kind: ListKind.artists,
+                                period: _period,
+                                offset: _offset,
+                              ),
+                            ],
                           ),
                         ),
                       ],
                       gap,
                       SectionCard(
                         title: context.t('stats.top_albums'),
-                        child: RankedList(
-                          rows: topAlbums(plays),
-                          picture: (row) => Artwork.instance.albumCover(row.artist, row.album),
-                          image: (row) => ArtworkImage.album(
-                            artist: row.artist,
-                            album: row.album,
-                            hero: heroTag(DetailKind.album, row.key, 1),
-                          ),
-                          onTap: (row) => openDetail(context, widget.store, DetailTarget.ranked(DetailKind.album, row)),
+                        child: Column(
+                          children: [
+                            RankedList(
+                              rows: topAlbums(plays),
+                              picture: (row) => Artwork.instance.albumCover(row.artist, row.album),
+                              image: (row) => ArtworkImage.album(
+                                artist: row.artist,
+                                album: row.album,
+                                hero: heroTag(DetailKind.album, row.key, 1),
+                              ),
+                              onTap: (row) =>
+                                  openDetail(context, widget.store, DetailTarget.ranked(DetailKind.album, row)),
+                            ),
+                            ListMoreButton(
+                              store: widget.store,
+                              kind: ListKind.albums,
+                              period: _period,
+                              offset: _offset,
+                            ),
+                          ],
                         ),
                       ),
                       gap,

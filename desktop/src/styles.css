@@ -15760,3 +15760,241 @@ a.trk-list-name:hover {
     animation: none;
   }
 }
+
+/* The whole top list a top list card opens (pages/TopList.tsx) */
+
+.list-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.list-more:hover {
+  background: var(--hover);
+}
+
+.list-more .icon {
+  font-size: 11px;
+}
+
+.top-list-heading {
+  display: flex;
+  flex-direction: column;
+}
+
+.top-list-heading .muted {
+  margin-left: 10px;
+}
+
+.tabs.top-list-kinds {
+  max-width: none;
+  margin: 4px 0 16px;
+  padding: 0;
+}
+
+.tabs.top-list-kinds button.selected {
+  border-bottom-color: var(--added);
+}
+
+.top-list-card {
+  overflow: hidden;
+}
+
+.top-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.top-row {
+  display: grid;
+  grid-template-columns: 28px 44px minmax(0, 1fr) minmax(120px, 280px) 56px 92px;
+  gap: 14px;
+  align-items: center;
+  margin: 0 -8px;
+  padding: 6px 8px;
+  border-radius: 10px;
+}
+
+.top-row.clickable {
+  cursor: pointer;
+}
+
+.top-row.clickable:hover {
+  background: var(--hover);
+}
+
+.top-row .bar-track {
+  margin-top: 0;
+}
+
+.top-head {
+  padding-bottom: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.top-picture {
+  width: 44px;
+  height: 44px;
+}
+
+.top-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.top-time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Past the first few without Premium: blurred in their places, a lock card over them */
+.top-locked {
+  position: relative;
+  /* Room for the lock card however few rows are locked */
+  min-height: 280px;
+}
+
+.top-row.locked {
+  filter: blur(7px);
+  opacity: 0.7;
+  pointer-events: none;
+  user-select: none;
+}
+
+.top-unlock {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 420px;
+  max-width: calc(100% - 32px);
+  padding: 22px 24px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--raised);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.35);
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.top-unlock strong {
+  font-size: 17px;
+}
+
+.top-unlock .button {
+  margin-top: 6px;
+}
+
+/* The list's first three on a podium: the first in the middle and higher, each card in its picture's color */
+.top-podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  align-items: end;
+  margin: 4px 0 20px;
+}
+
+.top-podium-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 20px 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: linear-gradient(180deg, color-mix(in oklch, var(--curve-1, var(--chart)) 30%, var(--surface)), var(--surface) 70%);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.top-podium-step:hover {
+  border-color: color-mix(in oklch, var(--curve-1, var(--chart)) 50%, var(--border));
+}
+
+.top-podium-step.top-place-1 {
+  padding-top: 28px;
+}
+
+.top-podium-picture {
+  width: 140px;
+  height: 140px;
+  border-radius: 14px;
+}
+
+.top-podium-picture.round {
+  border-radius: 50%;
+}
+
+.top-place-1 .top-podium-picture {
+  width: 180px;
+  height: 180px;
+}
+
+.top-podium-medal {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-top: -24px;
+  border-radius: 50%;
+  background: #b8c0cc;
+  box-shadow: 0 0 0 4px var(--surface);
+  color: #16181d;
+  font-weight: 800;
+}
+
+.top-place-1 .top-podium-medal {
+  background: #e3b341;
+}
+
+.top-place-3 .top-podium-medal {
+  background: #c98a5a;
+}
+
+.top-podium-title,
+.top-podium-subtitle {
+  max-width: 100%;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.top-podium-title {
+  font-size: 17px;
+}
+
+.top-podium-plays {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.top-podium-plays strong {
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+}

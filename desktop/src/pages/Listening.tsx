@@ -10,6 +10,7 @@ import { Column, OpenDetailContext } from "../navigation";
 import Detail, { DetailToolbar, Visit } from "./Detail";
 import Overview from "./Overview";
 import Recent from "./Recent";
+import TopList, { ListVisit } from "./TopList";
 import Wrapped from "./Wrapped";
 
 type Tab = "stats" | "recent";
@@ -38,6 +39,7 @@ export default function Listening({ request }: { request: OpenRequest | null }) 
   const [summary, setSummary] = useState<string | null>(null);
   const [inboxVersion, setInboxVersion] = useState(0);
   const openSummary = useCallback((id: string) => {
+    setList(null);
     setVisits([]);
     setIndex(-1);
     setTab("stats");
@@ -45,6 +47,18 @@ export default function Listening({ request }: { request: OpenRequest | null }) 
     scroller()?.scrollTo(0, 0);
   }, []);
   const closeSummary = useCallback(() => setSummary(null), []);
+  // The whole top list on display, over the tabs; the pages opened from it show over it
+  const [list, setList] = useState<ListVisit | null>(null);
+  const listScroll = useRef(0);
+  const openList = useCallback((visit: ListVisit) => {
+    listScroll.current = scroller()?.scrollTop ?? 0;
+    setList(visit);
+    scroller()?.scrollTo(0, 0);
+  }, []);
+  const closeList = useCallback(() => {
+    setList(null);
+    requestAnimationFrame(() => scroller()?.scrollTo(0, listScroll.current));
+  }, []);
   // Opened: the backend marked it seen, so the bell counts again
   const summarySeen = useCallback(() => setInboxVersion((version) => version + 1), []);
 
@@ -111,17 +125,20 @@ export default function Listening({ request }: { request: OpenRequest | null }) 
   // Esc closes the page, Alt+Left and Alt+Right move between the pages visited, as in the Tk window
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (index < 0) return;
+      if (index < 0) {
+        if (event.key === "Escape" && list) closeList();
+        return;
+      }
       if (event.key === "Escape") closeDetail();
       else if (event.altKey && event.key === "ArrowLeft") step(-1);
       else if (event.altKey && event.key === "ArrowRight") step(1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [index, step, closeDetail]);
+  }, [index, step, closeDetail, list, closeList]);
 
   const visit = index >= 0 ? visits[index] : null;
-  const layer = visit !== null || summary !== null;
+  const layer = visit !== null || summary !== null || list !== null;
   return (
     <OpenDetailContext.Provider value={openDetail}>
       {!layer && (
@@ -143,8 +160,12 @@ export default function Listening({ request }: { request: OpenRequest | null }) 
       )}
       {/* A page opened from the summary shows over it, and closing the page returns to the summary */}
       {summary !== null && <div hidden={visit !== null}><Wrapped id={summary} active={visit === null} onClose={closeSummary} onSeen={summarySeen} /></div>}
+      {list !== null && summary === null && (
+        <div hidden={visit !== null}><TopList visit={list} onClose={closeList} /></div>
+      )}
       {/* Both tabs are kept while hidden, so they come back as they were left */}
-      <Overview hidden={layer || tab !== "stats"} openSummary={openSummary} inboxVersion={inboxVersion} />
+      <Overview hidden={layer || tab !== "stats"} openSummary={openSummary} inboxVersion={inboxVersion}
+                openList={openList} />
       <Recent hidden={layer || tab !== "recent"} />
     </OpenDetailContext.Provider>
   );

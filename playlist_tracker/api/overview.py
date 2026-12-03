@@ -8,12 +8,16 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from urllib.parse import urlencode
 
+from playlist_tracker.core import plan
 from playlist_tracker.core.i18n import number, t
 from playlist_tracker.music import artwork, listening
 from playlist_tracker.music.text import (duration_text, hour_buckets, month_name, period_title, plays_text,
                                             summary_text, tracks_text)
 
 TOP_COUNT = 10
+# The whole list a top list card opens, of these kinds
+LIST_COUNT = 50
+LIST_KINDS = ("tracks", "artists", "albums")
 TILES = (("plays", "plays", number), ("time", "minutes", duration_text),
          ("tracks", "tracks", number), ("artists", "artists", number))
 
@@ -63,6 +67,46 @@ def overview(period: str, offset: int) -> dict:
         "timeline": timeline(period, start, end, offset),
         "hours": {"title": t("stats.hours"), "buckets": hour_buckets(listening.hours(start, end))},
         "mood": period_mood(tracks[:1], artists[:1]),
+    }
+
+
+def top_list(kind: str, period: str, offset: int) -> dict:
+    """The whole top list of the period a top list card opens, up to LIST_COUNT rows. Without Premium the first
+    few show and the rest stay blurred under a lock (open is how many show, None when all do)."""
+    if kind not in LIST_KINDS or period not in listening.PERIODS:
+        raise ValueError(kind)
+    offset = 0 if period == "all" else max(0, offset)
+    start, end = listening.period_range(period, offset)
+    if period == "all":
+        start = listening.first_play() or start
+    if kind == "tracks":
+        rows = [{"key": r["key"], "column": "track_key", "title": r["name"], "subtitle": r["artist"],
+                 "plays": r["plays"], "minutes": r["minutes"], "image": cover_url(r["artist"], r["album"], r["name"]),
+                 "colors": picture_colors(artwork.cover_path(r["artist"], r["album"], r["name"]))}
+                for r in listening.top_tracks(start, end, LIST_COUNT)]
+    elif kind == "artists":
+        rows = [{"key": r["key"], "column": "artist_key", "title": r["name"], "subtitle": tracks_text(r["tracks"]),
+                 "plays": r["plays"], "minutes": r["minutes"], "image": artist_url(r["name"]),
+                 "colors": picture_colors(artwork.artist_path(r["name"]))}
+                for r in listening.top_artists(start, end, LIST_COUNT)]
+    else:
+        rows = [{"key": listening.album_key(r["artist_key"], r["album_lower"]), "column": listening.ALBUM,
+                 "title": r["album"], "subtitle": r["artist"], "plays": r["plays"], "minutes": r["minutes"],
+                 "image": cover_url(r["artist"], r["album"], r["name"]),
+                 "colors": picture_colors(artwork.cover_path(r["artist"], r["album"], r["name"]))}
+                for r in listening.top_albums(start, end, LIST_COUNT)]
+    for rank, row in enumerate(rows, start=1):
+        row.update(rank=rank, value_text=number(row["plays"]),
+                   time_text=duration_text(row["minutes"]) if row["minutes"] else "—")
+    shown = plan.limits()["top_rows"]
+    locked = len(rows) - shown if shown is not None and shown < len(rows) else 0
+    return {
+        "kind": kind, "period": period, "offset": offset, "period_title": period_title(period, start, end),
+        "title": t("list.title"), "head": {"title": t(f"list.head.{kind}"), "plays": t("list.head.plays"),
+                                            "time": t("list.head.time")},
+        "rows": rows, "open": shown if locked else None,
+        "lock": {"title": t(f"list.locked.{kind}", count=number(locked)), "text": t("list.locked.text", last=len(rows)),
+                 "action": t("premium.lock.more")} if locked else None,
     }
 
 

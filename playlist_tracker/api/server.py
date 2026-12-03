@@ -42,6 +42,8 @@ class Api:
         self.routes: dict[tuple[str, str], Callable[[dict, dict], object]] = {
             ("GET", "/api/app"): self.app,
             ("GET", "/api/overview"): self.overview,
+            ("GET", "/api/top-list"): lambda query, body: overview.top_list(
+                query.get("kind", "tracks"), query.get("period", "week"), int(query.get("offset", 0))),
             ("GET", "/api/sections"): self.sections,
             ("GET", "/api/genres"): self.genres,
             ("GET", "/api/detail"): self.detail,

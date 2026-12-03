@@ -13,6 +13,7 @@ import { useTexts } from "../i18n";
 import { Mood, moodStyle } from "../mood";
 import { useOpenDetail } from "../navigation";
 import SearchBox from "../components/SearchBox";
+import { ListVisit } from "./TopList";
 import {
   Collage, Discoveries, Diversity, Genres, GenresData, GenreShift, Milestones, MusicAge, SectionsData, Streak, YearAgo,
 } from "./Sections";
@@ -61,8 +62,8 @@ function usePeriodData<T>(route: string, period: Period, offset: number): [T | n
   return [data, error, load];
 }
 
-export default function Overview({ hidden, openSummary, inboxVersion }: {
-  hidden: boolean; openSummary: (id: string) => void; inboxVersion: number;
+export default function Overview({ hidden, openSummary, inboxVersion, openList }: {
+  hidden: boolean; openSummary: (id: string) => void; inboxVersion: number; openList: (visit: ListVisit) => void;
 }) {
   const { t } = useTexts();
   const [period, setPeriod] = useState<Period>("week");
@@ -144,9 +145,19 @@ export default function Overview({ hidden, openSummary, inboxVersion }: {
           <div className="pair">
             <Card icon="tracks" title={t("stats.top_tracks")}>
               <BarList rows={data.top_tracks} empty={empty} column="track_key" />
+              {data.track_hero && (
+                <button className="list-more" onClick={() => openList({ kind: "tracks", period, offset })}>
+                  {t("list.open")}<Icon name="forward" />
+                </button>
+              )}
             </Card>
             <Card icon="artists" title={t("stats.top_artists")}>
               <BarList rows={data.top_artists} empty={empty} round column="artist_key" />
+              {data.artist_hero && (
+                <button className="list-more" onClick={() => openList({ kind: "artists", period, offset })}>
+                  {t("list.open")}<Icon name="forward" />
+                </button>
+              )}
             </Card>
           </div>
           <div className="pair charts">

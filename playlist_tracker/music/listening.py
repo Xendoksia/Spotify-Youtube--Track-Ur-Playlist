@@ -414,7 +414,7 @@ def top_albums(start: datetime, end: datetime, limit: int = 10, artist_key: str 
     with open_db(db_path) as db:
         return [dict(r) for r in db.execute(
             "SELECT artist_key, LOWER(album) AS album_lower, MAX(artist) AS artist, MAX(album) AS album, "
-            "MAX(name) AS name, COUNT(*) AS plays, "
+            "MAX(name) AS name, COUNT(*) AS plays, COALESCE(SUM(ms_played), 0) / 60000 AS minutes, "
             "MAX(played_at) AS last_played "
             "FROM listens WHERE played_at >= ? AND played_at < ? AND COALESCE(album, '') != '' "
             f"AND {where} "
