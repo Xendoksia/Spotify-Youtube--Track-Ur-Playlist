@@ -10,7 +10,7 @@ import Icon, { IconName } from "../components/Icon";
 import { useCountUp } from "../components/motion";
 import Picture from "../components/Picture";
 import Sigil from "../components/Sigil";
-import { crackleSamples, fireworksSamples, heartbeatSamples, holdEffect, playEffect, stopEffect, typingSamples } from "../effects";
+import { crackleSamples, fireworksSamples, heartbeatSamples, springSamples, holdEffect, playEffect, stopEffect, typingSamples } from "../effects";
 import { AppInfo, makeTexts, TextsContext, useTexts } from "../i18n";
 import type { Mood } from "../mood";
 import { Column, useOpenDetail } from "../navigation";
@@ -18,6 +18,7 @@ import { holdPreview, playPreview, preloadPreview, stopPreview } from "../previe
 import AnalogPartView, { AnalogPart, ANALOG_PARTS } from "./WrappedAnalog";
 import EndPartView, { EndPart, END_PARTS, SkyBackdrop, SkyIntro, StageCurtain, TYPE_MS, TYPE_START_MS } from "./WrappedEnds";
 import NewYearPartView, { NewYearBackdrop, NewYearFireworks, NewYearPart, NEWYEAR_PARTS, NY_BURSTS, NY_RISE_MS } from "./WrappedNewYear";
+import SpringPartView, { SpringBackdrop, SpringPart, SPRING_PARTS } from "./WrappedSpring";
 import ScenePartView, { ScenePart, SCENE_PARTS } from "./WrappedScene";
 import SkyPartView, { SkyPart, SKY_PARTS } from "./WrappedSky";
 
@@ -47,6 +48,7 @@ type Part =
   | AnalogPart
   | SkyPart
   | NewYearPart
+  | SpringPart
   | EndPart
 ;
 
@@ -81,7 +83,7 @@ interface Slide {
   sky_intro?: string | null;
   /** The song whose 30 second preview plays while the slide shows */
   song?: { artist: string; title: string } | null;
-  /** A season's sky behind the slide and how many flakes fall on it (api/wrapped_newyear.py BACKDROPS) */
+  /** A season's sky behind the slide and how many flakes or petals fall on it (api/wrapped_newyear.py BACKDROPS) */
   backdrop?: string;
   snow?: number;
   /** The New Year's first slide: fireworks go up as its countdown ends, and its other parts wait this long for it */
@@ -547,12 +549,19 @@ function PartView({ part, order, wait = 0 }: { part: Part; order: number; wait?:
     default:
       if (END_PARTS.has(part.type)) content = <EndPartView part={part as EndPart} />;
       else if (NEWYEAR_PARTS.has(part.type)) content = <NewYearPartView part={part as NewYearPart} />;
+      else if (SPRING_PARTS.has(part.type)) content = <SpringPartView part={part as SpringPart} />;
       else if (SKY_PARTS.has(part.type)) content = <SkyPartView part={part as SkyPart} />;
       else if (ANALOG_PARTS.has(part.type)) content = <AnalogPartView part={part as AnalogPart} />;
       else if (SCENE_PARTS.has(part.type)) content = <ScenePartView part={part as ScenePart} />;
       else return null;
   }
   return <div className={`reveal${"gap" in part && part.gap ? " gap" : ""}`} style={style}>{content}</div>;
+}
+
+/** A season's sky behind the slides, its own color and as much snow or petals falling as the slide has */
+function SeasonBackdrop({ season, look, count = 0 }: { season: string; look?: string; count?: number }) {
+  if (season === "spring") return <SpringBackdrop look={look ?? "morning"} petals={count} />;
+  return <NewYearBackdrop look={look ?? "night"} snow={count} />;
 }
 
 /** How long the stage's lights take to drift round once (as on the phone, wrapped_stage.dart) */
@@ -604,7 +613,7 @@ export function WrappedStory({ id, slide }: { id: string; slide: number }) {
     <TextsContext.Provider value={texts}>
       <div className={`page wrapped story${data.season ? ` season-${data.season}` : ""}`} style={{ "--stage-h": slideHue(data, slide) } as CSSProperties}>
         <div className="stage-back" aria-hidden="true">
-          {data.season ? <NewYearBackdrop look={shown.backdrop ?? "night"} snow={shown.snow ?? 0} />
+          {data.season ? <SeasonBackdrop season={data.season} look={shown.backdrop} count={shown.snow} />
             : data.sky ? <SkyBackdrop look={data.sky} moon={slide !== 0} /> : <StageLayer hue={slideHue(data, slide)} fade={false} />}
         </div>
         {shown.curtain && <StageCurtain />}
@@ -686,6 +695,7 @@ export default function Wrapped({ id, active, onClose, onSeen }: {
       return { samples: fireworksSamples(NY_BURSTS.map((burst) => burst[3]), NY_RISE_MS), loop: false };
     }
     if (parts.some((part) => part.type === "fireplace")) return { samples: crackleSamples(), loop: true };
+    if (parts.some((part) => part.type === "bloom")) return { samples: springSamples(400, 80, 1300), loop: false };
     return parts.some((part) => part.type === "pulse") ? { samples: heartbeatSamples(), loop: true } : null;
   }, [data, index]);
   useEffect(() => {
@@ -758,7 +768,7 @@ export default function Wrapped({ id, active, onClose, onSeen }: {
   return (
     <div className={`page wrapped${data.season ? ` season-${data.season}` : ""}`} style={{ "--stage-h": slideHue(data, index) } as CSSProperties}>
       <div className="stage-back" aria-hidden="true">
-        {data.season ? <NewYearBackdrop look={slide.backdrop ?? "night"} snow={slide.snow ?? 0} />
+        {data.season ? <SeasonBackdrop season={data.season} look={slide.backdrop} count={slide.snow} />
           : data.sky ? <SkyBackdrop look={data.sky} moon={index !== 0} /> : (
           <>
             {below !== index && below < count && <StageLayer key={`below${below}`} hue={slideHue(data, below)} fade={false} />}

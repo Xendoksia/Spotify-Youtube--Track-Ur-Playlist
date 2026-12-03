@@ -15,6 +15,7 @@ from playlist_tracker.api.overview import artist_url, cover_url, period_mood
 from playlist_tracker.api import wrapped_analog as analog_parts
 from playlist_tracker.api import wrapped_ends as ends
 from playlist_tracker.api import wrapped_newyear as newyear_parts
+from playlist_tracker.api import wrapped_spring as spring_parts
 from playlist_tracker.api import wrapped_scene as scene
 from playlist_tracker.api import wrapped_sky as sky_parts
 from playlist_tracker.api.sections import ALL_ROWS, decade_name, percent, share
@@ -291,7 +292,7 @@ def summary(value: str) -> dict:
     sky_look = (wrapped.SKY_LOOKS[forced == "sky2"] if forced in ("sky", "sky2") else wrapped.sky_look(start, end)) \
         if look == "sky" else None
     stage, analog, sky = look == "stage", look == "analog", look == "sky"
-    newyear = look == "newyear"
+    newyear, spring = look == "newyear", look == "spring"
 
     def of_period(key: str) -> str:
         # "Song of the year" for "Song of the month"
@@ -381,6 +382,10 @@ def summary(value: str) -> dict:
         # A countdown to the big number, fireworks going up as it ends, and the rest coming after it
         add("intro", {"caption": caption, "parts": [newyear_parts.countdown(parts[0])] + parts[1:],
                       "wait": newyear_parts.COUNTDOWN_MS, "fireworks": True})
+    elif spring:
+        # A bud opening on the big number, the rest after it
+        add("intro", {"caption": caption, "parts": spring_parts.bloom(parts[0], parts[1:]),
+                      "wait": spring_parts.BLOOM_MS})
     else:
         # The clouds part before the moon, or the sun comes up
         add("intro", {"caption": caption, "parts": parts, "sky_intro": sky_look})
@@ -404,6 +409,8 @@ def summary(value: str) -> dict:
             parts = sky_parts.moons(start, end, track, cover_url(track["artist"], track["album"], track["name"]), year)
         elif newyear:
             parts = newyear_parts.musicbox(track, cover_url(track["artist"], track["album"], track["name"]))
+        elif spring:
+            parts = spring_parts.egg(track, cover_url(track["artist"], track["album"], track["name"]))
         add("song", {"caption": t(of_period("wrapped.track.caption")), "parts": parts,
                        "open": {"column": "track_key", "key": track["key"]},
                        # Its 30 second preview plays while the slide shows
@@ -439,6 +446,8 @@ def summary(value: str) -> dict:
             told = race_story(start, end, artist, artists_all[1], year) if len(artists_all) > 1 else None
             parts = newyear_parts.greeting(artist, artist_url(artist["name"]), told[0] if told else None,
                                            bool(told and told[1]), f"{t(of_period('wrapped.artist.caption'))} · {title}")
+        elif spring:
+            parts = spring_parts.cherry(artist, artist_url(artist["name"]), race[0]["title"] if race else "")
         # The artist's song played most in the period plays while the slide shows
         song = song_by(artist)
         add("artist", {"caption": t(of_period("wrapped.artist.caption")), "parts": parts,
@@ -461,6 +470,12 @@ def summary(value: str) -> dict:
             parts = sky_parts.bubbles(tracks, [cover_url(r["artist"], r["album"], r["name"]) for r in tracks], parts[0])
         elif newyear:
             parts = newyear_parts.advent(tracks, [cover_url(r["artist"], r["album"], r["name"]) for r in tracks])
+        elif spring:
+            pair = sorted(tied)
+            parts = spring_parts.honeycomb(tracks, [cover_url(r["artist"], r["album"], r["name"]) for r in tracks],
+                                           t("wrapped.setlist.tie", first=tracks[pair[0]]["name"],
+                                             second=tracks[pair[1]]["name"], count=number(tracks[pair[0]]["plays"]))
+                                           if len(pair) >= 2 else "")
         # The highest song not played on a slide before
         add("tracks", {"caption": t("wrapped.tracks.caption"), "song": song_of(tracks), "parts": parts})
     if len(artists) > 1:
@@ -471,6 +486,7 @@ def summary(value: str) -> dict:
                         else analog_parts.shelf(start, end, artists, artist_url(artists[0]["name"])) if analog
                         else sky_parts.orbit(artists, artist_url) if sky
                         else newyear_parts.lights(artists, artist_url) if newyear
+                        else spring_parts.kites(artists, artist_url) if spring
                         else artists_parts(start, end, artists)})
     if new_tracks:
         # The new song played most that no slide before played, its artist bright among the others
@@ -509,6 +525,9 @@ def summary(value: str) -> dict:
         if newyear and new_artists:
             parts = newyear_parts.snowflakes(new_artists, sorted(shown, key=lambda a: a["first_played"]), bright, best,
                                              len(new_tracks), year)
+        if spring and new_artists:
+            parts = spring_parts.butterflies(new_artists, sorted(shown, key=lambda a: a["first_played"]), bright, best,
+                                             len(new_tracks), year)
         add("discoveries", {"caption": t("wrapped.discoveries.caption"), "parts": parts,
                        "song": song_of([best]) if best else None})
     if totals["plays"]:
@@ -535,6 +554,7 @@ def summary(value: str) -> dict:
         add("rhythm", {"caption": t("wrapped.rhythm.caption"), "parts": scene.pulse(hours) if stage
                        else analog_parts.equalizer(hours) if analog
                        else newyear_parts.fireplace(hours) if newyear
+                       else spring_parts.sundial(hours, analog_parts.day_part(hours)) if spring
                        else sky_parts.sky_clock(hours, analog_parts.day_part(hours), calendar, busiest_text) if sky else [
             {"type": "clock", "hours": hours, "peak": f"{peak:02d}:00", "label": t("wrapped.peak_hour.short")},
             calendar,
@@ -548,7 +568,8 @@ def summary(value: str) -> dict:
         add("identity", {"caption": t("wrapped.identity.caption"), "song": song_of(by_age),
                          "parts": scene.receipt(card, oldest, card["oldest_year"], totals["plays"], title) if stage
                          else analog_parts.radio(card) if analog else sky_parts.cake(card) if sky
-                         else newyear_parts.postcard(card) if newyear else [card]})
+                         else newyear_parts.postcard(card) if newyear
+                         else spring_parts.seeds(card) if spring else [card]})
     def genre_cover(artist: dict) -> str | None:
         """The cover of an artist's song played most in the period, for its genre's crate."""
         best = listening.top_tracks(start, end, 1, artist_key=artist["key"])
@@ -559,7 +580,8 @@ def summary(value: str) -> dict:
         # A song of the genre's artists played most, one no slide before played
         add("genres", {"caption": t("wrapped.genres.caption"),
                        "song": next(filter(None, (song_by(a) for a in genre_artists.get(name, []))), None),
-                       "parts": newyear_parts.cookies(genres, capitalized) if newyear else [{
+                       "parts": newyear_parts.cookies(genres, capitalized) if newyear
+                       else spring_parts.bouquet(genres, capitalized) if spring else [{
             "type": "spotlight", "name": capitalized(name), "family": genre_family(name),
             "share": t("wrapped.genre.share", value=t("stats.percent", value=round(share))),
             "message": t(genre_message(name, genres[1][0] if len(genres) > 1 else None)),
@@ -587,13 +609,15 @@ def summary(value: str) -> dict:
             end_part = ends.starmap(title, totals, tracks, artists, genre, year)
         elif newyear:
             end_part = newyear_parts.finale(start, totals, tracks, artists, genre, year)
+        elif spring:
+            end_part = spring_parts.popup(title, totals, tracks, artists, genre, year)
         else:
             end_part = ends.sleeve(title, start, year, totals, tracks, artists, genre)
         add("closing", {"caption": "", "parts": [end_part]})
-    # A season's sky changes with its slides, each with its own snow falling
-    if newyear:
+    # A season's sky changes with its slides, each with its own snow (petals) falling
+    if newyear or spring:
         for slide in slides:
-            slide["backdrop"], slide["snow"] = newyear_parts.BACKDROPS[slide["kind"]]
+            slide["backdrop"], slide["snow"] = (newyear_parts if newyear else spring_parts).BACKDROPS[slide["kind"]]
     # The stage takes each slide's color from its picture, and the others turn on from the month's
     return {"id": value, "title": t("wrapped.title", month=title), "slides": slides, "theme": look, "sky": sky_look,
             "season": look if look in wrapped.SEASONS else None, "mood": period_mood(tracks[:1], artists[:1])}

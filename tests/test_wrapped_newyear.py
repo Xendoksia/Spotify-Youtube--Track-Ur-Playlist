@@ -2,6 +2,7 @@ import unittest
 from unittest import mock
 
 from playlist_tracker.api import wrapped_newyear as newyear
+from playlist_tracker.api import wrapped_spring as spring
 
 
 def artists(*plays):
@@ -27,6 +28,14 @@ class WrappedNewYearTest(unittest.TestCase):
         self.assertEqual(set(newyear.BACKDROPS),
                          {"intro", "song", "artist", "tracks", "artists", "discoveries", "rhythm", "identity",
                           "genres", "closing"})
+
+
+    def test_the_kites(self):
+        with mock.patch.object(spring, "t", side_effect=lambda key, **values: key):
+            self.assertEqual(spring.kites_fact(artists(85, 84, 79)), "wrapped.kites.close")
+            self.assertEqual(spring.kites_fact(artists(85, 60, 40)), "wrapped.lights.gap")
+            self.assertEqual(spring.kites_fact(artists(50, 50)), "wrapped.kites.tie")
+        self.assertEqual(set(spring.BACKDROPS), set(newyear.BACKDROPS))
 
 
 if __name__ == "__main__":

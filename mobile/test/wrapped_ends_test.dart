@@ -49,4 +49,10 @@ void main() {
     // Silent until the first rocket goes up at three seconds
     expect(fireworks.sublist(0, 3 * 22050).every((s) => s == 0), isTrue);
   });
+
+  test('the spring morning sounds the same as on the desktop app', () {
+    final morning = springSamples(400, 80, 1300);
+    expect(morning.length, 5 * 22050);
+    expect([for (final s in morning.sublist(9000, 9004)) s.toStringAsFixed(6)], ['0.045616', '-0.082804', '-0.202595', '-0.247422']);
+  });
 }

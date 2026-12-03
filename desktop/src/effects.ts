@@ -1,7 +1,7 @@
 /** The summary's sound effects, worked out here rather than recorded (as the phone's data/effects.dart, by the same
  * sums so both apps sound alike): a typewriter's keys and its bell on the analog theme's first slide, a
- * heartbeat on the stage theme's pulse, and the New Year's fireworks and its fire crackling in the fireplace. One
- * plays at a time, beside the songs' previews (preview.ts) */
+ * heartbeat on the stage theme's pulse, the New Year's fireworks and its fire crackling in the fireplace, and the
+ * spring's morning on its first slide. One plays at a time, beside the songs' previews (preview.ts) */
 
 const RATE = 22050;
 
@@ -184,6 +184,62 @@ export function fireworksSamples(launches: number[], riseMs: number): Float32Arr
     addBoom(out, (launch + riseMs) / 1000, i % 3 === 0 ? 1 : 0.75, 600 + i * 50);
   });
   return clip(loudest(out, 0.9));
+}
+
+/** A small bell's note: its tone and an octave over it, fading */
+function addChime(out: Float32Array, at: number, freq: number, loud: number) {
+  const start = Math.round(at * RATE);
+  for (let s = 0; s < 1.6 * RATE && start + s < out.length; s++) {
+    const t = s / RATE;
+    const attack = Math.min(1, t / 0.004);
+    out[start + s] += loud * attack * (Math.sin(2 * Math.PI * freq * t) * Math.exp(-t / 0.6)
+      + 0.3 * Math.sin(4 * Math.PI * freq * t) * Math.exp(-t / 0.25));
+  }
+}
+
+/** A bird's chirp: a quick whistle falling from high to low, swelling and fading */
+function addChirp(out: Float32Array, at: number, high: number, low: number, length: number, loud: number) {
+  const start = Math.round(at * RATE);
+  let phase = 0;
+  for (let s = 0; s < length * RATE && start + s < out.length; s++) {
+    const t = s / (length * RATE);
+    phase += (2 * Math.PI * (high + (low - high) * t)) / RATE;
+    out[start + s] += loud * Math.sin(Math.PI * t) * Math.sin(phase);
+  }
+}
+
+/** A bird's trill: a whistle wavering fast round its tone */
+function addTrill(out: Float32Array, at: number, freq: number, length: number, loud: number) {
+  const start = Math.round(at * RATE);
+  let phase = 0;
+  for (let s = 0; s < length * RATE && start + s < out.length; s++) {
+    const t = s / RATE;
+    phase += (2 * Math.PI * (freq + 350 * Math.sin(2 * Math.PI * 28 * t))) / RATE;
+    out[start + s] += loud * Math.sin((Math.PI * t) / length) * Math.sin(phase);
+  }
+}
+
+/** The spring intro's morning: a bell for each petal of the bud as it opens (from openMs, stepMs apart), a softer
+ * one as the number comes at numberMs, two birds calling over a breath of wind */
+export function springSamples(openMs: number, stepMs: number, numberMs: number): Float32Array {
+  const out = new Float32Array(Math.round(5 * RATE));
+  const wind = rumble(out.length, 71, 0.01);
+  for (let s = 0; s < out.length; s++) {
+    const t = s / out.length;
+    out[s] += 3 * wind[s] * Math.sin(Math.PI * t);
+  }
+  [1047, 1175, 1319, 1568, 1760].forEach((freq, i) => addChime(out, (openMs + i * stepMs) / 1000, freq, 0.22));
+  addChime(out, numberMs / 1000, 2093, 0.16);
+  // The first bird: three falling chirps, now and again
+  for (const at of [0.15, 1.9, 3.5]) {
+    for (let k = 0; k < 3; k++) addChirp(out, at + k * 0.11, 4600, 2600, 0.06, 0.12);
+  }
+  // The second bird answering with a trill and a rising call
+  for (const at of [1.0, 2.7, 4.1]) {
+    addTrill(out, at, 3300, 0.32, 0.08);
+    addChirp(out, at + 0.4, 2400, 3800, 0.12, 0.09);
+  }
+  return clip(loudest(out, 0.8));
 }
 
 function clip(out: Float32Array): Float32Array {

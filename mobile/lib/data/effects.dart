@@ -1,7 +1,7 @@
 /// The summary's sound effects, worked out here rather than recorded (as the desktop app's effects.ts, by the same
 /// sums so both apps sound alike): a typewriter's keys and its bell on the analog theme's first slide, a heartbeat
-/// on the stage theme's pulse, and the New Year's fireworks and its fire crackling in the fireplace. One plays at a
-/// time, beside the songs' previews (preview.dart)
+/// on the stage theme's pulse, the New Year's fireworks and its fire crackling in the fireplace, and the spring's
+/// morning on its first slide. One plays at a time, beside the songs' previews (preview.dart)
 library;
 
 import 'dart:math' as math;
@@ -200,6 +200,67 @@ Float64List fireworksSamples(List<int> launches, double riseMs) {
     _addBoom(out, (launch + riseMs) / 1000, i % 3 == 0 ? 1 : 0.75, 600 + i * 50);
   }
   return _clip(_loudest(out, 0.9));
+}
+
+/// A small bell's note: its tone and an octave over it, fading
+void _addChime(Float64List out, double at, double freq, double loud) {
+  final start = (at * _rate).round();
+  for (var s = 0; s < 1.6 * _rate && start + s < out.length; s++) {
+    final t = s / _rate;
+    final attack = math.min(1.0, t / 0.004);
+    out[start + s] += loud *
+        attack *
+        (math.sin(2 * math.pi * freq * t) * math.exp(-t / 0.6) + 0.3 * math.sin(4 * math.pi * freq * t) * math.exp(-t / 0.25));
+  }
+}
+
+/// A bird's chirp: a quick whistle falling from high to low, swelling and fading
+void _addChirp(Float64List out, double at, double high, double low, double length, double loud) {
+  final start = (at * _rate).round();
+  var phase = 0.0;
+  for (var s = 0; s < length * _rate && start + s < out.length; s++) {
+    final t = s / (length * _rate);
+    phase += 2 * math.pi * (high + (low - high) * t) / _rate;
+    out[start + s] += loud * math.sin(math.pi * t) * math.sin(phase);
+  }
+}
+
+/// A bird's trill: a whistle wavering fast round its tone
+void _addTrill(Float64List out, double at, double freq, double length, double loud) {
+  final start = (at * _rate).round();
+  var phase = 0.0;
+  for (var s = 0; s < length * _rate && start + s < out.length; s++) {
+    final t = s / _rate;
+    phase += 2 * math.pi * (freq + 350 * math.sin(2 * math.pi * 28 * t)) / _rate;
+    out[start + s] += loud * math.sin(math.pi * t / length) * math.sin(phase);
+  }
+}
+
+/// The spring intro's morning: a bell for each petal of the bud as it opens (from [openMs], [stepMs] apart), a
+/// softer one as the number comes at [numberMs], two birds calling over a breath of wind
+Float64List springSamples(int openMs, int stepMs, int numberMs) {
+  final out = Float64List((5 * _rate).round());
+  final wind = _rumble(out.length, 71, 0.01);
+  for (var s = 0; s < out.length; s++) {
+    final t = s / out.length;
+    out[s] += 3 * wind[s] * math.sin(math.pi * t);
+  }
+  for (final (i, freq) in [1047.0, 1175.0, 1319.0, 1568.0, 1760.0].indexed) {
+    _addChime(out, (openMs + i * stepMs) / 1000, freq, 0.22);
+  }
+  _addChime(out, numberMs / 1000, 2093, 0.16);
+  // The first bird: three falling chirps, now and again
+  for (final at in [0.15, 1.9, 3.5]) {
+    for (var k = 0; k < 3; k++) {
+      _addChirp(out, at + k * 0.11, 4600, 2600, 0.06, 0.12);
+    }
+  }
+  // The second bird answering with a trill and a rising call
+  for (final at in [1.0, 2.7, 4.1]) {
+    _addTrill(out, at, 3300, 0.32, 0.08);
+    _addChirp(out, at + 0.4, 2400, 3800, 0.12, 0.09);
+  }
+  return _clip(_loudest(out, 0.8));
 }
 
 Float64List _clip(Float64List out) {

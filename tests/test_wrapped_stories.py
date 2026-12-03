@@ -19,6 +19,8 @@ class WrappedStoryTest(unittest.TestCase):
             # The year's summary always has the New Year's look
             self.assertEqual(wrapped.theme(datetime(2026, 1, 1), datetime(2027, 1, 1)), "newyear")
             self.assertEqual(wrapped.theme(datetime(2027, 1, 1), datetime(2028, 1, 1)), "newyear")
+            # March, whose summary opens on the first of April, has the spring's look
+            self.assertEqual(wrapped.theme(datetime(2027, 3, 1), datetime(2027, 4, 1)), "spring")
         with mock.patch.dict(os.environ, {"PLAYLIST_TRACKER_WRAPPED_THEME": "sky"}):
             self.assertEqual(wrapped.theme(datetime(2026, 9, 1), datetime(2026, 10, 1)), "sky")
 

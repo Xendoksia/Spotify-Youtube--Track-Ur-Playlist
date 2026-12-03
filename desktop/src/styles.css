@@ -12513,3 +12513,935 @@ a.trk-list-name:hover {
     animation: none;
   }
 }
+
+/* The summary's spring theme (WrappedSpring.tsx), drawn at the phone's size and scaled up: a fresh morning after
+ * rain in blossom pink, leaf green and sunny yellow. Its sky uses the New Year's layers (.ny-backdrop, .ny-sky) */
+.page.wrapped.season-spring {
+  --sp-pink: oklch(0.84 0.1 355);
+  --sp-leaf: oklch(0.72 0.17 140);
+  --sp-sun: oklch(0.9 0.14 95);
+}
+
+.page.wrapped.season-spring .wrapped-caption {
+  color: oklch(0.93 0.07 100);
+}
+
+.sp-morning {
+  background: radial-gradient(circle at 80% 8%, oklch(0.8 0.12 90 / 0.45), transparent 45%),
+    linear-gradient(oklch(0.42 0.09 225), oklch(0.26 0.07 200));
+}
+
+.sp-meadow {
+  background: radial-gradient(circle at 50% 0%, oklch(0.6 0.12 150 / 0.45), transparent 55%),
+    linear-gradient(oklch(0.36 0.09 160), oklch(0.2 0.06 175));
+}
+
+.sp-blossom {
+  background: radial-gradient(circle at 50% 0%, oklch(0.7 0.12 350 / 0.45), transparent 55%),
+    linear-gradient(oklch(0.38 0.1 345), oklch(0.22 0.07 320));
+}
+
+.sp-petals {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.sp-petals span {
+  position: absolute;
+  top: -20px;
+  border-radius: 80% 10% 80% 10%;
+  will-change: transform;
+  animation: sp-petal linear infinite;
+}
+
+.sp-petals span.off {
+  display: none;
+}
+
+@keyframes sp-petal {
+  to {
+    transform: translate(var(--dx), calc(100vh + 40px)) rotate(540deg);
+  }
+}
+
+/* The intro: a bud opening on the month's minutes */
+.sp-bloom {
+  position: relative;
+  width: 300px;
+  height: 300px;
+  margin-bottom: 8px;
+}
+
+.sp-bloom svg {
+  overflow: visible;
+}
+
+.sp-stem {
+  fill: none;
+  stroke: oklch(0.45 0.1 140);
+  stroke-width: 8;
+}
+
+.sp-bud-petal {
+  transform: rotate(var(--a));
+  transform-origin: 150px 150px;
+  animation: sp-open 1400ms cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+
+@keyframes sp-open {
+  from {
+    transform: rotate(var(--a)) scale(0.05);
+  }
+}
+
+.sp-bud-heart {
+  fill: oklch(0.96 0.04 95);
+  transform-origin: 150px 150px;
+  animation: sp-heart 600ms 1000ms both;
+}
+
+@keyframes sp-heart {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+.sp-bloom-number {
+  position: absolute;
+  top: 118px;
+  right: 0;
+  left: 0;
+  color: oklch(0.32 0.08 350);
+  font-size: 42px;
+  font-weight: 900;
+  line-height: 1;
+  text-align: center;
+  animation: sp-heart 600ms 1300ms both;
+}
+
+.sp-bloom-number span {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* The song of the month hatching from an egg in its nest */
+.sp-egg {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 330px;
+}
+
+.sp-nest-box {
+  position: relative;
+  width: 300px;
+  height: 260px;
+}
+
+.sp-nest {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+}
+
+.sp-nest path {
+  fill: none;
+  stroke-width: 5;
+}
+
+.sp-egg-shell {
+  position: absolute;
+  top: 20px;
+  left: 80px;
+  width: 140px;
+  height: 180px;
+}
+
+.sp-egg-cover {
+  width: 140px;
+  height: 180px;
+  border-radius: 50% 50% 46% 46% / 60% 60% 40% 40%;
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.35);
+  animation: sp-hatch 600ms 1600ms both;
+}
+
+@keyframes sp-hatch {
+  from {
+    filter: brightness(0.4);
+  }
+}
+
+.sp-egg-top,
+.sp-egg-low {
+  position: absolute;
+  left: 0;
+  width: 140px;
+  background: oklch(0.9 0.04 200);
+}
+
+.sp-egg-top {
+  top: 0;
+  height: 95px;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  clip-path: polygon(0 0, 100% 0, 100% 85%, 85% 100%, 70% 82%, 55% 100%, 40% 82%, 25% 100%, 10% 82%, 0 95%);
+  animation: sp-wobble 300ms 300ms 4 alternate, sp-shell-top 1000ms 1500ms cubic-bezier(0.5, -0.3, 0.6, 1) both;
+}
+
+.sp-egg-low {
+  bottom: 0;
+  height: 100px;
+  border-radius: 0 0 50% 50% / 0 0 80% 80%;
+  clip-path: polygon(0 15%, 10% 0, 25% 18%, 40% 0, 55% 18%, 70% 0, 85% 18%, 100% 5%, 100% 100%, 0 100%);
+  animation: sp-wobble 300ms 300ms 4 alternate, sp-shell-low 800ms 1500ms ease-in both;
+}
+
+@keyframes sp-wobble {
+  to {
+    rotate: 6deg;
+  }
+}
+
+@keyframes sp-shell-top {
+  to {
+    opacity: 0;
+    transform: translate(40px, -160px) rotate(40deg);
+  }
+}
+
+@keyframes sp-shell-low {
+  to {
+    opacity: 0;
+    transform: translateY(60px);
+  }
+}
+
+.sp-egg-name {
+  margin-top: 6px;
+  font-size: 32px;
+  font-weight: 800;
+}
+
+.sp-egg-artist {
+  color: rgb(255 255 255 / 0.8);
+  font-size: 17px;
+}
+
+.sp-egg-line {
+  margin-top: 8px;
+  color: var(--sp-sun);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* The artist of the month as a cherry tree in blossom, a blossom for each play */
+.sp-cherry {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 330px;
+}
+
+.sp-tree {
+  position: relative;
+  width: 300px;
+  height: 330px;
+}
+
+.sp-trunk {
+  fill: none;
+  stroke: oklch(0.35 0.05 40);
+  stroke-width: 14;
+  stroke-linecap: round;
+}
+
+.sp-crown {
+  fill: oklch(0.55 0.08 350 / 0.25);
+}
+
+.sp-blossom {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sp-pop 400ms cubic-bezier(0.3, 1.7, 0.6, 1) both;
+}
+
+@keyframes sp-pop {
+  from {
+    transform: scale(0);
+  }
+}
+
+.sp-tree-photo {
+  position: absolute;
+  top: 75px;
+  left: 105px;
+  width: 90px;
+  height: 90px;
+  box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--sp-pink);
+  animation: sp-pop 600ms 300ms cubic-bezier(0.3, 1.5, 0.6, 1) both;
+}
+
+.sp-cherry-name {
+  font-size: 32px;
+  font-weight: 800;
+}
+
+.sp-cherry-line {
+  color: var(--sp-pink);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.sp-cherry-note {
+  margin-top: 4px;
+  color: rgb(255 255 255 / 0.8);
+  font-size: 14px;
+}
+
+/* The top songs in the cells of a honeycomb, bees flying round, their names in a list under it */
+.sp-honey {
+  width: 358px;
+}
+
+.sp-comb {
+  position: relative;
+  height: 290px;
+}
+
+.sp-cell {
+  position: absolute;
+  padding: 5px;
+  box-sizing: border-box;
+  clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%);
+  background: var(--sp-sun);
+  animation: sp-cell 600ms cubic-bezier(0.3, 1.5, 0.6, 1) both;
+}
+
+@keyframes sp-cell {
+  from {
+    transform: scale(0) rotate(-60deg);
+  }
+}
+
+.sp-cell-cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%);
+}
+
+.sp-cell-badge {
+  position: absolute;
+  bottom: 10%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  border-radius: 50%;
+  background: var(--sp-sun);
+  color: oklch(0.3 0.06 60);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.sp-bee {
+  position: absolute;
+  top: 0;
+  left: 0;
+  animation: sp-buzz linear infinite;
+}
+
+@keyframes sp-buzz {
+  to {
+    offset-distance: 100%;
+  }
+}
+
+.sp-wing {
+  fill: rgb(255 255 255 / 0.7);
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: sp-wing 80ms linear infinite alternate;
+}
+
+@keyframes sp-wing {
+  to {
+    transform: scaleY(0.4);
+  }
+}
+
+.sp-honey-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.sp-honey-list li {
+  display: flex;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.sp-honey-list b:first-child {
+  flex: none;
+  width: 14px;
+  color: var(--sp-sun);
+}
+
+.sp-honey-list span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The top artists as kites, each as high as its plays, their strings meeting below */
+.sp-kites {
+  position: relative;
+  width: 358px;
+  height: 470px;
+}
+
+.sp-strings {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.sp-strings path {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.4);
+}
+
+.sp-kite {
+  position: absolute;
+  width: 70px;
+  animation-name: sp-kite-up, sp-bob;
+  animation-timing-function: cubic-bezier(0.3, 1.1, 0.5, 1), ease-in-out;
+  animation-iteration-count: 1, infinite;
+  animation-direction: normal, alternate;
+  animation-fill-mode: both, none;
+}
+
+@keyframes sp-kite-up {
+  from {
+    opacity: 0;
+    transform: translateY(500px);
+  }
+}
+
+@keyframes sp-bob {
+  to {
+    translate: 0 -10px;
+    rotate: 3deg;
+  }
+}
+
+.sp-kite-sail {
+  display: block;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 4px;
+  transform: rotate(45deg);
+}
+
+.sp-kite-sail .picture {
+  width: 68px;
+  height: 68px;
+  border-radius: 0;
+  transform: rotate(-45deg) translate(-10px, -10px);
+}
+
+.sp-kite-name {
+  display: block;
+  margin-top: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.sp-kite-plays {
+  display: block;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* The new artists as butterflies landing in the order they were met, small ones fluttering round them */
+.sp-flies {
+  position: relative;
+  width: 358px;
+  height: 500px;
+}
+
+.sp-fly-small {
+  position: absolute;
+  opacity: 0.7;
+  animation: sp-flit ease-in-out infinite alternate;
+}
+
+@keyframes sp-flit {
+  to {
+    translate: 14px -18px;
+  }
+}
+
+.sp-wings {
+  transform-origin: 20px 15px;
+  animation: sp-flap 250ms ease-in-out infinite alternate;
+}
+
+@keyframes sp-flap {
+  to {
+    transform: scaleX(0.45);
+  }
+}
+
+.sp-fly {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 110px;
+  animation-name: sp-arrive, sp-flit;
+  animation-timing-function: cubic-bezier(0.3, 1.1, 0.5, 1), ease-in-out;
+  animation-iteration-count: 1, infinite;
+  animation-direction: normal, alternate;
+  animation-fill-mode: both, none;
+}
+
+@keyframes sp-arrive {
+  from {
+    opacity: 0;
+    transform: translate(-300px, 300px) scale(0.3);
+  }
+}
+
+.sp-fly span {
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.sp-fly.gold span,
+.sp-flies-foot {
+  color: var(--sp-sun);
+}
+
+.sp-flies-foot {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* The hours on a sundial, the shadow turning to the hour played most while the sun goes over */
+.sp-sundial {
+  position: relative;
+  width: 340px;
+  padding-top: 50px;
+}
+
+.sp-sun {
+  position: absolute;
+  top: 0;
+  right: 10px;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--sp-sun);
+  box-shadow: 0 0 50px var(--sp-sun);
+  animation: sp-arc 2600ms 600ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+@keyframes sp-arc {
+  from {
+    transform: translate(-260px, 120px);
+  }
+}
+
+.sp-dial {
+  fill: oklch(0.85 0.04 90 / 0.15);
+  stroke: oklch(0.9 0.04 90 / 0.5);
+}
+
+.sp-mark {
+  animation: sp-glow 400ms both;
+}
+
+@keyframes sp-glow {
+  from {
+    opacity: 0;
+  }
+}
+
+.sp-dial-hour {
+  fill: rgb(255 255 255 / 0.7);
+  font-size: 11px;
+}
+
+.sp-dial-hour.middle {
+  text-anchor: middle;
+}
+
+.sp-dial-hour.end {
+  text-anchor: end;
+}
+
+.sp-shadow {
+  fill: oklch(0.15 0.02 260 / 0.75);
+  transform-origin: 150px 160px;
+  animation: sp-shadow 2600ms 600ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+@keyframes sp-shadow {
+  from {
+    transform: rotate(-80deg);
+  }
+  to {
+    transform: rotate(var(--turn));
+  }
+}
+
+/* The music age as a packet of seeds of its year */
+.sp-seeds {
+  width: 330px;
+  padding-top: 14px;
+}
+
+.sp-packet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 290px;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 18px 18px 16px;
+  border-radius: 8px 8px 4px 4px;
+  background: oklch(0.95 0.03 95);
+  color: oklch(0.3 0.06 60);
+  box-shadow: 0 20px 40px rgb(0 0 0 / 0.45);
+  text-align: left;
+  animation: sp-shake 500ms 200ms ease-in-out 2;
+}
+
+@keyframes sp-shake {
+  50% {
+    rotate: -4deg;
+  }
+}
+
+.sp-packet-edge {
+  position: absolute;
+  top: -10px;
+  right: 0;
+  left: 0;
+  height: 14px;
+  background: repeating-linear-gradient(90deg, oklch(0.95 0.03 95) 0 8px, transparent 8px 12px);
+}
+
+.sp-packet-brand {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+}
+
+.sp-packet-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sp-packet-flower {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  background: var(--sp-sun);
+}
+
+.sp-packet-label,
+.sp-packet-year {
+  display: block;
+}
+
+.sp-packet-label {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.sp-packet-year {
+  font-size: 44px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.sp-packet-harvest {
+  font-size: 12px;
+}
+
+.sp-packet-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1.5px dashed oklch(0.6 0.05 60);
+}
+
+.sp-packet-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.sp-packet-decade {
+  flex: none;
+  width: 56px;
+}
+
+.sp-packet-seeds {
+  display: flex;
+  gap: 2px;
+}
+
+.sp-packet-seeds span {
+  width: 7px;
+  height: 10px;
+  border-radius: 50%;
+  background: oklch(0.45 0.1 60);
+  animation: sp-plant 300ms both;
+}
+
+.sp-packet-seeds span.top {
+  background: oklch(0.55 0.15 40);
+}
+
+@keyframes sp-plant {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+}
+
+.sp-packet-row b {
+  margin-left: auto;
+}
+
+.sp-packet-foot {
+  font-size: 11px;
+}
+
+/* The genres as a bouquet, a stem for each share of it */
+.sp-bouquet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 300px;
+}
+
+.sp-bouquet svg {
+  overflow: visible;
+}
+
+.sp-stem-grow {
+  transform-box: view-box;
+  transform-origin: 150px 300px;
+  animation: sp-stem 600ms both;
+}
+
+@keyframes sp-stem {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+
+.sp-bouquet-stem {
+  stroke: oklch(0.5 0.12 145);
+  stroke-width: 2;
+}
+
+.sp-wrap {
+  fill: oklch(0.92 0.04 85);
+}
+
+.sp-ribbon {
+  fill: none;
+  stroke: var(--sp-pink);
+  stroke-width: 6;
+}
+
+.sp-bouquet-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 260px;
+}
+
+.sp-bouquet-legend span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.sp-bouquet-legend b {
+  margin-left: auto;
+  color: var(--sp-sun);
+}
+
+/* The close: a card opening, flowers popping up from its top edge */
+.sp-popup {
+  width: 330px;
+  padding-top: 50px;
+}
+
+.sp-popup-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  padding: 26px 18px 16px;
+  border-radius: 10px;
+  background: oklch(0.97 0.02 95);
+  color: oklch(0.3 0.06 150);
+  box-shadow: 0 22px 44px rgb(0 0 0 / 0.45);
+  text-align: left;
+  transform-origin: bottom;
+  animation: sp-openup 1000ms 200ms cubic-bezier(0.3, 1.2, 0.5, 1) both;
+}
+
+@keyframes sp-openup {
+  from {
+    opacity: 0;
+    transform: perspective(800px) rotateX(70deg);
+  }
+}
+
+.sp-popup-flower {
+  position: absolute;
+  transform-origin: bottom;
+  animation: sp-popup 800ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+@keyframes sp-popup {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.sp-popup-title {
+  color: oklch(0.5 0.15 350);
+  font-size: 32px;
+  text-align: center;
+}
+
+.sp-popup-period {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-align: center;
+}
+
+.sp-popup-columns {
+  display: flex;
+  gap: 14px;
+}
+
+.sp-popup-column {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.sp-popup-column b {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+}
+
+.sp-popup-column button {
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sp-popup-foot {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 10px;
+  border-top: 2px dotted oklch(0.7 0.1 140);
+}
+
+.sp-popup-foot > span > span {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.sp-popup-foot b {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.sp-popup-foot b.big {
+  color: oklch(0.5 0.15 350);
+  font-size: 26px;
+  font-weight: 900;
+}
+
+.sp-popup-foot .right {
+  text-align: right;
+}
+
+.sp-popup-line {
+  font-size: 11px;
+  text-align: center;
+}
+
+.page.wrapped.story .sp-petals {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-petals span,
+  .sp-bee,
+  .sp-wing,
+  .sp-wings,
+  .sp-fly-small,
+  .sp-kite,
+  .sp-fly {
+    animation: none;
+  }
+}
