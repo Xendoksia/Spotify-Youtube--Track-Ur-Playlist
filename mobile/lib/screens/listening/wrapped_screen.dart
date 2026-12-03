@@ -628,7 +628,20 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
       songs[index++] = _bestNew == null ? null : first([_bestNew!]);
     }
     if (data.summary.plays > 0) index++;
-    if (data.age.oldest != null) songs[index++] = first([data.age.oldest!]);
+    // The oldest song, the music ID card's, or the oldest after it when a slide before played it (as the desktop
+    // app's identity)
+    if (data.age.oldest != null) {
+      final years = widget.store.songYears;
+      final dated = [
+        for (final (i, track) in topTracks(plays, limit: 1 << 30).indexed)
+          if (years[yearKey(track.artist, track.title)] case final int year) (i, track, year),
+      ]..sort((a, b) => a.$3 != b.$3
+          ? a.$3.compareTo(b.$3)
+          : a.$2.plays != b.$2.plays
+              ? b.$2.plays.compareTo(a.$2.plays)
+              : a.$1.compareTo(b.$1));
+      songs[index++] = first([for (final (_, track, _) in dated) track]);
+    }
     // A song of the biggest genre's artists played most
     if (data.genres.isNotEmpty) {
       songs[index++] = (data.genreArtists[data.genres.first.$1] ?? const <Ranked>[]).map(by).nonNulls.firstOrNull;
@@ -647,7 +660,8 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
     if (song == null) {
       Preview.instance.stop();
     } else {
-      Preview.instance.play(song.$1, song.$2);
+      // From as far into the slide as it has come, so turning the sound back on goes on where it was
+      Preview.instance.play(song.$1, song.$2, from: _slideTime * _timer.value);
     }
     _playEffect(index);
   }
@@ -668,7 +682,9 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
   void _playEffect(int index) {
     final effect = !_sound
         ? null
-        : _analog && index == 0
+        : _newYear && index == 0
+            ? (fireworksSamples([for (final burst in newYearBursts) burst.$4], riseMs), false)
+            : _analog && index == 0
             ? (typingSamples([for (final line in _typewriterLines(context, _data)) line.text], typeMs, typeStartMs), false)
             : _stage && index == _rhythmIndex && _data.summary.plays > 0
                 ? (heartbeatSamples(), true)
@@ -922,10 +938,11 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
                           itemCount: slides.length,
                           onPageChanged: (index) {
                             _index.value = index;
-                            _playFor(index);
-                            // The new slide runs again, even when the one before was held
+                            // The new slide runs again, even when the one before was held, and its sounds start
+                            // from its beginning
                             _paused.value = false;
                             _timer.forward(from: 0);
+                            _playFor(index);
                           },
                           // A slide shrinks and fades a little while it is swiped away
                           itemBuilder: (context, index) => AnimatedBuilder(

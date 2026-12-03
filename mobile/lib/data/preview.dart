@@ -56,7 +56,7 @@ class Preview extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
-  Future<void> toggle(String artist, String title) async {
+  Future<void> toggle(String artist, String title, {Duration from = Duration.zero}) async {
     final key = _keyOf(artist, title);
     if (key == _key) return stop();
     await _player?.stop();
@@ -78,7 +78,7 @@ class Preview extends ChangeNotifier with WidgetsBindingObserver {
         return;
       }
       _urls[key] = (url, DateTime.now());
-      await _audio.play(UrlSource(url));
+      await _audio.play(UrlSource(url), position: from > Duration.zero ? from : null);
       if (_key == key) {
         _state = PreviewState.playing;
         notifyListeners();
@@ -116,9 +116,10 @@ class Preview extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  /// Play a song's preview unless it is the one playing already (as a slide of the summary does)
-  Future<void> play(String artist, String title) async {
-    if (_keyOf(artist, title) != _key) await toggle(artist, title);
+  /// Play a song's preview unless it is the one playing already (as a slide of the summary does), [from] this far
+  /// into it
+  Future<void> play(String artist, String title, {Duration from = Duration.zero}) async {
+    if (_keyOf(artist, title) != _key) await toggle(artist, title, from: from);
   }
 
   /// A preview stops when the app goes to the background

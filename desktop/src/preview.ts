@@ -75,7 +75,7 @@ export function stopPreview() {
   if (current.key) set({ key: "", state: "idle", progress: 0 });
 }
 
-async function toggle(artist: string, title: string) {
+async function toggle(artist: string, title: string, from = 0) {
   const key = `${artist}|${title}`;
   if (current.key === key) {
     stopPreview();
@@ -93,6 +93,7 @@ async function toggle(artist: string, title: string) {
       return;
     }
     audio.src = url;
+    if (from > 0) audio.currentTime = from;
     await audio.play();
     if (current.key === key) set({ key, state: "playing", progress: 0 });
   } catch {
@@ -100,9 +101,10 @@ async function toggle(artist: string, title: string) {
   }
 }
 
-/** Play a song's preview unless it is the one playing already (as a slide of the summary does) */
-export function playPreview(artist: string, title: string) {
-  if (current.key !== `${artist}|${title}`) toggle(artist, title);
+/** Play a song's preview unless it is the one playing already (as a slide of the summary does), from seconds into
+ * it */
+export function playPreview(artist: string, title: string, from = 0) {
+  if (current.key !== `${artist}|${title}`) toggle(artist, title, from);
 }
 
 function subscribe(listener: () => void) {

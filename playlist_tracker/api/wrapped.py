@@ -190,8 +190,9 @@ def artists_parts(start: datetime, end: datetime, artists: list[dict]) -> list[d
 
 def identity(start: datetime, end: datetime, year: bool) -> tuple[dict, dict] | None:
     """The period's music age as an ID card (the statistics' music age card, sections.music_age): the plays'
-    median release year, its age, the decades' shares, with the oldest song's cover on it. Returns the card and
-    the oldest song, which the slide plays."""
+    median release year, its age, the decades' shares, with the oldest song's cover on it. Returns the card, the
+    oldest song and the dated songs from the oldest up, the first of them no slide before played being the one the
+    slide plays."""
     tracks = listening.top_tracks(start, end, ALL_ROWS)
     dated = [(row, found) for row in tracks if (found := years.cached(row["artist"], row["name"]))]
     total = sum(row["plays"] for row, _ in dated)
@@ -204,7 +205,8 @@ def identity(start: datetime, end: datetime, year: bool) -> tuple[dict, dict] | 
     median = plays_years[len(plays_years) // 2]
     age = max(start.year - median, 0)
     top = max(by_decade, key=lambda decade: by_decade[decade])
-    oldest, oldest_year = min(dated, key=lambda item: (item[1], -item[0]["plays"]))
+    by_age = sorted(dated, key=lambda item: (item[1], -item[0]["plays"]))
+    oldest, oldest_year = by_age[0]
     card = {"type": "idcard", "brand": "SONGLOG", "period": period_title("year" if year else "month", start, end),
             "photo": cover_url(oldest["artist"], oldest["album"], oldest["name"]),
             "age_label": t("wrapped.identity.age"), "age": age,
@@ -215,7 +217,7 @@ def identity(start: datetime, end: datetime, year: bool) -> tuple[dict, dict] | 
                           "top": decade == top} for decade, plays in sorted(by_decade.items())],
             "code": f"<<SONGLOG<<{start:%Y%m}<<{age}<<{median}<<<<", "oldest_year": oldest_year,
             "text": t(f"wrapped.identity.text{'.year' if year else ''}", year=median)}
-    return card, oldest
+    return card, oldest, [row for row, _ in by_age]
 
 
 def capitalized(name: str) -> str:
@@ -541,9 +543,9 @@ def summary(value: str) -> dict:
         ]})
     card = identity(start, end, year)
     if card:
-        card, oldest = card
-        # The oldest song, the one on the card
-        add("identity", {"caption": t("wrapped.identity.caption"), "song": song_of([oldest]),
+        card, oldest, by_age = card
+        # The oldest song, the one on the card, or the oldest after it when a slide before played it
+        add("identity", {"caption": t("wrapped.identity.caption"), "song": song_of(by_age),
                          "parts": scene.receipt(card, oldest, card["oldest_year"], totals["plays"], title) if stage
                          else analog_parts.radio(card) if analog else sky_parts.cake(card) if sky
                          else newyear_parts.postcard(card) if newyear else [card]})

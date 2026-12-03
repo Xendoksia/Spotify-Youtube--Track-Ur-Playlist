@@ -10,14 +10,14 @@ import Icon, { IconName } from "../components/Icon";
 import { useCountUp } from "../components/motion";
 import Picture from "../components/Picture";
 import Sigil from "../components/Sigil";
-import { crackleSamples, heartbeatSamples, holdEffect, playEffect, stopEffect, typingSamples } from "../effects";
+import { crackleSamples, fireworksSamples, heartbeatSamples, holdEffect, playEffect, stopEffect, typingSamples } from "../effects";
 import { AppInfo, makeTexts, TextsContext, useTexts } from "../i18n";
 import type { Mood } from "../mood";
 import { Column, useOpenDetail } from "../navigation";
 import { holdPreview, playPreview, preloadPreview, stopPreview } from "../preview";
 import AnalogPartView, { AnalogPart, ANALOG_PARTS } from "./WrappedAnalog";
 import EndPartView, { EndPart, END_PARTS, SkyBackdrop, SkyIntro, StageCurtain, TYPE_MS, TYPE_START_MS } from "./WrappedEnds";
-import NewYearPartView, { NewYearBackdrop, NewYearFireworks, NewYearPart, NEWYEAR_PARTS } from "./WrappedNewYear";
+import NewYearPartView, { NewYearBackdrop, NewYearFireworks, NewYearPart, NEWYEAR_PARTS, NY_BURSTS, NY_RISE_MS } from "./WrappedNewYear";
 import ScenePartView, { ScenePart, SCENE_PARTS } from "./WrappedScene";
 import SkyPartView, { SkyPart, SKY_PARTS } from "./WrappedSky";
 
@@ -118,6 +118,13 @@ function slideHue(data: SummaryData, index: number): number {
 const FADE_OUT_MS = 180;
 const REVEAL_DELAY_MS = 60;
 const REVEAL_STEP_MS = 110;
+
+/** How far into the slide showing it is, in ms: its story bar's fill, which holds with the slide */
+function slideElapsed(): number {
+  const fill = document.querySelector(".page.wrapped:not(.story) .story-fill:not(.done):not(.waiting)");
+  const time = fill?.getAnimations()[0]?.currentTime;
+  return typeof time === "number" ? time : 0;
+}
 
 /** True once the part's turn to appear came */
 function useShown(delay: number): boolean {
@@ -656,33 +663,33 @@ export default function Wrapped({ id, active, onClose, onSeen }: {
     }, () => onClose());
   }, [id, onClose, onSeen]);
 
-  // The song of the slide showing plays, and stops with the slide, the summary or the sound turned off
+  // The song of the slide showing plays, and stops with the slide, the summary or the sound turned off; turned
+  // back on it goes on from as far into the slide as it has come
   const song = data?.slides[index]?.song;
   useEffect(() => {
-    if (song && sound && active) playPreview(song.artist, song.title);
+    if (song && sound && active) playPreview(song.artist, song.title, slideElapsed() / 1000);
     else stopPreview();
   }, [song?.artist, song?.title, sound, active]);
   useEffect(() => stopPreview, []);
   // Paused, the song waits too
   useEffect(() => holdPreview(paused || shareOpen), [paused, shareOpen]);
 
-  // The analog theme's typewriter and the stage theme's pulse have sounds of their own (effects.ts), played
-  // with the sound on from as far into the slide as it has come
-  const slideShown = useRef(performance.now());
-  useEffect(() => {
-    slideShown.current = performance.now();
-  }, [index]);
+  // The analog theme's typewriter, the stage theme's pulse and the New Year's fireworks and fire have sounds of
+  // their own (effects.ts), played with the sound on from as far into the slide as it has come
   const effect = useMemo(() => {
     const parts = data?.slides[index]?.parts ?? [];
     const typed = parts.find((part) => part.type === "typewriter");
     if (typed && typed.type === "typewriter") {
       return { samples: typingSamples(typed.lines.map((line) => line.text), TYPE_MS, TYPE_START_MS), loop: false };
     }
+    if (parts.some((part) => part.type === "countdown")) {
+      return { samples: fireworksSamples(NY_BURSTS.map((burst) => burst[3]), NY_RISE_MS), loop: false };
+    }
     if (parts.some((part) => part.type === "fireplace")) return { samples: crackleSamples(), loop: true };
     return parts.some((part) => part.type === "pulse") ? { samples: heartbeatSamples(), loop: true } : null;
   }, [data, index]);
   useEffect(() => {
-    if (effect && sound && active) playEffect(effect.samples, effect.loop, (performance.now() - slideShown.current) / 1000);
+    if (effect && sound && active) playEffect(effect.samples, effect.loop, slideElapsed() / 1000);
     else stopEffect();
     return stopEffect;
   }, [effect, sound, active]);

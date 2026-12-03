@@ -80,11 +80,15 @@ List<({double x, double size, double o, double dx, double seconds, double start}
   return (x, 225 - 85 * math.pow((x - 179) / 145, 2).toDouble());
 }
 
-/// Where the music box's pins sit on its cylinder, scattered the same way as the desktop app's musicboxPinSpots
+/// Where the music box's pins sit on its cylinder, 180 by 34, scattered the same way as the desktop app's
+/// musicboxPinSpots
 List<(double, double)> musicboxPinSpots(int count) {
   final draw = seasonRandom(46);
-  return [for (var i = 0; i < count; i++) (8 + draw() * 164, 6 + draw() * 40)];
+  return [for (var i = 0; i < count; i++) (8 + draw() * 164, 5 + draw() * 23)];
 }
+
+/// The comb's teeth under the cylinder, as the desktop app's: where each stands across the box's window
+final combTeeth = [for (var k = 0; k < 22; k++) 20 + k * 8.2];
 
 /// The fireworks going up when the countdown ends: where each bursts as shares of the screen, its color, when it is
 /// launched (ms after the slide came) and how big it is (as the desktop app's NY_BURSTS)
@@ -92,7 +96,7 @@ const newYearBursts = [
   (0.5, 0.2, 0, 3000, 1.0), (0.2, 0.3, 1, 3200, 0.8), (0.8, 0.26, 2, 3350, 0.85), (0.34, 0.12, 3, 3700, 0.7),
   (0.68, 0.38, 4, 3900, 0.75), (0.12, 0.16, 0, 4300, 0.65), (0.88, 0.12, 1, 4500, 0.7), (0.5, 0.34, 2, 4900, 0.6),
 ];
-const _riseMs = 600.0;
+const riseMs = 600.0;
 const _sparks = 22;
 const _sparkMs = 1500.0;
 
@@ -310,7 +314,7 @@ class _FireworksPainter extends CustomPainter {
     for (final (i, (x, y, color, launch, scale)) in newYearBursts.indexed) {
       final shade = _colors[color];
       final at = Offset(x * size.width, y * size.height);
-      final rise = (now - launch) / _riseMs;
+      final rise = (now - launch) / riseMs;
       if (rise >= 0 && rise < 1) {
         // The rocket going up, its trail under it
         final eased = Curves.easeOut.transform(rise);
@@ -325,7 +329,7 @@ class _FireworksPainter extends CustomPainter {
                       colors: [shade.withValues(alpha: rise > 0.85 ? (1 - rise) / 0.15 : 1), shade.withValues(alpha: 0)])
                   .createShader(trail));
       }
-      final burst = now - launch - _riseMs;
+      final burst = now - launch - riseMs;
       if (burst < 0) continue;
       final flash = burst / 700;
       if (flash < 1) {
@@ -532,25 +536,17 @@ class NyMusicBox extends StatelessWidget {
                           ),
                           child: Stack(
                             children: [
+                              // The steel comb under the cylinder, its teeth reaching up to it, and the gear beside
+                              // it (in the window's own 260 by 70, as the desktop app's)
+                              Positioned(left: -2, top: -2, width: 260, height: 70, child: CustomPaint(painter: _CombPainter(ms))),
                               Positioned(
-                                left: 28,
-                                top: 6,
+                                left: 16,
+                                top: 2,
                                 width: 180,
-                                height: 54,
+                                height: 34,
                                 child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(27),
+                                  borderRadius: BorderRadius.circular(6),
                                   child: CustomPaint(painter: _CylinderPainter(ms, pins)),
-                                ),
-                              ),
-                              Positioned(
-                                right: 16,
-                                top: 8,
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    for (var i = 0; i < 8; i++)
-                                      Container(width: 3, height: 36.0 - i * 3, margin: const EdgeInsets.only(left: 3), color: nyGold),
-                                  ],
                                 ),
                               ),
                             ],
@@ -605,6 +601,8 @@ class NyMusicBox extends StatelessWidget {
                   ),
                 ),
               ),
+              // The winding key outside the box, turning on its stem
+              Positioned(left: 314, top: 214, child: CustomPaint(size: const Size(34, 40), painter: _KeyPainter(ms))),
               for (var i = 0; i < 3; i++)
                 Positioned(left: 150.0 + i * 30, top: 120, child: CustomPaint(size: const Size(20, 28), painter: _NotePainter(ms, 1200.0 + i * 700))),
             ],
@@ -628,18 +626,83 @@ class _CylinderPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final metal = [oklchColor(0.75, 0.05, 85), oklchColor(0.55, 0.05, 80), oklchColor(0.75, 0.05, 85)];
-    canvas.drawRect(rect, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: metal).createShader(rect));
+    final brass = [oklchColor(0.62, 0.07, 80), oklchColor(0.85, 0.08, 88), oklchColor(0.55, 0.07, 75)];
+    canvas.drawRect(
+        rect,
+        Paint()
+          ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: brass, stops: const [0, 0.35, 1])
+              .createShader(rect));
     // Turning once in six seconds, the pins coming round again on the right
     final shift = ms.value % 6000 / 6000 * 180;
     final paint = Paint()..color = nyGold;
     for (final (x, y) in _spots) {
       canvas.drawCircle(Offset((x - shift) % 180 + 1.5, y + 1.5), 1.5, paint);
     }
+    // The caps at its ends
+    final cap = Paint()..color = oklchColor(0.42, 0.05, 70);
+    canvas.drawRect(Rect.fromLTWH(0, 0, 7, size.height), cap);
+    canvas.drawRect(Rect.fromLTWH(size.width - 7, 0, 7, size.height), cap);
   }
 
   @override
   bool shouldRepaint(_CylinderPainter old) => old.pins != pins;
+}
+
+class _CombPainter extends CustomPainter {
+  final ValueListenable<double> ms;
+
+  _CombPainter(this.ms) : super(repaint: ms);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final tooth = Paint()..color = oklchColor(0.82, 0.01, 250);
+    for (final x in combTeeth) {
+      canvas.drawRRect(RRect.fromLTRBR(x, 38, x + 4, 56, const Radius.circular(1)), tooth);
+    }
+    canvas.drawRRect(RRect.fromLTRBR(14, 54, 206, 64, const Radius.circular(2)), Paint()..color = oklchColor(0.6, 0.015, 250));
+    // The gear, turning once in six seconds
+    canvas.save();
+    canvas.translate(229, 21);
+    canvas.rotate(-ms.value % 6000 / 6000 * 2 * math.pi);
+    final brass = Paint()..color = oklchColor(0.72, 0.09, 80);
+    for (var k = 0; k < 10; k++) {
+      canvas.save();
+      canvas.rotate(k * 36 * math.pi / 180);
+      canvas.drawRect(const Rect.fromLTWH(-2.5, -16, 5, 6), brass);
+      canvas.restore();
+    }
+    canvas.drawCircle(Offset.zero, 11, brass);
+    canvas.drawCircle(Offset.zero, 3, Paint()..color = oklchColor(0.2, 0.05, 30));
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_CombPainter old) => false;
+}
+
+class _KeyPainter extends CustomPainter {
+  final ValueListenable<double> ms;
+
+  _KeyPainter(this.ms) : super(repaint: ms);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Turning on its stem, as the desktop app's: flat at the start of each turn, edge on halfway
+    final t = Curves.easeInOut.transform(ms.value % 2400 / 2400 < 0.5 ? ms.value % 2400 / 1200 : 2 - ms.value % 2400 / 1200);
+    final paint = Paint()..color = oklchColor(0.78, 0.1, 85);
+    canvas.save();
+    canvas.translate(0, 20);
+    canvas.scale(1 - 0.65 * t, 1 - 2 * t);
+    canvas.translate(0, -20);
+    canvas.drawRect(const Rect.fromLTWH(0, 17, 12, 6), paint);
+    canvas.drawOval(Rect.fromCenter(center: const Offset(22, 10), width: 16, height: 18), paint);
+    canvas.drawOval(Rect.fromCenter(center: const Offset(22, 30), width: 16, height: 18), paint);
+    canvas.drawRRect(RRect.fromLTRBR(10, 15, 24, 25, const Radius.circular(3)), paint);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_KeyPainter old) => false;
 }
 
 final _note = Path()
@@ -781,14 +844,16 @@ class NyAdvent extends StatelessWidget {
                         padding: const EdgeInsets.fromLTRB(10, 18, 10, 8),
                         decoration: const BoxDecoration(
                             gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0xCC000000)])),
-                        child: Text.rich(
-                          TextSpan(children: [
-                            TextSpan(text: '${row.title} '),
-                            TextSpan(text: row.plays, style: TextStyle(color: nyGold)),
-                          ]),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                        // A long name is cut short, its plays always shown
+                        child: DefaultTextStyle(
                           style: TextStyle(color: Colors.white, fontSize: big ? 16 : 13, fontWeight: FontWeight.w700),
+                          child: Row(
+                            children: [
+                              Flexible(child: Text(row.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                              const SizedBox(width: 6),
+                              Text(row.plays, style: TextStyle(color: nyGold)),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -1393,6 +1458,16 @@ final _cookieShapes = [
     ..cubicTo(0, 14, 6, 0, 20, 0)
     ..close(),
 ];
+/// How many rows of cookies each genre's layer has, as its share of eight, one at least and eight in all at most (as
+/// the desktop app's cookieRows): full rows, so none is cut at the top
+List<int> cookieRows(List<double> values) {
+  final rows = [for (final value in values) math.max(1, (value * 7).round())];
+  while (rows.fold<int>(0, (a, b) => a + b) > 8) {
+    rows[rows.indexOf(rows.reduce(math.max))]--;
+  }
+  return rows;
+}
+
 final _cookieColors = [oklchColor(0.72, 0.11, 70), oklchColor(0.62, 0.12, 45), oklchColor(0.78, 0.08, 85), oklchColor(0.55, 0.1, 40)];
 
 class _CookiePainter extends CustomPainter {
@@ -1435,7 +1510,9 @@ class NyCookies extends StatelessWidget {
   const NyCookies({super.key, required this.layers});
 
   @override
-  Widget build(BuildContext context) => SceneFit(
+  Widget build(BuildContext context) {
+    final rows = cookieRows([for (final layer in layers) layer.value]);
+    return SceneFit(
         width: 280,
         child: Column(
           children: [
@@ -1475,10 +1552,11 @@ class NyCookies extends StatelessWidget {
                                   opacity: t,
                                   child: Transform.translate(
                                     offset: Offset(0, -300 * (1 - t)),
+                                    // Seven to a row, 26 high and 2 apart
                                     child: SizedBox(
                                       width: double.infinity,
-                                      height: 220 * layers[i].value,
-                                      child: CustomPaint(painter: _CookiePainter(i, (220 * layers[i].value / 26 * 7).floor())),
+                                      height: rows[i] * 28.0,
+                                      child: CustomPaint(painter: _CookiePainter(i, rows[i] * 7)),
                                     ),
                                   ),
                                 ),
@@ -1516,6 +1594,7 @@ class NyCookies extends StatelessWidget {
           ],
         ),
       );
+  }
 }
 
 /// The close: the new year's number in fireworks, the year's top artists and songs, its minutes and its genre

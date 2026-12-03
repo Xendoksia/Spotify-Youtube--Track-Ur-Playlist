@@ -11568,15 +11568,17 @@ a.trk-list-name:hover {
   box-shadow: inset 0 0 0 2px oklch(0.5 0.08 60);
 }
 
+/* The pinned brass cylinder, dark caps at its ends */
 .ny-cylinder {
   position: absolute;
-  top: 8px;
-  left: 30px;
+  top: 4px;
+  left: 18px;
   width: 180px;
-  height: 54px;
+  height: 34px;
   overflow: hidden;
-  border-radius: 27px;
-  background: linear-gradient(oklch(0.75 0.05 85), oklch(0.55 0.05 80) 50%, oklch(0.75 0.05 85));
+  border-radius: 6px;
+  background: linear-gradient(oklch(0.62 0.07 80), oklch(0.85 0.08 88) 35%, oklch(0.55 0.07 75));
+  box-shadow: inset 7px 0 0 oklch(0.42 0.05 70), inset -7px 0 0 oklch(0.42 0.05 70);
 }
 
 .ny-pins {
@@ -11600,17 +11602,53 @@ a.trk-list-name:hover {
   }
 }
 
+/* The steel comb under the cylinder, its teeth reaching up to it */
 .ny-comb {
   position: absolute;
-  top: 10px;
-  right: 18px;
-  display: flex;
-  gap: 3px;
+  inset: 0;
 }
 
-.ny-comb span {
-  width: 3px;
-  background: var(--ny-gold);
+.ny-comb rect {
+  fill: oklch(0.82 0.01 250);
+}
+
+.ny-comb .ny-comb-plate {
+  fill: oklch(0.6 0.015 250);
+}
+
+/* The gear turning beside the cylinder */
+.ny-gear {
+  position: absolute;
+  top: 4px;
+  left: 212px;
+  fill: oklch(0.72 0.09 80);
+  animation: ny-gear 6s linear infinite;
+}
+
+.ny-gear .ny-gear-hole {
+  fill: oklch(0.2 0.05 30);
+}
+
+@keyframes ny-gear {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+/* The winding key outside the box, turning on its stem */
+.ny-key {
+  position: absolute;
+  top: 214px;
+  left: 314px;
+  fill: oklch(0.78 0.1 85);
+  transform-origin: 0 50%;
+  animation: ny-key 2400ms ease-in-out infinite;
+}
+
+@keyframes ny-key {
+  50% {
+    transform: scaleY(-1) scaleX(0.35);
+  }
 }
 
 .ny-box-label {
@@ -11751,16 +11789,23 @@ a.trk-list-name:hover {
   opacity: 0.9;
 }
 
+/* A long name is cut short, its plays always shown */
 .ny-door-label {
   position: absolute;
   right: 0;
   bottom: 0;
   left: 0;
-  overflow: hidden;
+  display: flex;
+  gap: 6px;
   padding: 18px 10px 8px;
   background: linear-gradient(transparent, rgb(0 0 0 / 0.8));
   font-size: 13px;
   font-weight: 700;
+}
+
+.ny-door-label span {
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -11770,6 +11815,7 @@ a.trk-list-name:hover {
 }
 
 .ny-door-label b {
+  flex: none;
   color: var(--ny-gold);
 }
 

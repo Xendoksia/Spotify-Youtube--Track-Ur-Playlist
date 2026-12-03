@@ -1,7 +1,7 @@
 /// The summary's sound effects, worked out here rather than recorded (as the desktop app's effects.ts, by the same
 /// sums so both apps sound alike): a typewriter's keys and its bell on the analog theme's first slide, a heartbeat
-/// on the stage theme's pulse and a fire crackling in the New Year's fireplace. One plays at a time, beside the
-/// songs' previews (preview.dart)
+/// on the stage theme's pulse, and the New Year's fireworks and its fire crackling in the fireplace. One plays at a
+/// time, beside the songs' previews (preview.dart)
 library;
 
 import 'dart:math' as math;
@@ -75,41 +75,131 @@ Float64List heartbeatSamples() {
   return _clip(out);
 }
 
-/// A log's snap: a sharp tick of noise with a little ring to it
-void _addPop(Float64List out, double at, double loud, int seed) {
+/// A burst of crackle: a few sharp ticks a few ms apart, each a breath of noise with only its high end (each sample
+/// less the one before)
+void _addCrackle(Float64List out, double at, double loud, int ticks, int seed) {
   final draw = _noise(seed);
-  final start = (at * _rate).round();
-  final tone = 900 + 1400 * (draw() * 0.5 + 0.5);
-  for (var s = 0; s < 0.025 * _rate && start + s < out.length; s++) {
-    final t = s / _rate;
-    out[start + s] += loud * (0.8 * draw() * math.exp(-t / 0.002) + 0.25 * math.sin(2 * math.pi * tone * t) * math.exp(-t / 0.004));
+  var start = (at * _rate).round();
+  for (var k = 0; k < ticks; k++) {
+    final level = loud * (0.6 + 0.4 * (draw() * 0.5 + 0.5));
+    var before = 0.0;
+    for (var s = 0; s < 0.004 * _rate && start + s < out.length; s++) {
+      final now = draw();
+      out[start + s] += level * (now - before) * math.exp(-s / (0.0007 * _rate));
+      before = now;
+    }
+    start += ((0.002 + 0.008 * (draw() * 0.5 + 0.5)) * _rate).round();
   }
 }
 
-/// A fire in the grate for the New Year's fireplace: a soft roar under snaps at uneven times, three seconds to play
-/// over and over, the roar's end running into its start so the loop has no seam
-Float64List crackleSamples() {
-  const length = 3 * _rate;
-  final fade = (0.1 * _rate).round();
-  final roar = Float64List(length + fade);
-  final draw = _noise(31);
-  var low = 0.0;
-  for (var s = 0; s < roar.length; s++) {
-    low += (draw() - low) * 0.03;
-    roar[s] = low * 0.9;
+/// A log giving way: a soft thud under a louder snap
+void _addSnap(Float64List out, double at, double loud, int seed) {
+  final draw = _noise(seed);
+  final start = (at * _rate).round();
+  for (var s = 0; s < 0.06 * _rate && start + s < out.length; s++) {
+    final t = s / _rate;
+    out[start + s] += loud * (0.9 * draw() * math.exp(-t / 0.003) + 0.5 * math.sin(2 * math.pi * 140 * t) * math.exp(-t / 0.015));
   }
+}
+
+/// Low noise: white noise smoothed twice, steady from its first sample
+Float64List _rumble(int length, int seed, double smooth) {
+  final draw = _noise(seed);
+  final out = Float64List(length);
+  var low = 0.0, lower = 0.0;
+  for (var s = -_rate; s < length; s++) {
+    low += (draw() - low) * smooth;
+    lower += (low - lower) * smooth;
+    if (s >= 0) out[s] = lower;
+  }
+  return out;
+}
+
+/// Scaled so its loudest sample is at [peak]
+Float64List _loudest(Float64List out, double peak) {
+  var most = 0.0;
+  for (final v in out) {
+    most = math.max(most, v.abs());
+  }
+  if (most > 0) {
+    for (var i = 0; i < out.length; i++) {
+      out[i] *= peak / most;
+    }
+  }
+  return out;
+}
+
+/// A fire in the grate for the New Year's fireplace, four seconds to play over and over: a low roar breathing slowly
+/// (in whole turns of the loop, so it has no seam), a faint hiss, bursts of crackle at uneven times, mostly small,
+/// and now and then a log snapping
+Float64List crackleSamples() {
+  const length = 4 * _rate;
+  final fade = (0.2 * _rate).round();
+  final roar = _rumble(length + fade, 31, 0.02);
+  final hiss = _noise(37);
   final out = Float64List(length);
   for (var s = 0; s < length; s++) {
-    out[s] = s < fade ? roar[s] * (s / fade) + roar[length + s] * (1 - s / fade) : roar[s];
+    final low = s < fade ? roar[s] * (s / fade) + roar[length + s] * (1 - s / fade) : roar[s];
+    final turn = s / length;
+    final breath = 0.75 + 0.15 * math.sin(2 * math.pi * turn) + 0.1 * math.sin(4 * math.pi * turn + 1);
+    out[s] = 6 * low * breath + 0.012 * hiss();
   }
   final pick = _noise(57);
-  var at = 0.04;
+  var at = 0.03;
   var index = 0;
-  while (at < 2.92) {
-    _addPop(out, at, 0.25 + 0.6 * (pick() * 0.5 + 0.5), 300 + index++);
-    at += 0.05 + 0.3 * math.pow(pick() * 0.5 + 0.5, 2);
+  while (at < 3.95) {
+    final size = math.pow(pick() * 0.5 + 0.5, 3);
+    _addCrackle(out, at, 0.15 + 0.7 * size, 1 + ((pick() * 0.5 + 0.5) * 4).floor(), 300 + index++);
+    at += 0.02 + 0.22 * math.pow(pick() * 0.5 + 0.5, 2);
   }
-  return _clip(out);
+  for (final snap in [0.7, 2.25, 3.4]) {
+    _addSnap(out, snap, 0.8, 900 + (snap * 10).round());
+  }
+  return _clip(_loudest(out, 0.85));
+}
+
+/// A rocket going up: a hiss of noise rising in loudness for its climb, cut short when it bursts
+void _addWhistle(Float64List out, double at, double length, int seed) {
+  final draw = _noise(seed);
+  final start = (at * _rate).round();
+  var before = 0.0;
+  for (var s = 0; s < length * _rate && start + s < out.length; s++) {
+    final now = draw();
+    final t = s / (length * _rate);
+    out[start + s] += 0.12 * t * t * (now - before);
+    before = now;
+  }
+}
+
+/// A burst: a sharp crack, a deep boom rolling away and the sparks sizzling as they fall
+void _addBoom(Float64List out, double at, double loud, int seed) {
+  final draw = _noise(seed);
+  final start = (at * _rate).round();
+  final body = _rumble((1.2 * _rate).round(), seed + 1, 0.06);
+  for (var s = 0; s < body.length && start + s < out.length; s++) {
+    final t = s / _rate;
+    out[start + s] +=
+        loud *
+        (0.7 * draw() * math.exp(-t / 0.004) +
+            10 * body[s] * math.exp(-t / 0.25) +
+            0.5 * math.sin(2 * math.pi * 48 * t) * math.exp(-t / 0.3));
+  }
+  final pick = _noise(seed + 2);
+  for (var k = 0; k < 34; k++) {
+    final when = 0.1 + 1.3 * math.pow(pick() * 0.5 + 0.5, 1.6);
+    _addCrackle(out, at + when, loud * 0.35 * math.exp(-when / 0.7), 1 + k % 3, seed + 10 + k);
+  }
+}
+
+/// The New Year's fireworks after the countdown, from the slide's start: each rocket launched at its time (ms),
+/// rising for [riseMs] and bursting
+Float64List fireworksSamples(List<int> launches, double riseMs) {
+  final out = Float64List(((launches.reduce(math.max) + riseMs + 2000) / 1000 * _rate).ceil());
+  for (final (i, launch) in launches.indexed) {
+    _addWhistle(out, launch / 1000, riseMs / 1000, 500 + i);
+    _addBoom(out, (launch + riseMs) / 1000, i % 3 == 0 ? 1 : 0.75, 600 + i * 50);
+  }
+  return _clip(_loudest(out, 0.9));
 }
 
 Float64List _clip(Float64List out) {
@@ -164,7 +254,10 @@ class Effects {
     final at = loop ? offset.inMilliseconds % length : offset.inMilliseconds;
     if (at >= length) return;
     await player.setReleaseMode(loop ? ReleaseMode.loop : ReleaseMode.stop);
-    await player.play(BytesSource(wavOf(samples), mimeType: 'audio/wav'), position: Duration(milliseconds: at));
+    await player.play(
+      BytesSource(wavOf(samples), mimeType: 'audio/wav'),
+      position: Duration(milliseconds: at),
+    );
   }
 
   void stop() => _player?.stop();

@@ -37,4 +37,16 @@ void main() {
     expect(beat.map((s) => s.abs()).reduce((a, b) => a > b ? a : b), greaterThan(0.3));
     expect(wavOf(beat).length, 44 + beat.length * 2);
   });
+
+  test('the New Year fire and fireworks sound the same as on the desktop app', () {
+    // The same samples as effects.ts gives
+    final fire = crackleSamples();
+    expect(fire.length, 4 * 22050);
+    expect([for (final s in fire.sublist(5000, 5004)) s.toStringAsFixed(6)], ['0.016454', '0.021904', '0.026467', '0.027231']);
+    final fireworks = fireworksSamples([3000, 3200, 3350, 3700, 3900, 4300, 4500, 4900], 600);
+    expect(fireworks.length, (7.5 * 22050).ceil());
+    expect([for (final s in fireworks.sublist(80000, 80004)) s.toStringAsFixed(6)], ['0.438995', '0.451761', '0.416199', '0.407746']);
+    // Silent until the first rocket goes up at three seconds
+    expect(fireworks.sublist(0, 3 * 22050).every((s) => s == 0), isTrue);
+  });
 }

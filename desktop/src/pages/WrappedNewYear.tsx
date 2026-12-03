@@ -139,11 +139,15 @@ function Countdown({ part }: { part: Extract<NewYearPart, { type: "countdown" }>
   );
 }
 
-/** Where the music box's pins sit on its cylinder, scattered the same way on the phone (musicboxPinSpots) */
+/** Where the music box's pins sit on its cylinder, 180 by 34, scattered the same way on the phone
+ * (musicboxPinSpots) */
 export function musicboxPinSpots(count: number): [number, number][] {
   const draw = seasonRandom(46);
-  return Array.from({ length: count }, () => [8 + draw() * 164, 6 + draw() * 40]);
+  return Array.from({ length: count }, () => [8 + draw() * 164, 5 + draw() * 23]);
 }
+
+/** The comb's teeth under the cylinder, the same on the phone: where each stands across the box's window */
+export const COMB_TEETH = Array.from({ length: 22 }, (_, k) => 20 + k * 8.2);
 
 const NOTE = "M8 4 L18 1 V20 a4 4 0 1 1 -2 -3.4 V7 L10 9 V23 a4 4 0 1 1 -2 -3.4Z";
 
@@ -160,10 +164,24 @@ function MusicBox({ part }: { part: Extract<NewYearPart, { type: "musicbox" }> }
               {[0, 180].map((shift) => pins.map(([x, y], i) => <span key={`${shift}-${i}`} style={{ left: x + shift, top: y }} />))}
             </div>
           </div>
-          <div className="ny-comb">{Array.from({ length: 8 }, (_, i) => <span key={i} style={{ height: 36 - i * 3 }} />)}</div>
+          <svg className="ny-comb" viewBox="0 0 260 70" width="260" height="70" aria-hidden="true">
+            {COMB_TEETH.map((x) => <rect key={x} x={x} y="38" width="4" height="18" rx="1" />)}
+            <rect className="ny-comb-plate" x="14" y="54" width="192" height="10" rx="2" />
+          </svg>
+          <svg className="ny-gear" viewBox="-17 -17 34 34" width="34" height="34" aria-hidden="true">
+            {Array.from({ length: 10 }, (_, k) => <rect key={k} x="-2.5" y="-16" width="5" height="6" transform={`rotate(${k * 36})`} />)}
+            <circle r="11" />
+            <circle className="ny-gear-hole" r="3" />
+          </svg>
         </div>
         <span className="ny-box-label">{part.label}</span>
       </div>
+      <svg className="ny-key" viewBox="0 0 34 40" width="34" height="40" aria-hidden="true">
+        <rect x="0" y="17" width="12" height="6" />
+        <ellipse cx="22" cy="10" rx="8" ry="9" />
+        <ellipse cx="22" cy="30" rx="8" ry="9" />
+        <rect x="10" y="15" width="14" height="10" rx="3" />
+      </svg>
       {[0, 1, 2].map((i) => (
         <svg key={i} className="ny-note" viewBox="0 0 20 28" width="20" height="28" style={{ left: 150 + i * 30, animationDelay: `${1200 + i * 700}ms` }} aria-hidden="true">
           <path d={NOTE} />
@@ -212,7 +230,7 @@ function Advent({ part }: { part: Extract<NewYearPart, { type: "advent" }> }) {
         <div key={row.n} className={`ny-door-frame${i === 0 ? " big" : ""}`}>
           <div className="ny-door-inside">
             <Picture src={row.cover} alt="" className="ny-door-cover" />
-            <span className="ny-door-label">{row.title} <b>{row.plays}</b></span>
+            <span className="ny-door-label"><span>{row.title}</span><b>{row.plays}</b></span>
           </div>
           <div className="ny-door" style={later(400 + (n - 1 - i) * 450)}>{row.n}</div>
         </div>
@@ -352,10 +370,19 @@ export const COOKIE_SHAPES = [
   "M20 0 L36 38 H4Z",
   "M20 0 C34 0 40 14 40 22 C40 32 30 40 20 40 C10 40 0 32 0 22 C0 14 6 0 20 0Z",
 ];
+/** How many rows of cookies each genre's layer has, as its share of eight, one at least and eight in all at most
+ * (as the phone's cookieRows): full rows, so none is cut at the top */
+export function cookieRows(values: number[]): number[] {
+  const rows = values.map((value) => Math.max(1, Math.round(value * 7)));
+  while (rows.reduce((a, b) => a + b, 0) > 8) rows[rows.indexOf(Math.max(...rows))]--;
+  return rows;
+}
+
 export const COOKIE_COLORS = ["oklch(0.72 0.11 70)", "oklch(0.62 0.12 45)", "oklch(0.78 0.08 85)", "oklch(0.55 0.1 40)"];
 
 function Cookies({ part }: { part: Extract<NewYearPart, { type: "cookies" }> }) {
   const n = part.layers.length;
+  const rows = cookieRows(part.layers.map((layer) => layer.value));
   return (
     <div className="scene ny-cookies">
       <div className="ny-jar">
@@ -363,10 +390,10 @@ function Cookies({ part }: { part: Extract<NewYearPart, { type: "cookies" }> }) 
         <div className="ny-jar-glass">
           {/* The first genre at the bottom, falling in first */}
           {part.layers.map((layer, i) => {
-            const height = 220 * layer.value;
+            // Seven to a row, 26 high and 2 apart
             return (
-              <div key={layer.name} className="ny-layer" style={{ height, order: n - i, ...later(300 + i * 350) }}>
-                {Array.from({ length: Math.floor((height / 26) * 7) }, (_, k) => (
+              <div key={layer.name} className="ny-layer" style={{ height: rows[i] * 28, order: n - i, ...later(300 + i * 350) }}>
+                {Array.from({ length: rows[i] * 7 }, (_, k) => (
                   <svg key={k} viewBox="0 0 40 40" width="26" height="26" style={{ rotate: `${((k * 37) % 60) - 30}deg` }} aria-hidden="true">
                     <path d={COOKIE_SHAPES[i]} fill={COOKIE_COLORS[i]} />
                   </svg>
