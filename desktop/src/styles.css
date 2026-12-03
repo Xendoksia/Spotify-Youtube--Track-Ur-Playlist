@@ -16008,3 +16008,9 @@ a.trk-list-name:hover {
   font-size: 21px;
   font-variant-numeric: tabular-nums;
 }
+
+/* All time without Premium: a lock after its name, leading to the Premium card */
+.segmented button.locked .icon {
+  margin-left: 6px;
+  font-size: 11px;
+}

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/mood.dart';
+import '../../data/plan.dart';
 import '../../data/stats.dart';
 import '../../l10n/strings.dart';
 import '../../widgets/format.dart';
@@ -18,7 +19,7 @@ class PeriodBar extends StatelessWidget {
   final Widget? trailing;
 
   /// How far back the plan's statistics reach (historyFloor): no going back to a period wholly before it, and all
-  /// time is named the last 12 months
+  /// time shows a lock and leads to Premium
   final DateTime? floor;
 
   const PeriodBar({
@@ -59,8 +60,14 @@ class PeriodBar extends StatelessWidget {
               child: SlidingSegments<Period>(
                 values: Period.values,
                 selected: period,
-                label: (p) => context.t(p == Period.all && floor != null ? 'period.recent' : 'period.${p.name}'),
-                onChanged: onPeriod,
+                label: (p) => context.t('period.${p.name}'),
+                icon: (p) => p == Period.all && floor != null ? Icons.lock_outline : null,
+                onChanged: (p) {
+                  if (p != Period.all || floor == null) return onPeriod(p);
+                  // The Premium card is on the account tab, under the pages opened over the statistics
+                  Navigator.of(context).popUntil((route) => route.isFirst);
+                  showPremium.value++;
+                },
                 color: mood,
               ),
             ),

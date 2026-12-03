@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:playlist_tracker/data/models.dart';
+import 'package:playlist_tracker/data/plan.dart';
 import 'package:playlist_tracker/data/repository.dart';
 import 'package:playlist_tracker/screens/listening/listening_screen.dart';
 import 'package:playlist_tracker/screens/playlists/playlists_screen.dart';
@@ -51,7 +52,7 @@ void main() {
     await pump(tester, (store) => ListeningScreen(store: store, onRefresh: noRefresh));
     expect(find.text('Plays'), findsOneWidget);
     // The screen opens on the current week, which on a Monday holds only one of the plays: all time holds them all
-    await tester.tap(find.text('All time'));
+    await tester.tap(find.text('All'));
     await tester.pumpAndSettle();
     // Further down the page
     await tester.scrollUntilVisible(find.text('Top tracks'), 300, scrollable: find.byType(Scrollable).first);
@@ -61,17 +62,20 @@ void main() {
   testWidgets('all time has no arrows', (tester) async {
     await pump(tester, (store) => ListeningScreen(store: store, onRefresh: noRefresh));
     expect(find.byIcon(Icons.chevron_left), findsOneWidget);
-    await tester.tap(find.text('All time'));
+    await tester.tap(find.text('All'));
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.chevron_left), findsNothing);
   });
 
-  testWidgets('without Premium all time is named the last 12 months', (tester) async {
+  testWidgets('without Premium all time shows a lock and leads to Premium', (tester) async {
     await pump(tester, (store) => ListeningScreen(store: store, onRefresh: noRefresh), plan: 'free');
-    expect(find.text('All time'), findsNothing);
-    await tester.tap(find.text('12 mo'));
+    expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+    final asked = showPremium.value;
+    await tester.tap(find.text('All'));
     await tester.pumpAndSettle();
-    expect(find.text('Plays'), findsOneWidget);
+    expect(showPremium.value, asked + 1);
+    // The week stays chosen, its arrows still there
+    expect(find.byIcon(Icons.chevron_left), findsOneWidget);
   });
 
   testWidgets('playlists show their latest changes and open their history', (tester) async {

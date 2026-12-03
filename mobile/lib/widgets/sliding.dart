@@ -19,6 +19,9 @@ class SlidingSegments<T> extends StatelessWidget {
   /// The thumb's color; the theme's accent by default
   final Color? color;
 
+  /// A small icon before a segment's name (a lock on one that opens with Premium), none when null
+  final IconData? Function(T value)? icon;
+
   const SlidingSegments({
     super.key,
     required this.values,
@@ -26,6 +29,7 @@ class SlidingSegments<T> extends StatelessWidget {
     required this.label,
     required this.onChanged,
     this.color,
+    this.icon,
   });
 
   @override
@@ -71,7 +75,19 @@ class SlidingSegments<T> extends StatelessWidget {
                               color: i == index ? Colors.white : theme.colorScheme.onSurface,
                               fontWeight: i == index ? FontWeight.w700 : FontWeight.w500,
                             ),
-                            child: Text(label(value), maxLines: 1, overflow: TextOverflow.fade, softWrap: false),
+                            child: switch (icon?.call(value)) {
+                              final symbol? => Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(symbol, size: 14, color: theme.colorScheme.onSurfaceVariant),
+                                  const SizedBox(width: 3),
+                                  Flexible(
+                                    child: Text(label(value), maxLines: 1, overflow: TextOverflow.fade, softWrap: false),
+                                  ),
+                                ],
+                              ),
+                              null => Text(label(value), maxLines: 1, overflow: TextOverflow.fade, softWrap: false),
+                            },
                           ),
                         ),
                       ),

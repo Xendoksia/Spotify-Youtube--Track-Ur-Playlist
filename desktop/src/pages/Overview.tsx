@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { get } from "../api";
 import BarList, { BarRow } from "../components/BarList";
 import Card from "../components/Card";
@@ -13,7 +13,7 @@ import { useTexts } from "../i18n";
 import { Mood, moodStyle } from "../mood";
 import { useOpenDetail } from "../navigation";
 import SearchBox from "../components/SearchBox";
-import { usePlan } from "../components/Premium";
+import { ShowPremiumContext, usePlan } from "../components/Premium";
 import { ListVisit } from "./TopList";
 import {
   Collage, Discoveries, Diversity, Genres, GenresData, GenreShift, Milestones, MusicAge, SectionsData, Streak, YearAgo,
@@ -73,8 +73,9 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
   const [sections, , loadSections] = usePeriodData<SectionsData>("/api/sections", period, offset);
   const [genres, , loadGenres] = usePeriodData<GenresData>("/api/genres", period, offset);
   const openDetail = useOpenDetail()!;
-  // Without Premium all time is the last 12 months
-  const recent = usePlan()?.limits.history_days != null;
+  // Without Premium the statistics reach the last 12 months: all time shows a lock and leads to Premium
+  const locked = usePlan()?.limits.history_days != null;
+  const showPremium = useContext(ShowPremiumContext);
 
   useEffect(() => {
     const loadAll = () => {
@@ -110,13 +111,14 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
               key={name}
               role="tab"
               aria-selected={period === name}
-              className={period === name ? "selected" : ""}
+              className={`${period === name ? "selected" : ""}${name === "all" && locked ? " locked" : ""}`}
               onClick={() => {
+                if (name === "all" && locked) return showPremium();
                 setPeriod(name);
                 setOffset(0);
               }}
             >
-              {t(name === "all" && recent ? "stats.period.recent" : `stats.period.${name}`)}
+              {t(`stats.period.${name}`)}{name === "all" && locked && <Icon name="lock" />}
             </button>
           ))}
         </div>

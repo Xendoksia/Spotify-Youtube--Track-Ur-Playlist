@@ -56,8 +56,8 @@ export default function TopList({ visit, onClose }: { visit: ListVisit; onClose:
   const latest = useRef(0);
   const openDetail = useOpenDetail();
   const showPremium = useContext(ShowPremiumContext);
-  // Without Premium all time is the last 12 months
-  const recent = usePlan()?.limits.history_days != null;
+  // Without Premium the statistics reach the last 12 months: all time shows a lock and leads to Premium
+  const locked = usePlan()?.limits.history_days != null;
 
   useEffect(() => {
     const request = ++latest.current;
@@ -115,12 +115,14 @@ export default function TopList({ visit, onClose }: { visit: ListVisit; onClose:
         </nav>
             <div className="segmented" role="tablist">
               {PERIODS.map((name) => (
-                <button key={name} role="tab" aria-selected={period === name} className={period === name ? "selected" : ""}
+                <button key={name} role="tab" aria-selected={period === name}
+                        className={`${period === name ? "selected" : ""}${name === "all" && locked ? " locked" : ""}`}
                         onClick={() => {
+                          if (name === "all" && locked) return showPremium();
                           setPeriod(name);
                           setOffset(0);
                         }}>
-                  {t(name === "all" && recent ? "stats.period.recent" : `stats.period.${name}`)}
+                  {t(`stats.period.${name}`)}{name === "all" && locked && <Icon name="lock" />}
                 </button>
               ))}
             </div>
