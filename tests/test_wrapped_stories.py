@@ -16,7 +16,9 @@ class WrappedStoryTest(unittest.TestCase):
             months = [wrapped.theme(datetime(2026, m, 1), datetime(2026, m + 1, 1)) for m in (9, 10, 11)]
             self.assertEqual(months, ["classic", "stage", "analog"])
             self.assertEqual(wrapped.theme(datetime(2026, 12, 1), datetime(2027, 1, 1)), "sky")
-            self.assertEqual(wrapped.theme(datetime(2026, 1, 1), datetime(2027, 1, 1)), "analog")
+            # The year's summary always has the New Year's look
+            self.assertEqual(wrapped.theme(datetime(2026, 1, 1), datetime(2027, 1, 1)), "newyear")
+            self.assertEqual(wrapped.theme(datetime(2027, 1, 1), datetime(2028, 1, 1)), "newyear")
         with mock.patch.dict(os.environ, {"PLAYLIST_TRACKER_WRAPPED_THEME": "sky"}):
             self.assertEqual(wrapped.theme(datetime(2026, 9, 1), datetime(2026, 10, 1)), "sky")
 

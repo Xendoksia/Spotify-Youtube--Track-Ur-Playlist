@@ -11236,3 +11236,1234 @@ a.trk-list-name:hover {
     animation: none;
   }
 }
+
+/* The summary's New Year theme (WrappedNewYear.tsx), drawn at the phone's size and scaled up: a winter midnight in
+ * gold, berry red and pine. Only small parts move, by transform and opacity */
+.page.wrapped.season-newyear {
+  --ny-gold: oklch(0.86 0.13 85);
+  --ny-red: oklch(0.58 0.2 25);
+  --ny-green: oklch(0.5 0.12 155);
+}
+
+.page.wrapped.season-newyear .wrapped-caption {
+  color: oklch(0.9 0.09 85);
+}
+
+.page.wrapped.season-newyear .wrapped-big {
+  color: var(--ny-gold);
+}
+
+/* The slide's sky: the new one fades in over the one before, which goes once it is covered */
+/* A layer of its own, so its sky and snow stay behind the slide and the intro's fireworks */
+.ny-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.ny-sky {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0ms 600ms;
+}
+
+.ny-sky.on {
+  z-index: 1;
+  opacity: 1;
+  transition: opacity 600ms;
+}
+
+.ny-night {
+  background: radial-gradient(circle at 50% 0%, oklch(0.36 0.08 255 / 0.6), transparent 60%),
+    linear-gradient(oklch(0.22 0.06 255), oklch(0.12 0.04 265));
+}
+
+.ny-pine {
+  background: radial-gradient(circle at 50% 10%, oklch(0.42 0.09 160 / 0.55), transparent 60%),
+    linear-gradient(oklch(0.24 0.06 165), oklch(0.13 0.04 200));
+}
+
+.ny-berry {
+  background: radial-gradient(circle at 50% 0%, oklch(0.5 0.16 20 / 0.5), transparent 60%),
+    linear-gradient(oklch(0.27 0.1 15), oklch(0.14 0.05 350));
+}
+
+.ny-snow {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.ny-snow span {
+  position: absolute;
+  top: -20px;
+  border-radius: 50%;
+  background: #fff;
+  will-change: transform;
+  animation: ny-snow linear infinite;
+}
+
+.ny-snow span.off {
+  display: none;
+}
+
+@keyframes ny-snow {
+  to {
+    transform: translate(var(--dx), calc(100vh + 40px));
+  }
+}
+
+/* The intro's fireworks over the whole window: a rocket goes up, flashes and bursts into sparks that fall as they
+ * fade */
+.ny-fireworks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ny-burst {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.ny-rocket {
+  position: absolute;
+  top: 0;
+  left: -1.5px;
+  width: 3px;
+  height: 26px;
+  border-radius: 2px;
+  background: linear-gradient(currentColor, transparent);
+  animation: ny-rocket 600ms ease-out both;
+}
+
+@keyframes ny-rocket {
+  0% {
+    opacity: 0;
+    transform: translateY(var(--rise));
+  }
+  2%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+}
+
+.ny-flash {
+  position: absolute;
+  top: -40px;
+  left: -40px;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: radial-gradient(currentColor, transparent 65%);
+  animation: ny-flash 700ms ease-out both;
+}
+
+@keyframes ny-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  15% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+.ny-spark {
+  position: absolute;
+  top: -2.5px;
+  left: -2.5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor;
+  animation: ny-spark 1500ms cubic-bezier(0.15, 0.7, 0.35, 1) both;
+}
+
+@keyframes ny-spark {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  4% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.9;
+    transform: translate(calc(var(--dx) * 28vmin), calc(var(--dy) * 28vmin + 2vmin)) scale(0.8);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--dx) * 30vmin), calc(var(--dy) * 30vmin + 7vmin)) scale(0.4);
+  }
+}
+
+/* The countdown from ten: the digits run down and go, sparks burst and the big number comes up */
+.ny-countdown {
+  position: relative;
+  width: 300px;
+  height: 150px;
+  margin: 0 auto;
+}
+
+.ny-digits-window {
+  position: absolute;
+  top: 0;
+  left: 30px;
+  width: 240px;
+  height: 150px;
+  overflow: hidden;
+  animation: ny-gone 400ms 3000ms ease-in both;
+}
+
+.ny-digits {
+  display: flex;
+  flex-direction: column;
+  animation: ny-count 3000ms steps(10, end) both;
+}
+
+.ny-digits span {
+  display: block;
+  height: 150px;
+  color: var(--ny-gold);
+  font-size: 132px;
+  font-weight: 800;
+  line-height: 150px;
+  text-align: center;
+  text-shadow: 0 0 30px oklch(0.85 0.13 85 / 0.6);
+}
+
+@keyframes ny-count {
+  to {
+    transform: translateY(-1500px);
+  }
+}
+
+@keyframes ny-gone {
+  to {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+.ny-rays {
+  position: absolute;
+  top: 75px;
+  left: 150px;
+}
+
+.ny-rays span {
+  position: absolute;
+  top: -70px;
+  left: -2px;
+  width: 4px;
+  height: 70px;
+  border-radius: 2px;
+  transform-origin: 50% 70px;
+  animation: ny-ray 1200ms 3100ms ease-out both;
+}
+
+@keyframes ny-ray {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--turn)) translateY(-10px) scaleY(0.2);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--turn)) translateY(-60px) scaleY(1);
+  }
+}
+
+.ny-number {
+  position: absolute;
+  top: 40px;
+  right: -120px;
+  left: -120px;
+  white-space: nowrap;
+  animation: ny-reveal 600ms 3200ms cubic-bezier(0.3, 1.5, 0.6, 1) both;
+}
+
+@keyframes ny-reveal {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+/* The song of the year in a music box: the lid opens on its cover and the pinned cylinder turns */
+.ny-musicbox {
+  position: relative;
+  width: 330px;
+  height: 320px;
+  margin-bottom: 6px;
+}
+
+.ny-lid {
+  position: absolute;
+  top: 0;
+  left: 15px;
+  width: 300px;
+  height: 170px;
+  box-sizing: border-box;
+  padding: 12px;
+  border-radius: 10px 10px 4px 4px;
+  background: linear-gradient(oklch(0.42 0.08 40), oklch(0.32 0.07 35));
+  transform-origin: 50% 100%;
+  animation: ny-open 1400ms 200ms cubic-bezier(0.3, 1.2, 0.5, 1) both;
+}
+
+@keyframes ny-open {
+  from {
+    transform: perspective(600px) rotateX(-88deg);
+  }
+  to {
+    transform: perspective(600px) rotateX(-12deg);
+  }
+}
+
+.ny-lid-cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  outline: 3px solid var(--ny-gold);
+  outline-offset: -3px;
+}
+
+.ny-box {
+  position: absolute;
+  top: 170px;
+  left: 15px;
+  width: 300px;
+  height: 130px;
+  border-radius: 4px 4px 12px 12px;
+  background: linear-gradient(oklch(0.38 0.08 40), oklch(0.26 0.06 35));
+  box-shadow: 0 22px 40px rgb(0 0 0 / 0.5);
+}
+
+.ny-window {
+  position: absolute;
+  top: 16px;
+  left: 20px;
+  width: 260px;
+  height: 70px;
+  border-radius: 6px;
+  background: oklch(0.2 0.05 30);
+  box-shadow: inset 0 0 0 2px oklch(0.5 0.08 60);
+}
+
+.ny-cylinder {
+  position: absolute;
+  top: 8px;
+  left: 30px;
+  width: 180px;
+  height: 54px;
+  overflow: hidden;
+  border-radius: 27px;
+  background: linear-gradient(oklch(0.75 0.05 85), oklch(0.55 0.05 80) 50%, oklch(0.75 0.05 85));
+}
+
+.ny-pins {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+  animation: ny-roll 6s linear infinite;
+}
+
+.ny-pins span {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--ny-gold);
+}
+
+@keyframes ny-roll {
+  to {
+    transform: translateX(-180px);
+  }
+}
+
+.ny-comb {
+  position: absolute;
+  top: 10px;
+  right: 18px;
+  display: flex;
+  gap: 3px;
+}
+
+.ny-comb span {
+  width: 3px;
+  background: var(--ny-gold);
+}
+
+.ny-box-label {
+  position: absolute;
+  right: 0;
+  bottom: 12px;
+  left: 0;
+  color: var(--ny-gold);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-align: center;
+}
+
+.ny-note {
+  position: absolute;
+  top: 120px;
+  fill: var(--ny-gold);
+  opacity: 0;
+  animation: ny-note 3s ease-out infinite;
+}
+
+@keyframes ny-note {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(30px, -140px) rotate(20deg);
+  }
+}
+
+/* The artist of the year on a greeting card whose cover opens */
+.ny-greeting {
+  position: relative;
+  width: 320px;
+  height: 420px;
+  perspective: 1200px;
+}
+
+.ny-card-inside {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  padding: 26px 22px;
+  border-radius: 10px;
+  background: oklch(0.97 0.015 85);
+  color: oklch(0.3 0.06 25);
+  box-shadow: 0 22px 44px rgb(0 0 0 / 0.5);
+}
+
+.ny-card-photo {
+  flex: none;
+  width: 170px;
+  height: 170px;
+  margin: 4px 0 6px;
+  box-shadow: 0 0 0 6px var(--ny-red), 0 0 0 9px var(--ny-gold);
+}
+
+.ny-card-dear {
+  font-size: 30px;
+  line-height: 1;
+}
+
+.ny-card-body {
+  font-size: 22px;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.ny-card-foot {
+  margin-top: auto;
+  color: var(--ny-red);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+}
+
+.ny-card-cover {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--ny-red);
+  box-shadow: 0 22px 44px rgb(0 0 0 / 0.5);
+  transform-origin: 0 50%;
+  backface-visibility: hidden;
+  animation: ny-cover 1600ms 500ms cubic-bezier(0.6, 0, 0.3, 1) both;
+}
+
+@keyframes ny-cover {
+  to {
+    transform: rotateY(-170deg);
+  }
+}
+
+/* The top songs behind an advent calendar's doors, opening from the last to the first */
+.ny-advent {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 358px;
+  text-align: left;
+}
+
+.ny-door-frame {
+  position: relative;
+  height: 150px;
+  perspective: 800px;
+}
+
+.ny-door-frame.big {
+  grid-column: span 2;
+  height: 180px;
+}
+
+.ny-door-inside {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  background: oklch(0.2 0.04 260);
+}
+
+.ny-door-cover {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  opacity: 0.9;
+}
+
+.ny-door-label {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  padding: 18px 10px 8px;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.8));
+  font-size: 13px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.big .ny-door-label {
+  font-size: 16px;
+}
+
+.ny-door-label b {
+  color: var(--ny-gold);
+}
+
+.ny-door {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--ny-red), oklch(0.45 0.18 25));
+  box-shadow: inset 0 0 0 3px var(--ny-gold);
+  color: var(--ny-gold);
+  font-size: 40px;
+  font-weight: 800;
+  transform-origin: 0 50%;
+  animation: ny-door 1000ms cubic-bezier(0.6, 0, 0.3, 1) both;
+}
+
+.big .ny-door {
+  font-size: 54px;
+}
+
+@keyframes ny-door {
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: rotateY(-110deg);
+  }
+}
+
+/* The top artists as bulbs on a string of lights, lighting up one after another */
+.ny-lights {
+  position: relative;
+  width: 358px;
+  height: 370px;
+}
+
+.ny-wire {
+  position: absolute;
+  top: 0;
+  left: -16px;
+  overflow: visible;
+}
+
+.ny-wire path {
+  fill: none;
+  stroke: oklch(0.3 0.02 260);
+  stroke-width: 3;
+}
+
+/* Wider than its bulb, so a long name keeps its words whole */
+.ny-bulb {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 84px;
+  animation: ny-lit 500ms both;
+}
+
+@keyframes ny-lit {
+  0% {
+    opacity: 0.15;
+    filter: brightness(0.3);
+  }
+  60% {
+    opacity: 1;
+    filter: brightness(1.6);
+  }
+  100% {
+    opacity: 1;
+    filter: none;
+  }
+}
+
+.ny-socket {
+  width: 18px;
+  height: 14px;
+  border-radius: 3px 3px 0 0;
+  background: oklch(0.35 0.02 260);
+}
+
+.ny-glass {
+  width: 64px;
+  height: 80px;
+  overflow: hidden;
+  border-radius: 50% 50% 46% 46% / 40% 40% 60% 60%;
+}
+
+.ny-glass .picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+
+.ny-bulb-name {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.ny-bulb-plays {
+  font-size: 11px;
+}
+
+/* The new artists as snowflakes settling, the small ones falling round them */
+.ny-flakes {
+  position: relative;
+  width: 358px;
+  height: 500px;
+}
+
+/* Over the box down to its foot, not over the title above it or the find under it */
+.ny-flakes-small {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 460px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ny-flakes-small svg {
+  position: absolute;
+  top: -20px;
+  will-change: transform;
+  animation: ny-fall linear infinite;
+}
+
+@keyframes ny-fall {
+  to {
+    transform: translateY(480px);
+  }
+}
+
+.ny-flake {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 120px;
+  animation: ny-settle 1400ms cubic-bezier(0.3, 1.2, 0.5, 1) both;
+}
+
+.ny-flake svg {
+  animation: ny-turn 12s linear infinite;
+}
+
+.ny-flake span {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ny-flake.gold span,
+.ny-flakes-foot {
+  color: var(--ny-gold);
+}
+
+@keyframes ny-settle {
+  from {
+    opacity: 0;
+    transform: translateY(-500px) rotate(-90deg);
+  }
+}
+
+@keyframes ny-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ny-flakes-foot {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* The hours as the flames of a fire, each as tall as its plays, flickering */
+.ny-fireplace {
+  width: 340px;
+  margin-top: 18px;
+}
+
+.ny-hearth {
+  position: relative;
+  height: 330px;
+  border-radius: 10px;
+  background: repeating-linear-gradient(0deg, oklch(0.38 0.1 30) 0 26px, oklch(0.28 0.06 30) 26px 29px), oklch(0.38 0.1 30);
+  box-shadow: 0 20px 40px rgb(0 0 0 / 0.5);
+}
+
+.ny-mantel {
+  position: absolute;
+  top: -14px;
+  right: -12px;
+  left: -12px;
+  height: 22px;
+  border-radius: 4px;
+  background: oklch(0.32 0.05 50);
+}
+
+.ny-opening {
+  position: absolute;
+  top: 60px;
+  right: 28px;
+  bottom: 0;
+  left: 28px;
+  overflow: hidden;
+  border-radius: 120px 120px 0 0;
+  background: oklch(0.12 0.02 30);
+  box-shadow: inset 0 0 40px rgb(0 0 0 / 0.8);
+}
+
+.ny-flames {
+  position: absolute;
+  right: 12px;
+  bottom: 26px;
+  left: 12px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.ny-flame {
+  width: 10px;
+  border-radius: 50% 50% 30% 30% / 70% 70% 30% 30%;
+  background: linear-gradient(oklch(0.95 0.12 95), oklch(0.65 0.2 40) 50%, oklch(0.55 0.2 30));
+  transform-origin: bottom;
+  animation-name: ny-flick, ny-kindle;
+  animation-timing-function: ease-in-out, ease-out;
+  animation-iteration-count: infinite, 1;
+  animation-direction: alternate, normal;
+  animation-fill-mode: none, both;
+}
+
+.ny-flame.high {
+  background: linear-gradient(oklch(0.95 0.12 95), oklch(0.75 0.18 60) 50%, oklch(0.55 0.2 30));
+}
+
+@keyframes ny-flick {
+  from {
+    transform: scaleY(0.88) skewX(-3deg);
+  }
+  to {
+    transform: scaleY(1.06) skewX(3deg);
+  }
+}
+
+@keyframes ny-kindle {
+  from {
+    opacity: 0;
+    scale: 1 0;
+  }
+}
+
+.ny-log {
+  position: absolute;
+  right: 20px;
+  bottom: 8px;
+  left: 20px;
+  height: 20px;
+  border-radius: 10px;
+  background: oklch(0.35 0.06 50);
+}
+
+.ny-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 70% 100%, oklch(0.75 0.18 60 / 0.35), transparent 60%);
+}
+
+.ny-fire-scale {
+  display: flex;
+  justify-content: space-between;
+  width: 260px;
+  margin: 6px auto 0;
+  color: rgb(255 255 255 / 0.7);
+  font-size: 11px;
+}
+
+/* The music age as a postcard from its year, flying in, the postmark stamped on */
+.ny-postcard {
+  width: 360px;
+  padding: 18px 0 6px;
+}
+
+.ny-post {
+  display: flex;
+  gap: 12px;
+  width: 340px;
+  min-height: 240px;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 16px;
+  border-radius: 6px;
+  background: oklch(0.95 0.025 85);
+  color: oklch(0.3 0.05 40);
+  box-shadow: 0 20px 40px rgb(0 0 0 / 0.5);
+  text-align: left;
+  rotate: -3deg;
+  animation: ny-deliver 1000ms 200ms cubic-bezier(0.3, 1.2, 0.5, 1) both;
+}
+
+@keyframes ny-deliver {
+  from {
+    transform: translateY(-600px) rotate(20deg);
+  }
+}
+
+.ny-post-left {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding-right: 10px;
+  border-right: 1px solid oklch(0.75 0.03 60);
+}
+
+.ny-post-hello {
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.ny-post-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.ny-post-label {
+  flex: none;
+  width: 56px;
+}
+
+.ny-post-bar {
+  flex: none;
+  height: 10px;
+  border-radius: 5px;
+  background: oklch(0.6 0.05 40);
+  transform-origin: left;
+  animation: ny-bar 800ms both;
+}
+
+.ny-post-bar.top {
+  background: var(--ny-red);
+}
+
+@keyframes ny-bar {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.ny-post-right {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  width: 120px;
+}
+
+.ny-stamp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 96px;
+  box-sizing: border-box;
+  padding: 4px;
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--ny-red);
+  text-align: center;
+}
+
+.ny-stamp b {
+  color: var(--ny-red);
+  font-size: 28px;
+  white-space: nowrap;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.ny-stamp span {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.ny-postmark {
+  animation: ny-stamp 400ms 1400ms cubic-bezier(0.3, 1.6, 0.6, 1) both;
+}
+
+.ny-postmark circle,
+.ny-postmark path {
+  fill: none;
+  stroke: oklch(0.45 0.1 260 / 0.65);
+  stroke-width: 2;
+}
+
+.ny-postmark text {
+  fill: oklch(0.45 0.1 260 / 0.8);
+  text-anchor: middle;
+}
+
+.ny-postmark .small {
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.ny-postmark .big {
+  font-size: 18px;
+  font-weight: 900;
+}
+
+@keyframes ny-stamp {
+  from {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+/* The genres as layers of cookies in a jar, falling in from the bottom one up */
+.ny-cookies {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 280px;
+}
+
+.ny-jar {
+  position: relative;
+  width: 230px;
+  height: 300px;
+}
+
+.ny-jar-lid {
+  position: absolute;
+  top: 0;
+  left: 40px;
+  width: 150px;
+  height: 30px;
+  border-radius: 8px;
+  background: oklch(0.55 0.15 25);
+}
+
+.ny-jar-glass {
+  position: absolute;
+  top: 26px;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 230px;
+  height: 274px;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 10px;
+  border-radius: 30px 30px 40px 40px;
+  background: rgb(255 255 255 / 0.1);
+  box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.4);
+}
+
+/* Full rows from the bottom up, the last one, part full, on top */
+.ny-layer {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap-reverse;
+  align-content: flex-start;
+  gap: 2px;
+  overflow: hidden;
+  animation: ny-fill 600ms both;
+}
+
+.ny-layer svg {
+  flex: none;
+}
+
+@keyframes ny-fill {
+  from {
+    opacity: 0;
+    transform: translateY(-300px);
+  }
+}
+
+.ny-cookie-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 260px;
+}
+
+.ny-cookie-legend span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.ny-cookie-legend b {
+  margin-left: auto;
+  color: var(--ny-gold);
+}
+
+/* The close: the new year's number in fireworks, the year's top artists and songs under it */
+.ny-finale {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 358px;
+  text-align: left;
+}
+
+.ny-finale > :not(.ny-finale-bursts) {
+  position: relative;
+}
+
+.ny-finale-bursts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ny-finale-bursts > span {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.ny-finale-bursts > span > span {
+  position: absolute;
+  top: 0;
+  left: -1.5px;
+  width: 3px;
+  height: 40px;
+  border-radius: 2px;
+  background: linear-gradient(currentColor, transparent);
+  transform-origin: 50% 0;
+  opacity: 0;
+  animation: ny-burst 1600ms ease-out infinite;
+}
+
+@keyframes ny-burst {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scaleY(0.1);
+  }
+  15% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0;
+    transform: translateY(46px) scaleY(1);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.ny-year {
+  display: block;
+  color: var(--ny-gold);
+  font-size: 96px;
+  font-weight: 900;
+  line-height: 1;
+  text-align: center;
+  text-shadow: 0 0 30px oklch(0.86 0.13 85 / 0.6);
+}
+
+.ny-year span {
+  display: inline-block;
+  animation: ny-pop 600ms cubic-bezier(0.3, 1.6, 0.6, 1) both;
+}
+
+@keyframes ny-pop {
+  from {
+    opacity: 0;
+    transform: scale(0) translateY(40px);
+  }
+}
+
+.ny-finale-text {
+  margin-top: -4px;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.ny-finale-card {
+  display: flex;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.15);
+}
+
+.ny-finale-column {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.ny-finale-title {
+  color: var(--ny-gold);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ny-finale-column button {
+  display: flex;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ny-finale-column button b:first-child {
+  flex: none;
+  width: 16px;
+  color: var(--ny-gold);
+}
+
+.ny-finale-column button span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ny-finale-foot {
+  display: flex;
+  justify-content: space-between;
+}
+
+.ny-finale-foot > span > span {
+  display: block;
+  color: rgb(255 255 255 / 0.65);
+  font-size: 11px;
+}
+
+.ny-finale-foot b {
+  font-size: 20px;
+}
+
+.ny-finale-foot b.big {
+  font-size: 26px;
+}
+
+.ny-finale-foot .right {
+  text-align: right;
+}
+
+.ny-finale-line {
+  color: rgb(255 255 255 / 0.7);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* The story picture shows the slide still, without the falling snow */
+.page.wrapped.story .ny-snow,
+.page.wrapped.story .ny-flakes-small {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ny-snow span,
+  .ny-flakes-small svg,
+  .ny-pins,
+  .ny-flame,
+  .ny-finale-bursts > span > span {
+    animation: none;
+  }
+}

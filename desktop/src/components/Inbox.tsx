@@ -8,8 +8,11 @@ import { get } from "../api";
 import { useTexts } from "../i18n";
 import Icon from "./Icon";
 
-// Each theme, the sky in both of its looks ("sky2" is the second, music/wrapped.py TEST_LOOKS)
-const THEMES = ["classic", "stage", "analog", "sky", "sky2"];
+// Each theme, the sky in both of its looks ("sky2" is the second, music/wrapped.py TEST_LOOKS), and the seasons'
+const THEMES = ["classic", "stage", "analog", "sky", "sky2", "newyear"];
+
+// The New Year's look is the year's summary's, so it opens that month's year
+const YEAR_THEMES = new Set(["newyear"]);
 
 interface Item {
   id: string;
@@ -100,7 +103,7 @@ export default function Inbox({ openSummary, version }: { openSummary: (id: stri
           {THEMES.map((theme) => (
             <button key={theme} className="inbox-item" onClick={() => {
               setOpen(false);
-              openSummary(`${themes}~${theme}`);
+              openSummary(`${YEAR_THEMES.has(theme) ? themes.slice(0, 4) : themes}~${theme}`);
             }}>
               <span className="inbox-dot seen" />
               <span className="inbox-text">

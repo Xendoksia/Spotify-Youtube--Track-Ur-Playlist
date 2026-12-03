@@ -77,7 +77,11 @@ Future<void> _show(WidgetTester tester, String theme, String language) async {
       locale: Locale(language),
       supportedLocales: const [Locale('en'), Locale('tr')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: WrappedScreen(store: store, month: DateRange(DateTime(2026, 11), DateTime(2026, 12)), theme: theme),
+      // The New Year's look is the year's summary's
+      home: WrappedScreen(
+          store: store,
+          month: theme == yearTheme ? DateRange(DateTime(2026), DateTime(2027)) : DateRange(DateTime(2026, 11), DateTime(2026, 12)),
+          theme: theme),
     ),
   ));
 }
@@ -117,10 +121,11 @@ void main() {
       // The test phone's own size: 1080 by 2400 at 480 dpi, 360 wide
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
-      await _show(tester, theme, theme.startsWith('sky') ? 'tr' : 'en');
+      await _show(tester, theme, theme.startsWith('sky') || theme == yearTheme ? 'tr' : 'en');
       // Each slide comes in and plays its effects, then a tap on the right turns to the next
       for (var slide = 0; slide < 11; slide++) {
-        for (var step = 0; step < 6; step++) {
+        // The New Year's countdown takes its time
+        for (var step = 0; step < (theme == yearTheme && slide == 0 ? 12 : 6); step++) {
           await tester.pump(const Duration(milliseconds: 500));
         }
         expect(tester.takeException(), isNull, reason: '$theme slide $slide');

@@ -1,6 +1,7 @@
 /// The summary's sound effects, worked out here rather than recorded (as the desktop app's effects.ts, by the same
-/// sums so both apps sound alike): a typewriter's keys and its bell on the analog theme's first slide, and a
-/// heartbeat on the stage theme's pulse. One plays at a time, beside the songs' previews (preview.dart)
+/// sums so both apps sound alike): a typewriter's keys and its bell on the analog theme's first slide, a heartbeat
+/// on the stage theme's pulse and a fire crackling in the New Year's fireplace. One plays at a time, beside the
+/// songs' previews (preview.dart)
 library;
 
 import 'dart:math' as math;
@@ -71,6 +72,43 @@ Float64List heartbeatSamples() {
   final out = Float64List((0.92 * _rate).round());
   _addThump(out, 0, 0.9, 7);
   _addThump(out, 0.28, 0.65, 11);
+  return _clip(out);
+}
+
+/// A log's snap: a sharp tick of noise with a little ring to it
+void _addPop(Float64List out, double at, double loud, int seed) {
+  final draw = _noise(seed);
+  final start = (at * _rate).round();
+  final tone = 900 + 1400 * (draw() * 0.5 + 0.5);
+  for (var s = 0; s < 0.025 * _rate && start + s < out.length; s++) {
+    final t = s / _rate;
+    out[start + s] += loud * (0.8 * draw() * math.exp(-t / 0.002) + 0.25 * math.sin(2 * math.pi * tone * t) * math.exp(-t / 0.004));
+  }
+}
+
+/// A fire in the grate for the New Year's fireplace: a soft roar under snaps at uneven times, three seconds to play
+/// over and over, the roar's end running into its start so the loop has no seam
+Float64List crackleSamples() {
+  const length = 3 * _rate;
+  final fade = (0.1 * _rate).round();
+  final roar = Float64List(length + fade);
+  final draw = _noise(31);
+  var low = 0.0;
+  for (var s = 0; s < roar.length; s++) {
+    low += (draw() - low) * 0.03;
+    roar[s] = low * 0.9;
+  }
+  final out = Float64List(length);
+  for (var s = 0; s < length; s++) {
+    out[s] = s < fade ? roar[s] * (s / fade) + roar[length + s] * (1 - s / fade) : roar[s];
+  }
+  final pick = _noise(57);
+  var at = 0.04;
+  var index = 0;
+  while (at < 2.92) {
+    _addPop(out, at, 0.25 + 0.6 * (pick() * 0.5 + 0.5), 300 + index++);
+    at += 0.05 + 0.3 * math.pow(pick() * 0.5 + 0.5, 2);
+  }
   return _clip(out);
 }
 

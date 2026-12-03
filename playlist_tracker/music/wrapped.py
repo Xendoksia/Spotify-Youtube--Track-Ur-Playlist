@@ -86,8 +86,14 @@ THEMES = ("classic", "stage", "analog", "sky")
 # part on the first slide, then a sunrise over the first slide and the milky way behind the rest
 SKY_LOOKS = ("moon", "dawn")
 
-# The looks the bell's test list offers, the sky in both of its looks ("sky2" is the second)
-TEST_LOOKS = THEMES + ("sky2",)
+# The seasons' looks, each in place of the turn of THEMES: the year's summary on New Year's Day always has the New
+# Year's, and the months whose summaries open on the first day of a season have that season's (none made yet)
+YEAR_THEME = "newyear"
+SEASON_THEMES: dict[int, str] = {}
+SEASONS = (YEAR_THEME, *SEASON_THEMES.values())
+
+# The looks the bell's test list offers, the sky in both of its looks ("sky2" is the second) and the seasons
+TEST_LOOKS = THEMES + ("sky2",) + SEASONS
 
 
 def _turn(start: datetime, end: datetime) -> int:
@@ -100,12 +106,14 @@ def sky_look(start: datetime, end: datetime) -> str:
 
 
 def theme(start: datetime, end: datetime) -> str:
-    """The theme of a month's summary by its place in the calendar, of a year's by the year. For checking the
-    designs, PLAYLIST_TRACKER_WRAPPED_THEME names one."""
+    """The theme of a month's summary by its place in the calendar, or its season's, and a year's the New Year's.
+    For checking the designs, PLAYLIST_TRACKER_WRAPPED_THEME names one."""
     forced = os.environ.get("PLAYLIST_TRACKER_WRAPPED_THEME")
-    if forced in THEMES:
+    if forced in THEMES + SEASONS:
         return forced
-    return THEMES[_turn(start, end) % len(THEMES)]
+    if is_year(start, end):
+        return YEAR_THEME
+    return SEASON_THEMES.get(start.month) or THEMES[_turn(start, end) % len(THEMES)]
 
 
 def main_artist(artist: str) -> str:

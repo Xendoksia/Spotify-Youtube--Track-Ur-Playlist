@@ -71,7 +71,9 @@ void main() {
   test('the theme turns month by month as on the desktop', () {
     String month(int y, int m) => themeOf(DateRange(DateTime(y, m), DateTime(y, m + 1)));
     expect([month(2026, 9), month(2026, 10), month(2026, 11), month(2026, 12)], ['classic', 'stage', 'analog', 'sky']);
-    expect(themeOf(DateRange(DateTime(2026), DateTime(2027))), 'analog');
+    // The year's summary always has the New Year's look
+    expect(themeOf(DateRange(DateTime(2026), DateTime(2027))), 'newyear');
+    expect(themeOf(DateRange(DateTime(2027), DateTime(2028))), 'newyear');
   });
 
   test('the top five tell what the desktop app tells', () {

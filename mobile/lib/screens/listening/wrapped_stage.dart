@@ -184,13 +184,16 @@ ThemeData stageTheme(ThemeData dark) {
 /// A slide as a story picture (1080 x 1920) to share: the stage in the slide's hue with its lights held still, the
 /// slide in the middle and the summary's name with the app's under it. A slide with a picture behind it ([fill],
 /// the first one's curtain or sky) covers the whole picture instead, darker under the names so they stay readable
-Future<Uint8List?> storyImage(ui.Image slide, double hue, String title, {bool fill = false, String? sky}) async {
+Future<Uint8List?> storyImage(ui.Image slide, double hue, String title,
+    {bool fill = false, String? sky, void Function(Canvas canvas, Size size)? backdrop}) async {
   const size = Size(1080, 1920);
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder, Offset.zero & size);
   final colors = _StageColors.of(hue);
-  // The sky theme's night instead of the stage's lights (wrapped_ends.dart)
-  if (sky != null) {
+  // A season's sky, or the sky theme's night, instead of the stage's lights (wrapped_ends.dart)
+  if (backdrop != null) {
+    backdrop(canvas, size);
+  } else if (sky != null) {
     paintSky(canvas, size, sky);
   } else {
     _paintStage(canvas, size, colors);

@@ -1,6 +1,7 @@
 /** The summary's sound effects, worked out here rather than recorded (as the phone's data/effects.dart, by the same
- * sums so both apps sound alike): a typewriter's keys and its bell on the analog theme's first slide, and a
- * heartbeat on the stage theme's pulse. One plays at a time, beside the songs' previews (preview.ts) */
+ * sums so both apps sound alike): a typewriter's keys and its bell on the analog theme's first slide, a
+ * heartbeat on the stage theme's pulse and a fire crackling in the New Year's fireplace. One plays at a time,
+ * beside the songs' previews (preview.ts) */
 
 const RATE = 22050;
 
@@ -65,6 +66,41 @@ export function heartbeatSamples(): Float32Array {
   const out = new Float32Array(Math.round(0.92 * RATE));
   addThump(out, 0, 0.9, 7);
   addThump(out, 0.28, 0.65, 11);
+  return clip(out);
+}
+
+/** A log's snap: a sharp tick of noise with a little ring to it */
+function addPop(out: Float32Array, at: number, loud: number, seed: number) {
+  const draw = noise(seed);
+  const start = Math.round(at * RATE);
+  const tone = 900 + 1400 * (draw() * 0.5 + 0.5);
+  for (let s = 0; s < 0.025 * RATE && start + s < out.length; s++) {
+    const t = s / RATE;
+    out[start + s] += loud * (0.8 * draw() * Math.exp(-t / 0.002) + 0.25 * Math.sin(2 * Math.PI * tone * t) * Math.exp(-t / 0.004));
+  }
+}
+
+/** A fire in the grate for the New Year's fireplace: a soft roar under snaps at uneven times, three seconds to play
+ * over and over, the roar's end running into its start so the loop has no seam */
+export function crackleSamples(): Float32Array {
+  const length = 3 * RATE;
+  const fade = Math.round(0.1 * RATE);
+  const roar = new Float32Array(length + fade);
+  const draw = noise(31);
+  let low = 0;
+  for (let s = 0; s < roar.length; s++) {
+    low += (draw() - low) * 0.03;
+    roar[s] = low * 0.9;
+  }
+  const out = new Float32Array(length);
+  for (let s = 0; s < length; s++) out[s] = s < fade ? roar[s] * (s / fade) + roar[length + s] * (1 - s / fade) : roar[s];
+  const pick = noise(57);
+  let at = 0.04;
+  let index = 0;
+  while (at < 2.92) {
+    addPop(out, at, 0.25 + 0.6 * (pick() * 0.5 + 0.5), 300 + index++);
+    at += 0.05 + 0.3 * (pick() * 0.5 + 0.5) ** 2;
+  }
   return clip(out);
 }
 

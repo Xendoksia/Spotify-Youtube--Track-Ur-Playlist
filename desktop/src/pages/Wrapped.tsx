@@ -10,13 +10,14 @@ import Icon, { IconName } from "../components/Icon";
 import { useCountUp } from "../components/motion";
 import Picture from "../components/Picture";
 import Sigil from "../components/Sigil";
-import { heartbeatSamples, holdEffect, playEffect, stopEffect, typingSamples } from "../effects";
+import { crackleSamples, heartbeatSamples, holdEffect, playEffect, stopEffect, typingSamples } from "../effects";
 import { AppInfo, makeTexts, TextsContext, useTexts } from "../i18n";
 import type { Mood } from "../mood";
 import { Column, useOpenDetail } from "../navigation";
 import { holdPreview, playPreview, preloadPreview, stopPreview } from "../preview";
 import AnalogPartView, { AnalogPart, ANALOG_PARTS } from "./WrappedAnalog";
 import EndPartView, { EndPart, END_PARTS, SkyBackdrop, SkyIntro, StageCurtain, TYPE_MS, TYPE_START_MS } from "./WrappedEnds";
+import NewYearPartView, { NewYearBackdrop, NewYearFireworks, NewYearPart, NEWYEAR_PARTS } from "./WrappedNewYear";
 import ScenePartView, { ScenePart, SCENE_PARTS } from "./WrappedScene";
 import SkyPartView, { SkyPart, SKY_PARTS } from "./WrappedSky";
 
@@ -45,6 +46,7 @@ type Part =
   | ScenePart
   | AnalogPart
   | SkyPart
+  | NewYearPart
   | EndPart
 ;
 
@@ -79,6 +81,12 @@ interface Slide {
   sky_intro?: string | null;
   /** The song whose 30 second preview plays while the slide shows */
   song?: { artist: string; title: string } | null;
+  /** A season's sky behind the slide and how many flakes fall on it (api/wrapped_newyear.py BACKDROPS) */
+  backdrop?: string;
+  snow?: number;
+  /** The New Year's first slide: fireworks go up as its countdown ends, and its other parts wait this long for it */
+  fireworks?: boolean;
+  wait?: number;
 }
 
 interface SummaryData {
@@ -88,6 +96,8 @@ interface SummaryData {
   theme: string;
   /** The sky theme's look this time (music/wrapped.py SKY_LOOKS), its night behind every slide */
   sky: string | null;
+  /** The season whose look the summary has (music/wrapped.py SEASONS), its sky changing with the slides */
+  season: string | null;
   slides: Slide[];
   mood: Mood | null;
 }
@@ -470,8 +480,9 @@ function Spotlight({ part, delay }: { part: Extract<Part, { type: "spotlight" }>
   );
 }
 
-function PartView({ part, order }: { part: Part; order: number }) {
-  const delay = REVEAL_DELAY_MS + order * REVEAL_STEP_MS;
+function PartView({ part, order, wait = 0 }: { part: Part; order: number; wait?: number }) {
+  // The parts after the first wait for it when it takes its time (the New Year's countdown)
+  const delay = REVEAL_DELAY_MS + order * REVEAL_STEP_MS + (order > 1 ? wait : 0);
   const style = { animationDelay: `${delay}ms` };
   let content;
   switch (part.type) {
@@ -528,6 +539,7 @@ function PartView({ part, order }: { part: Part; order: number }) {
       return <Spotlight part={part} delay={delay} />;
     default:
       if (END_PARTS.has(part.type)) content = <EndPartView part={part as EndPart} />;
+      else if (NEWYEAR_PARTS.has(part.type)) content = <NewYearPartView part={part as NewYearPart} />;
       else if (SKY_PARTS.has(part.type)) content = <SkyPartView part={part as SkyPart} />;
       else if (ANALOG_PARTS.has(part.type)) content = <AnalogPartView part={part as AnalogPart} />;
       else if (SCENE_PARTS.has(part.type)) content = <ScenePartView part={part as ScenePart} />;
@@ -583,9 +595,10 @@ export function WrappedStory({ id, slide }: { id: string; slide: number }) {
   const shown = data.slides[Math.min(slide, data.slides.length - 1)];
   return (
     <TextsContext.Provider value={texts}>
-      <div className="page wrapped story" style={{ "--stage-h": slideHue(data, slide) } as CSSProperties}>
+      <div className={`page wrapped story${data.season ? ` season-${data.season}` : ""}`} style={{ "--stage-h": slideHue(data, slide) } as CSSProperties}>
         <div className="stage-back" aria-hidden="true">
-          {data.sky ? <SkyBackdrop look={data.sky} moon={slide !== 0} /> : <StageLayer hue={slideHue(data, slide)} fade={false} />}
+          {data.season ? <NewYearBackdrop look={shown.backdrop ?? "night"} snow={shown.snow ?? 0} />
+            : data.sky ? <SkyBackdrop look={data.sky} moon={slide !== 0} /> : <StageLayer hue={slideHue(data, slide)} fade={false} />}
         </div>
         {shown.curtain && <StageCurtain />}
         {shown.sky_intro && <SkyIntro look={shown.sky_intro} />}
@@ -596,7 +609,7 @@ export function WrappedStory({ id, slide }: { id: string; slide: number }) {
                 {shown.caption.toLocaleUpperCase(document.documentElement.lang || undefined)}
               </div>
             )}
-            {shown.parts.map((part, order) => <PartView key={order} part={part} order={order + 1} />)}
+            {shown.parts.map((part, order) => <PartView key={order} part={part} order={order + 1} wait={shown.wait} />)}
           </div>
         </div>
         <footer className="story-footer">
@@ -665,6 +678,7 @@ export default function Wrapped({ id, active, onClose, onSeen }: {
     if (typed && typed.type === "typewriter") {
       return { samples: typingSamples(typed.lines.map((line) => line.text), TYPE_MS, TYPE_START_MS), loop: false };
     }
+    if (parts.some((part) => part.type === "fireplace")) return { samples: crackleSamples(), loop: true };
     return parts.some((part) => part.type === "pulse") ? { samples: heartbeatSamples(), loop: true } : null;
   }, [data, index]);
   useEffect(() => {
@@ -735,9 +749,10 @@ export default function Wrapped({ id, active, onClose, onSeen }: {
   // A page opened from the summary over it holds the slide too, and so does the share menu
   const holding = paused || !active || shareOpen;
   return (
-    <div className="page wrapped" style={{ "--stage-h": slideHue(data, index) } as CSSProperties}>
+    <div className={`page wrapped${data.season ? ` season-${data.season}` : ""}`} style={{ "--stage-h": slideHue(data, index) } as CSSProperties}>
       <div className="stage-back" aria-hidden="true">
-        {data.sky ? <SkyBackdrop look={data.sky} moon={index !== 0} /> : (
+        {data.season ? <NewYearBackdrop look={slide.backdrop ?? "night"} snow={slide.snow ?? 0} />
+          : data.sky ? <SkyBackdrop look={data.sky} moon={index !== 0} /> : (
           <>
             {below !== index && below < count && <StageLayer key={`below${below}`} hue={slideHue(data, below)} fade={false} />}
             <StageLayer key={`stage${index}`} hue={slideHue(data, index)} fade={below !== index} />
@@ -779,6 +794,7 @@ export default function Wrapped({ id, active, onClose, onSeen }: {
       </header>
       {slide.curtain && <StageCurtain key={index} />}
       {slide.sky_intro && <SkyIntro key={index} look={slide.sky_intro} />}
+      {slide.fireworks && <NewYearFireworks key={index} />}
       <div className={`wrapped-stage${leaving ? " leaving" : ""}`} onClick={onStage}>
         <div key={index} className="wrapped-slide">
           {slide.caption && (
@@ -786,7 +802,7 @@ export default function Wrapped({ id, active, onClose, onSeen }: {
               {slide.caption.toLocaleUpperCase(document.documentElement.lang || undefined)}
             </div>
           )}
-          {slide.parts.map((part, order) => <PartView key={order} part={part} order={order + 1} />)}
+          {slide.parts.map((part, order) => <PartView key={order} part={part} order={order + 1} wait={slide.wait} />)}
         </div>
       </div>
     </div>
