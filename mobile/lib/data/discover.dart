@@ -272,8 +272,13 @@ class Deezer {
     return list is List ? list.whereType<Map<String, dynamic>>().toList() : [];
   }
 
-  /// An artist on Deezer, (id, fans): of the results with the same name, the one with most fans
-  Future<(int, int)?> artist(String name) async {
+  final _artists = <String, Future<(int, int)?>>{};
+
+  /// An artist on Deezer, (id, fans): of the results with the same name, the one with most fans. Searched once,
+  /// as an artist's fans and songs both ask
+  Future<(int, int)?> artist(String name) => _artists[fold(name)] ??= _search(name);
+
+  Future<(int, int)?> _search(String name) async {
     final same = (await data('/search/artist', {'q': name, 'limit': '10'}))
         .where((r) => fold(r['name'] as String? ?? '') == fold(name))
         .toList();
@@ -368,7 +373,7 @@ Future<Map<String, Object?>> workOut(List<Uint8List> files, List<PlayRow> plays,
     String setting = 'balanced',
     Set<String> recent = const {},
     int artistCount = artistLimit}) async {
-  deezer ??= Deezer();
+  final client = deezer ?? Deezer();
   final knownFans = {...fans};
   final artistModel = Model.parse(files[0], files[1], songs: false);
   final songModel = Model.parse(files[2], files[3], songs: true, rp3: files.length > 4 ? files[4] : null);
@@ -379,72 +384,79 @@ Future<Map<String, Object?>> workOut(List<Uint8List> files, List<PlayRow> plays,
   // Artists
   final seeds = artistSeeds(plays, now);
   final relatedOf = <String, List<Item>>{};
-  for (final seed in seeds) {
-    final index = artistModel.find(fold(seed['name'] as String));
-    if (index != null) {
-      relatedOf[seed['key'] as String] = [
-        for (final j in artistModel.neighbours(index).take(relatedCount))
-          {'name': artistModel.names[j], 'fans': artistModel.listeners[j], 'listeners': artistModel.listeners[j]},
-      ];
-    } else {
-      try {
-        relatedOf[seed['key'] as String] = await deezer.related(seed['name'] as String);
-      } catch (_) {
-        complete = false;
-      }
-    }
-  }
+  // Deezer is asked for all at once, its calls still spaced out by Deezer.data, so the answers' waits overlap
+  await Future.wait([
+    for (final seed in seeds)
+      () async {
+        final index = artistModel.find(fold(seed['name'] as String));
+        if (index != null) {
+          relatedOf[seed['key'] as String] = [
+            for (final j in artistModel.neighbours(index).take(relatedCount))
+              {'name': artistModel.names[j], 'fans': artistModel.listeners[j], 'listeners': artistModel.listeners[j]},
+          ];
+        } else {
+          try {
+            relatedOf[seed['key'] as String] = await client.related(seed['name'] as String);
+          } catch (_) {
+            complete = false;
+          }
+        }
+      }(),
+  ]);
   final songsOf = <String, List<int>>{};
   for (var i = 0; i < songModel.keys.length; i++) {
     songsOf.putIfAbsent(loose(songModel.keys[i].split('|').first), () => []).add(i);
   }
   final artists = score(seeds, relatedOf, playedArtists, limit: artistPool);
-  for (final artist in artists) {
-    final name = artist['name'] as String;
-    if (artist['listeners'] == null) {
-      final index = artistModel.find(fold(name));
-      if (index != null) artist['listeners'] = artistModel.listeners[index];
-    }
-    if (artist['listeners'] == null) {
-      // A Deezer related artist's fans are Deezer's own
-      artist['deezer_fans'] = artist['fans'];
-    } else {
-      final kept = (knownFans[artistMatch(name)] as Map?)?.cast<String, Object?>();
-      if (kept != null && now - (kept['at'] as int) < fansEvery.inMilliseconds) {
-        artist['deezer_fans'] = kept['fans'];
-      } else {
-        try {
-          final found = await deezer.artist(name);
-          artist['deezer_fans'] = found?.$2 ?? 0;
-          artist['id'] ??= found?.$1;
-          knownFans[artistMatch(name)] = {'fans': artist['deezer_fans'], 'at': now};
-        } catch (_) {
-          complete = false;
+  await Future.wait([
+    for (final artist in artists)
+      () async {
+        final name = artist['name'] as String;
+        if (artist['listeners'] == null) {
+          final index = artistModel.find(fold(name));
+          if (index != null) artist['listeners'] = artistModel.listeners[index];
         }
-      }
-    }
-    final seen = {...playedSongs};
-    final own = (songsOf[artistMatch(artist['name'] as String)] ?? [])
-      ..sort((a, b) => songModel.listeners[b].compareTo(songModel.listeners[a]));
-    var tracks = <Item>[
-      for (final i in own)
-        if (seen.add(loose(songModel.keys[i]))) {'title': songModel.names[i], 'artist': songModel.artists[i]},
-    ].take(topTracks).toList();
-    if (tracks.isEmpty) {
-      try {
-        final id = (artist['id'] as int?) ?? await deezer.artistId(artist['name'] as String);
-        if (id != null) {
-          tracks = (await deezer.top(id))
-              .where((t) => !playedSongs.contains(songKey(t['artist'] as String, t['title'] as String)))
-              .take(topTracks)
-              .toList();
+        if (artist['listeners'] == null) {
+          // A Deezer related artist's fans are Deezer's own
+          artist['deezer_fans'] = artist['fans'];
+        } else {
+          final kept = (knownFans[artistMatch(name)] as Map?)?.cast<String, Object?>();
+          if (kept != null && now - (kept['at'] as int) < fansEvery.inMilliseconds) {
+            artist['deezer_fans'] = kept['fans'];
+          } else {
+            try {
+              final found = await client.artist(name);
+              artist['deezer_fans'] = found?.$2 ?? 0;
+              artist['id'] ??= found?.$1;
+              knownFans[artistMatch(name)] = {'fans': artist['deezer_fans'], 'at': now};
+            } catch (_) {
+              complete = false;
+            }
+          }
         }
-      } catch (_) {
-        complete = false;
-      }
-    }
-    artist['tracks'] = tracks;
-  }
+        final seen = {...playedSongs};
+        final own = (songsOf[artistMatch(artist['name'] as String)] ?? [])
+          ..sort((a, b) => songModel.listeners[b].compareTo(songModel.listeners[a]));
+        var tracks = <Item>[
+          for (final i in own)
+            if (seen.add(loose(songModel.keys[i]))) {'title': songModel.names[i], 'artist': songModel.artists[i]},
+        ].take(topTracks).toList();
+        if (tracks.isEmpty) {
+          try {
+            final id = (artist['id'] as int?) ?? await client.artistId(artist['name'] as String);
+            if (id != null) {
+              tracks = (await client.top(id))
+                  .where((t) => !playedSongs.contains(songKey(t['artist'] as String, t['title'] as String)))
+                  .take(topTracks)
+                  .toList();
+            }
+          } catch (_) {
+            complete = false;
+          }
+        }
+        artist['tracks'] = tracks;
+      }(),
+  ]);
 
   // Songs: the songs played most lately that the model knows
   final songSeedsFound = <String, Item>{};
@@ -720,7 +732,12 @@ Future<Suggestions>? _working;
 Future<Suggestions> discover(List<Play> plays, {required Limits limits, DateTime? now}) =>
     _working ??= _discover(plays, now, limits).whenComplete(() => _working = null);
 
-Future<Suggestions> _discover(List<Play> plays, DateTime? now, Limits limits) async {
+/// The saved suggestions as they are, even when due to be worked out again, for the page to show at once while
+/// [discover] works out new ones; empty when none were saved
+Future<Suggestions> savedSuggestions(List<Play> plays, {required Limits limits, DateTime? now}) =>
+    _discover(plays, now, limits, savedOnly: true);
+
+Future<Suggestions> _discover(List<Play> plays, DateTime? now, Limits limits, {bool savedOnly = false}) async {
   final rows = playRows(plays);
   final moment = (now ?? DateTime.now()).millisecondsSinceEpoch;
   final prefs = await SharedPreferences.getInstance();
@@ -766,7 +783,7 @@ Future<Suggestions> _discover(List<Play> plays, DateTime? now, Limits limits) as
             hidden: hiddenArtists, setting: setting, recent: recentArtists))
           artist['name'] as String,
       ];
-  if (stale && rows.isNotEmpty) {
+  if (stale && rows.isNotEmpty && !savedOnly) {
     final files = await _readModels(modelAssets);
     Map<String, Object?> fans = {};
     try {

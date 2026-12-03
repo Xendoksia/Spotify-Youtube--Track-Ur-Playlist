@@ -227,8 +227,16 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     }
     if (!widget.active || !store.loaded || _working || store.plays.length == _plays) return;
     _working = true;
+    final limits = AppScope.read(context).limits;
+    if (_found == null) {
+      // Working out new ones takes a while, so the saved ones show meanwhile
+      try {
+        final saved = await savedSuggestions(store.plays, limits: limits);
+        if (mounted && _found == null && !saved.isEmpty) setState(() => _found = saved);
+      } catch (_) {}
+    }
     try {
-      final found = await discover(store.plays, limits: AppScope.read(context).limits);
+      final found = await discover(store.plays, limits: limits);
       _plays = store.plays.length;
       if (mounted) {
         setState(() {
