@@ -1,7 +1,7 @@
 /// The summary's sound effects, worked out here rather than recorded (as the desktop app's effects.ts, by the same
 /// sums so both apps sound alike): a typewriter's keys and its bell on the analog theme's first slide, a heartbeat
-/// on the stage theme's pulse, the New Year's fireworks and its fire crackling in the fireplace, and the spring's
-/// morning on its first slide. One plays at a time, beside the songs' previews (preview.dart)
+/// on the stage theme's pulse, the New Year's fireworks and its fire crackling in the fireplace, the spring's
+/// morning on its first slide and the summer's waves. One plays at a time, beside the songs' previews (preview.dart)
 library;
 
 import 'dart:math' as math;
@@ -259,6 +259,34 @@ Float64List springSamples(int openMs, int stepMs, int numberMs) {
   for (final at in [1.0, 2.7, 4.1]) {
     _addTrill(out, at, 3300, 0.32, 0.08);
     _addChirp(out, at + 0.4, 2400, 3800, 0.12, 0.09);
+  }
+  return _clip(_loudest(out, 0.8));
+}
+
+/// The sea for the summer's tide, eight seconds to play over and over: a calm wash with two waves rolling in, each
+/// swelling, breaking with a hiss of foam and drawing back, the swells repeating with the loop so it has no seam
+Float64List waveSamples() {
+  const length = 8 * _rate;
+  final fade = (0.3 * _rate).round();
+  final body = _rumble(length + fade, 81, 0.08);
+  final foam = _noise(83);
+  final out = Float64List(length);
+  var before = 0.0;
+  for (var s = 0; s < length; s++) {
+    final t = s / _rate;
+    var swell = 0.25;
+    for (final at in [0.6, 4.4, 8.6, 12.4, -3.6, -7.4]) {
+      final d = t - at;
+      if (d > -1.6 && d < 0) {
+        swell += 0.9 * math.pow(1 + d / 1.6, 2);
+      } else if (d >= 0 && d < 6) {
+        swell += 0.9 * math.exp(-d / 0.9);
+      }
+    }
+    final low = s < fade ? body[s] * (s / fade) + body[length + s] * (1 - s / fade) : body[s];
+    final now = foam();
+    out[s] = 5 * low * swell + 0.05 * (now - before) * swell * swell;
+    before = now;
   }
   return _clip(_loudest(out, 0.8));
 }

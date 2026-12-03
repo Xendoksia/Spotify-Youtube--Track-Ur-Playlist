@@ -9,7 +9,7 @@ import { useTexts } from "../i18n";
 import Icon from "./Icon";
 
 // Each theme, the sky in both of its looks ("sky2" is the second, music/wrapped.py TEST_LOOKS), and the seasons'
-const THEMES = ["classic", "stage", "analog", "sky", "sky2", "newyear", "spring"];
+const THEMES = ["classic", "stage", "analog", "sky", "sky2", "newyear", "spring", "summer"];
 
 // The New Year's look is the year's summary's, so it opens that month's year
 const YEAR_THEMES = new Set(["newyear"]);

@@ -1,7 +1,7 @@
 /** The summary's sound effects, worked out here rather than recorded (as the phone's data/effects.dart, by the same
  * sums so both apps sound alike): a typewriter's keys and its bell on the analog theme's first slide, a
- * heartbeat on the stage theme's pulse, the New Year's fireworks and its fire crackling in the fireplace, and the
- * spring's morning on its first slide. One plays at a time, beside the songs' previews (preview.ts) */
+ * heartbeat on the stage theme's pulse, the New Year's fireworks and its fire crackling in the fireplace, the
+ * spring's morning on its first slide and the summer's waves. One plays at a time, beside the songs' previews (preview.ts) */
 
 const RATE = 22050;
 
@@ -238,6 +238,31 @@ export function springSamples(openMs: number, stepMs: number, numberMs: number):
   for (const at of [1.0, 2.7, 4.1]) {
     addTrill(out, at, 3300, 0.32, 0.08);
     addChirp(out, at + 0.4, 2400, 3800, 0.12, 0.09);
+  }
+  return clip(loudest(out, 0.8));
+}
+
+/** The sea for the summer's tide, eight seconds to play over and over: a calm wash with two waves rolling in, each
+ * swelling, breaking with a hiss of foam and drawing back, the swells repeating with the loop so it has no seam */
+export function waveSamples(): Float32Array {
+  const length = 8 * RATE;
+  const fade = Math.round(0.3 * RATE);
+  const body = rumble(length + fade, 81, 0.08);
+  const foam = noise(83);
+  const out = new Float32Array(length);
+  let before = 0;
+  for (let s = 0; s < length; s++) {
+    const t = s / RATE;
+    let swell = 0.25;
+    for (const at of [0.6, 4.4, 8.6, 12.4, -3.6, -7.4]) {
+      const d = t - at;
+      if (d > -1.6 && d < 0) swell += 0.9 * (1 + d / 1.6) ** 2;
+      else if (d >= 0 && d < 6) swell += 0.9 * Math.exp(-d / 0.9);
+    }
+    const low = s < fade ? body[s] * (s / fade) + body[length + s] * (1 - s / fade) : body[s];
+    const now = foam();
+    out[s] = 5 * low * swell + 0.05 * (now - before) * swell * swell;
+    before = now;
   }
   return clip(loudest(out, 0.8));
 }

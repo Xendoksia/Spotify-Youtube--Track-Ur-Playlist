@@ -13445,3 +13445,1035 @@ a.trk-list-name:hover {
     animation: none;
   }
 }
+
+/* The summary's summer theme (WrappedSummer.tsx), drawn at the phone's size and scaled up: a day at the sea in
+ * sunny yellow, coral and turquoise. Its sky uses the New Year's layers (.ny-backdrop, .ny-sky) */
+.page.wrapped.season-summer {
+  --su-sun: oklch(0.9 0.15 90);
+  --su-coral: oklch(0.72 0.16 35);
+  --su-turq: oklch(0.78 0.12 195);
+}
+
+.page.wrapped.season-summer .wrapped-caption {
+  color: oklch(0.95 0.08 95);
+}
+
+.su-sea {
+  background: radial-gradient(circle at 80% 6%, oklch(0.9 0.12 95 / 0.5), transparent 40%),
+    linear-gradient(oklch(0.48 0.11 215), oklch(0.26 0.08 235));
+}
+
+.su-sunset {
+  background: radial-gradient(circle at 50% 100%, oklch(0.75 0.16 60 / 0.55), transparent 55%),
+    linear-gradient(oklch(0.38 0.12 330), oklch(0.5 0.15 30));
+}
+
+.su-night {
+  background: radial-gradient(circle at 70% 10%, oklch(0.45 0.08 280 / 0.5), transparent 50%),
+    linear-gradient(oklch(0.24 0.06 265), oklch(0.12 0.04 250));
+}
+
+.su-deep {
+  background: linear-gradient(oklch(0.45 0.1 210), oklch(0.2 0.07 240));
+}
+
+.su-glints {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.su-glints span {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  background: #fff;
+  animation: su-glint ease-in-out infinite;
+}
+
+.su-glints span.off {
+  display: none;
+}
+
+@keyframes su-glint {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.3) rotate(45deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1) rotate(45deg);
+  }
+}
+
+.su-waves {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+}
+
+.su-waves svg {
+  display: block;
+  will-change: transform;
+  animation: su-sway linear infinite;
+}
+
+@keyframes su-sway {
+  to {
+    transform: translateX(-200px);
+  }
+}
+
+.su-name {
+  font-size: 32px;
+  font-weight: 800;
+}
+
+.su-by {
+  color: rgb(255 255 255 / 0.85);
+  font-size: 17px;
+}
+
+.su-line {
+  margin-top: 4px;
+  color: var(--su-sun);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* The sun rising from the sea, the month's minutes on it */
+.su-sunrise {
+  position: relative;
+  width: 358px;
+  height: 330px;
+  overflow: hidden;
+}
+
+.su-sun {
+  position: absolute;
+  top: 10px;
+  left: 29px;
+  width: 300px;
+  height: 300px;
+  animation: su-rise 2400ms 200ms cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+
+@keyframes su-rise {
+  from {
+    transform: translateY(300px);
+  }
+}
+
+.su-rays {
+  position: absolute;
+  inset: 0;
+  animation: su-spin 30s linear infinite;
+}
+
+@keyframes su-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.su-rays span {
+  position: absolute;
+  top: 0;
+  left: 147px;
+  width: 6px;
+  height: 54px;
+  border-radius: 3px;
+  background: var(--su-sun);
+  transform-origin: 3px 150px;
+}
+
+.su-disc {
+  position: absolute;
+  inset: 60px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, oklch(0.97 0.08 95), var(--su-sun));
+  box-shadow: 0 0 80px oklch(0.9 0.15 90 / 0.8);
+}
+
+.su-sun-number {
+  position: absolute;
+  top: 118px;
+  right: 0;
+  left: 0;
+  color: oklch(0.45 0.13 50);
+  font-size: 46px;
+  font-weight: 900;
+  line-height: 1;
+  text-align: center;
+  animation: sp-heart 600ms 2200ms both;
+}
+
+.su-sun-number span {
+  display: block;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* The song of the month as the pearl in a shell that opens */
+.su-shell,
+.su-lighthouse {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 330px;
+}
+
+/* Room above for the lid lifting open */
+.su-clam {
+  position: relative;
+  width: 300px;
+  height: 300px;
+  margin-top: 40px;
+}
+
+.su-bowl-back {
+  position: absolute;
+  top: 150px;
+  left: 0;
+  fill: oklch(0.7 0.07 30);
+}
+
+.su-bowl {
+  position: absolute;
+  top: 160px;
+  left: 0;
+  fill: oklch(0.88 0.06 35);
+}
+
+.su-bowl .ridge {
+  fill: none;
+  stroke: oklch(0.78 0.07 30);
+  stroke-width: 2.5;
+}
+
+.su-lid {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  fill: oklch(0.92 0.05 35);
+  transform-origin: 290px 170px;
+  animation: su-lift 1400ms 500ms cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+
+.su-lid .ridge {
+  fill: none;
+  stroke: oklch(0.8 0.07 30);
+  stroke-width: 3;
+}
+
+.su-lid .rim {
+  fill: none;
+  stroke: oklch(0.75 0.08 30);
+  stroke-width: 4;
+}
+
+@keyframes su-lift {
+  from {
+    transform: translateY(70px);
+  }
+  to {
+    transform: translateY(-14px) rotate(24deg);
+  }
+}
+
+.su-pearl {
+  position: absolute;
+  top: 96px;
+  left: 90px;
+  width: 120px;
+  height: 120px;
+  overflow: hidden;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px oklch(0.96 0.02 300), 0 0 40px oklch(0.95 0.05 300 / 0.8);
+  animation: su-glow 1000ms 1200ms both;
+}
+
+.su-pearl .picture {
+  width: 100%;
+  height: 100%;
+}
+
+.su-pearl::after {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.6), transparent 30%);
+  content: "";
+}
+
+@keyframes su-glow {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+/* The artist as the lighthouse, its photo the lamp, the beam turning */
+.su-tower-box {
+  position: relative;
+  width: 358px;
+  height: 400px;
+}
+
+.su-tower {
+  position: absolute;
+  top: 40px;
+  left: 99px;
+}
+
+.su-beam {
+  position: absolute;
+  top: 105px;
+  left: 179px;
+  animation: su-spin 6s linear infinite;
+}
+
+.su-beam span {
+  position: absolute;
+  top: -40px;
+  width: 300px;
+  height: 80px;
+}
+
+.su-beam .right {
+  left: 0;
+  background: linear-gradient(90deg, oklch(0.95 0.1 95 / 0.55), transparent);
+  clip-path: polygon(0 45%, 100% 0, 100% 100%, 0 55%);
+}
+
+.su-beam .left {
+  right: 0;
+  background: linear-gradient(-90deg, oklch(0.95 0.1 95 / 0.55), transparent);
+  clip-path: polygon(0 0, 100% 45%, 100% 55%, 0 100%);
+}
+
+.su-lamp {
+  position: absolute;
+  top: 74px;
+  left: 155px;
+  width: 48px;
+  height: 58px;
+  border-radius: 6px;
+  box-shadow: 0 0 24px oklch(0.95 0.1 95);
+}
+
+/* The top songs as the scoops of an ice cream cone */
+.su-cone {
+  position: relative;
+  width: 358px;
+  height: 500px;
+  text-align: left;
+}
+
+.su-wafer {
+  position: absolute;
+  top: 330px;
+  left: 55px;
+  width: 110px;
+  height: 170px;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  background: repeating-linear-gradient(45deg, oklch(0.72 0.11 70) 0 14px, oklch(0.62 0.1 65) 14px 17px);
+}
+
+.su-scoop-spot {
+  animation: su-plop 600ms cubic-bezier(0.3, 1.6, 0.6, 1) both;
+}
+
+@keyframes su-plop {
+  from {
+    opacity: 0;
+    transform: translateY(-500px);
+  }
+}
+
+.su-scoop {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 50% 50% 44% 44%;
+}
+
+.su-scoop .picture {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+
+.su-scoop-name {
+  position: absolute;
+  max-width: 170px;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.su-scoop-name b {
+  color: var(--su-sun);
+}
+
+/* The top artists as fireflies on a summer night */
+.su-fireflies {
+  position: relative;
+  width: 358px;
+  height: 450px;
+}
+
+.su-firefly-small {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: oklch(0.92 0.18 110);
+  box-shadow: 0 0 10px oklch(0.92 0.18 110);
+  animation-name: su-blink, su-wander;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: normal, alternate;
+}
+
+@keyframes su-blink {
+  50% {
+    opacity: 0.15;
+  }
+}
+
+@keyframes su-wander {
+  to {
+    translate: 12px -14px;
+  }
+}
+
+.su-firefly {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 90px;
+  animation-name: su-wander, su-light;
+  animation-timing-function: ease-in-out, ease-out;
+  animation-iteration-count: infinite, 1;
+  animation-direction: alternate, normal;
+  animation-fill-mode: none, both;
+}
+
+@keyframes su-light {
+  from {
+    opacity: 0;
+  }
+}
+
+.su-firefly-photo {
+  width: 64px;
+  height: 64px;
+}
+
+.su-firefly-glow {
+  position: absolute;
+  top: 0;
+  left: 13px;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+}
+
+.su-firefly-name {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.su-firefly-plays {
+  color: oklch(0.92 0.18 110);
+  font-size: 12px;
+}
+
+.su-grass {
+  position: absolute;
+  bottom: -10px;
+  left: 0;
+}
+
+.su-grass path {
+  fill: none;
+  stroke: oklch(0.3 0.06 150);
+  stroke-width: 3;
+}
+
+/* The new artists as a school of fish swimming in, small ones and bubbles round them */
+.su-school {
+  position: relative;
+  width: 358px;
+  height: 500px;
+}
+
+.su-sea-life {
+  position: absolute;
+  inset: 0 0 40px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.su-fish-small {
+  position: absolute;
+  opacity: 0.55;
+  animation: su-swim linear infinite;
+}
+
+@keyframes su-swim {
+  to {
+    transform: translateX(-480px);
+  }
+}
+
+.su-bubble {
+  position: absolute;
+  bottom: -10px;
+  border: 1px solid rgb(255 255 255 / 0.6);
+  border-radius: 50%;
+  animation: su-bubble linear infinite;
+}
+
+@keyframes su-bubble {
+  to {
+    transform: translateY(-480px);
+  }
+}
+
+.su-fish {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 110px;
+  animation-name: su-arrive, su-drift;
+  animation-timing-function: cubic-bezier(0.3, 1.1, 0.5, 1), ease-in-out;
+  animation-iteration-count: 1, infinite;
+  animation-direction: normal, alternate;
+  animation-fill-mode: both, none;
+}
+
+@keyframes su-arrive {
+  from {
+    opacity: 0;
+    transform: translateX(400px);
+  }
+}
+
+@keyframes su-drift {
+  to {
+    translate: -12px 8px;
+  }
+}
+
+.su-fish span {
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.su-fish.gold span,
+.su-school-foot {
+  color: var(--su-sun);
+}
+
+.su-school-foot {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* The hours as the tide, a column of water for each */
+.su-tide {
+  width: 358px;
+}
+
+.su-columns {
+  display: flex;
+  justify-content: space-between;
+}
+
+.su-column {
+  position: relative;
+  width: 12px;
+  height: 260px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.06);
+}
+
+.su-water {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: linear-gradient(var(--su-turq), oklch(0.5 0.11 220));
+  transform-origin: bottom;
+  animation-name: su-tide, su-lap;
+  animation-timing-function: cubic-bezier(0.3, 1.2, 0.5, 1), ease-in-out;
+  animation-iteration-count: 1, infinite;
+  animation-direction: normal, alternate;
+  animation-fill-mode: both, none;
+}
+
+@keyframes su-tide {
+  from {
+    scale: 1 0;
+  }
+}
+
+@keyframes su-lap {
+  to {
+    transform: scaleY(0.95);
+  }
+}
+
+.su-tide-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  color: rgb(255 255 255 / 0.7);
+  font-size: 11px;
+}
+
+/* The music age as a letter in a bottle, unrolling */
+.su-bottle {
+  width: 340px;
+  padding-top: 16px;
+}
+
+.su-letter {
+  position: relative;
+  width: 320px;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 22px 22px 18px;
+  border-radius: 4px;
+  background: oklch(0.94 0.04 85);
+  color: oklch(0.32 0.06 50);
+  box-shadow: 0 20px 40px rgb(0 0 0 / 0.4);
+  text-align: left;
+  transform-origin: top;
+  rotate: -2deg;
+  animation: su-unroll 1200ms 400ms cubic-bezier(0.3, 1.1, 0.5, 1) both;
+}
+
+@keyframes su-unroll {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+}
+
+.su-roll {
+  position: absolute;
+  top: -12px;
+  right: -10px;
+  left: -10px;
+  height: 24px;
+  border-radius: 12px;
+  background: oklch(0.88 0.05 80);
+  box-shadow: inset 0 -4px 6px rgb(0 0 0 / 0.15);
+}
+
+.su-dear {
+  margin: 10px 0 0;
+  font-size: 26px;
+  line-height: 1.15;
+}
+
+.su-letter-text {
+  margin: 6px 0 0;
+  font-size: 24px;
+  line-height: 1.15;
+}
+
+.su-letter-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+  font-size: 12px;
+}
+
+.su-letter-bars > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.su-letter-label {
+  flex: none;
+  width: 56px;
+}
+
+.su-letter-bar {
+  flex: none;
+  height: 8px;
+  border-radius: 4px;
+  background: oklch(0.65 0.06 60);
+  transform-origin: left;
+  animation: ny-bar 800ms both;
+}
+
+.su-letter-bar.top {
+  background: oklch(0.6 0.15 35);
+}
+
+.su-sign {
+  margin: 8px 0 0;
+  font-size: 22px;
+  text-align: right;
+}
+
+/* The genres as the tubs of an ice cream stand */
+.su-stand {
+  width: 358px;
+}
+
+.su-awning {
+  display: block;
+  height: 40px;
+  background: repeating-linear-gradient(90deg, var(--su-coral) 0 30px, #fff 30px 60px);
+  clip-path: polygon(0 0, 100% 0, 100% 70%, 95% 100%, 90% 70%, 85% 100%, 80% 70%, 75% 100%, 70% 70%, 65% 100%, 60% 70%,
+    55% 100%, 50% 70%, 45% 100%, 40% 70%, 35% 100%, 30% 70%, 25% 100%, 20% 70%, 15% 100%, 10% 70%, 5% 100%, 0 70%);
+  transform-origin: top;
+  animation: su-unroll 600ms both;
+}
+
+.su-board-row {
+  position: relative;
+  height: 130px;
+  text-align: left;
+}
+
+.su-board {
+  position: absolute;
+  top: 14px;
+  left: 10px;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: oklch(0.25 0.02 150);
+  box-shadow: 0 0 0 5px oklch(0.55 0.08 55), 0 10px 18px rgb(0 0 0 / 0.35);
+  color: #fff;
+  rotate: -3deg;
+  animation: su-board 2500ms ease-in-out infinite alternate;
+}
+
+@keyframes su-board {
+  to {
+    transform: rotate(5deg);
+  }
+}
+
+.su-board .hand {
+  font-size: 20px;
+  line-height: 1.05;
+}
+
+.su-board .small {
+  font-size: 22px;
+}
+
+.su-board .big {
+  color: oklch(0.82 0.1 350);
+  font-size: 34px;
+}
+
+.su-served {
+  position: absolute;
+  top: 4px;
+  right: 14px;
+  width: 80px;
+  height: 120px;
+  animation: su-serve 1000ms 1600ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+@keyframes su-serve {
+  from {
+    opacity: 0;
+    transform: translateX(160px) rotate(20deg);
+  }
+}
+
+.su-served .scoop {
+  position: absolute;
+  top: 0;
+  left: 6px;
+  width: 68px;
+  height: 62px;
+  border-radius: 50% 50% 44% 44%;
+  background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.5), transparent 30%), oklch(0.82 0.1 350);
+}
+
+.su-served .wafer {
+  position: absolute;
+  top: 48px;
+  left: 10px;
+  width: 60px;
+  height: 72px;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  background: repeating-linear-gradient(45deg, oklch(0.72 0.11 70) 0 10px, oklch(0.62 0.1 65) 10px 13px);
+}
+
+.su-case {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 8px;
+  align-items: end;
+  justify-items: center;
+  padding: 26px 12px 18px;
+  border-radius: 16px 16px 8px 8px;
+  background: linear-gradient(oklch(0.75 0.06 210 / 0.35), oklch(0.6 0.06 210 / 0.25));
+  box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.5), 0 16px 30px rgb(0 0 0 / 0.3);
+}
+
+.su-tub-spot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  animation: su-pop 600ms cubic-bezier(0.3, 1.5, 0.6, 1) both;
+}
+
+@keyframes su-pop {
+  from {
+    transform: scale(0) translateY(30px);
+  }
+}
+
+.su-tub {
+  position: relative;
+  border-radius: 50%;
+  background: oklch(0.92 0.01 90);
+  box-shadow: 0 6px 0 oklch(0.78 0.02 90);
+}
+
+.su-tub > span {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+}
+
+.su-tub i {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 12px;
+  height: 26px;
+  margin-left: -6px;
+  border-radius: 6px 6px 2px 2px;
+  background: oklch(0.75 0.02 260);
+  rotate: 24deg;
+}
+
+.su-tub-name {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #fff;
+  color: oklch(0.3 0.05 40);
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.su-counter {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  height: 46px;
+  margin-top: -6px;
+  background: linear-gradient(oklch(0.92 0.03 85), oklch(0.82 0.04 80));
+  box-shadow: inset 0 6px 10px rgb(0 0 0 / 0.15);
+}
+
+.su-counter span {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px oklch(0.95 0.01 90);
+}
+
+/* The close: a holiday postcard flying in */
+.su-vacation {
+  width: 340px;
+}
+
+.su-card {
+  border-radius: 6px;
+  background: oklch(0.96 0.025 85);
+  box-shadow: 0 22px 44px rgb(0 0 0 / 0.45);
+  color: oklch(0.3 0.05 50);
+  text-align: left;
+  rotate: -2deg;
+  animation: su-deliver 1100ms 200ms cubic-bezier(0.3, 1.2, 0.5, 1) both;
+}
+
+@keyframes su-deliver {
+  from {
+    transform: translateY(-700px) rotate(25deg);
+  }
+}
+
+.su-card-front {
+  position: relative;
+  height: 170px;
+  overflow: hidden;
+  border-radius: 6px 6px 0 0;
+  background: linear-gradient(oklch(0.75 0.12 60), oklch(0.6 0.12 215) 60%);
+}
+
+.su-card-sun {
+  position: absolute;
+  top: 40px;
+  left: 50%;
+  width: 90px;
+  height: 90px;
+  margin-left: -45px;
+  border-radius: 50%;
+  background: var(--su-sun);
+  box-shadow: 0 0 40px var(--su-sun);
+}
+
+.su-card-from {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  color: #fff;
+  font-size: 30px;
+  font-weight: 900;
+  text-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+}
+
+.su-card-love {
+  position: absolute;
+  top: 48px;
+  left: 16px;
+  color: #fff;
+  font-size: 26px;
+  text-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+}
+
+.su-card-back {
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+}
+
+.su-card-lists {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding-right: 10px;
+  border-right: 1px solid oklch(0.75 0.03 60);
+  font-size: 12.5px;
+}
+
+.su-card-title {
+  margin-top: 4px;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+}
+
+.su-card-lists button {
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.su-card-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  width: 104px;
+}
+
+.su-card-stamp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 86px;
+  box-sizing: border-box;
+  padding: 4px;
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--su-coral);
+  text-align: center;
+}
+
+.su-card-stamp b {
+  color: var(--su-coral);
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.su-card-stamp span {
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.su-card-genre {
+  text-align: right;
+}
+
+.su-card-genre span {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.su-card-genre b {
+  font-size: 15px;
+}
+
+.su-card-line {
+  margin: 0;
+  padding: 0 14px 12px;
+  color: oklch(0.4 0.04 60);
+  font-size: 11px;
+}
+
+.page.wrapped.story .su-glints {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .su-glints span,
+  .su-waves svg,
+  .su-rays,
+  .su-beam,
+  .su-fish-small,
+  .su-bubble,
+  .su-firefly-small,
+  .su-water {
+    animation: none;
+  }
+}
