@@ -15788,19 +15788,29 @@ a.trk-list-name:hover {
   font-size: 11px;
 }
 
-.top-list-heading {
-  display: flex;
-  flex-direction: column;
+.top-list-period {
+  margin-left: 8px;
+  font-size: 15px;
 }
 
-.top-list-heading .muted {
-  margin-left: 10px;
+.top-list-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 0 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.top-list-bar .segmented {
+  margin: 0 0 8px;
 }
 
 .tabs.top-list-kinds {
   max-width: none;
-  margin: 4px 0 16px;
+  margin: 0;
   padding: 0;
+  border-bottom: 0;
 }
 
 .tabs.top-list-kinds button.selected {

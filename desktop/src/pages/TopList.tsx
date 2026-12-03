@@ -97,31 +97,32 @@ export default function TopList({ visit, onClose }: { visit: ListVisit; onClose:
     <div className="page stats-page top-list-page">
       <header className="toolbar">
         <button className="icon-button" onClick={onClose}><Icon name="back" /></button>
-        <div className="top-list-heading">
-          <h1 className="period-title">{t("list.title")}</h1>
-          <span className="muted">{data?.period_title}</span>
-        </div>
+        <h1 className="period-title">{t("list.title")}</h1>
+        <span className="muted top-list-period">{data?.period_title}</span>
         <span className="spacer" />
-        <div className="segmented" role="tablist">
-          {PERIODS.map((name) => (
-            <button key={name} role="tab" aria-selected={period === name} className={period === name ? "selected" : ""}
-                    onClick={() => {
-                      setPeriod(name);
-                      setOffset(0);
-                    }}>
-              {t(`stats.period.${name}`)}
-            </button>
-          ))}
-        </div>
       </header>
 
-      <nav className="tabs top-list-kinds">
-        {KINDS.map((name) => (
-          <button key={name} className={kind === name ? "selected" : ""} onClick={() => setKind(name)}>
-            {t(`list.kind.${name}`)}
-          </button>
-        ))}
-      </nav>
+      {/* The kinds and the periods under the toolbar, which stays as a detail page's */}
+      <div className="top-list-bar">
+        <nav className="tabs top-list-kinds">
+          {KINDS.map((name) => (
+            <button key={name} className={kind === name ? "selected" : ""} onClick={() => setKind(name)}>
+              {t(`list.kind.${name}`)}
+            </button>
+          ))}
+        </nav>
+            <div className="segmented" role="tablist">
+              {PERIODS.map((name) => (
+                <button key={name} role="tab" aria-selected={period === name} className={period === name ? "selected" : ""}
+                        onClick={() => {
+                          setPeriod(name);
+                          setOffset(0);
+                        }}>
+                  {t(`stats.period.${name}`)}
+                </button>
+              ))}
+            </div>
+      </div>
 
       {error && <p className="error">{error}</p>}
       {data && (
