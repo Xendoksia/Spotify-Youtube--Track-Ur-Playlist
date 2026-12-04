@@ -112,7 +112,7 @@ function Hero({ data, busy, status, onCheck, onLogin }: {
               </button>
             ) : (
               <button className="button accent spotify" disabled={busy || !data.tracked_count}
-                      onClick={data.limits.check_next ? showPremium : onCheck}>
+                      onClick={data.limits.check_next ? () => showPremium("playlists") : onCheck}>
                 {data.limits.check_next && <Icon name="lock" />}
                 {/* The playlists the plan checks */}
                 {t("track.hero.check", { count: data.lists.tracked.filter((item) => !item.locked).length })}
@@ -240,7 +240,7 @@ function Lists({ data, busy, checking, start, change }: {
   const showPremium = useContext(ShowPremiumContext);
   // Tracking one more beyond the plan leads to Premium, as a refusal from the backend does
   const toggle = (item: Item) => {
-    if (!item.tracked && data.limits.full) return showPremium();
+    if (!item.tracked && data.limits.full) return showPremium("playlists");
     change(post<Tracking>("/api/tracking/track", { key: item.key, tracked: !item.tracked }));
   };
   const loggedIn = data.services.filter((service) => service.logged_in);
@@ -378,7 +378,7 @@ export default function Playlists() {
     const result = await post<Started>(route, body);
     if (result.started || result.reason === "busy") return result.started;
     if (result.reason === "locked") {
-      showPremium();
+      showPremium("playlists");
     } else if (result.reason === "credentials") {
       openSettings(String((body as { service?: string }).service ?? "spotify").toLowerCase() as "spotify" | "youtube");
     } else if (result.reason === "nothing") {
@@ -413,7 +413,7 @@ export default function Playlists() {
   if (!data) return null;
   const change = (body: Promise<Tracking>) => body.then((result) => {
     setData(result);
-    if (result.limit_reached) showPremium();
+    if (result.limit_reached) showPremium("playlists");
     load();
   }, () => {});
   const filtered = filters.q || filters.service || filters.playlist || filters.event;

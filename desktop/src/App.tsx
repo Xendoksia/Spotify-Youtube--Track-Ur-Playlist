@@ -13,9 +13,10 @@ import { DialogProvider } from "./components/Dialog";
 import { PlanContext, ShowPremiumContext, usePlanState } from "./components/Premium";
 import Marker from "./components/Marker";
 import Help from "./pages/Help";
+import Offer from "./pages/Offer";
 import Settings, { NarrowContext, OpenSettingsContext } from "./pages/Settings";
 
-type Section = "listening" | "playlists" | "discover" | "account" | "settings" | "help";
+type Section = "listening" | "playlists" | "discover" | "account" | "settings" | "help" | "premium";
 
 // The sections of the sidebar, as in the Tk window: the app's own at the top, the rest at the bottom
 const SECTIONS: { name: Section; label: string; icon: IconName; bottom?: boolean }[] = [
@@ -109,7 +110,17 @@ export default function App() {
     setRequest((before) => ({ column, key, n: (before?.n ?? 0) + 1, back: from === "listening" ? undefined : back }));
   };
   const openTrack = (key: string) => openPage("track_key", key);
-  const showPremium = useCallback(() => setSection("account"), []);
+  // The offer page over the section it was opened from, with the row of the lock that opened it marked; a click
+  // handler handed in directly passes its event, which names no row
+  const [offer, setOffer] = useState<{ feature: string | null; from: Section } | null>(null);
+  const showPremium = useCallback((feature?: unknown) => {
+    setOffer({ feature: typeof feature === "string" ? feature : null, from: section === "premium" ? "listening" : section });
+    setSection("premium");
+  }, [section]);
+  const closeOffer = useCallback(() => {
+    setSection(offer?.from ?? "listening");
+    setOffer(null);
+  }, [offer]);
 
   useEffect(() => {
     get<AppInfo>("/api/app").then(setInfo, (reason) => setError(String(reason)));
@@ -168,6 +179,7 @@ export default function App() {
             <Discover hidden={section !== "discover"} openArtist={(key) => openPage("artist_key", key)} />
             <div hidden={section !== "account"}><Account onLoggedOut={() => setLoginScreen(true)} /></div>
             {section === "help" && <Help />}
+            {section === "premium" && <Offer feature={offer?.feature ?? null} onClose={closeOffer} />}
             <Settings tab={settingsTab} setTab={setSettingsTab} hidden={section !== "settings"} />
           </div>
           <MiniPlayer openTrack={openTrack} />

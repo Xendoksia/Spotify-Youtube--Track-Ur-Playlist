@@ -147,7 +147,7 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
               aria-selected={period === name}
               className={`${period === name ? "selected" : ""}${name === "all" && locked ? " locked" : ""}`}
               onClick={() => {
-                if (name === "all" && locked) return showPremium();
+                if (name === "all" && locked) return showPremium("history");
                 setPeriod(name);
                 setOffset(0);
               }}
@@ -226,7 +226,7 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
               <div className="pair">
                 <Genres data={genres?.genres ?? null} />
                 <Collage data={sections.collage} locked={collageLocked} periodTitle={data.title}
-                         onMore={() => (collageLocked ? showPremium() : openList({ kind: "collage", period, offset }))} />
+                         onMore={() => (collageLocked ? showPremium("collage") : openList({ kind: "collage", period, offset }))} />
               </div>
               <MusicAge data={genres?.age ?? null} />
             </>

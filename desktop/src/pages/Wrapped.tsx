@@ -786,7 +786,7 @@ export default function Wrapped({ id, active, onClose, onSeen }: {
     setShareOpen(false);
     if (!limits?.wrapped_all) {
       setPaused(true);
-      showPremium();
+      showPremium("wrapped");
       return;
     }
     if (sharing.current) return;

@@ -382,7 +382,7 @@ export default function Discover({ hidden, openArtist }: { hidden: boolean; open
           <button className="button" onClick={() => show(note)}>{t("discover.undo")}</button>
         </div>
       )}
-      {askedLocked && data && <PremiumLock text={data.lesser_lock} />}
+      {askedLocked && data && <PremiumLock text={data.lesser_lock} feature="lesser" />}
       {!data && !failed && <DiscoverSkeleton />}
       {failed && !data && <p className="empty error">{t("discover.failed")}</p>}
       {empty && <p className="empty">{data.empty}</p>}
@@ -402,7 +402,7 @@ export default function Discover({ hidden, openArtist }: { hidden: boolean; open
             <SongList title={t("discover.known_songs")} summary={t("discover.known_songs_summary")}
                       songs={data.known_songs} openArtist={openArtist} onHide={hide} />
           </div>
-          {data.premium_note && <PremiumLock text={data.premium_note} />}
+          {data.premium_note && <PremiumLock text={data.premium_note} feature="discover" />}
           {data.report && <DiscoveryReport report={data.report} openArtist={openArtist} />}
           {data.hidden.length > 0 && (
             <Card icon="hide" title={t("discover.hidden_title")} summary={t("discover.hidden_summary")}>

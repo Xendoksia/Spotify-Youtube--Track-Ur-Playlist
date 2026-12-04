@@ -114,7 +114,7 @@ function ImportCard() {
   return (
     <Card icon="history" title={t("settings.import")} className="settings-card">
       <p className="import-note muted">{t("settings.import_note")}</p>
-      {plan && !plan.limits.import_history ? <PremiumLock text={t("settings.import_locked")} /> : (
+      {plan && !plan.limits.import_history ? <PremiumLock text={t("settings.import_locked")} feature="import" /> : (
         <>
           <div className="import-actions">
             <a className="button" href="https://www.spotify.com/account/privacy/" target="_blank" rel="noreferrer">

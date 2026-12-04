@@ -52,7 +52,7 @@ export default function RangePicker({ period, onPick }: { period: string; onPick
     <div className="range-picker" ref={box}>
       <button className={`icon-button${isRange(period) ? " selected" : ""}${locked ? " locked" : ""}`}
               title={t("stats.range")} aria-label={t("stats.range")} aria-expanded={open}
-              onClick={() => (locked ? showPremium() : setOpen(!open))}>
+              onClick={() => (locked ? showPremium("range") : setOpen(!open))}>
         <Icon name={locked ? "lock" : "calendar"} />
       </button>
       {open && (

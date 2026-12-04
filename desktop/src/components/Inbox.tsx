@@ -158,7 +158,7 @@ export default function Inbox({ openSummary, version }: { openSummary: (id: stri
               {past.map((item) => (
                 <button key={item.id} className={`inbox-item${item.locked ? " locked" : ""}`} onClick={() => {
                   setOpen(false);
-                  if (item.locked) showPremium();
+                  if (item.locked) showPremium("past");
                   else openSummary(item.id);
                 }}>
                   {item.locked ? <Icon name="lock" className="inbox-lock" /> : <span className="inbox-dot seen" />}

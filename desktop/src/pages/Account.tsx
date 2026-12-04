@@ -7,7 +7,7 @@ import { createContext, CSSProperties, useCallback, useContext, useEffect, useSt
 import { get, imageUrl, post } from "../api";
 import Icon from "../components/Icon";
 import Logo from "../components/Logo";
-import { PlanCard, PlanCardData } from "../components/Premium";
+import { PlanCard, PlanCardData, ShowPremiumContext } from "../components/Premium";
 import { useTexts } from "../i18n";
 import { useOpenSettings } from "./Settings";
 
@@ -191,8 +191,7 @@ function Avatar({ src, name, premium }: { src: string; name: string; premium: bo
 /** The membership: the days left in a ring beside its kind and who pays, and its stops along a line below */
 function MembershipCard({ membership }: { membership: Membership }) {
   const { t } = useTexts();
-  // Changing the plan comes with buying Premium: till then a click says so
-  const [changing, setChanging] = useState(false);
+  const showPremium = useContext(ShowPremiumContext);
   return (
     <section className="card profile-membership">
       <div className="membership-head">
@@ -206,10 +205,9 @@ function MembershipCard({ membership }: { membership: Membership }) {
         </div>
         <div className="card-buttons">
           <a className="button primary" href={membership.manage} target="_blank" rel="noreferrer">{t("profile.manage")}</a>
-          <button className="button" onClick={() => setChanging(true)}>{t("profile.change")}</button>
+          <button className="button" onClick={() => showPremium()}>{t("profile.change")}</button>
         </div>
       </div>
-      {changing && <p className="membership-soon muted">{t("profile.change_soon")}</p>}
       <ol className="membership-stops" style={{ "--count": membership.stops.length } as CSSProperties}>
         {membership.stops.map((stop) => (
           <li key={stop.label} className={stop.done ? "done" : ""}>

@@ -4359,11 +4359,6 @@ select.field {
   text-decoration: none;
 }
 
-.membership-soon {
-  margin: -6px 0 0;
-  font-size: 13px;
-  text-align: right;
-}
 
 .membership-text .muted {
   font-size: 12px;
@@ -4416,6 +4411,112 @@ select.field {
 
 .membership-stops strong {
   font-weight: 600;
+}
+
+/* The offer page (pages/Offer.tsx): free and Premium side by side, row by row, then the plans and the way to buy */
+.offer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.offer-intro h2 {
+  margin: 0 0 4px;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.offer-intro p {
+  margin: 0;
+}
+
+.offer-table {
+  padding: 0;
+  overflow: hidden;
+  font-size: 14px;
+}
+
+.offer-row {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 20px;
+  line-height: 1.35;
+}
+
+.offer-row + .offer-row {
+  border-top: 1px solid var(--border);
+}
+
+.offer-head {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.offer-head .offer-premium {
+  color: var(--added);
+}
+
+.offer-free {
+  color: var(--muted);
+}
+
+/* A plain yes for Premium and a plain no for free in colour, and the other way round for ads */
+.offer-row.yes-no .offer-paid {
+  color: var(--added);
+}
+
+/* The row of the lock the page was opened from */
+.offer-row.marked {
+  background: color-mix(in oklch, var(--focus), transparent 86%);
+  box-shadow: inset 3px 0 0 var(--focus);
+  font-weight: 600;
+}
+
+.offer-buy {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.offer-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.offer-choice .plan-badge {
+  margin-left: 0;
+}
+
+.offer-action {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.offer-action .button {
+  flex: none;
+}
+
+.offer-action p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.offer-soon {
+  font-size: 12px;
+}
+
+.offer-restore {
+  align-self: flex-start;
+  font-size: 12px;
 }
 
 /* Without Premium the Premium card stands where the membership is, its list in two columns */

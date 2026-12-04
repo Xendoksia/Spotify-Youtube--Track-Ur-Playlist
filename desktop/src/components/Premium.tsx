@@ -60,11 +60,11 @@ export const PlanContext = createContext<Plan | null>(null);
 
 export const usePlan = () => useContext(PlanContext);
 
-/** Opens the account page, where the Premium card is */
-export const ShowPremiumContext = createContext<() => void>(() => {});
+/** Opens the offer page (pages/Offer.tsx), with the row of what was locked marked (its OFFER_ROWS key) */
+export const ShowPremiumContext = createContext<(feature?: unknown) => void>(() => {});
 
 /** Stands in for what opens with Premium: what it is, and the way to the Premium card */
-export function PremiumLock({ text }: { text: string }) {
+export function PremiumLock({ text, feature }: { text: string; feature?: string }) {
   const { t } = useTexts();
   const showPremium = useContext(ShowPremiumContext);
   return (
@@ -74,7 +74,7 @@ export function PremiumLock({ text }: { text: string }) {
         <strong>{t("premium.lock.title")}</strong>
         <span className="muted">{text}</span>
       </div>
-      <button className="button primary" onClick={showPremium}>{t("premium.lock.more")}</button>
+      <button className="button primary" onClick={() => showPremium(feature)}>{t("premium.lock.more")}</button>
     </div>
   );
 }

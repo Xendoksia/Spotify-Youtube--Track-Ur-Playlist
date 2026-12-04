@@ -75,7 +75,7 @@ function AlikeCard({ data }: { data: Alike }) {
           </button>
         ))}
         {data.open !== null && (
-          <button className="alike-unlock" onClick={showPremium}>
+          <button className="alike-unlock" onClick={() => showPremium("alike")}>
             <Icon name="lock" />{data.unlock}
           </button>
         )}

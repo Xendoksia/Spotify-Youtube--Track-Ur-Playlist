@@ -122,7 +122,7 @@ export default function TopList({ visit, onClose }: { visit: ListVisit; onClose:
                 <button key={name} role="tab" aria-selected={period === name}
                         className={`${period === name ? "selected" : ""}${name === "all" && locked ? " locked" : ""}`}
                         onClick={() => {
-                          if (name === "all" && locked) return showPremium();
+                          if (name === "all" && locked) return showPremium("history");
                           setPeriod(name);
                           setOffset(0);
                         }}>
@@ -166,7 +166,7 @@ export default function TopList({ visit, onClose }: { visit: ListVisit; onClose:
                     <span className="premium-lock-icon"><Icon name="lock" /></span>
                     <strong>{data.lock.title}</strong>
                     <span className="muted">{data.lock.text}</span>
-                    <button className="button primary" onClick={showPremium}>{data.lock.action}</button>
+                    <button className="button primary" onClick={() => showPremium("lists")}>{data.lock.action}</button>
                   </div>
                 </div>
               )}
