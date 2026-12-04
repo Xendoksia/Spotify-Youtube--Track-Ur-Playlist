@@ -45,6 +45,8 @@ class Api:
             ("GET", "/api/top-list"): lambda query, body: overview.top_list(
                 query.get("kind", "tracks"), query.get("period", "week"), int(query.get("offset", 0))),
             ("GET", "/api/sections"): self.sections,
+            ("GET", "/api/collage"): lambda query, body: overview.collage_page(
+                query.get("period", "week"), int(query.get("offset", 0))),
             ("GET", "/api/genres"): self.genres,
             ("GET", "/api/detail"): self.detail,
             ("GET", "/api/search"): lambda query, body: search.search(query.get("q", "")),

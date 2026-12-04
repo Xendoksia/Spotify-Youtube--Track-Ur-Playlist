@@ -10,6 +10,7 @@ import { Column, OpenDetailContext } from "../navigation";
 import Detail, { DetailToolbar, Visit } from "./Detail";
 import Overview from "./Overview";
 import Recent from "./Recent";
+import Collages from "./Collages";
 import TopList, { ListVisit } from "./TopList";
 import Wrapped from "./Wrapped";
 
@@ -161,7 +162,11 @@ export default function Listening({ request }: { request: OpenRequest | null }) 
       {/* A page opened from the summary shows over it, and closing the page returns to the summary */}
       {summary !== null && <div hidden={visit !== null}><Wrapped id={summary} active={visit === null} onClose={closeSummary} onSeen={summarySeen} /></div>}
       {list !== null && summary === null && (
-        <div hidden={visit !== null}><TopList visit={list} onClose={closeList} /></div>
+        <div hidden={visit !== null}>
+          {list.kind === "collage"
+            ? <Collages visit={list} onClose={closeList} />
+            : <TopList visit={list} onClose={closeList} />}
+        </div>
       )}
       {/* Both tabs are kept while hidden, so they come back as they were left */}
       <Overview hidden={layer || tab !== "stats"} openSummary={openSummary} inboxVersion={inboxVersion}

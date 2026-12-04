@@ -20,7 +20,7 @@ LIMITS: dict[str, dict] = {
         "discover_songs": 5,
         "fame": ["known", "balanced"],  # the fame settings offered (recommend.FAME_BANDS)
         "alike": 3,  # alike songs and artists on a song's or artist's page
-        "collage": [3],  # the album collage's sizes, columns
+        "collage_layouts": False,  # the album collages page and its layouts
         "top_rows": 10,  # rows of a top list
         "history_days": 365,  # how far back the statistics reach
         "custom_range": False,
@@ -38,7 +38,7 @@ LIMITS: dict[str, dict] = {
         "discover_songs": 10,
         "fame": ["known", "balanced", "lesser"],
         "alike": 12,
-        "collage": [3, 4, 5],
+        "collage_layouts": True,
         "top_rows": None,
         "history_days": None,
         "custom_range": True,

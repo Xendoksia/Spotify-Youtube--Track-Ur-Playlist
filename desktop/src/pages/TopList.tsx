@@ -16,9 +16,9 @@ type Period = "week" | "month" | "year" | "all";
 const PERIODS: Period[] = ["week", "month", "year", "all"];
 const KINDS: ListKind[] = ["tracks", "artists", "albums"];
 
-/** The list asked for: which kind, of which period */
+/** The list asked for: which kind, of which period ("collage": the collages page, pages/Collages.tsx) */
 export interface ListVisit {
-  kind: ListKind;
+  kind: ListKind | "collage";
   /** One of PERIODS, or a range of days picked by hand */
   period: string;
   offset: number;
@@ -49,7 +49,7 @@ interface ListData {
 
 export default function TopList({ visit, onClose }: { visit: ListVisit; onClose: () => void }) {
   const { t } = useTexts();
-  const [kind, setKind] = useState<ListKind>(visit.kind);
+  const [kind, setKind] = useState<ListKind>(visit.kind as ListKind);
   const [period, setPeriod] = useState<string>(visit.period);
   const [offset, setOffset] = useState(visit.offset);
   const [data, setData] = useState<ListData | null>(null);

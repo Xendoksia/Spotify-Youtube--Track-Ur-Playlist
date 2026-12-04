@@ -10,7 +10,7 @@ from urllib.parse import urlencode
 
 from playlist_tracker.core import plan
 from playlist_tracker.core.i18n import number, t
-from playlist_tracker.music import artwork, listening
+from playlist_tracker.music import artwork, collage, listening
 from playlist_tracker.music.text import (duration_text, hour_buckets, month_name, period_title, plays_text,
                                             summary_text, tracks_text)
 
@@ -160,6 +160,34 @@ def top_list(kind: str, period: str, offset: int) -> dict:
         "rows": rows, "open": shown if locked else None,
         "lock": {"title": t(f"list.locked.{kind}", count=number(locked)), "text": t("list.locked.text", last=len(rows)),
                  "action": t("premium.lock.more")} if locked else None,
+    }
+
+
+# The collages page (Premium): its layouts in the order they are offered, and the most albums one of them shows
+COLLAGE_LAYOUTS = ("podium", "treemap", "shelf", "polaroid", "film", "fan", "orbit", "spotlight")
+COLLAGE_COUNT = 17
+
+
+def collage_page(period: str, offset: int) -> dict:
+    """The period's most played albums, one per cover, for the collages page, which lays them out in the layout
+    picked (desktop pages/Collages.tsx, phone screens/listening/collages_screen.dart)."""
+    offset, start, end = bounds(period, offset)
+    albums = listening.top_albums(start, end, COLLAGE_COUNT * 2)
+    if collage.available:
+        for album in albums:
+            path = artwork.cover_path(album["artist"], album["album"], album["name"])
+            album["cover"] = path if path.exists() else None
+        albums = collage.distinct(albums, COLLAGE_COUNT)
+    return {
+        "period": period, "offset": offset, "period_title": title(period, start, end), "title": t("collage.title"),
+        "empty": t("stats.empty"), "first": t("collage.first"),
+        "layouts": [{"id": name, "name": t(f"collage.layout.{name}"), "summary": t(f"collage.layout.{name}.summary")}
+                    for name in COLLAGE_LAYOUTS],
+        "albums": [{
+            "key": listening.album_key(a["artist_key"], a["album_lower"]), "title": a["album"], "artist": a["artist"],
+            "plays": a["plays"], "plays_text": plays_text(a["plays"]),
+            "image": cover_url(a["artist"], a["album"], a["name"]),
+        } for a in albums[:COLLAGE_COUNT]],
     }
 
 

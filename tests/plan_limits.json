@@ -8,9 +8,7 @@
       "balanced"
     ],
     "alike": 3,
-    "collage": [
-      3
-    ],
+    "collage_layouts": false,
     "top_rows": 10,
     "history_days": 365,
     "custom_range": false,
@@ -32,11 +30,7 @@
       "lesser"
     ],
     "alike": 12,
-    "collage": [
-      3,
-      4,
-      5
-    ],
+    "collage_layouts": true,
     "top_rows": null,
     "history_days": null,
     "custom_range": true,

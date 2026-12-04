@@ -11,7 +11,7 @@ Map<String, Object?> _asJson(Limits limits) => {
       'discover_songs': limits.discoverSongs,
       'fame': limits.fame,
       'alike': limits.alike,
-      'collage': limits.collage,
+      'collage_layouts': limits.collageLayouts,
       'top_rows': limits.topRows,
       'history_days': limits.historyDays,
       'custom_range': limits.customRange,

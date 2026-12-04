@@ -4,12 +4,14 @@
 import BarList, { BarRow } from "../components/BarList";
 import Card from "../components/Card";
 import { FamilyWeb, GenreRing, RingSlice } from "../components/GenreWheel";
+import Icon from "../components/Icon";
 import Picture from "../components/Picture";
 import Sigil from "../components/Sigil";
 import { Column, useOpenDetail } from "../navigation";
 import GenreRibbons from "../components/GenreRibbons";
 import { Series, StackedColumn } from "../components/StackedColumns";
 import { CardSkeleton } from "../components/Skeleton";
+import { useTexts } from "../i18n";
 
 interface YearAgoRow {
   key: string; title: string; subtitle: string; image: string;
@@ -320,7 +322,12 @@ export function MusicAge({ data }: { data: GenresData["age"] | null }) {
   );
 }
 
-export function Collage({ data }: { data: SectionsData["collage"] }) {
+/** The period's covers in a grid, and the way to the collages page's other layouts (with Premium, else a lock that
+ * leads to Premium) */
+export function Collage({ data, onMore, locked }: {
+  data: SectionsData["collage"]; onMore?: () => void; locked?: boolean;
+}) {
+  const { t } = useTexts();
   const open = useOpenDetail();
   if (!data.available) return null;
   return (
@@ -336,6 +343,11 @@ export function Collage({ data }: { data: SectionsData["collage"] }) {
             </div>
           ))}
         </div>
+      )}
+      {onMore && data.albums.length > 0 && (
+        <button className="list-more" onClick={onMore}>
+          {locked && <Icon name="lock" />}{t("collage.more")}<Icon name="forward" />
+        </button>
       )}
     </Card>
   );

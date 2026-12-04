@@ -13,7 +13,7 @@ export interface Limits {
   discover_songs: number;
   fame: string[];
   alike: number;
-  collage: number[];
+  collage_layouts: boolean;
   top_rows: number | null;
   history_days: number | null;
   custom_range: boolean;
