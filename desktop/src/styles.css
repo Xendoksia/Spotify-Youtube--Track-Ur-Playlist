@@ -345,7 +345,8 @@ button {
   --mood: var(--focus);
   /* Mixed as the phone's MoodWash mixes it (Color.lerp, in sRGB) and reaching as far down, so both look alike */
   --tint: color-mix(in srgb, var(--mood) var(--mood-tint), var(--bg));
-  background: linear-gradient(var(--tint), var(--bg) max(520px, 60vh));
+  --wash-reach: max(520px, 60vh);
+  background: linear-gradient(var(--tint), var(--bg) var(--wash-reach));
 }
 
 /* Any element given a picture's hue and chroma (mood.ts) takes it as its accent */
@@ -355,9 +356,11 @@ button {
   --mood-2: oklch(calc(var(--mood-l) + var(--mood-lift, 0) + 0.1) var(--mood-c2, var(--mood-c)) var(--mood-h2, calc(var(--mood-h) + 55)));
 }
 
+/* The same wash, moved up by how far down the page the toolbar is (Overview.tsx useWashUnder), so the toolbar
+ * stuck at the top shows the part of the wash under it and no edge shows between them */
 .stats-page .toolbar {
-  background: var(--tint);
-  transition: background-color 500ms ease;
+  background: linear-gradient(var(--tint), var(--bg)) 0 calc(-1 * var(--wash-y, 0px)) / 100% var(--wash-reach) no-repeat
+    var(--bg);
 }
 
 .stats-page .segmented button.selected {

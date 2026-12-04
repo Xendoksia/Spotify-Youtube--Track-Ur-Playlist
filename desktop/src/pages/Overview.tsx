@@ -65,6 +65,34 @@ function usePeriodData<T>(route: string, period: string, offset: number): [T | n
   return [data, error, load];
 }
 
+/** The toolbar stays at the top while the page scrolls under it: it is told how far down the page it is
+ * (--wash-y), so it shows the very part of the page's color wash under it instead of a band of the wash's top.
+ * Only the toolbar repaints on a scroll. */
+function useWashUnder() {
+  const toolbar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const bar = toolbar.current;
+    const page = bar?.parentElement;
+    const scroller = bar?.closest(".content");
+    if (!bar || !page || !scroller) return;
+    let frame = 0;
+    const place = () => {
+      frame = 0;
+      bar.style.setProperty("--wash-y", `${bar.getBoundingClientRect().top - page.getBoundingClientRect().top}px`);
+    };
+    const scrolled = () => {
+      frame ||= requestAnimationFrame(place);
+    };
+    scroller.addEventListener("scroll", scrolled, { passive: true });
+    place();
+    return () => {
+      scroller.removeEventListener("scroll", scrolled);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+  return toolbar;
+}
+
 export default function Overview({ hidden, openSummary, inboxVersion, openList }: {
   hidden: boolean; openSummary: (id: string) => void; inboxVersion: number; openList: (visit: ListVisit) => void;
 }) {
@@ -99,6 +127,7 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
 
   const empty = t("stats.empty");
   const mood = data?.mood;
+  const toolbar = useWashUnder();
   return (
     // Kept while a detail page is open, so the statistics come back as they were left
     <div
@@ -106,7 +135,7 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
       style={moodStyle(mood)}
       hidden={hidden}
     >
-      <header className="toolbar">
+      <header className="toolbar" ref={toolbar}>
         <div className="segmented" role="tablist">
           {PERIODS.map((name) => (
             <button
