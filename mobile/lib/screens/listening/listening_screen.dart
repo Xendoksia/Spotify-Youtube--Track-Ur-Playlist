@@ -495,7 +495,10 @@ class _ListeningScreenState extends State<ListeningScreen> {
     if (which == _moodOf) return;
     _moodOf = which;
     if (which == null) {
-      _mood.value = null;
+      // After this build: the home screen's bottom bar listens to the color too, and may not be rebuilt meanwhile
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _moodOf == null) _mood.value = null;
+      });
       return;
     }
     () async {
