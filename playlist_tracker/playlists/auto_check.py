@@ -1,7 +1,8 @@
 """
 Checks the tracked playlists by itself while the app runs (also in the tray), once their last check is
 older than the interval chosen in the settings (AUTO_CHECK), and reports removed and unplayable tracks
-in a notification. Tracks added to a playlist are not reported, as those are usually the user's own.
+in a notification. The plan sets the shortest interval and which playlists are checked (allowance.py): with
+Premium every hour unless another interval was chosen, without it once a day at most. Tracks added to a playlist are not reported, as those are usually the user's own.
 
 The thread sleeps between looks, so it costs nothing while waiting.
 """
@@ -13,14 +14,17 @@ import time
 from datetime import datetime, timedelta
 from typing import Callable
 
+from playlist_tracker.core import plan
 from playlist_tracker.core.config import load_config
 from playlist_tracker.core.errors import TrackerError
 from playlist_tracker.core.i18n import t
-from playlist_tracker.playlists import history, spotify, youtube
+from playlist_tracker.playlists import allowance, history, spotify, youtube
 
 # Hours between checks of a playlist; 0 turns the automatic check off
-INTERVALS = {"off": 0, "6h": 6, "12h": 12, "24h": 24}
+INTERVALS = {"off": 0, "1h": 1, "6h": 6, "12h": 12, "24h": 24}
 DEFAULT_INTERVAL = "24h"
+# Premium checks every hour by itself, until another interval is chosen (AUTO_CHECK_CHOSEN)
+PREMIUM_INTERVAL = "1h"
 SERVICES = (spotify, youtube)
 # Service names as the window shows them, by module name
 TITLES = {"spotify": "Spotify", "youtube": "YouTube"}
@@ -34,8 +38,23 @@ RETRY_SECONDS = 3600
 NOTIFY_PLAYLISTS = 4
 
 
+def interval_choice(config: dict) -> str:
+    """The interval in use: the one chosen in the settings, else the plan's own (hourly with Premium, daily
+    without), and without Premium never shorter than a day."""
+    limits = plan.limits()
+    choice = config.get("AUTO_CHECK")
+    # Saved before choices were marked: the old default (a day) may not have been chosen, any other one was
+    if not config.get("AUTO_CHECK_CHOSEN") and choice == DEFAULT_INTERVAL:
+        choice = None
+    if choice not in INTERVALS:
+        choice = PREMIUM_INTERVAL if limits["check_hours"] <= 1 else DEFAULT_INTERVAL
+    if 0 < INTERVALS[choice] < limits["check_hours"]:
+        choice = DEFAULT_INTERVAL
+    return choice
+
+
 def interval_hours(config: dict) -> int:
-    return INTERVALS.get(config.get("AUTO_CHECK", DEFAULT_INTERVAL), INTERVALS[DEFAULT_INTERVAL])
+    return INTERVALS[interval_choice(config)]
 
 
 def seconds_since(iso: str | None, now: datetime) -> float:
@@ -50,7 +69,7 @@ def due_playlists(db_path, hours: int, now: datetime) -> tuple[list[dict], float
     due (None when nothing is tracked)."""
     interval = hours * 3600
     due, next_due = [], None
-    for playlist in history.tracked_playlists(db_path):
+    for playlist in allowance.open_tracked(db_path, [service.DB_PATH for service in SERVICES]):
         left = interval - seconds_since(playlist["last_checked"], now)
         if left <= 0:
             due.append(playlist)
@@ -90,7 +109,8 @@ def status(now: datetime | None = None) -> dict:
     checked = []
     for service in SERVICES:
         checked += [datetime.fromisoformat(p["last_checked"]).astimezone()
-                    for p in history.tracked_playlists(service.DB_PATH) if p["last_checked"]]
+                    for p in allowance.open_tracked(service.DB_PATH, [s.DB_PATH for s in SERVICES])
+                    if p["last_checked"]]
     if not checked:
         return {"checked_at": None, "checked_count": 0, "next_check": None}
     newest = max(checked)

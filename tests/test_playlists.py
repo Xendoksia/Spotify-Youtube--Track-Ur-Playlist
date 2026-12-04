@@ -1,3 +1,4 @@
+import os
 import tempfile
 import types
 import unittest
@@ -5,7 +6,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
-from playlist_tracker.core import i18n
+from playlist_tracker.core import i18n, plan
 from playlist_tracker.core.errors import TrackerError
 from playlist_tracker.playlists import auto_check, history, spotify, youtube
 
@@ -131,8 +132,10 @@ class AutoCheckTest(DatabaseTestCase):
                                              LoginRequired=LoginRequired)
         self.notes: list[str] = []
         self.checked: list[tuple] = []
+        # Without Premium: a check a day, the first three playlists
         patches = [mock.patch.object(auto_check, "SERVICES", (self.service,)),
-                   mock.patch.object(auto_check, "load_config", lambda: {"AUTO_CHECK": "24h"})]
+                   mock.patch.object(auto_check, "load_config", lambda: {"AUTO_CHECK": "24h"}),
+                   mock.patch.dict(os.environ, {plan.FORCED_ENV: plan.FREE})]
         for patch in patches:
             patch.start()
             self.addCleanup(patch.stop)

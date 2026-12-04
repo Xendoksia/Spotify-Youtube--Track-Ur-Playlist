@@ -16,6 +16,8 @@ type Tab = "spotify" | "youtube" | "general";
 interface Option {
   id: string;
   label: string;
+  /** Opens with Premium (an automatic check more often than once a day) */
+  locked?: boolean;
 }
 
 interface SettingsData {
@@ -59,7 +61,11 @@ function Choice({ label, options, value, onChange }: {
     <label className="setting-row">
       <span>{label}</span>
       <select className="field" value={value} onChange={(event) => onChange(event.target.value)}>
-        {options.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+        {options.map((option) => (
+          <option key={option.id} value={option.id} disabled={option.locked}>
+            {option.label}{option.locked ? " · Premium" : ""}
+          </option>
+        ))}
       </select>
     </label>
   );

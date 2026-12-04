@@ -32,15 +32,16 @@ def current_theme(config: dict) -> str:
 
 def settings() -> dict:
     config = load_config()
-    interval = config.get("AUTO_CHECK")
-    if interval not in auto_check.INTERVALS:
-        interval = auto_check.DEFAULT_INTERVAL
+    # The interval in use; without Premium those shorter than a day show locked
+    interval = auto_check.interval_choice(config)
+    shortest = plan.limits()["check_hours"]
     return {
         "values": {key: config.get(key, "") for key in CREDENTIALS},
         "language": i18n.current(), "languages": [{"id": k, "label": v} for k, v in i18n.LANGUAGES.items()],
         "theme": current_theme(config), "themes": [{"id": k, "label": t(f"theme.{k}")} for k in THEMES],
         "auto_check": interval,
-        "auto_checks": [{"id": k, "label": t(f"auto_check.{k}")} for k in auto_check.INTERVALS],
+        "auto_checks": [{"id": k, "label": t(f"auto_check.{k}"), "locked": 0 < hours < shortest}
+                        for k, hours in auto_check.INTERVALS.items()],
         # The window keeps running in the tray unless this is turned off
         "close_to_tray": config.get("CLOSE_TO_TRAY", True) is not False,
         "autostart": background.autostart_enabled(), "autostart_supported": background.autostart_supported(),
@@ -70,8 +71,11 @@ def save(body: dict, emit: Callable[..., None]) -> dict:
     updated["LANGUAGE"], updated["THEME"] = language, theme
     if appearance_changed:
         sync.settings_changed(updated)
-    if body.get("auto_check") in auto_check.INTERVALS:
-        updated["AUTO_CHECK"] = body["auto_check"]
+    # Kept as chosen only when changed here, so Premium's own hourly check stays until another is picked
+    choice = body.get("auto_check")
+    if choice in auto_check.INTERVALS and choice != auto_check.interval_choice(config):
+        if not 0 < auto_check.INTERVALS[choice] < plan.limits()["check_hours"]:
+            updated["AUTO_CHECK"], updated["AUTO_CHECK_CHOSEN"] = choice, True
     updated["CLOSE_TO_TRAY"] = bool(body.get("close_to_tray", True))
     save_config(updated)
     message = t("status.saved")

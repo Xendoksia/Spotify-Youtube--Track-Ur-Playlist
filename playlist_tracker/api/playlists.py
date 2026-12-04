@@ -17,14 +17,14 @@ from datetime import datetime, timedelta, timezone
 from typing import Callable
 from urllib.parse import urlencode
 
-from playlist_tracker.core import sync
+from playlist_tracker.core import plan, sync
 from playlist_tracker.core.config import load_config
 from playlist_tracker.core.errors import TrackerError
 from playlist_tracker.core.i18n import number, t
 from playlist_tracker.api.listening import day_title
 from playlist_tracker.api.overview import cover_url
 from playlist_tracker.core.text import track_label
-from playlist_tracker.playlists import auto_check, history
+from playlist_tracker.playlists import allowance, auto_check, history
 from playlist_tracker.playlists.services import EVENTS, SERVICES, event_label
 from playlist_tracker.music.text import month_name
 
@@ -180,11 +180,15 @@ class Playlists:
             names.setdefault(p["playlist_id"], p["name"])
         return names
 
-    def _set_tracked(self, service, playlist_id: str, tracked: bool) -> None:
+    def _set_tracked(self, service, playlist_id: str, tracked: bool) -> bool:
+        """Track a playlist or not; False when tracking another is beyond the plan (allowance.py)."""
         name = self._card_names(service).get(playlist_id)
         if name is None:
             raise ValueError(playlist_id)
+        if tracked and not allowance.can_track_more():
+            return False
         history.set_tracked(playlist_id, name, tracked, service.db_path)
+        return True
 
     # Work over the network
 
@@ -264,6 +268,8 @@ class Playlists:
 
     def add(self, name: str, link: str) -> dict:
         service = service_of(name)
+        if not allowance.can_track_more():
+            return {"started": False, "reason": "locked"}
         try:
             playlist_id = service.parse_playlist_id(link.strip())
         except TrackerError as error:
@@ -277,9 +283,19 @@ class Playlists:
         return self._run(name, lambda: service.connect().playlist_name(playlist_id), done, t("status.fetching"),
                          keyless=True)
 
+    def _check_lock(self) -> dict | None:
+        """Why a check may not run now (without Premium, a day after the last one), None when it may."""
+        following = allowance.next_check(datetime.now().astimezone())
+        if following is None:
+            return None
+        return {"started": False, "reason": "locked", "title": t("track.check_locked"),
+                "message": t("track.check_next", time=_when(following, datetime.now().astimezone()))}
+
     def check(self, name: str) -> dict:
         service = service_of(name)
-        selected = [(p["playlist_id"], p["name"]) for p in history.tracked_playlists(service.db_path)]
+        if locked := self._check_lock():
+            return locked
+        selected = [(p["playlist_id"], p["name"]) for p in allowance.open_tracked(service.db_path)]
         if not selected:
             return {"started": False, "reason": "nothing",
                     "title": t("dialog.nothing_selected"), "message": t("dialog.nothing_selected.text")}
@@ -361,7 +377,10 @@ class Playlists:
         events.sort(key=lambda r: r["moment"], reverse=True)
 
         ordered = sorted(stored.values(), key=lambda p: (p["name"] or "").lower())
-        item = lambda p: _item(p, images.get(_playlist_key(p["service"], p["playlist_id"])), today)
+        keys = allowance.open_keys()
+        item = lambda p: {**_item(p, images.get(_playlist_key(p["service"], p["playlist_id"])), today),
+                          "locked": bool(p["tracked"]) and not allowance.is_open(p["service"].db_path,
+                                                                               p["playlist_id"], keys)}
         lists = {"found": [item(p) for p in ordered if not p["tracked"] and not p["seen"]],
                  "tracked": [item(p) for p in ordered if p["tracked"]],
                  "others": [item(p) for p in ordered if not p["tracked"] and p["seen"]]}
@@ -395,6 +414,7 @@ class Playlists:
             "hero": _hero(stored, events, today), "auto": _auto(stored, now), "busy": self.busy, "status": self.status,
             "login": [{"service": name, "message": message} for name, message in self.login_needed.items()],
             "tracked_count": len(lists["tracked"]),
+            "limits": _limits(len(lists["tracked"]), now),
             "services": [{"name": svc.name, "key": svc.key, "logged_in": svc.session_user(config) is not None,
                           "has_credentials": svc.has_credentials(config)} for svc in SERVICES],
             "lists": lists,
@@ -413,7 +433,8 @@ class Playlists:
 
     def set_tracking(self, key: str, tracked: bool) -> dict:
         svc, playlist_id = _split_key(key)
-        self._set_tracked(svc, playlist_id, tracked)
+        if not self._set_tracked(svc, playlist_id, tracked):
+            return {**self.tracking(), "limit_reached": True}
         return self.tracking()
 
 
@@ -431,6 +452,9 @@ class Playlists:
         for svc in SERVICES:
             for p in history.known_playlists(svc.db_path):
                 if not p["tracked"] and not p["seen"]:
+                    # As many as the plan tracks, the rest stay found
+                    if not allowance.can_track_more():
+                        return {**self.tracking(), "limit_reached": True}
                     history.set_tracked(p["playlist_id"], p["name"], True, svc.db_path)
         return self.tracking()
 
@@ -447,8 +471,10 @@ class Playlists:
 
 
     def check_all(self) -> dict:
-        """Check the tracked playlists of every service, one service after the other."""
-        selected = [(svc, [(p["playlist_id"], p["name"]) for p in history.tracked_playlists(svc.db_path)])
+        """Check the tracked playlists the plan checks, of every service, one service after the other."""
+        if locked := self._check_lock():
+            return locked
+        selected = [(svc, [(p["playlist_id"], p["name"]) for p in allowance.open_tracked(svc.db_path)])
                     for svc in SERVICES]
         selected = [(svc, playlists) for svc, playlists in selected if playlists]
         if not selected:
@@ -659,6 +685,20 @@ def _hero(stored: dict, events: list[dict], today) -> dict | None:
     return {"caption": t("track.hero.caption", day=_day(newest, today), time=f"{newest:%H:%M}",
                          count=number(len(batch))),
             "title": title, "detail": ", ".join(parts), "recent": recent}
+
+
+def _when(moment: datetime, now: datetime) -> str:
+    return f"{moment:%H:%M}" if moment.date() == now.date() else f"{_day(moment, now.date())} {moment:%H:%M}"
+
+
+def _limits(tracked: int, now: datetime) -> dict:
+    """What the plan holds back on the page: how many playlists it tracks (None for any number), the note on the
+    playlists it does not check, and when the next check may run (None when it may now)."""
+    most = plan.limits()["playlists"]
+    following = allowance.next_check(now)
+    return {"playlists": most, "full": most is not None and tracked >= most,
+            "locked_note": t("track.locked"), "more": t("track.limit_reached", count=most) if most else "",
+            "check_next": t("track.check_next", time=_when(following, now)) if following else None}
 
 
 def _auto(stored: dict, now: datetime) -> str:

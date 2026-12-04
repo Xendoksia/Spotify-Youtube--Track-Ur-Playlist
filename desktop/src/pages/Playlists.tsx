@@ -3,11 +3,12 @@
  * link, from the account's own playlists that come in by themselves, or with each one's switch. Network work runs
  * in the backend one task at a time; its progress shows in the top card. */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { get, imageUrl, post } from "../api";
 import { useDialogs } from "../components/Dialog";
 import Icon from "../components/Icon";
 import Picture from "../components/Picture";
+import { ShowPremiumContext } from "../components/Premium";
 import { useTexts } from "../i18n";
 import { openSpotify } from "../spotify";
 import { useOpenSettings } from "./Settings";
@@ -18,6 +19,8 @@ interface Recent {
 
 interface Item {
   key: string; service: string; name: string; meta: string; image: string | null; tracked: boolean; url: string;
+  /** Tracked but not checked: beyond the playlists the plan checks (playlists/allowance.py) */
+  locked: boolean;
 }
 
 interface Row {
@@ -31,6 +34,11 @@ interface Tracking {
   status: string;
   login: { service: string; message: string }[];
   tracked_count: number;
+  /** What the plan holds back: how many playlists it tracks (null for any number), whether that many are tracked,
+   * and when the next check may run (null when it may now) */
+  limits: { playlists: number | null; full: boolean; locked_note: string; more: string; check_next: string | null };
+  /** Tracking one more was refused: it is beyond the plan */
+  limit_reached?: boolean;
   services: { name: string; key: string; logged_in: boolean; has_credentials: boolean }[];
   lists: { found: Item[]; tracked: Item[]; others: Item[] };
   filter: {
@@ -43,7 +51,7 @@ interface Tracking {
 
 interface Started {
   started: boolean;
-  reason?: "credentials" | "busy" | "error" | "nothing";
+  reason?: "credentials" | "busy" | "error" | "nothing" | "locked";
   title?: string;
   message?: string;
 }
@@ -68,6 +76,7 @@ function Hero({ data, busy, status, onCheck, onLogin }: {
   data: Tracking; busy: boolean; status: string; onCheck: () => void; onLogin: (service: string) => void;
 }) {
   const { t } = useTexts();
+  const showPremium = useContext(ShowPremiumContext);
   const hero = data.hero;
   const login = data.login[0];
   const backdrop = hero?.recent[0]?.image;
@@ -102,11 +111,14 @@ function Hero({ data, busy, status, onCheck, onLogin }: {
                 {t("track.hero.login_button", { service: login.service })}
               </button>
             ) : (
-              <button className="button accent spotify" disabled={busy || !data.tracked_count} onClick={onCheck}>
-                {t("track.hero.check", { count: data.tracked_count })}
+              <button className="button accent spotify" disabled={busy || !data.tracked_count}
+                      onClick={data.limits.check_next ? showPremium : onCheck}>
+                {data.limits.check_next && <Icon name="lock" />}
+                {/* The playlists the plan checks */}
+                {t("track.hero.check", { count: data.lists.tracked.filter((item) => !item.locked).length })}
               </button>
             )}
-            <span className="trk-auto"><span className="trk-dot" />{data.auto}</span>
+            <span className="trk-auto"><span className="trk-dot" />{data.limits.check_next ?? data.auto}</span>
           </div>
         </div>
         {hero && hero.recent.length > 0 && (
@@ -197,17 +209,19 @@ function Switch({ on, label, onChange }: { on: boolean; label: string; onChange:
   return <button className="trk-switch" role="switch" aria-checked={on} aria-label={label} onClick={onChange} />;
 }
 
-function ListRow({ item, checking, onToggle }: { item: Item; checking: boolean; onToggle: () => void }) {
+function ListRow({ item, checking, onToggle, lockedNote }: {
+  item: Item; checking: boolean; onToggle: () => void; lockedNote: string;
+}) {
   const { t } = useTexts();
   return (
-    <div className={`trk-list-row${item.tracked ? "" : " off"}`}>
+    <div className={`trk-list-row${item.tracked ? "" : " off"}${item.locked ? " locked" : ""}`}>
       {item.image ? <Picture src={item.image} alt={item.name} className="trk-list-pic" />
         : <span className="picture placeholder trk-list-pic">{item.name.trim().charAt(0).toUpperCase()}</span>}
       <span className="trk-list-text">
         <a className="trk-list-name" href={item.url} target="_blank" rel="noreferrer">{item.name}</a>
         <span className={`trk-list-meta${checking ? " checking" : ""}`}>
           <span className="trk-dot" style={{ background: SERVICE_COLORS[item.service] }} />
-          {checking ? `${t("track.hero.checking")}…` : item.meta}
+          {checking ? `${t("track.hero.checking")}…` : item.locked ? <><Icon name="lock" />{lockedNote}</> : item.meta}
         </span>
       </span>
       <Switch on={item.tracked} label={t("track.toggle", { name: item.name })} onChange={onToggle} />
@@ -223,7 +237,12 @@ function Lists({ data, busy, checking, start, change }: {
   const [link, setLink] = useState("");
   const { found, tracked, others } = data.lists;
   const count = found.length + tracked.length + others.length;
-  const toggle = (item: Item) => change(post<Tracking>("/api/tracking/track", { key: item.key, tracked: !item.tracked }));
+  const showPremium = useContext(ShowPremiumContext);
+  // Tracking one more beyond the plan leads to Premium, as a refusal from the backend does
+  const toggle = (item: Item) => {
+    if (!item.tracked && data.limits.full) return showPremium();
+    change(post<Tracking>("/api/tracking/track", { key: item.key, tracked: !item.tracked }));
+  };
   const loggedIn = data.services.filter((service) => service.logged_in);
   return (
     <aside className="card trk-lists" aria-labelledby="trk-lists-title">
@@ -306,14 +325,16 @@ function Lists({ data, busy, checking, start, change }: {
         <div className="trk-group">
           <span className="hero-caption">{t("track.tracked", { count: tracked.length })}</span>
           {tracked.map((item) => (
-            <ListRow key={item.key} item={item} checking={busy && checking === item.key} onToggle={() => toggle(item)} />
+            <ListRow key={item.key} item={item} checking={busy && checking === item.key} onToggle={() => toggle(item)}
+                     lockedNote={data.limits.locked_note} />
           ))}
         </div>
       )}
       {others.length > 0 && (
         <div className="trk-group divided">
           <span className="hero-caption">{t("track.others", { count: others.length })}</span>
-          {others.map((item) => <ListRow key={item.key} item={item} checking={false} onToggle={() => toggle(item)} />)}
+          {others.map((item) => <ListRow key={item.key} item={item} checking={false} onToggle={() => toggle(item)}
+                                         lockedNote={data.limits.locked_note} />)}
         </div>
       )}
     </aside>
@@ -324,6 +345,7 @@ export default function Playlists() {
   const { t } = useTexts();
   const dialogs = useDialogs();
   const openSettings = useOpenSettings();
+  const showPremium = useContext(ShowPremiumContext);
   const [data, setData] = useState<Tracking | null>(null);
   const [filters, setFilterState] = useState<Filters>(NO_FILTERS);
   const [busy, setBusy] = useState(false);
@@ -355,7 +377,9 @@ export default function Playlists() {
   const start = useCallback(async (route: string, body: object = {}) => {
     const result = await post<Started>(route, body);
     if (result.started || result.reason === "busy") return result.started;
-    if (result.reason === "credentials") {
+    if (result.reason === "locked") {
+      showPremium();
+    } else if (result.reason === "credentials") {
       openSettings(String((body as { service?: string }).service ?? "spotify").toLowerCase() as "spotify" | "youtube");
     } else if (result.reason === "nothing") {
       await dialogs.alert(result.title!, result.message!);
@@ -363,7 +387,7 @@ export default function Playlists() {
       await dialogs.alert(t("dialog.error"), result.message!);
     }
     return false;
-  }, [dialogs, t, openSettings]);
+  }, [dialogs, t, openSettings, showPremium]);
 
   // The list changes (a check, the automatic one, another device, playlists found in the account) and the task's
   // progress and end
@@ -389,6 +413,7 @@ export default function Playlists() {
   if (!data) return null;
   const change = (body: Promise<Tracking>) => body.then((result) => {
     setData(result);
+    if (result.limit_reached) showPremium();
     load();
   }, () => {});
   const filtered = filters.q || filters.service || filters.playlist || filters.event;

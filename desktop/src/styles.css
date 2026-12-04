@@ -16478,3 +16478,13 @@ a.trk-list-name:hover {
   color: #c8cdd5;
   font-size: 13px;
 }
+
+/* A tracked playlist beyond the ones the plan checks: its note and a lock instead of its changes */
+.trk-list-row.locked .trk-list-meta {
+  color: var(--muted);
+}
+
+.trk-list-row.locked .trk-list-meta .icon {
+  margin-right: 4px;
+  font-size: 11px;
+}
