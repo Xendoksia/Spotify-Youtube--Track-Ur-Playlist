@@ -87,7 +87,7 @@ class Repository {
 
   /// Every playlist the desktop app knows: tracked, found in an account, or neither
   Future<List<TrackedPlaylist>> playlists() async {
-    final rows = await _db.from('tracked_playlists').select('service,playlist_id,name,tracked,seen,size,found_at');
+    final rows = await _db.from('tracked_playlists').select('service,playlist_id,name,tracked,seen,size,found_at,changed_at');
     return rows.map(TrackedPlaylist.fromRow).toList()
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
   }

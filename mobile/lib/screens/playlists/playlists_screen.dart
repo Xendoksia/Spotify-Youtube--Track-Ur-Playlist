@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/models.dart';
+import '../../data/plan.dart';
 import '../../l10n/strings.dart';
+import '../../state/app_controller.dart';
 import '../../state/data_store.dart';
 import '../../theme/palette.dart';
 import '../../widgets/artwork_image.dart';
@@ -76,9 +78,9 @@ class _TrackingState extends State<_Tracking> {
   }
 
   void _filter(VoidCallback change) => setState(() {
-        change();
-        _shown = changesStep;
-      });
+    change();
+    _shown = changesStep;
+  });
 
   String _playlistName(PlaylistEvent event) =>
       widget.store.playlists
@@ -185,7 +187,11 @@ List<MapEntry<DateTime, List<PlaylistEvent>>> _days(Iterable<PlaylistEvent> even
 /// "Today", "Yesterday" or "20 Nov"
 String _shortDay(BuildContext context, DateTime moment) {
   final now = DateTime.now();
-  final days = DateTime(now.year, now.month, now.day).difference(DateTime(moment.year, moment.month, moment.day)).inDays;
+  final days = DateTime(
+    now.year,
+    now.month,
+    now.day,
+  ).difference(DateTime(moment.year, moment.month, moment.day)).inDays;
   if (days == 0) return context.t('day.today');
   if (days == 1) return context.t('day.yesterday');
   return context.dateFormat('d MMM').format(moment);
@@ -197,8 +203,10 @@ Widget _picture(PlaylistEvent track, double size) => track.service == 'youtube'
 
 Future<void> _open(PlaylistEvent track) async {
   if (track.service == 'youtube') {
-    await launchUrl(Uri.parse('https://www.youtube.com/watch?v=${Uri.encodeComponent(track.uri)}'),
-        mode: LaunchMode.externalApplication);
+    await launchUrl(
+      Uri.parse('https://www.youtube.com/watch?v=${Uri.encodeComponent(track.uri)}'),
+      mode: LaunchMode.externalApplication,
+    );
   } else {
     await openInSpotify(track.artist, track.name);
   }
@@ -235,9 +243,12 @@ class _Hero extends StatelessWidget {
     final check = newest == null
         ? <PlaylistEvent>[]
         : changes
-            .where((e) => !e.checkedAt.isAfter(newest.add(const Duration(minutes: 1))) &&
-                newest.difference(e.checkedAt) <= checkSpan)
-            .toList();
+              .where(
+                (e) =>
+                    !e.checkedAt.isAfter(newest.add(const Duration(minutes: 1))) &&
+                    newest.difference(e.checkedAt) <= checkSpan,
+              )
+              .toList();
     final added = check.where((e) => e.kind == EventKind.added).toList();
     final byPlaylist = <String, List<PlaylistEvent>>{};
     for (final e in check) {
@@ -259,18 +270,28 @@ class _Hero extends StatelessWidget {
     final caption = newest == null
         ? context.t('track.hero.first')
         : checkedAt != null
-            ? context.t('track.hero.check_caption', {
-                'day': _shortDay(context, checkedAt),
-                'time': context.time(checkedAt),
-                'count': context.number(status.checkedCount),
-              })
-            : context.t('track.hero.caption', {'day': _shortDay(context, newest), 'time': context.time(newest)});
+        ? context.t('track.hero.check_caption', {
+            'day': _shortDay(context, checkedAt),
+            'time': context.time(checkedAt),
+            'count': context.number(status.checkedCount),
+          })
+        : context.t('track.hero.caption', {'day': _shortDay(context, newest), 'time': context.time(newest)});
     final title = added.isNotEmpty
         ? context.t('track.hero.new', {'count': context.number(added.length)})
         : check.isNotEmpty
-            ? context.t('track.hero.changes', {'count': context.number(check.length)})
-            : context.t('track.hero.none');
+        ? context.t('track.hero.changes', {'count': context.number(check.length)})
+        : context.t('track.hero.none');
     final next = status.nextCheck;
+    // Without Premium a check runs once a day: until then the button leads to Premium
+    final limits = AppScope.of(context).limits;
+    final checkable = store.openPlaylists(limits.playlists)?.length ?? store.tracked.length;
+    final checked = status.checkedAt;
+    final nextAllowed = limits.checkHours > 1 && checked != null
+        ? checked.add(Duration(hours: limits.checkHours))
+        : null;
+    final nextAllowedText = nextAllowed != null && nextAllowed.isAfter(DateTime.now())
+        ? context.t('track.check_next', {'time': '${_shortDay(context, nextAllowed)} ${context.time(nextAllowed)}'})
+        : null;
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
@@ -322,10 +343,12 @@ class _Hero extends StatelessWidget {
                               ],
                             ),
                             const SizedBox(height: 6),
-                            Text(track.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                            Text(
+                              track.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                            ),
                             Text(
                               '${_shortDay(context, track.checkedAt)} · ${track.artist}',
                               maxLines: 1,
@@ -345,13 +368,30 @@ class _Hero extends StatelessWidget {
               width: double.infinity,
               child: FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: serviceColors['spotify'], foregroundColor: Colors.white),
-                onPressed: status.waiting || store.tracked.isEmpty ? null : () => _check(context),
-                child: Text(status.waiting
-                    ? context.t('track.check.waiting')
-                    : context.t('track.check', {'count': context.number(store.tracked.length)})),
+                onPressed: status.waiting || store.tracked.isEmpty
+                    ? null
+                    : nextAllowedText != null
+                    ? () => showPremium.value++
+                    : () => _check(context),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (nextAllowedText != null) ...[
+                      const Icon(Icons.lock_outline, size: 18),
+                      const SizedBox(width: 6),
+                    ],
+                    Flexible(
+                      child: Text(
+                        status.waiting
+                            ? context.t('track.check.waiting')
+                            : context.t('track.check', {'count': context.number(checkable)}),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            if (next != null) ...[
+            if (next != null || nextAllowedText != null) ...[
               const SizedBox(height: 6),
               Row(
                 children: [
@@ -361,13 +401,17 @@ class _Hero extends StatelessWidget {
                     decoration: BoxDecoration(color: palette.added, shape: BoxShape.circle),
                   ),
                   const SizedBox(width: 6),
-                  Text(
-                    context.t('track.auto.next', {
-                      'time': next.day == DateTime.now().day
-                          ? context.time(next)
-                          : '${_shortDay(context, next)} ${context.time(next)}',
-                    }),
-                    style: TextStyle(color: palette.muted, fontSize: 12),
+                  Flexible(
+                    child: Text(
+                      // Without Premium, once the day's check ran: when the next may run
+                      nextAllowedText ??
+                          context.t('track.auto.next', {
+                            'time': next!.day == DateTime.now().day
+                                ? context.time(next)
+                                : '${_shortDay(context, next)} ${context.time(next)}',
+                          }),
+                      style: TextStyle(color: palette.muted, fontSize: 12),
+                    ),
                   ),
                 ],
               ),
@@ -413,7 +457,15 @@ class _ListsState extends State<_Lists> {
     }
   }
 
+  /// Tracking one more is beyond the plan: the way to Premium instead
+  bool _full(bool on) {
+    if (!on || widget.store.canTrackMore(AppScope.of(context).limits.playlists)) return false;
+    showPremium.value++;
+    return true;
+  }
+
   Future<void> _add() async {
+    if (_full(true)) return;
     final messenger = ScaffoldMessenger.of(context);
     final added = context.t('track.link.added');
     final bad = context.t('track.bad_link');
@@ -433,23 +485,30 @@ class _ListsState extends State<_Lists> {
     final events = store.eventsOf(playlist)..sort((a, b) => b.checkedAt.compareTo(a.checkedAt));
     final changes = events.where((e) => e.kind != EventKind.initial);
     final newest = events.where((e) => e.kind == EventKind.added).firstOrNull;
-    final meta = playlist.found
+    // Tracked beyond the playlists the plan checks: it waits locked, as on the desktop app
+    final open = store.openPlaylists(AppScope.of(context).limits.playlists);
+    final locked = playlist.tracked && open != null && !open.contains(playlist);
+    final meta = locked
+        ? context.t('track.locked')
+        : playlist.found
         ? context.t('track.found_in', {
             'service': serviceNames[playlist.service] ?? playlist.service,
             'day': _shortDay(context, playlist.foundAt ?? DateTime.now()),
           })
         : changes.isNotEmpty
-            ? context.t('playlists.latest', {'date': _shortDay(context, changes.first.checkedAt)})
-            : playlist.size != null
-                ? context.t(playlist.size == 1 ? 'track.size_one' : 'track.size', {'count': context.number(playlist.size!)})
-                : context.t('playlists.no_changes');
+        ? context.t('playlists.latest', {'date': _shortDay(context, changes.first.checkedAt)})
+        : playlist.size != null
+        ? context.t(playlist.size == 1 ? 'track.size_one' : 'track.size', {'count': context.number(playlist.size!)})
+        : context.t('playlists.no_changes');
     return InkWell(
       borderRadius: BorderRadius.circular(8),
       onTap: events.isEmpty
           ? null
           : () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => PlaylistHistoryScreen(playlist: playlist, events: events)),
+              MaterialPageRoute(
+                builder: (_) => PlaylistHistoryScreen(playlist: playlist, events: events),
               ),
+            ),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(
@@ -473,10 +532,12 @@ class _ListsState extends State<_Lists> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(playlist.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontWeight: playlist.tracked || playlist.found ? FontWeight.w600 : null)),
+                  Text(
+                    playlist.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontWeight: playlist.tracked || playlist.found ? FontWeight.w600 : null),
+                  ),
                   Row(
                     children: [
                       Container(
@@ -485,9 +546,17 @@ class _ListsState extends State<_Lists> {
                         decoration: BoxDecoration(color: serviceColors[playlist.service], shape: BoxShape.circle),
                       ),
                       const SizedBox(width: 6),
+                      if (locked) ...[
+                        Icon(Icons.lock_outline, size: 12, color: palette.muted),
+                        const SizedBox(width: 4),
+                      ],
                       Expanded(
-                        child: Text(meta,
-                            maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: palette.muted, fontSize: 12)),
+                        child: Text(
+                          meta,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: palette.muted, fontSize: 12),
+                        ),
                       ),
                     ],
                   ),
@@ -497,7 +566,7 @@ class _ListsState extends State<_Lists> {
             if (!playlist.found)
               Switch(
                 value: playlist.tracked,
-                onChanged: _busy ? null : (on) => _run(() => store.setTracking(playlist, on)),
+                onChanged: _busy ? null : (on) => _full(on) ? null : _run(() => store.setTracking(playlist, on)),
               ),
           ],
         ),
@@ -513,8 +582,10 @@ class _ListsState extends State<_Lists> {
     final found = store.playlists.where((p) => p.found).toList();
     final tracked = store.tracked;
     final others = store.playlists.where((p) => !p.tracked && p.seen).toList();
-    Text caption(String text, {Color? color}) => Text(text.toUpperCase(),
-        style: TextStyle(color: color ?? palette.muted, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 0.8));
+    Text caption(String text, {Color? color}) => Text(
+      text.toUpperCase(),
+      style: TextStyle(color: color ?? palette.muted, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 0.8),
+    );
     return SectionCard(
       title: context.t('track.lists'),
       trailing: Text(
@@ -540,7 +611,10 @@ class _ListsState extends State<_Lists> {
               suffixIcon: Padding(
                 padding: const EdgeInsets.all(4),
                 child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: serviceColors['spotify'], foregroundColor: Colors.white),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: serviceColors['spotify'],
+                    foregroundColor: Colors.white,
+                  ),
                   onPressed: _busy ? null : _add,
                   child: Text(context.t('track.link.add')),
                 ),
@@ -564,28 +638,31 @@ class _ListsState extends State<_Lists> {
                   Row(
                     children: [
                       Expanded(
-                        child: caption(context.t('track.found.title', {'count': context.number(found.length)}),
-                            color: theme.colorScheme.primary),
+                        child: caption(
+                          context.t('track.found.title', {'count': context.number(found.length)}),
+                          color: theme.colorScheme.primary,
+                        ),
                       ),
                       if (found.length > 1) ...[
                         TextButton(
                           onPressed: _busy
                               ? null
                               : () => _run(() async {
-                                    for (final p in found) {
-                                      await store.setTracking(p, true);
-                                    }
-                                  }),
+                                  for (final p in found) {
+                                    if (_full(true)) break;
+                                    await store.setTracking(p, true);
+                                  }
+                                }),
                           child: Text(context.t('track.found.track_all')),
                         ),
                         TextButton(
                           onPressed: _busy
                               ? null
                               : () => _run(() async {
-                                    for (final p in found) {
-                                      await store.setTracking(p, false);
-                                    }
-                                  }),
+                                  for (final p in found) {
+                                    await store.setTracking(p, false);
+                                  }
+                                }),
                           child: Text(context.t('track.found.skip_all')),
                         ),
                       ],
@@ -598,8 +675,12 @@ class _ListsState extends State<_Lists> {
                         Expanded(
                           child: FilledButton(
                             style: FilledButton.styleFrom(
-                                backgroundColor: serviceColors['spotify'], foregroundColor: Colors.white),
-                            onPressed: _busy ? null : () => _run(() => store.setTracking(playlist, true)),
+                              backgroundColor: serviceColors['spotify'],
+                              foregroundColor: Colors.white,
+                            ),
+                            onPressed: _busy
+                                ? null
+                                : () => _full(true) ? null : _run(() => store.setTracking(playlist, true)),
                             child: Text(context.t('track.found.track')),
                           ),
                         ),
@@ -665,19 +746,27 @@ class _FilterBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
-    Widget dot(Color color) =>
-        Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle));
-    Widget chip({required String label, required int count, required bool selected, required VoidCallback? onTap, Color? color}) =>
-        Padding(
-          padding: const EdgeInsets.only(right: 6),
-          child: FilterChip(
-            selected: selected,
-            showCheckmark: false,
-            onSelected: onTap == null ? null : (_) => onTap(),
-            avatar: color == null ? null : dot(color),
-            label: Text('$label  ${context.number(count)}'),
-          ),
-        );
+    Widget dot(Color color) => Container(
+      width: 8,
+      height: 8,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    );
+    Widget chip({
+      required String label,
+      required int count,
+      required bool selected,
+      required VoidCallback? onTap,
+      Color? color,
+    }) => Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: FilterChip(
+        selected: selected,
+        showCheckmark: false,
+        onSelected: onTap == null ? null : (_) => onTap(),
+        avatar: color == null ? null : dot(color),
+        label: Text('$label  ${context.number(count)}'),
+      ),
+    );
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(10),
@@ -717,7 +806,11 @@ class _FilterBar extends StatelessWidget {
                         segments: [
                           ButtonSegment(value: '', label: Text(context.t('track.service_all'))),
                           for (final s in services)
-                            ButtonSegment(value: s, label: Text(serviceNames[s] ?? s), icon: dot(serviceColors[s] ?? palette.muted)),
+                            ButtonSegment(
+                              value: s,
+                              label: Text(serviceNames[s] ?? s),
+                              icon: dot(serviceColors[s] ?? palette.muted),
+                            ),
                         ],
                         selected: {service ?? ''},
                         onSelectionChanged: (value) => onService(value.first.isEmpty ? null : value.first),
@@ -744,7 +837,12 @@ class _FilterBar extends StatelessWidget {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  chip(label: context.t('track.kind_all'), count: all, selected: kind == null, onTap: () => onKind(null)),
+                  chip(
+                    label: context.t('track.kind_all'),
+                    count: all,
+                    selected: kind == null,
+                    onTap: () => onKind(null),
+                  ),
                   for (final k in EventKind.values)
                     chip(
                       label: context.t('event.${k.code}'),
@@ -787,15 +885,27 @@ class _DayCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text.rich(TextSpan(children: [
-              TextSpan(text: context.day(day), style: const TextStyle(fontWeight: FontWeight.w600)),
-              TextSpan(text: '   $summary', style: TextStyle(color: palette.muted, fontSize: 12)),
-            ])),
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: context.day(day),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  TextSpan(
+                    text: '   $summary',
+                    style: TextStyle(color: palette.muted, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: 4),
             for (final e in events)
               Container(
                 padding: const EdgeInsets.symmetric(vertical: 6),
-                decoration: BoxDecoration(border: Border(top: BorderSide(color: palette.border))),
+                decoration: BoxDecoration(
+                  border: Border(top: BorderSide(color: palette.border)),
+                ),
                 child: Row(
                   children: [
                     if (e.kind == EventKind.initial)

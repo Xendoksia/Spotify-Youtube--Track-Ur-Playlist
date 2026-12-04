@@ -126,6 +126,9 @@ class TrackedPlaylist {
   final int? size;
   final DateTime? foundAt;
 
+  /// When tracking last changed, as the desktop app wrote it; the plan checks the ones tracked first
+  final String? changedAt;
+
   TrackedPlaylist({
     required this.service,
     required this.playlistId,
@@ -134,6 +137,7 @@ class TrackedPlaylist {
     this.seen = true,
     this.size,
     this.foundAt,
+    this.changedAt,
   });
 
   bool get found => !tracked && !seen;
@@ -146,6 +150,7 @@ class TrackedPlaylist {
     seen: row['seen'] as bool? ?? true,
     size: (row['size'] as num?)?.toInt(),
     foundAt: row['found_at'] == null ? null : DateTime.tryParse(row['found_at'] as String)?.toLocal(),
+    changedAt: row['changed_at'] as String?,
   );
 }
 
