@@ -6,7 +6,14 @@ contextBridge.exposeInMainWorld("tracker", {
   backend: () => ipcRenderer.invoke("backend"),
   savePath: (name: string, filter: string) => ipcRenderer.invoke("save-path", name, filter),
   openPaths: (filter: string, extensions: string[]) => ipcRenderer.invoke("open-paths", filter, extensions),
-  story: (id: string, slide: number) => ipcRenderer.invoke("story", id, slide),
+  story: (id: string, slide: number, look: { scale: number; mark: boolean }) => ipcRenderer.invoke("story", id, slide, look),
+  storyAll: (id: string, count: number, look: { scale: number; mark: boolean }, name: string) =>
+    ipcRenderer.invoke("story-all", id, count, look, name),
+  onStoryProgress: (listener: (done: number, count: number) => void) => {
+    const handler = (_event: IpcRendererEvent, done: number, count: number) => listener(done, count);
+    ipcRenderer.on("story-progress", handler);
+    return () => ipcRenderer.removeListener("story-progress", handler);
+  },
   storyReady: () => ipcRenderer.send("story-ready"),
   saveImage: (name: string, filter: string, dataUrl: string) => ipcRenderer.invoke("save-image", name, filter, dataUrl),
   capture: (rect: { x: number; y: number; width: number; height: number }) => ipcRenderer.invoke("capture", rect),

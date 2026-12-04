@@ -27,7 +27,9 @@ LIMITS: dict[str, dict] = {
         "import_history": False,
         "playlists": 3,  # playlists tracked
         "check_hours": 24,  # automatic playlist checks
-        "wrapped_mark": True,  # Songlog's name in the corner of a shared summary
+        "wrapped_mark": True,  # Songlog's name under a shared summary slide
+        "wrapped_scale": 1,  # a shared slide's size: 1080 x 1920 times this
+        "wrapped_all": False,  # every slide of a summary saved at once
         "wrapped_again": 0,  # past summaries that open again
         "ads": True,
         "ai_days": 7,
@@ -46,6 +48,8 @@ LIMITS: dict[str, dict] = {
         "playlists": None,
         "check_hours": 1,
         "wrapped_mark": False,
+        "wrapped_scale": 2,
+        "wrapped_all": True,
         "wrapped_again": 3,
         "ads": False,
         "ai_days": 1,

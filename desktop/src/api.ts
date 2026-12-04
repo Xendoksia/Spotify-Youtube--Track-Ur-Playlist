@@ -11,13 +11,21 @@ export interface BackendEvent {
   [key: string]: unknown;
 }
 
+/** A story picture's size (1080 x 1920 times scale) and whether Songlog's name is under the summary's */
+export interface StoryLook {
+  scale: number;
+  mark: boolean;
+}
+
 declare global {
   interface Window {
     tracker: {
       backend: () => Promise<Connection>;
       savePath: (name: string, filter: string) => Promise<string | null>;
       openPaths: (filter: string, extensions: string[]) => Promise<string[]>;
-      story: (id: string, slide: number) => Promise<string>;
+      story: (id: string, slide: number, look: StoryLook) => Promise<string>;
+      storyAll: (id: string, count: number, look: StoryLook, name: string) => Promise<number>;
+      onStoryProgress: (listener: (done: number, count: number) => void) => () => void;
       storyReady: () => void;
       saveImage: (name: string, filter: string, dataUrl: string) => Promise<boolean>;
       capture: (rect: { x: number; y: number; width: number; height: number }) => Promise<string>;

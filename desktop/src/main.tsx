@@ -4,11 +4,12 @@ import App from "./App";
 import { WrappedStory } from "./pages/Wrapped";
 import "./styles.css";
 
-const STORY = new URLSearchParams(location.search).get("story");
+const SEARCH = new URLSearchParams(location.search);
+const STORY = SEARCH.get("story");
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     {/* A hidden window drawing one summary slide as a story picture (electron/main.ts storyPicture) */}
-    {STORY ? <WrappedStory id={STORY} slide={Number(new URLSearchParams(location.search).get("slide") ?? 0)} /> : <App />}
+    {STORY ? <WrappedStory id={STORY} slide={Number(SEARCH.get("slide") ?? 0)} mark={SEARCH.get("mark") !== "0"} /> : <App />}
   </StrictMode>,
 );

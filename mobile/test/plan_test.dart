@@ -19,6 +19,8 @@ Map<String, Object?> _asJson(Limits limits) => {
       'playlists': limits.playlists,
       'check_hours': limits.checkHours,
       'wrapped_mark': limits.wrappedMark,
+      'wrapped_scale': limits.wrappedScale,
+      'wrapped_all': limits.wrappedAll,
       'wrapped_again': limits.wrappedAgain,
       'ads': limits.ads,
       'ai_days': limits.aiDays,

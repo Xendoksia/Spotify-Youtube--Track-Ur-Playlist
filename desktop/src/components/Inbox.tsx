@@ -1,12 +1,14 @@
 /** The notifications box: a bell with the number of summaries not seen yet on it, and the card it opens under
  * itself. It holds the monthly and yearly summaries of the day (api/wrapped.py inbox), seen ones too, until
- * midnight. Holding the bell down lists the last month's summary in each of its looks instead, to check the designs
+ * midnight, and under them the last summaries whose day is over, opened again with Premium and locked without
+ * it (music/wrapped.py past). Holding the bell down lists the last month's summary in each of its looks instead, to check the designs
  * on any day (music/wrapped.py THEMES). */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { get } from "../api";
 import { useTexts } from "../i18n";
 import Icon from "./Icon";
+import { ShowPremiumContext } from "./Premium";
 
 // Each theme, the sky in both of its looks ("sky2" is the second, music/wrapped.py TEST_LOOKS), and the seasons'
 const THEMES = ["classic", "stage", "analog", "sky", "sky2", "newyear", "spring", "summer", "autumn"];
@@ -21,9 +23,18 @@ interface Item {
   seen: boolean;
 }
 
+interface PastItem {
+  id: string;
+  title: string;
+  detail: string;
+  locked: boolean;
+}
+
 export default function Inbox({ openSummary, version }: { openSummary: (id: string) => void; version: number }) {
   const { t, number } = useTexts();
   const [items, setItems] = useState<Item[]>([]);
+  const [past, setPast] = useState<PastItem[]>([]);
+  const showPremium = useContext(ShowPremiumContext);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   // The month whose looks the card lists after the bell was held down
@@ -33,7 +44,10 @@ export default function Inbox({ openSummary, version }: { openSummary: (id: stri
   const unseen = items.filter((item) => !item.seen).length;
 
   const load = useCallback(() => {
-    get<{ items: Item[] }>("/api/inbox").then((result) => setItems(result.items), () => {});
+    get<{ items: Item[]; past: PastItem[] }>("/api/inbox").then((result) => {
+      setItems(result.items);
+      setPast(result.past);
+    }, () => {});
   }, []);
   // version changes when a summary was opened, which is then no longer new
   useEffect(load, [load, version]);
@@ -138,6 +152,24 @@ export default function Inbox({ openSummary, version }: { openSummary: (id: stri
               </span>
             </button>
           ))}
+          {past.length > 0 && (
+            <>
+              <header className="inbox-header inbox-past"><span>{t("wrapped.inbox.past")}</span></header>
+              {past.map((item) => (
+                <button key={item.id} className={`inbox-item${item.locked ? " locked" : ""}`} onClick={() => {
+                  setOpen(false);
+                  if (item.locked) showPremium();
+                  else openSummary(item.id);
+                }}>
+                  {item.locked ? <Icon name="lock" className="inbox-lock" /> : <span className="inbox-dot seen" />}
+                  <span className="inbox-text">
+                    <strong>{item.title}</strong>
+                    <span className="muted">{item.detail}</span>
+                  </span>
+                </button>
+              ))}
+            </>
+          )}
         </div>
       )}
     </div>

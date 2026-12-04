@@ -21,6 +21,7 @@ from playlist_tracker.api import wrapped_summer as summer_parts
 from playlist_tracker.api import wrapped_scene as scene
 from playlist_tracker.api import wrapped_sky as sky_parts
 from playlist_tracker.api.sections import ALL_ROWS, decade_name, percent, share
+from playlist_tracker.core import plan
 from playlist_tracker.core.i18n import number, t
 from playlist_tracker.music import artist_info, artwork, listening, years
 from playlist_tracker.music import wrapped
@@ -46,7 +47,8 @@ def from_id(value: str) -> tuple[datetime, datetime]:
 
 
 def inbox() -> dict:
-    """The summaries waiting behind the bell, each new until seen."""
+    """The summaries waiting behind the bell, each new until seen, and under them the last ones whose day is over:
+    as many as the plan opens again, the rest locked."""
     items = []
     for summary in wrapped.inbox():
         year = wrapped.is_year(*summary)
@@ -54,7 +56,17 @@ def inbox() -> dict:
                       "title": t("wrapped.inbox.item", name=period_title("year" if year else "month", *summary)),
                       "detail": t("wrapped.inbox.detail.year" if year else "wrapped.inbox.detail"),
                       "seen": wrapped.was_seen(summary)})
-    return {"items": items}
+    again = plan.limits()["wrapped_again"]
+    past = []
+    for order, summary in enumerate(wrapped.past()):
+        year = wrapped.is_year(*summary)
+        locked = order >= again
+        past.append({"id": summary_id(summary),
+                     "title": t("wrapped.inbox.past_item", name=period_title("year" if year else "month", *summary)),
+                     "detail": t("wrapped.inbox.locked") if locked
+                     else t("wrapped.inbox.detail.year" if year else "wrapped.inbox.detail"),
+                     "locked": locked})
+    return {"items": items, "past": past}
 
 
 def due(force: bool = False, theme: str | None = None) -> dict:

@@ -67,6 +67,33 @@ def inbox() -> list[tuple[datetime, datetime]]:
     return available()
 
 
+# How many summaries whose day is over the bell lists under the day's: Premium opens them again (plan
+# wrapped_again), without it they show locked
+PAST = 3
+# How far back past summaries are looked for, in months
+PAST_MONTHS = 36
+
+
+def past(count: int = PAST, now: datetime | None = None) -> list[tuple[datetime, datetime]]:
+    """The last summaries with plays whose day is over, newest first, the year's before the month's of the same day
+    (as available). A summary's day is the one its period ends on."""
+    now = now or datetime.now()
+    found: list[tuple[datetime, datetime]] = []
+    for offset in range(1, PAST_MONTHS + 1):
+        month = listening.period_range("month", offset, now)
+        if month[1].date() >= now.date():
+            continue
+        candidates = [month]
+        if month[1].month == 1:
+            candidates.insert(0, listening.period_range("year", 1, month[1]))
+        for summary in candidates:
+            if listening.summary(*summary)["plays"]:
+                found.append(summary)
+                if len(found) == count:
+                    return found
+    return found
+
+
 def was_seen(summary: tuple[datetime, datetime]) -> bool:
     return load_config().get(_setting(summary, "SHOWN")) == _key(summary)
 

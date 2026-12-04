@@ -3,12 +3,13 @@
  * come in one after another, numbers count up and bars grow, and the old slide fades out before the next. The
  * stage itself does not move: a moving window-sized background stutters on the laptop's graphics. */
 
-import { CSSProperties, MouseEvent, useEffect, useMemo, useRef, useState } from "react";
-import { get } from "../api";
+import { CSSProperties, MouseEvent, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { get, StoryLook } from "../api";
 import ColumnChart, { Bucket } from "../components/ColumnChart";
 import Icon, { IconName } from "../components/Icon";
 import { useCountUp } from "../components/motion";
 import Picture from "../components/Picture";
+import { ShowPremiumContext, usePlan } from "../components/Premium";
 import Sigil from "../components/Sigil";
 import { crackleSamples, fireworksSamples, heartbeatSamples, rainSamples, springSamples, waveSamples, holdEffect, playEffect, stopEffect, typingSamples } from "../effects";
 import { AppInfo, makeTexts, TextsContext, useTexts } from "../i18n";
@@ -594,7 +595,7 @@ function StageLayer({ hue, fade }: { hue: number; fade: boolean }) {
 /** One slide alone as a story picture, in the hidden window that draws it (electron/main.ts storyPicture): the
  * stage still, the slide in its final state with nothing moving, the summary's name with the app's under it. It
  * says when its numbers have counted up and its pictures are in */
-export function WrappedStory({ id, slide }: { id: string; slide: number }) {
+export function WrappedStory({ id, slide, mark }: { id: string; slide: number; mark: boolean }) {
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [data, setData] = useState<SummaryData | null>(null);
   useEffect(() => {
@@ -638,7 +639,7 @@ export function WrappedStory({ id, slide }: { id: string; slide: number }) {
         </div>
         <footer className="story-footer">
           <span>{data.title}</span>
-          <strong>Songlog</strong>
+          {mark && <strong>Songlog</strong>}
         </footer>
       </div>
     </TextsContext.Provider>
@@ -658,6 +659,10 @@ export default function Wrapped({ id, active, onClose, onSeen }: {
   // "Saved" or "Copied" for a moment after sharing
   const [shared, setShared] = useState<string | null>(null);
   const sharing = useRef(false);
+  // With Premium the pictures are twice as big, without Songlog's name, and every slide may be saved at once
+  const limits = usePlan()?.limits;
+  const look: StoryLook = { scale: limits?.wrapped_scale ?? 1, mark: limits?.wrapped_mark ?? true };
+  const showPremium = useContext(ShowPremiumContext);
   // The slide shown before, whose stage stays under the new one while that fades in
   const [below, setBelow] = useState(0);
   const last = useRef(0);
@@ -760,17 +765,42 @@ export default function Wrapped({ id, active, onClose, onSeen }: {
     const wasPaused = paused;
     setPaused(true);
     try {
-      const story = await window.tracker.story(data.id, index);
+      const story = await window.tracker.story(data.id, index, look);
       if (kind === "copy") {
         // The picture's bytes from its data address (not fetched, which the page's rules may not allow)
         const bytes = Uint8Array.from(atob(story.split(",")[1]), (char) => char.charCodeAt(0));
         await navigator.clipboard.write([new ClipboardItem({ "image/png": new Blob([bytes], { type: "image/png" }) })]);
         setShared(t("wrapped.share.copied"));
-      } else if (await window.tracker.saveImage(`playlist-tracker-${index + 1}.png`, t("wrapped.share.filetype"), story)) {
+      } else if (await window.tracker.saveImage(`songlog-${data.id}-${index + 1}.png`, t("wrapped.share.filetype"), story)) {
         setShared(t("wrapped.share.saved"));
       }
       window.setTimeout(() => setShared(null), 2000);
     } finally {
+      sharing.current = false;
+      setPaused(wasPaused);
+    }
+  };
+  // Every slide in a folder, with how many are done showing meanwhile. Without Premium the summary holds and the
+  // way to Premium opens
+  const shareAll = async () => {
+    setShareOpen(false);
+    if (!limits?.wrapped_all) {
+      setPaused(true);
+      showPremium();
+      return;
+    }
+    if (sharing.current) return;
+    sharing.current = true;
+    const wasPaused = paused;
+    setPaused(true);
+    const count = data.slides.length;
+    const stop = window.tracker.onStoryProgress((done) => setShared(t("wrapped.share.saving", { done, count })));
+    try {
+      const saved = await window.tracker.storyAll(data.id, count, look, `songlog-${data.id}`);
+      setShared(saved ? t("wrapped.share.saved_all", { count: saved }) : null);
+      window.setTimeout(() => setShared(null), 2500);
+    } finally {
+      stop();
       sharing.current = false;
       setPaused(wasPaused);
     }
@@ -812,6 +842,9 @@ export default function Wrapped({ id, active, onClose, onSeen }: {
             <div className="wrapped-share-menu">
               <button onClick={() => share("save")}><Icon name="download" />{t("wrapped.share.save")}</button>
               <button onClick={() => share("copy")}><Icon name="layers" />{t("wrapped.share.copy")}</button>
+              <button onClick={shareAll}>
+                <Icon name={limits?.wrapped_all ? "folder" : "lock"} />{t("wrapped.share.all")}
+              </button>
             </div>
           )}
         </div>

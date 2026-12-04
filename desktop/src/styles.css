@@ -3105,6 +3105,30 @@ polygon.web-before {
   font-size: 12px;
 }
 
+/* The summaries whose day is over, under a line */
+.inbox-past {
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Without Premium a lock stands where the dot is, and the row is a little faint */
+.inbox-lock {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  width: 8px;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.inbox-item.locked .inbox-text strong {
+  color: var(--muted);
+}
+
 /* Summary */
 
 .wrapped-stage {

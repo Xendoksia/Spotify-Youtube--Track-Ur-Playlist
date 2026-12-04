@@ -66,7 +66,17 @@ const t = (key: string) => info?.strings[key] ?? key;
 /** How long a story page may take to load its slide before it is captured as it is */
 const STORY_WAIT_MS = 10000;
 
-async function storyPicture(id: string, slide: number): Promise<string> {
+/** How a story picture is made: its size as 1080 x 1920 times scale (2 with Premium), and the app's name under
+ * the summary's (left out with Premium) */
+interface StoryLook {
+  scale: number;
+  mark: boolean;
+}
+
+// How many story windows draw at once when every slide is saved
+const STORY_AT_ONCE = 3;
+
+async function storyPicture(id: string, slide: number, look: StoryLook): Promise<string> {
   // Off screen, so the window is not held to the screen's height and nothing shows
   const story = new BrowserWindow({
     width: 400,
@@ -77,7 +87,8 @@ async function storyPicture(id: string, slide: number): Promise<string> {
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true, offscreen: true },
   });
   try {
-    story.setContentSize(1080, 1920);
+    const scale = Math.min(2, Math.max(1, look.scale));
+    story.setContentSize(1080 * scale, 1920 * scale);
     const ready = new Promise<void>((resolve) => {
       const listener = (event: Electron.IpcMainEvent) => {
         if (event.sender !== story.webContents) return;
@@ -90,10 +101,10 @@ async function storyPicture(id: string, slide: number): Promise<string> {
         resolve();
       }, STORY_WAIT_MS);
     });
-    const search = `story=${encodeURIComponent(id)}&slide=${slide}`;
+    const search = `story=${encodeURIComponent(id)}&slide=${slide}${look.mark ? "" : "&mark=0"}`;
     if (DEV) await story.loadURL(`http://127.0.0.1:5173?${search}`);
     else await story.loadFile(path.join(__dirname, "..", "dist", "index.html"), { search });
-    story.webContents.setZoomFactor(1.5);
+    story.webContents.setZoomFactor(1.5 * scale);
     await ready;
     return (await story.webContents.capturePage()).toDataURL();
   } finally {
@@ -301,9 +312,29 @@ async function start(): Promise<void> {
     });
     return result.canceled ? [] : result.filePaths;
   });
-  // A summary slide as a story picture (1080 x 1920 PNG): the page lays the slide out alone at 720 x 1280 in a
-  // hidden window drawn at one and a half times, says when its pictures are in, and the window is captured
-  ipcMain.handle("story", (_event, id: string, slide: number) => storyPicture(id, slide));
+  // A summary slide as a story picture (1080 x 1920 PNG, twice that with Premium): the page lays the slide out
+  // alone at 720 x 1280 in a hidden window drawn at one and a half (or three) times, says when its pictures are
+  // in, and the window is captured
+  ipcMain.handle("story", (_event, id: string, slide: number, look: StoryLook) => storyPicture(id, slide, look));
+  // Every slide of a summary as story pictures in the folder the person chooses, a few drawn at once, telling the
+  // page how many are done ("story-progress"). The number saved, 0 when no folder was chosen
+  ipcMain.handle("story-all", async (event, id: string, count: number, look: StoryLook, name: string) => {
+    const result = await dialog.showOpenDialog(window!, { properties: ["openDirectory", "createDirectory"] });
+    if (result.canceled || !result.filePaths[0]) return 0;
+    const folder = result.filePaths[0];
+    let next = 0;
+    let done = 0;
+    const draw = async () => {
+      while (next < count) {
+        const slide = next++;
+        const picture = await storyPicture(id, slide, look);
+        await fs.promises.writeFile(path.join(folder, `${name}-${slide + 1}.png`), nativeImage.createFromDataURL(picture).toPNG());
+        event.sender.send("story-progress", ++done, count);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(STORY_AT_ONCE, count) }, draw));
+    return done;
+  });
   // A part of the window as a picture (a collage to save or copy), the rect in the page's pixels
   ipcMain.handle("capture", async (_event, rect: { x: number; y: number; width: number; height: number }) => {
     const area = { x: Math.round(rect.x), y: Math.round(rect.y), width: Math.round(rect.width), height: Math.round(rect.height) };

@@ -21,6 +21,8 @@ export interface Limits {
   playlists: number | null;
   check_hours: number;
   wrapped_mark: boolean;
+  wrapped_scale: number;
+  wrapped_all: boolean;
   wrapped_again: number;
   ads: boolean;
   ai_days: number;

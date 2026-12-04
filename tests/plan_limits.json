@@ -16,6 +16,8 @@
     "playlists": 3,
     "check_hours": 24,
     "wrapped_mark": true,
+    "wrapped_scale": 1,
+    "wrapped_all": false,
     "wrapped_again": 0,
     "ads": true,
     "ai_days": 7
@@ -38,6 +40,8 @@
     "playlists": null,
     "check_hours": 1,
     "wrapped_mark": false,
+    "wrapped_scale": 2,
+    "wrapped_all": true,
     "wrapped_again": 3,
     "ads": false,
     "ai_days": 1
