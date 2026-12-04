@@ -97,11 +97,23 @@ List<Ranked> _best(List<Ranked> rows, String query, List<String> Function(Ranked
 SearchResults? searchPlays(List<Play> plays, String query) {
   final folded = fold(query);
   if (folded.length < searchMinLength) return null;
-  const all = 1 << 30;
+  final (tracks, artists, albums) = _counted(plays);
   return SearchResults(
-    _best(topTracks(plays, limit: all), folded, (row) => [row.title, row.artist]),
-    // Artists of collaborations each on their own, so "Şanışer, Sena Şener" finds Şanışer and Sena Şener
-    _best(creditedArtists(plays), folded, (row) => [row.title]),
-    _best(topAlbums(plays, limit: all), folded, (row) => [row.title, row.artist]),
+    _best(tracks, folded, (row) => [row.title, row.artist]),
+    _best(artists, folded, (row) => [row.title]),
+    _best(albums, folded, (row) => [row.title, row.artist]),
   );
+}
+
+/// The plays last searched and their tracks, artists and albums counted, so typing does not count every play of a
+/// long history again
+(List<Play>, (List<Ranked>, List<Ranked>, List<Ranked>))? _lastCounted;
+
+(List<Ranked>, List<Ranked>, List<Ranked>) _counted(List<Play> plays) {
+  if (_lastCounted case (final counted, final lists) when identical(counted, plays)) return lists;
+  const all = 1 << 30;
+  // Artists of collaborations each on their own, so "Şanışer, Sena Şener" finds Şanışer and Sena Şener
+  final lists = (topTracks(plays, limit: all), creditedArtists(plays), topAlbums(plays, limit: all));
+  _lastCounted = (plays, lists);
+  return lists;
 }

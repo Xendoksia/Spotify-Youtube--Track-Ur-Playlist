@@ -4,6 +4,28 @@ library;
 
 import 'models.dart';
 
+/// What is worked out from all the plays, kept with that list until a load gives a new one, so a long history is
+/// not gone through again by every card for every period
+final _kept = Expando<Map<String, Object>>();
+
+T _remember<T extends Object>(List<Play> all, String what, T Function() work) {
+  final kept = _kept[all] ??= {};
+  return (kept[what] ??= work()) as T;
+}
+
+/// The very first play of each track or (credited) artist
+Map<String, DateTime> _firsts(List<Play> all, String what, List<String> Function(Play) keysOf) =>
+    _remember(all, 'firsts $what', () {
+      final firsts = <String, DateTime>{};
+      for (final play in all) {
+        for (final key in keysOf(play)) {
+          final first = firsts[key];
+          if (first == null || play.playedAt.isBefore(first)) firsts[key] = play.playedAt;
+        }
+      }
+      return firsts;
+    });
+
 enum Period { week, month, year, all }
 
 class DateRange {
@@ -36,9 +58,11 @@ DateRange periodRange(Period period, int offset, DateTime now) {
 /// As many days as a range picked by hand, just before it: what it is compared with, as the desktop app's
 /// period_range for "range:..." one back
 DateRange before(DateRange range) {
-  final days = DateTime.utc(range.end.year, range.end.month, range.end.day)
-      .difference(DateTime.utc(range.start.year, range.start.month, range.start.day))
-      .inDays;
+  final days = DateTime.utc(
+    range.end.year,
+    range.end.month,
+    range.end.day,
+  ).difference(DateTime.utc(range.start.year, range.start.month, range.start.day)).inDays;
   return DateRange(DateTime(range.start.year, range.start.month, range.start.day - days), range.start);
 }
 
@@ -46,7 +70,11 @@ DateRange before(DateRange range) {
 /// of the week, up to two months by day, longer by month
 Period drawnAs(DateRange range) {
   final days = range.end.difference(range.start).inHours / 24;
-  return days <= 7.5 ? Period.week : days <= 62.5 ? Period.month : Period.year;
+  return days <= 7.5
+      ? Period.week
+      : days <= 62.5
+      ? Period.month
+      : Period.year;
 }
 
 List<Play> playsIn(List<Play> plays, DateRange range) => plays.where((p) => range.contains(p.playedAt)).toList();
@@ -101,12 +129,23 @@ String albumKeyOf(Play play) => '${play.artistKey}|${play.album.toLowerCase()}';
 
 /// The artists heard on their own across all plays, which decides how a collaboration is credited (credited);
 /// the store sets it whenever the plays load
-Set<String> soloArtistKeys = {};
+Set<String> get soloArtistKeys => _soloArtistKeys;
+Set<String> _soloArtistKeys = {};
+
+set soloArtistKeys(Set<String> keys) {
+  _soloArtistKeys = keys;
+  _artistKeys.clear();
+}
 
 void rememberSoloArtists(List<Play> all) => soloArtistKeys = knownArtists(all.map((play) => play.artist));
 
-/// The artists a play counts for: a collaboration's credited artists, else its own
-List<String> artistKeysOf(Play play) => [for (final name in credited(play.artist, soloArtistKeys)) textKey(name)];
+/// The artists a play counts for: a collaboration's credited artists, else its own. Kept by artist line, as
+/// a long history has the same lines many times
+List<String> artistKeysOf(Play play) => _artistKeys[play.artist] ??= List.unmodifiable([
+  for (final name in credited(play.artist, soloArtistKeys)) textKey(name),
+]);
+
+final _artistKeys = <String, List<String>>{};
 
 /// The artists of a track's artist line, each with whether they have a page of their own (a collaboration's
 /// artist heard nowhere else has none), as the desktop app's artist_links
@@ -202,14 +241,25 @@ RankChange? Function(String key, int rank) rankChanges(
   final previous = {
     for (final (index, entry) in _orderedBy(playsIn(all, previousRange), keysOf).indexed) entry.key: index + 1,
   };
-  final known = all.where((p) => p.playedAt.isBefore(range.start)).expand(keysOf).toSet();
-  final first = all.isEmpty ? null : all.map((p) => p.playedAt).reduce((a, b) => a.isBefore(b) ? a : b);
+  // When each was first heard: one heard before the period comes back, any other is new
+  final firsts = _firsts(
+    all,
+    keyOf == artistKeyOf
+        ? 'artists'
+        : keyOf == trackKeyOf
+        ? 'tracks'
+        : 'other $keyOf',
+    keysOf,
+  );
+  final first = all.isEmpty
+      ? null
+      : _remember(all, 'first', () => all.map((p) => p.playedAt).reduce((a, b) => a.isBefore(b) ? a : b));
   final recordedBefore = first != null && !first.isAfter(previousRange.start);
   return (key, rank) {
     final before = previous[key];
     if (before == null) {
       if (!recordedBefore) return null;
-      return RankChange(known.contains(key) ? ChangeKind.back : ChangeKind.fresh);
+      return RankChange(firsts[key]?.isBefore(range.start) ?? false ? ChangeKind.back : ChangeKind.fresh);
     }
     if (before == rank) return const RankChange(ChangeKind.same);
     return RankChange(before > rank ? ChangeKind.up : ChangeKind.down, (before - rank).abs());
@@ -484,7 +534,11 @@ List<Bucket> buckets(Period period, DateRange range, List<Play> plays) {
       }
     case Period.year:
       // A year's months, or those of a range of days picked by hand
-      for (var m = DateTime(range.start.year, range.start.month); m.isBefore(range.end); m = DateTime(m.year, m.month + 1)) {
+      for (
+        var m = DateTime(range.start.year, range.start.month);
+        m.isBefore(range.end);
+        m = DateTime(m.year, m.month + 1)
+      ) {
         starts.add(m);
       }
     case Period.all:
@@ -762,7 +816,6 @@ class Discovered {
   const Discovered(this.row, this.at, {this.tracks = 0});
 }
 
-DateTime _earliest(Iterable<Play> plays) => plays.map((p) => p.playedAt).reduce((a, b) => a.isBefore(b) ? a : b);
 DateTime _latest(Iterable<Play> plays) => plays.map((p) => p.playedAt).reduce((a, b) => a.isAfter(b) ? a : b);
 
 /// Tracks or artists whose very first recorded play falls in the period, most played in it first, as the desktop
@@ -770,23 +823,22 @@ DateTime _latest(Iterable<Play> plays) => plays.map((p) => p.playedAt).reduce((a
 List<Discovered> _firstHeard(
   List<Play> all,
   DateRange range,
+  String what,
   List<String> Function(Play) keysOf,
   Ranked Function(String key, List<Play> plays) row,
 ) {
-  final everything = <String, List<Play>>{};
-  for (final play in all) {
+  final firsts = _firsts(all, what, keysOf);
+  final heard = <String, List<Play>>{};
+  for (final play in playsIn(all, range)) {
     for (final key in keysOf(play)) {
-      everything.putIfAbsent(key, () => []).add(play);
+      if (range.contains(firsts[key]!)) heard.putIfAbsent(key, () => []).add(play);
     }
   }
   final found = <Discovered>[];
   final ms = <String, int>{};
-  everything.forEach((key, plays) {
-    final first = _earliest(plays);
-    if (!range.contains(first)) return;
-    final inside = plays.where((p) => range.contains(p.playedAt)).toList();
+  heard.forEach((key, inside) {
     ms[key] = _ms(inside);
-    found.add(Discovered(row(key, inside), first, tracks: inside.map((p) => p.trackKey).toSet().length));
+    found.add(Discovered(row(key, inside), firsts[key]!, tracks: inside.map((p) => p.trackKey).toSet().length));
   });
   return found..sort((a, b) {
     if (a.row.plays != b.row.plays) return b.row.plays.compareTo(a.row.plays);
@@ -798,6 +850,7 @@ List<Discovered> _firstHeard(
 List<Discovered> newTracks(List<Play> all, DateRange range) => _firstHeard(
   all,
   range,
+  'tracks',
   (play) => [play.trackKey],
   (key, plays) => Ranked(
     key,
@@ -811,13 +864,14 @@ List<Discovered> newTracks(List<Play> all, DateRange range) => _firstHeard(
 );
 
 /// A collaboration counts for the artists it credits, not as an artist of its own
-List<Discovered> newArtists(List<Play> all, DateRange range) => _firstHeard(all, range, artistKeysOf, (key, plays) {
-  final name = credited(
-    plays.first.artist,
-    soloArtistKeys,
-  ).firstWhere((n) => textKey(n) == key, orElse: () => plays.first.artist);
-  return Ranked(key, name, '', plays.length, _minutes(plays), artist: name);
-});
+List<Discovered> newArtists(List<Play> all, DateRange range) =>
+    _firstHeard(all, range, 'artists', artistKeysOf, (key, plays) {
+      final name = credited(
+        plays.first.artist,
+        soloArtistKeys,
+      ).firstWhere((n) => textKey(n) == key, orElse: () => plays.first.artist);
+      return Ranked(key, name, '', plays.length, _minutes(plays), artist: name);
+    });
 
 /// Tracks played at least [minPlays] times but not once in the last [days] days, most played first
 List<Discovered> forgotten(List<Play> all, DateTime now, {int days = 30, int minPlays = 3, int limit = 10}) {
@@ -859,11 +913,7 @@ class Diversity {
   factory Diversity.of(List<Play> all, DateRange range) {
     final plays = playsIn(all, range);
     final top5 = _orderedBy(plays, artistKeysOf).take(5).fold<int>(0, (sum, e) => sum + e.value.length);
-    final firsts = <String, DateTime>{};
-    for (final play in all) {
-      final first = firsts[play.trackKey];
-      if (first == null || play.playedAt.isBefore(first)) firsts[play.trackKey] = play.playedAt;
-    }
+    final firsts = _firsts(all, 'tracks', (play) => [play.trackKey]);
     final fresh = plays.where((p) => range.contains(firsts[p.trackKey]!)).length;
     final summary = Summary.of(plays);
     return Diversity(plays.length, summary.tracks, summary.artists, top5, fresh);
@@ -893,7 +943,9 @@ class Milestone {
 
 /// Every milestone so far, newest first, as the desktop app's listening.milestones: the 100th play, an artist's
 /// 25th play, a track's 10th play, the day an artist who now has 10 plays was first heard, the start of recording
-List<Milestone> milestones(List<Play> all) {
+List<Milestone> milestones(List<Play> all) => _remember(all, 'milestones', () => _milestones(all));
+
+List<Milestone> _milestones(List<Play> all) {
   final plays = [...all]..sort((a, b) => a.playedAt.compareTo(b.playedAt));
   final found = <Milestone>[];
   if (plays.isNotEmpty) found.add(Milestone(MilestoneKind.start, plays.first.playedAt, 0));
@@ -1013,7 +1065,13 @@ DateTime _day(DateTime moment) => DateTime(moment.year, moment.month, moment.day
 }
 
 Streak streakOf(List<Play> all, DateTime now) {
-  final days = {for (final play in all) _day(play.playedAt)};
+  // By the day's number first: making a date of every play is slow on a long history
+  final days = _remember(all, 'days', () {
+    final numbers = {
+      for (final play in all) play.playedAt.year * 10000 + play.playedAt.month * 100 + play.playedAt.day,
+    };
+    return {for (final n in numbers) DateTime(n ~/ 10000, n ~/ 100 % 100, n % 100)};
+  });
   final today = _day(now);
   final (:current, today: played, :start) = currentRun(days, now);
   // Every run of days in order, to find the longest and the longest before the current one

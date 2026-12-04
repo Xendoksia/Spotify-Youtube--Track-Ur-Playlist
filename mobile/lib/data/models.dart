@@ -66,8 +66,9 @@ class Play {
     this.source = '',
   });
 
-  String get artistKey => textKey(artist);
-  String get trackKey => '$artistKey|${textKey(name)}';
+  // Worked out once, as every statistic asks for them again and again
+  late final String artistKey = textKey(artist);
+  late final String trackKey = '$artistKey|${textKey(name)}';
 
   factory Play.fromRow(Map<String, dynamic> row) => Play(
     uid: row['uid'] as String,
@@ -169,8 +170,7 @@ class PlaylistStatus {
         );
 
   /// A check asked for here that the desktop app has not answered yet
-  bool get waiting =>
-      checkRequestedAt != null && (checkedAt == null || checkRequestedAt!.isAfter(checkedAt!));
+  bool get waiting => checkRequestedAt != null && (checkedAt == null || checkRequestedAt!.isAfter(checkedAt!));
 }
 
 /// A playlist link of Spotify or YouTube, as the desktop app's parse_playlist_id: (service, playlist id), or null

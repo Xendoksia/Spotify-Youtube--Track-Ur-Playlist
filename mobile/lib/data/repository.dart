@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config.dart';
 import 'models.dart';
+import 'play_cache.dart';
 
 /// Reads what the desktop app synced to Supabase. Row level security gives every user only their own rows.
 /// Where the account's plan as last read is kept, so it holds offline
@@ -17,17 +18,29 @@ class Repository {
   /// How many plays the cloud held at the last load, before those two devices recorded together counted once
   int cloudPlays = 0;
 
+  /// The account's plays: those kept on the phone (PlayCache) and what changed in the cloud since the last load.
+  /// When the cloud then holds another number of plays than the phone, all of them are fetched again
   Future<List<Play>> plays() async {
-    final rows = await _all((from, to) => _db
-        .from('plays')
-        .select('uid,device_id,device_name,played_at,source,artist,name,album,ms_played')
-        .order('played_at', ascending: false)
-        .order('uid')
-        .range(from, to));
-    cloudPlays = rows.length;
+    final user = _db.auth.currentUser!.id;
+    var cache = await PlayCache.load(user);
+    cache.merge(await _changedPlays(cache.since));
+    final count = await _db.from('plays').count(CountOption.exact);
+    if (count != cache.rows.length) {
+      cache = PlayCache(user)..merge(await _changedPlays(null));
+    }
+    await cache.save();
+    cloudPlays = cache.rows.length;
     // A play the computer and the phone both recorded counts once, as on the desktop app
-    return withoutDuplicates(rows.map(Play.fromRow).toList());
+    return withoutDuplicates(cache.ordered.map(Play.fromRow).toList());
   }
+
+  /// The plays changed in the cloud from [since] on (an updated_at time), every play for null
+  Future<List<Map<String, dynamic>>> _changedPlays(String? since) => _all((from, to) {
+        var query = _db.from('plays').select('uid,device_id,device_name,played_at,source,artist,name,album,ms_played,'
+            'updated_at');
+        if (since != null) query = query.gte('updated_at', since);
+        return query.order('updated_at').order('uid').range(from, to);
+      });
 
   /// The songs' release years the desktop app found (music/years.py), by its song key
   Future<Map<String, int?>> songYears() async {
@@ -103,6 +116,7 @@ class Repository {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('ACCESS_ASKED');
     await prefs.remove(planSetting);
+    await PlayCache.clear();
     await _db.auth.signOut();
   }
 
