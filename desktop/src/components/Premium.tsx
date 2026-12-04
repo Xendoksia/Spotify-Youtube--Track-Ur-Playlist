@@ -60,7 +60,7 @@ export const PlanContext = createContext<Plan | null>(null);
 
 export const usePlan = () => useContext(PlanContext);
 
-/** Opens the offer page (pages/Offer.tsx), with the row of what was locked marked (its OFFER_ROWS key) */
+/** Opens the offer page (pages/Offer.tsx), with the line of what was locked marked (its PREMIUM_LINES key) */
 export const ShowPremiumContext = createContext<(feature?: unknown) => void>(() => {});
 
 /** Stands in for what opens with Premium: what it is, and the way to the Premium card */

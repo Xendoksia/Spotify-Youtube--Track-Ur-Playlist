@@ -4413,18 +4413,15 @@ select.field {
   font-weight: 600;
 }
 
-/* The offer page (pages/Offer.tsx): free and Premium side by side, row by row, then the plans and the way to buy */
-.offer-body {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  max-width: 760px;
-  margin: 0 auto;
+/* The offer page (pages/Offer.tsx): three boxes, the free plan, Premium with its billing picked inside, lifetime */
+.offer-intro {
+  margin: 4px 0 24px;
+  text-align: center;
 }
 
 .offer-intro h2 {
-  margin: 0 0 4px;
-  font-size: 26px;
+  margin: 0 0 6px;
+  font-size: 30px;
   font-weight: 700;
 }
 
@@ -4432,90 +4429,170 @@ select.field {
   margin: 0;
 }
 
-.offer-table {
-  padding: 0;
-  overflow: hidden;
-  font-size: 14px;
+.offer-boxes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+  max-width: 1040px;
+  margin: 0 auto;
 }
 
-.offer-row {
+.offer-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px 22px;
+  border-radius: 20px;
+}
+
+.offer-box.premium {
+  border: 2px solid var(--added);
+  background:
+    radial-gradient(90% 60% at 50% 0%, color-mix(in oklch, var(--added), transparent 86%), transparent 70%),
+    var(--surface);
+}
+
+.offer-recommended {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--added);
+  color: #0d1a10;
+  font-size: 12px;
+  font-weight: 700;
+  transform: translateX(-50%);
+}
+
+.offer-name {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.offer-name h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.offer-name .muted {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* Monthly or yearly, picked in the Premium box, the yearly one naming its trial under it */
+.offer-billing {
   display: grid;
-  grid-template-columns: 1.15fr 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--raised);
+}
+
+.offer-billing button {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
-  padding: 11px 20px;
+  justify-content: center;
+  height: 44px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  line-height: 1.15;
+  cursor: pointer;
+}
+
+.offer-billing button.selected {
+  background: var(--focus);
+  color: white;
+  font-weight: 600;
+}
+
+.offer-billing small {
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.9;
+}
+
+.offer-price {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.offer-price strong {
+  font-size: 30px;
+}
+
+.offer-button {
+  height: 42px;
+}
+
+.offer-and {
+  margin-bottom: -6px;
+  font-size: 12px;
+}
+
+.offer-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
   line-height: 1.35;
 }
 
-.offer-row + .offer-row {
-  border-top: 1px solid var(--border);
+.offer-lines li {
+  display: flex;
+  gap: 10px;
 }
 
-.offer-head {
+.offer-lines .icon {
+  flex: none;
   color: var(--muted);
   font-size: 12px;
-  font-weight: 600;
+  line-height: 18px;
 }
 
-.offer-head .offer-premium {
+.offer-lines li.open .icon {
   color: var(--added);
 }
 
-.offer-free {
-  color: var(--muted);
-}
-
-/* A plain yes for Premium and a plain no for free in colour, and the other way round for ads */
-.offer-row.yes-no .offer-paid {
-  color: var(--added);
-}
-
-/* The row of the lock the page was opened from */
-.offer-row.marked {
-  background: color-mix(in oklch, var(--focus), transparent 86%);
-  box-shadow: inset 3px 0 0 var(--focus);
+/* The line of the lock the page was opened from */
+.offer-lines li.marked {
+  margin: 0 -10px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: color-mix(in oklch, var(--focus), transparent 82%);
   font-weight: 600;
 }
 
-.offer-buy {
+.offer-foot {
   display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.offer-choice {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px;
-}
-
-.offer-choice .plan-badge {
-  margin-left: 0;
-}
-
-.offer-action {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-}
-
-.offer-action .button {
-  flex: none;
-}
-
-.offer-action p {
-  margin: 0;
+  justify-content: space-between;
+  gap: 24px;
+  max-width: 1040px;
+  margin: 20px auto 0;
   font-size: 12px;
   line-height: 1.45;
 }
 
-.offer-soon {
-  font-size: 12px;
+.offer-terms {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
-.offer-restore {
-  align-self: flex-start;
+.offer-foot .link-button {
+  flex: none;
   font-size: 12px;
 }
 
