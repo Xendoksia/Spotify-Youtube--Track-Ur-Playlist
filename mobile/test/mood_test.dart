@@ -25,6 +25,18 @@ void main() {
     expect(curves.chroma2, lessThan(0.02));
   });
 
+  test('a dark picture takes the hue its dark pixels share, a black or grey one has none', () {
+    // Metallica's black album: a very dark green with a grey snake
+    final dark = moodOfPixels([
+      for (var i = 0; i < 80; i++) (6, 13, 13),
+      for (var i = 0; i < 15; i++) (14, 26, 25),
+      for (var i = 0; i < 5; i++) (90, 92, 92),
+    ]);
+    expect(dark!.hue, inInclusiveRange(170, 220));
+    expect(moodOfPixels([for (var i = 0; i < 100; i++) (14, 14, 14)]), isNull);
+    expect(moodOfPixels([for (var i = 0; i < 100; i++) (200, 205, 200)]), isNull);
+  });
+
   test('a color goes to OKLCH and back', () {
     final (lightness, chroma, hue) = oklch(30, 120, 220);
     final back = oklchColor(lightness, chroma, hue);

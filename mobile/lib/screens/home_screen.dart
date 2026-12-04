@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/discover.dart';
+import '../data/mood.dart';
 import '../l10n/strings.dart';
 import '../data/now_playing.dart';
 import '../data/plan.dart';
@@ -27,6 +28,9 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final DataStore _store;
   final _nowPlaying = NowPlaying();
+
+  /// The statistics page's color, which the bottom bar takes while that page is shown
+  final _mood = ValueNotifier<Mood?>(null);
 
   /// Sends the phone's plays while the app is open; they are also sent on every refresh
   Timer? _sending;
@@ -138,13 +142,14 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     _nowPlaying.dispose();
     _fade.dispose();
     _shown.dispose();
+    _mood.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final pages = [
-      ListeningScreen(store: _store, onRefresh: refresh),
+      ListeningScreen(store: _store, onRefresh: refresh, mood: _mood),
       PlaylistsScreen(store: _store, onRefresh: refresh),
       DiscoverScreen(store: _store, onRefresh: refresh, active: _page == 2),
       AccountScreen(store: _store, nowPlaying: _nowPlaying),
@@ -156,26 +161,36 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
         bottom: false,
         child: FadeTransition(
           opacity: _fade,
-          child: SlideTransition(position: _rise, child: IndexedStack(index: _page, children: pages)),
+          child: SlideTransition(
+            position: _rise,
+            child: IndexedStack(index: _page, children: pages),
+          ),
         ),
       ),
-      bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
-        MiniPlayer(nowPlaying: _nowPlaying, store: _store),
-        SlidingNavigationBar(
-          selected: _page,
-          onSelected: (page) {
-            if (page == _page) return;
-            setState(() => _page = page);
-            _shown.forward(from: 0);
-          },
-          items: [
-            BarItem(Icons.bar_chart_outlined, Icons.bar_chart, context.t('nav.listening')),
-            BarItem(Icons.queue_music_outlined, Icons.queue_music, context.t('nav.playlists')),
-            BarItem(Icons.explore_outlined, Icons.explore, context.t('nav.discover')),
-            BarItem(Icons.person_outline, Icons.person, context.t('nav.account')),
-          ],
-        ),
-      ]),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          MiniPlayer(nowPlaying: _nowPlaying, store: _store),
+          ValueListenableBuilder<Mood?>(
+            valueListenable: _mood,
+            builder: (context, mood, _) => SlidingNavigationBar(
+              selected: _page,
+              color: _page == 0 ? mood?.color(Theme.of(context).brightness) : null,
+              onSelected: (page) {
+                if (page == _page) return;
+                setState(() => _page = page);
+                _shown.forward(from: 0);
+              },
+              items: [
+                BarItem(Icons.bar_chart_outlined, Icons.bar_chart, context.t('nav.listening')),
+                BarItem(Icons.queue_music_outlined, Icons.queue_music, context.t('nav.playlists')),
+                BarItem(Icons.explore_outlined, Icons.explore, context.t('nav.discover')),
+                BarItem(Icons.person_outline, Icons.person, context.t('nav.account')),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

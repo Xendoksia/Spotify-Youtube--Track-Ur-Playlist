@@ -31,7 +31,10 @@ class ListeningScreen extends StatefulWidget {
   final DataStore store;
   final Future<void> Function() onRefresh;
 
-  const ListeningScreen({super.key, required this.store, required this.onRefresh});
+  /// Where the page's color is told, for the bottom bar to take it too; the page keeps its own without one
+  final ValueNotifier<Mood?>? mood;
+
+  const ListeningScreen({super.key, required this.store, required this.onRefresh, this.mood});
 
   @override
   State<ListeningScreen> createState() => _ListeningScreenState();
@@ -56,8 +59,9 @@ class _ListeningScreenState extends State<ListeningScreen> {
   /// The plays the summaries waiting behind the bell were last looked for in
   List<Play>? _inboxOf;
 
-  /// The color of the period's number one cover (else of the number one artist's photo), and whose it is
-  final _mood = ValueNotifier<Mood?>(null);
+  /// The color of the period's number one cover (else of the number one artist's photo), and whose: the track and
+  /// the artist both, as a cover without a color leaves it to the artist, who may change while the track stays
+  late final _mood = widget.mood ?? ValueNotifier<Mood?>(null);
   String? _moodOf;
 
   /// Where the next period's content comes from: -1 from the left (an earlier period), 1 from the right, 0 rising
@@ -69,16 +73,18 @@ class _ListeningScreenState extends State<ListeningScreen> {
     super.initState();
     WrappedNotice.listen();
     WrappedNotice.tapped.addListener(_noticeTapped);
-    _lifecycle = AppLifecycleListener(onResume: () {
-      if (_inboxOf != null) WrappedInbox.instance.update(widget.store.plays, DateTime.now());
-    });
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (_inboxOf != null) WrappedInbox.instance.update(widget.store.plays, DateTime.now());
+      },
+    );
   }
 
   @override
   void dispose() {
     WrappedNotice.tapped.removeListener(_noticeTapped);
     _lifecycle.dispose();
-    _mood.dispose();
+    if (widget.mood == null) _mood.dispose();
     super.dispose();
   }
 
@@ -429,7 +435,11 @@ class _ListeningScreenState extends State<ListeningScreen> {
               .indexed)
         card is SizedBox
             ? card
-            : _Appear(key: ValueKey('$_period/$_offset/${_picked?.start}/${_picked?.end}/$index'), direction: _direction, child: card),
+            : _Appear(
+                key: ValueKey('$_period/$_offset/${_picked?.start}/${_picked?.end}/$index'),
+                direction: _direction,
+                child: card,
+              ),
       gap,
       SectionCard(
         title: context.t('stats.recent'),
@@ -481,11 +491,7 @@ class _ListeningScreenState extends State<ListeningScreen> {
 
   /// Looks up the color of the number one's cover once per number one; grey covers keep the usual colors
   void _findMood(Ranked? track, Ranked? artist) {
-    final which = track != null
-        ? 'track|${track.key}'
-        : artist != null
-        ? 'artist|${artist.key}'
-        : null;
+    final which = track == null && artist == null ? null : 'track|${track?.key}|artist|${artist?.key}';
     if (which == _moodOf) return;
     _moodOf = which;
     if (which == null) {

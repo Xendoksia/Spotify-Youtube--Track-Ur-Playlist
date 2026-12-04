@@ -84,7 +84,12 @@ class SlidingSegments<T> extends StatelessWidget {
                                   Icon(symbol, size: 14, color: theme.colorScheme.onSurfaceVariant),
                                   const SizedBox(width: 3),
                                   Flexible(
-                                    child: Text(label(value), maxLines: 1, overflow: TextOverflow.fade, softWrap: false),
+                                    child: Text(
+                                      label(value),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.fade,
+                                      softWrap: false,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -119,14 +124,31 @@ class SlidingNavigationBar extends StatelessWidget {
   final int selected;
   final ValueChanged<int> onSelected;
 
-  const SlidingNavigationBar({super.key, required this.items, required this.selected, required this.onSelected});
+  /// The page's color (the statistics' number one cover), which the chosen icon, its pill and the edge take
+  final Color? color;
+
+  const SlidingNavigationBar({
+    super.key,
+    required this.items,
+    required this.selected,
+    required this.onSelected,
+    this.color,
+  });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => TweenAnimationBuilder<Color?>(
+    tween: ColorTween(end: color),
+    duration: _slide,
+    builder: (context, color, _) => _bar(context, color),
+  );
+
+  Widget _bar(BuildContext context, Color? color) {
     final theme = Theme.of(context);
     final palette = Palette.of(context);
     final surface = theme.colorScheme.surfaceContainer;
-    final pill = Color.lerp(surface, theme.colorScheme.onSurface, 0.07)!;
+    final neutral = Color.lerp(surface, theme.colorScheme.onSurface, 0.07)!;
+    final pill = color == null ? neutral : Color.lerp(neutral, color, 0.18)!;
+    final edge = color == null ? palette.border : Color.lerp(palette.border, color, 0.45)!;
     return SafeArea(
       top: false,
       child: Padding(
@@ -137,7 +159,7 @@ class SlidingNavigationBar extends StatelessWidget {
           decoration: BoxDecoration(
             color: surface,
             borderRadius: BorderRadius.circular(32),
-            border: Border.all(color: palette.border),
+            border: Border.all(color: edge),
             boxShadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 24, offset: Offset(0, 8))],
           ),
           child: Row(
@@ -159,7 +181,7 @@ class SlidingNavigationBar extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: i == selected ? pill : pill.withValues(alpha: 0),
                         borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: i == selected ? palette.border : palette.border.withValues(alpha: 0)),
+                        border: Border.all(color: i == selected ? edge : edge.withValues(alpha: 0)),
                       ),
                       child: AnimatedSize(
                         duration: _slide,
@@ -169,7 +191,7 @@ class SlidingNavigationBar extends StatelessWidget {
                           children: [
                             Icon(
                               i == selected ? item.selectedIcon : item.icon,
-                              color: i == selected ? palette.chart : palette.muted,
+                              color: i == selected ? color ?? palette.chart : palette.muted,
                               size: 22,
                             ),
                             if (i == selected) ...[

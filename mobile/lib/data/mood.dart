@@ -44,20 +44,30 @@ const _neutralChroma = 0.015;
 // A mostly grey picture still lends its few colored pixels (a logo, a title) to the curves from this share
 const _accentShare = 0.01;
 const _moodShare = 0.06;
+// A dark picture without vivid parts still has a color when its dark pixels share one hue (Metallica's black album
+// is a very dark green): their mean chroma from this, this much of it in one direction, from this share of dark
+// pixels, shown at this chroma
+const _tintLeast = 0.01;
+const _tintSame = 0.85;
+const _tintDark = 0.7;
+const _tintChroma = 0.1;
 
 final _analyses = <String, Future<_Analysis?>>{};
 
 /// The picture's vivid pixels per hue (weight, sin and cos of the hue, highest chroma, pixels), its light enough grey
-/// and white pixels and all its pixels
+/// and white pixels, all its pixels, and the tint of its other pixels (sin and cos sums, chroma sum, pixels, dark
+/// ones)
 class _Analysis {
   final List<List<double>> bins;
   final int neutral;
   final int total;
+  final List<double> tint;
 
-  _Analysis(this.bins, this.neutral, this.total);
+  _Analysis(this.bins, this.neutral, this.total, this.tint);
 
   factory _Analysis.of(List<(int, int, int)> pixels) {
     final bins = List.generate(_bins, (_) => [0.0, 0.0, 0.0, 0.0, 0.0]);
+    final tint = [0.0, 0.0, 0.0, 0.0, 0.0];
     var neutral = 0;
     for (final (r, g, b) in pixels) {
       final (lightness, chroma, hue) = oklch(r, g, b);
@@ -65,6 +75,14 @@ class _Analysis {
       if (chroma < 0.04 || lightness <= 0.2 || lightness >= 0.92) {
         // Greys and whites can still be its second color, near black would vanish on the dark page
         if (lightness > 0.35) neutral++;
+        // Pure black has no hue to lend
+        if (lightness > 0.05) {
+          tint[0] += chroma * math.sin(hue * math.pi / 180);
+          tint[1] += chroma * math.cos(hue * math.pi / 180);
+          tint[2] += chroma;
+          tint[3] += 1;
+          if (lightness < 0.4) tint[4] += 1;
+        }
         continue;
       }
       final slot = bins[(hue / 360 * _bins).floor() % _bins];
@@ -74,7 +92,16 @@ class _Analysis {
       slot[3] = math.max(slot[3], chroma);
       slot[4] += 1;
     }
-    return _Analysis(bins, neutral, pixels.length);
+    return _Analysis(bins, neutral, pixels.length, tint);
+  }
+
+  /// The hue a dark picture's pixels share, or null
+  Mood? _tinted() {
+    final [sin, cos, sum, count, dark] = tint;
+    final length = math.sqrt(sin * sin + cos * cos);
+    if (count == 0 || dark / total < _tintDark || length / count < _tintLeast || length / sum < _tintSame) return null;
+    final hue = (math.atan2(sin, cos) * 180 / math.pi) % 360;
+    return Mood(hue, _tintChroma, lift: _lift(hue));
   }
 
   double _around(int i) => [-1, 0, 1].fold(0.0, (sum, d) => sum + bins[(i + d) % _bins][0]);
@@ -98,7 +125,7 @@ class _Analysis {
     }
     final group = _group(best);
     final count = group.fold(0.0, (sum, slot) => sum + slot[4]);
-    if (total == 0 || count / total <= leastShare) return null;
+    if (total == 0 || count / total <= leastShare) return _tinted();
     final hue = _hueOf(group);
     int? second;
     for (var i = 0; i < _bins; i++) {

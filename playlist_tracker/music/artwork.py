@@ -309,6 +309,13 @@ _NEUTRAL_SHARE = 0.2
 _NEUTRAL_CHROMA = 0.015
 # A mostly grey picture still lends its few colored pixels (a logo, a title) to the curves from this share
 _ACCENT_SHARE = 0.01
+# A dark picture without vivid parts still has a color when its dark pixels share one hue (Metallica's black album
+# is a very dark green): their mean chroma from this, this much of it in one direction, from this share of dark
+# pixels, shown at this chroma
+_TINT_LEAST = 0.01
+_TINT_SAME = 0.85
+_TINT_DARK = 0.7
+_TINT_CHROMA = 0.1
 _analyses: dict[tuple[Path, float], dict | None] = {}
 
 
@@ -318,18 +325,26 @@ def _group_hue(group: list[list]) -> float:
 
 def _analyse(path: Path | None) -> dict | None:
     """The picture's vivid pixels per hue (weight, sin and cos of the hue, highest chroma, pixels), its light
-    enough grey and white pixels and all its pixels, or None for a missing picture."""
+    enough grey and white pixels, all its pixels and the tint of its other pixels (sin and cos sums, chroma sum,
+    pixels, dark ones), or None for a missing picture."""
     if not available or path is None or not path.exists():
         return None
     cache_key = (path, path.stat().st_mtime)
     if cache_key in _analyses:
         return _analyses[cache_key]
-    bins = [[0.0, 0.0, 0.0, 0.0, 0] for _ in range(_MOOD_BINS)]
     try:
         with Image.open(path) as image:
             pixels = image.convert("RGB").resize((40, 40)).getdata()
     except OSError:
         return None
+    result = _analyse_pixels(pixels)
+    _analyses[cache_key] = result
+    return result
+
+
+def _analyse_pixels(pixels) -> dict:
+    bins = [[0.0, 0.0, 0.0, 0.0, 0] for _ in range(_MOOD_BINS)]
+    tint = [0.0, 0.0, 0.0, 0, 0]
     total = neutral = 0
     for r, g, b in pixels:
         lightness, chroma, hue = _oklch(r, g, b)
@@ -339,6 +354,13 @@ def _analyse(path: Path | None) -> dict | None:
             # Greys and whites can still be its second color; near black would vanish on the dark page
             if lightness > 0.35:
                 neutral += 1
+            # Pure black has no hue to lend
+            if lightness > 0.05:
+                tint[0] += chroma * math.sin(math.radians(hue))
+                tint[1] += chroma * math.cos(math.radians(hue))
+                tint[2] += chroma
+                tint[3] += 1
+                tint[4] += lightness < 0.4
             continue
         slot = bins[int(hue / 360 * _MOOD_BINS) % _MOOD_BINS]
         slot[0] += chroma
@@ -346,8 +368,17 @@ def _analyse(path: Path | None) -> dict | None:
         slot[2] += chroma * math.cos(math.radians(hue))
         slot[3] = max(slot[3], chroma)
         slot[4] += 1
-    _analyses[cache_key] = result = {"bins": bins, "neutral": neutral, "total": total}
-    return result
+    return {"bins": bins, "neutral": neutral, "total": total, "tint": tint}
+
+
+def _tinted(analysis: dict) -> dict | None:
+    """The hue a dark picture's pixels share, or None."""
+    sin, cos, chroma, count, dark = analysis["tint"]
+    length = math.hypot(sin, cos)
+    if not count or dark / analysis["total"] < _TINT_DARK or length / count < _TINT_LEAST             or length / chroma < _TINT_SAME:
+        return None
+    hue = math.degrees(math.atan2(sin, cos)) % 360
+    return {"hue": round(hue, 1), "chroma": _TINT_CHROMA, "hue2": None, "chroma2": None, "lift": _lift(hue)}
 
 
 def _colors(analysis: dict, least_share: float) -> dict | None:
@@ -360,7 +391,7 @@ def _colors(analysis: dict, least_share: float) -> dict | None:
     best = max(range(_MOOD_BINS), key=weight)
     group = [bins[(best + d) % _MOOD_BINS] for d in (-1, 0, 1)]
     if not total or sum(slot[4] for slot in group) / total <= least_share:
-        return None
+        return _tinted(analysis)
     hue = _group_hue(group)
     colors = {"hue": round(hue, 1), "chroma": round(min(0.16, max(s[3] for s in group)), 3),
               "hue2": None, "chroma2": None, "lift": _lift(hue)}
