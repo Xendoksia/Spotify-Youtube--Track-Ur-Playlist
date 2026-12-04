@@ -54,6 +54,8 @@ def profile(config: dict | None = None) -> dict | None:
 # The account's plan as last read from the database (public.current_plan()), so it holds offline: "free" or
 # "premium"
 PLAN_KEY = "ACCOUNT_PLAN"
+# The membership's dates as last read (public.entitlements): premium_since, premium_until, period, trial_until, source
+MEMBERSHIP_KEY = "ACCOUNT_MEMBERSHIP"
 
 
 def plan(config: dict | None = None) -> str:
@@ -64,6 +66,12 @@ def plan(config: dict | None = None) -> str:
 
 def premium(config: dict | None = None) -> bool:
     return plan(config) == "premium"
+
+
+def membership(config: dict | None = None) -> dict | None:
+    """The membership's dates as last read, None without a row (the free plan) or logged out."""
+    config = load_config() if config is None else config
+    return config.get(MEMBERSHIP_KEY) if profile(config) else None
 
 
 def _profile_of(user: dict) -> dict:
@@ -195,6 +203,7 @@ class AccountClient:
         config.pop("ACCOUNT_REFRESH_TOKEN", None)
         config.pop("ACCOUNT", None)
         config.pop(PLAN_KEY, None)
+        config.pop(MEMBERSHIP_KEY, None)
         save_config(config)
 
 

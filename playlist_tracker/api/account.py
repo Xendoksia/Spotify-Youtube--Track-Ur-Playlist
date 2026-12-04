@@ -11,6 +11,7 @@ import threading
 from datetime import datetime, timedelta
 from typing import Callable
 
+from playlist_tracker.api import profile as profile_page
 from playlist_tracker.core import account, plan, sync
 from playlist_tracker.core.config import load_config
 from playlist_tracker.core.errors import TrackerError
@@ -104,10 +105,11 @@ class Account:
                             {"label": t("account.created"), "value": day(user.get("created_at")) or "—"},
                             {"label": t("account.user_id"), "value": (user.get("id") or "")[:8] or "—"},
                             {"label": t("account.plan"), "value": t(f"account.plan.{account.plan()}")}],
-                "premium": account.premium(),
+                "premium": plan.current() == plan.PREMIUM,
             }
             result["sync"] = sync_state()
             result["plan"] = plan.card()
+            result["page"] = profile_page.page(user)
         return result
 
     def skip(self) -> dict:

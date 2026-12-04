@@ -15,6 +15,7 @@ import threading
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Callable
+from urllib.parse import quote
 
 from playlist_tracker.core import account
 from playlist_tracker.core.config import load_config, save_config
@@ -283,6 +284,39 @@ def pull_plan(client: account.AccountClient) -> bool:
     return True
 
 
+def pull_membership(client: account.AccountClient) -> None:
+    """Keep the membership's dates (the account's own row of public.entitlements, none on the free plan)."""
+    rows = client.rest("GET", "entitlements?select=premium_since,premium_until,period,trial_until,source")
+    found = rows[0] if isinstance(rows, list) and rows else None
+    config = load_config()
+    if config.get(account.MEMBERSHIP_KEY) != found:
+        config[account.MEMBERSHIP_KEY] = found
+        save_config(config)
+
+
+# The names of the other devices whose plays came here, by device id (asked once each)
+DEVICE_NAMES_KEY = "DEVICE_NAMES"
+
+
+def pull_device_names(client: account.AccountClient) -> None:
+    """The name each other device sent with its plays, for the profile page."""
+    config = load_config()
+    names = dict(config.get(DEVICE_NAMES_KEY) or {})
+    missing = [device for device in listening.devices() if device not in names]
+    for device in missing:
+        rows = client.rest("GET", f"plays?select=device_name&device_id=eq.{quote(device)}&device_name=not.is.null&limit=1")
+        if isinstance(rows, list) and rows:
+            names[device] = rows[0]["device_name"]
+    if missing:
+        config = load_config()
+        config[DEVICE_NAMES_KEY] = names
+        save_config(config)
+
+
+def device_names() -> dict[str, str]:
+    return load_config().get(DEVICE_NAMES_KEY) or {}
+
+
 def sync_now() -> dict:
     """Send and fetch once; returns {"sent", "received"}. Raises TrackerError when offline or logged out."""
     user = account.profile()
@@ -312,6 +346,11 @@ def sync_now() -> dict:
         plan = pull_plan(client)
     except Exception:  # the plan read failing keeps the last one and must not stop the sync
         plan = False
+    try:
+        pull_membership(client)
+        pull_device_names(client)
+    except Exception:  # nor do the profile page's details
+        pass
     return {"sent": sent, "received": received, "playlists": playlists, "events": events, "settings": settings,
             "check": check, "plan": plan}
 

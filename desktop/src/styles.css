@@ -4122,12 +4122,6 @@ select.field {
 
 /* Account */
 
-.account-cards {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-}
-
 .account-card {
   display: flex;
   flex-direction: column;
@@ -4158,19 +4152,432 @@ select.field {
   padding-top: 16px;
 }
 
-.account-details {
+/* The profile page (pages/Account.tsx Profile): one column in the middle, the phone's account screen grown */
+.profile {
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+.profile h2 {
+  margin: 0;
+}
+
+/* Who listens: the picture, the name, the most played artists and the numbers since the start, under a faint light
+   in the Premium green and the stage blue */
+.profile-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 26px 28px 22px;
+  border-radius: 20px;
+  background:
+    radial-gradient(60% 90% at 10% 0%, color-mix(in oklch, var(--added), transparent 80%), transparent 70%),
+    radial-gradient(50% 80% at 100% 0%, color-mix(in oklch, var(--series-0), transparent 78%), transparent 70%),
+    var(--surface);
+}
+
+.profile-head {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.profile-avatar {
   display: grid;
+  flex: none;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  box-sizing: border-box;
+  padding: 5px;
+  border: 3px solid var(--border);
+  border-radius: 50%;
+}
+
+.profile-avatar.premium {
+  border-color: var(--added);
+}
+
+.profile-avatar img,
+.profile-initial {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.profile-initial {
+  background: color-mix(in oklch, var(--added), black 35%);
+  color: white;
+  font-size: 40px;
+  font-weight: 700;
+}
+
+.profile-who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.profile-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.profile-name h2 {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.profile-name .plan-badge {
+  margin-left: 0;
+}
+
+.profile-artists {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.profile-artists .muted {
+  margin-right: 4px;
+  font-size: 12px;
+}
+
+.profile-chip {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--raised);
+  font-size: 13px;
+}
+
+.profile-numbers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+}
+
+.profile-numbers div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.profile-numbers div + div {
+  border-left: 1px solid var(--border);
+}
+
+.profile-numbers strong {
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+.profile-numbers .muted {
+  font-size: 12px;
+}
+
+/* The membership: the days left as a green ring, and the stops from its start to its renewal or end */
+.profile-membership {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px 28px;
+}
+
+.membership-head {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.membership-head .card-buttons {
+  margin: 0;
+  padding: 0;
+}
+
+.membership-ring {
+  --left: 1;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: conic-gradient(var(--raised) 0 calc((1 - var(--left)) * 100%), var(--added) 0);
+}
+
+.membership-ring > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.membership-ring strong {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.membership-ring small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.membership-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   gap: 4px;
-  margin: 0;
+  min-width: 0;
 }
 
-.account-details div {
+.membership-text h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.membership-kind {
+  color: var(--added);
+}
+
+.membership-text .muted {
+  font-size: 12px;
+}
+
+.membership-stops {
+  position: relative;
   display: grid;
-  grid-template-columns: 130px 1fr;
+  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+  font-size: 13px;
 }
 
-.account-details dd {
+/* The line runs from the first stop's dot to the last one's */
+.membership-stops::before {
+  position: absolute;
+  top: 6px;
+  right: calc(50% / var(--count));
+  left: calc(50% / var(--count));
+  height: 2px;
+  background: var(--border);
+  content: "";
+}
+
+.membership-stops li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.stop-dot {
+  width: 14px;
+  height: 14px;
+  margin-bottom: 8px;
+  box-sizing: border-box;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.membership-stops li.done .stop-dot {
+  border: 0;
+  background: var(--added);
+}
+
+.membership-stops strong {
+  font-weight: 600;
+}
+
+/* Without Premium the Premium card stands where the membership is, its list in two columns */
+.profile .plan-card {
+  padding: 22px 28px;
+}
+
+.profile .plan-benefits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 24px;
+}
+
+/* The devices and the account's links side by side, as tall as each other */
+.profile-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.profile-devices {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 22px;
+}
+
+.profile-devices .card-title {
   margin: 0;
+}
+
+/* Each device's share of the plays, this computer blue, a phone green */
+.device-share {
+  display: flex;
+  gap: 3px;
+  height: 10px;
+}
+
+.device-share span {
+  flex-basis: 0;
+  border-radius: 999px;
+  background: var(--series-4);
+}
+
+.device-share .here {
+  background: var(--focus);
+}
+
+.device-share .phone {
+  background: var(--added);
+}
+
+.device-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.device-icon {
+  --device: var(--series-4);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: color-mix(in oklch, var(--device), transparent 84%);
+  color: var(--device);
+}
+
+.device-row.here .device-icon {
+  --device: var(--focus);
+}
+
+.device-row.phone .device-icon {
+  --device: var(--added);
+}
+
+.device-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.device-text .muted {
+  font-size: 12px;
+}
+
+.device-plays {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.device-sync {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.device-sync .button {
+  margin-left: auto;
+}
+
+.profile-links {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.profile-link {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 22px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.profile-link + .profile-link,
+.profile-check + .profile-link {
+  border-top: 1px solid var(--border);
+}
+
+.profile-link:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.profile-link .muted,
+.profile-link .event-added {
+  font-size: 13px;
+}
+
+.profile-link .icon {
+  color: var(--muted);
+  font-size: 12px;
+  transition: transform 150ms;
+}
+
+.profile-link.open .icon {
+  transform: rotate(90deg);
+}
+
+.profile-link.danger {
+  color: var(--removed);
+}
+
+.profile-check {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 0 22px 14px;
+  font-size: 13px;
+}
+
+.profile-check .button {
+  margin-top: 6px;
 }
 
 .account-login {

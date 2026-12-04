@@ -1,13 +1,15 @@
-/** The account (api/account.py): a login card while logged out, the profile, syncing and this computer once
- * logged in; and the login screen covering the window when it opens without a remembered session. */
+/** The account (api/account.py): a login card while logged out, and once logged in the profile page (api/profile.py):
+ * who listens and how much, the membership with its days left and its stops, the devices with their share of the
+ * plays and syncing, and the account's links. Also the login screen covering the window when it opens without a
+ * remembered session. */
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { get, post } from "../api";
-import Hero from "../components/Hero";
+import { createContext, CSSProperties, useCallback, useContext, useEffect, useState } from "react";
+import { get, imageUrl, post } from "../api";
 import Icon from "../components/Icon";
 import Logo from "../components/Logo";
 import { PlanCard, PlanCardData } from "../components/Premium";
 import { useTexts } from "../i18n";
+import { useOpenSettings } from "./Settings";
 
 export interface AccountData {
   configured: boolean;
@@ -24,6 +26,7 @@ export interface AccountData {
     premium: boolean;
   } | null;
   plan?: PlanCardData;
+  page?: ProfilePage;
   sync?: {
     state: "done" | "failed" | "waiting";
     text: string;
@@ -37,6 +40,26 @@ export interface AccountData {
     stale: string;
     check: { lines: string[]; same: boolean; same_text?: string; at: string };
   };
+}
+
+interface Membership {
+  title: string;
+  kind: string;
+  left: string;
+  left_label: string;
+  /** The part of the membership still to come, drawn green in the ring */
+  share: number;
+  note: string;
+  stops: { label: string; date: string; done: boolean }[];
+  manage: boolean;
+}
+
+interface ProfilePage {
+  since: string;
+  stats: { numbers: { value: string; label: string }[]; top_artists: { key: string; name: string }[] };
+  devices: { name: string; detail: string; phone: boolean; here: boolean; plays: string; share: number }[];
+  membership: Membership | null;
+  appearance: string;
 }
 
 interface AccountState {
@@ -135,7 +158,7 @@ export default function Account({ onLoggedOut }: { onLoggedOut: () => void }) {
   return (
     <div className="page">
       <header className="toolbar"><h1 className="period-title">{t("account.title")}</h1></header>
-      <div className="overview">
+      <div className="overview profile">
         {!data.configured && <p className="muted">{t("account.not_configured")}</p>}
         {data.configured && !profile && (
           <section className="card account-login">
@@ -147,69 +170,148 @@ export default function Account({ onLoggedOut }: { onLoggedOut: () => void }) {
             <Message />
           </section>
         )}
-        {profile && data.sync && (
-          <>
-            <Hero round empty="" caption={t("account.caption")}
-                  data={{ caption: t("account.caption"), title: profile.name, subtitle: profile.email,
-                          detail: profile.detail, image: profile.avatar ?? "/api/avatar" }} />
-            <div className="account-cards">
-              {data.plan && <PlanCard card={data.plan} />}
-              <section className="card account-card">
-                <h2 className="card-title"><Icon name="sync" />{t("account.sync")}</h2>
-                <span className={`account-state sync-${data.sync.state}`}>● {data.sync.text}</span>
-                {data.sync.when && <span className="muted">{data.sync.when}</span>}
-                {data.sync.counts && (
-                  <span className={data.sync.state === "failed" ? "event-removed" : ""}>{data.sync.counts}</span>
-                )}
-                {data.sync.last_ok && <span className="muted">{data.sync.last_ok}</span>}
-                {data.sync.stale && <span className="event-removed">{data.sync.stale}</span>}
-                <div className="card-buttons">
-                  <button className="button primary" disabled={data.busy} onClick={() => post("/api/account/sync", {})}>
-                    {t("account.sync_now")}
-                  </button>
-                </div>
-              </section>
-              <section className="card account-card">
-                <h2 className="card-title"><Icon name="check" />{t("account.check")}</h2>
-                {data.sync.check.same_text && <span className="account-state event-added">{data.sync.check.same_text}</span>}
-                {data.sync.check.lines.map((line) => <span key={line}>{line}</span>)}
-                {data.sync.check.at && <span className="muted">{data.sync.check.at}</span>}
-                <div className="card-buttons">
-                  <button className="button" disabled={data.busy} onClick={() => post("/api/account/check", {})}>
-                    {t("account.check_now")}
-                  </button>
-                </div>
-              </section>
-              <section className="card account-card">
-                <h2 className="card-title"><Icon name="device" />{t("account.device")}</h2>
-                <span className="account-state">{data.sync.device}</span>
-                <span className="muted">{data.sync.plays}</span>
-                <span className={data.sync.all_sent ? "event-added" : ""}>{data.sync.waiting}</span>
-              </section>
-              <section className="card account-card">
-                <h2 className="card-title">
-                  <Icon name="account" />{t("account.details")}
-                  {profile.premium && <span className="plan-badge">{t("account.plan.premium")}</span>}
-                </h2>
-                <dl className="account-details">
-                  {profile.details.map((item) => (
-                    <div key={item.label}><dt className="muted">{item.label}</dt><dd>{item.value}</dd></div>
-                  ))}
-                </dl>
-                <div className="card-buttons">
-                  <button className="button" disabled={data.busy} onClick={() => post("/api/account/refresh", {})}>
-                    {t("account.refresh")}
-                  </button>
-                  <button className="button" disabled={data.busy} onClick={() => post("/api/account/logout", {})}>
-                    {t("account.logout")}
-                  </button>
-                </div>
-              </section>
-            </div>
-            <Message />
-          </>
-        )}
+        {profile && data.sync && data.page && <Profile data={data} page={data.page} />}
       </div>
     </div>
+  );
+}
+
+/** The picture on the profile: the account's photo, or the name's first letter */
+function Avatar({ src, name, premium }: { src: string; name: string; premium: boolean }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span className={`profile-avatar${premium ? " premium" : ""}`}>
+      {failed ? <span className="profile-initial">{name.charAt(0).toUpperCase()}</span>
+        : <img src={imageUrl(src)} alt="" onError={() => setFailed(true)} />}
+    </span>
+  );
+}
+
+/** The membership: the days left in a ring beside its kind and who pays, and its stops along a line below */
+function MembershipCard({ membership }: { membership: Membership }) {
+  const { t } = useTexts();
+  return (
+    <section className="card profile-membership">
+      <div className="membership-head">
+        <span className="membership-ring" style={{ "--left": membership.share } as CSSProperties}>
+          <span><strong>{membership.left}</strong><small>{membership.left_label}</small></span>
+        </span>
+        <div className="membership-text">
+          <h2>{membership.title}</h2>
+          <strong className="membership-kind">{membership.kind}</strong>
+          <span className="muted">{membership.note}</span>
+        </div>
+        {membership.manage && (
+          <div className="card-buttons">
+            <button className="button primary" disabled title={t("premium.soon")}>{t("profile.manage")}</button>
+            <button className="button" disabled title={t("premium.soon")}>{t("profile.change")}</button>
+          </div>
+        )}
+      </div>
+      <ol className="membership-stops" style={{ "--count": membership.stops.length } as CSSProperties}>
+        {membership.stops.map((stop) => (
+          <li key={stop.label} className={stop.done ? "done" : ""}>
+            <span className="stop-dot" />
+            <span className="muted">{stop.label}</span>
+            <strong>{stop.date}</strong>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function Profile({ data, page }: { data: AccountData; page: ProfilePage }) {
+  const { t } = useTexts();
+  const openSettings = useOpenSettings();
+  const [checking, setChecking] = useState(false);
+  const profile = data.profile!;
+  const sync = data.sync!;
+  return (
+    <>
+      <section className="card profile-hero">
+        <div className="profile-head">
+          <Avatar src={profile.avatar ?? "/api/avatar"} name={profile.name} premium={profile.premium} />
+          <div className="profile-who">
+            <div className="profile-name">
+              <h2>{profile.name}</h2>
+              {profile.premium && <span className="plan-badge">{t("profile.premium")}</span>}
+            </div>
+            <span className="muted">{page.since}</span>
+            {page.stats.top_artists.length > 0 && (
+              <div className="profile-artists">
+                <span className="muted">{t("profile.top_artists")}</span>
+                {page.stats.top_artists.map((artist) => <span key={artist.key} className="profile-chip">{artist.name}</span>)}
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="profile-numbers">
+          {page.stats.numbers.map((item) => (
+            <div key={item.label}><strong>{item.value}</strong><span className="muted">{item.label}</span></div>
+          ))}
+        </div>
+      </section>
+
+      {page.membership ? <MembershipCard membership={page.membership} /> : data.plan && <PlanCard card={data.plan} />}
+
+      <div className="profile-row">
+        <section className="card profile-devices">
+          <h2 className="card-title">{t("profile.devices")}</h2>
+          <div className="device-share" aria-hidden="true">
+            {page.devices.map((device) => (
+              <span key={device.name} className={device.here ? "here" : device.phone ? "phone" : ""}
+                    style={{ flexGrow: device.share }} />
+            ))}
+          </div>
+          {page.devices.map((device) => (
+            <div key={device.name} className={`device-row${device.here ? " here" : device.phone ? " phone" : ""}`}>
+              <span className="device-icon"><Icon name={device.phone ? "phone" : "laptop"} /></span>
+              <span className="device-text"><strong>{device.name}</strong><span className="muted">{device.detail}</span></span>
+              <span className="device-plays">{device.plays}</span>
+            </div>
+          ))}
+          <div className="device-sync">
+            <span className={`sync-${sync.state}`}>● {sync.text}</span>
+            {sync.waiting && <span className={sync.all_sent ? "muted" : ""}>{sync.waiting}</span>}
+            {sync.state === "failed" && <span className="event-removed">{sync.counts}</span>}
+            {sync.stale && <span className="event-removed">{sync.stale}</span>}
+            <button className="button" disabled={data.busy} onClick={() => post("/api/account/sync", {})}>
+              {t("profile.sync_now")}
+            </button>
+          </div>
+        </section>
+
+        <section className="card profile-links">
+          <button className="profile-link" onClick={() => openSettings("general")}>
+            <span>{t("profile.appearance")}</span><span className="muted">{page.appearance}</span><Icon name="chevron" />
+          </button>
+          <button className={`profile-link${checking ? " open" : ""}`} onClick={() => setChecking(!checking)}>
+            <span>{t("account.check")}</span>
+            <span className={sync.check.same ? "event-added" : "muted"}>{sync.check.same_text || sync.check.at}</span>
+            <Icon name="chevron" />
+          </button>
+          {checking && (
+            <div className="profile-check">
+              {sync.check.lines.map((line) => <span key={line}>{line}</span>)}
+              {sync.check.at && <span className="muted">{sync.check.at}</span>}
+              <button className="button" disabled={data.busy} onClick={() => post("/api/account/check", {})}>
+                {t("account.check_now")}
+              </button>
+            </div>
+          )}
+          <button className="profile-link" onClick={() => openSettings("general")}>
+            <span>{t("profile.import")}</span><span /><Icon name="chevron" />
+          </button>
+          <button className="profile-link" disabled={data.busy} onClick={() => post("/api/account/refresh", {})}>
+            <span>{t("account.refresh")}</span><span /><Icon name="sync" />
+          </button>
+          <button className="profile-link danger" disabled={data.busy} onClick={() => post("/api/account/logout", {})}>
+            <span>{t("account.logout")}</span>
+          </button>
+        </section>
+      </div>
+      <Message />
+    </>
   );
 }

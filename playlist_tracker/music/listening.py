@@ -297,6 +297,21 @@ def first_play(db_path: Path = DB_PATH) -> datetime | None:
     return from_utc(first).astimezone() if first else None
 
 
+def devices(db_path: Path = DB_PATH) -> list[str]:
+    """The other devices whose plays came here, by id (this computer's own plays have none)."""
+    with open_db(db_path) as db:
+        return [r[0] for r in db.execute("SELECT DISTINCT device FROM listens WHERE device IS NOT NULL")]
+
+
+def device_plays(db_path: Path = DB_PATH) -> list[dict]:
+    """The plays of each device, most first: device (None for this computer), whether they were recorded on a phone,
+    how many and the last one's time."""
+    with open_db(db_path) as db:
+        rows = db.execute("SELECT device, MAX(source = 'android') AS phone, COUNT(*) AS plays, MAX(played_at) AS last "
+                          "FROM listens GROUP BY device ORDER BY plays DESC").fetchall()
+    return [{"device": r["device"], "phone": bool(r["phone"]), "plays": r["plays"], "last": r["last"]} for r in rows]
+
+
 def counts(db_path: Path = DB_PATH) -> dict[str, int]:
     with open_db(db_path) as db:
         return {r[0]: r[1] for r in db.execute("SELECT source, COUNT(*) FROM listens GROUP BY source")}
