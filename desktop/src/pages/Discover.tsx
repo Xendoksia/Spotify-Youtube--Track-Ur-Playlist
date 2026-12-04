@@ -95,6 +95,42 @@ interface DiscoverData {
   new_songs: Song[];
   known_songs: Song[];
   report: Report | null;
+  note: Note | null;
+}
+
+/** The note on top (api/recommend.py weekly_note): a few lines on the last seven days and songs to go back to */
+interface Note {
+  title: string;
+  span: string;
+  lines: string[];
+  back_title: string;
+  back: { title: string; subtitle: string; track_key: string; image: string; detail: string }[];
+  next: string | null;
+}
+
+function NoteCard({ note }: { note: Note }) {
+  return (
+    <Card icon="calendar" title={note.title} summary={note.span}>
+      <div className="note">
+        <ul className="note-lines">
+          {note.lines.map((line) => <li key={line}>{line}</li>)}
+        </ul>
+        {note.back.length > 0 && (
+          <div className="note-back">
+            <span className="muted">{note.back_title}</span>
+            {note.back.map((song) => (
+              <div key={song.track_key} className="note-song">
+                <Picture src={song.image} alt={song.title} className="note-cover" />
+                <span className="note-song-text"><strong>{song.title}</strong><span className="muted">{song.subtitle}</span></span>
+                <span className="muted note-plays">{song.detail}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      {note.next && <p className="muted note-next">{note.next}</p>}
+    </Card>
+  );
 }
 
 
@@ -388,6 +424,7 @@ export default function Discover({ hidden, openArtist }: { hidden: boolean; open
       {empty && <p className="empty">{data.empty}</p>}
       {data && !empty && (
         <div className="overview">
+          {data.note && <NoteCard note={data.note} />}
           {top && <TopPick artist={top} onHide={hide} whyTitle={data.why} />}
           {rest.length > 0 && (
             <Card icon="artists" title={t("discover.artists")} summary={t("discover.artists_summary")}>

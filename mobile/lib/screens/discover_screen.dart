@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../data/artwork.dart';
 import '../data/discover.dart';
+import '../data/note.dart';
 import '../data/preview.dart';
 import '../data/stats.dart';
 import '../l10n/strings.dart';
@@ -258,6 +259,20 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
 
   var _again = false;
 
+  /// The note, worked out again only when the plays, the day or the plan change
+  Note? _note;
+  String? _noteFor;
+
+  Note? _noteOf(int every) {
+    final now = DateTime.now();
+    final key = '${widget.store.plays.length}|${noteDay(now, every)}|$every';
+    if (key != _noteFor) {
+      _note = weeklyNote(widget.store.plays, every, now);
+      _noteFor = key;
+    }
+    return _note;
+  }
+
   /// A setting that opens with Premium was chosen: the lock card says so
   var _askedLocked = false;
 
@@ -282,6 +297,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           else if (found.isEmpty)
             MessageView(icon: Icons.explore_outlined, text: context.t('recommend.none'))
           else ...[
+            if (_noteOf(AppScope.of(context).limits.aiDays) case final note?) ...[
+              _NoteCard(note: note, daily: AppScope.of(context).limits.aiDays == 1),
+              const SizedBox(height: 16),
+            ],
             Align(
               alignment: Alignment.centerLeft,
               child: SegmentedButton<String>(
@@ -862,6 +881,81 @@ class _DiscoverSkeleton extends StatelessWidget {
           CardSkeleton(lines: 4),
           SizedBox(height: 12),
           CardSkeleton(lines: 4),
+        ],
+      ),
+    );
+  }
+}
+
+/// The note on top (data/note.dart): a few lines on the last seven days and songs to go back to, as the desktop
+/// app's Discover NoteCard
+class _NoteCard extends StatelessWidget {
+  final Note note;
+  final bool daily;
+
+  const _NoteCard({required this.note, required this.daily});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    final change = note.change;
+    final lines = [
+      if (note.top case final top?) context.t('note.top', {'artist': top.title, 'count': context.number(top.plays)}),
+      if (note.fresh == 1) context.t('note.new_one'),
+      if (note.fresh > 1) context.t('note.new', {'count': context.number(note.fresh)}),
+      if (note.part case final part?) context.t('note.part.$part'),
+      if (change != null && change != 0)
+        context.t(change > 0 ? 'note.more' : 'note.less', {'value': context.number(change.abs())}),
+    ];
+    final day = context.dateFormat('d MMM');
+    return SectionCard(
+      title: context.t(daily ? 'note.daily' : 'note.weekly'),
+      trailing: Text(context.t('note.span', {'start': day.format(note.start), 'end': day.format(note.end)}),
+          style: TextStyle(color: palette.muted, fontSize: 12)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final line in lines)
+            Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.only(left: 12),
+              decoration: BoxDecoration(
+                border: Border(left: BorderSide(color: palette.added.withValues(alpha: 0.6), width: 3)),
+              ),
+              child: Text(line, style: const TextStyle(fontSize: 15, height: 1.4)),
+            ),
+          if (note.back.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(context.t('note.back'), style: TextStyle(color: palette.muted, fontSize: 12)),
+            for (final song in note.back)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Row(
+                  children: [
+                    ArtworkImage.cover(artist: song.artist, album: song.album, name: song.title, size: 40, corner: 8),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(song.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.w600)),
+                          Text(song.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: palette.muted, fontSize: 12)),
+                        ],
+                      ),
+                    ),
+                    Text(context.t('note.back_plays', {'count': context.number(song.plays)}),
+                        style: TextStyle(color: palette.muted, fontSize: 12)),
+                  ],
+                ),
+              ),
+          ],
+          if (!daily) ...[
+            const SizedBox(height: 12),
+            Text(context.t('note.next', {'day': day.format(note.next)}),
+                style: TextStyle(color: palette.muted, fontSize: 12)),
+          ],
         ],
       ),
     );

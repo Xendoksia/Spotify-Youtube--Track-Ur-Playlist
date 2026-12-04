@@ -17107,3 +17107,73 @@ a.trk-list-name:hover {
   margin-right: 4px;
   font-size: 11px;
 }
+
+/* The note on top of Discover (pages/Discover.tsx NoteCard): its sentences beside the songs to go back to */
+.note {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 24px;
+}
+
+.note-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.note-lines li {
+  padding-left: 14px;
+  border-left: 3px solid color-mix(in oklch, var(--added), transparent 40%);
+}
+
+.note-back {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.note-back > .muted {
+  font-size: 12px;
+}
+
+.note-song {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.note-cover {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+}
+
+.note-song-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.note-song-text strong,
+.note-song-text .muted {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note-song-text .muted,
+.note-plays {
+  font-size: 12px;
+}
+
+.note-next {
+  margin: 14px 0 0;
+  font-size: 12px;
+}

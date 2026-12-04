@@ -19,7 +19,7 @@ from playlist_tracker.core.config import load_config, save_config
 from playlist_tracker.core.i18n import number, t
 from datetime import date, datetime, timedelta, timezone
 
-from playlist_tracker.music import listening, recommend
+from playlist_tracker.music import listening, note, recommend
 from playlist_tracker.music.text import month_name
 from playlist_tracker.music.model import loose
 
@@ -214,6 +214,34 @@ def set_fame(setting: str) -> dict:
     return {"ok": True}
 
 
+def weekly_note() -> dict | None:
+    """The note on top of Discover (music/note.py) as its lines: a title, the days it is about, sentences and the
+    songs to go back to, and without Premium when the next one comes."""
+    every = plan.limits()["ai_days"]
+    found = note.note(every)
+    if not found:
+        return None
+    lines = []
+    if found["top"]:
+        lines.append(t("note.top", artist=found["top"]["name"], count=number(found["top"]["plays"])))
+    if found["new"]:
+        lines.append(t("note.new_one") if found["new"] == 1 else t("note.new", count=number(found["new"])))
+    if found["part"]:
+        lines.append(t(f"note.part.{found['part']}"))
+    if found["change"] is not None and found["change"] != 0:
+        lines.append(t("note.more" if found["change"] > 0 else "note.less", value=number(abs(found["change"]))))
+    return {
+        "title": t("note.daily" if every == 1 else "note.weekly"),
+        "span": t("note.span", start=_day(found["start"]), end=_day(found["end"])),
+        "lines": lines,
+        "back_title": t("note.back"),
+        "back": [{"title": r["name"], "subtitle": r["artist"], "track_key": r["key"],
+                  "image": cover_url(r["artist"], r["album"], r["name"]),
+                  "detail": t("note.back_plays", count=number(r["plays"]))} for r in found["back"]],
+        "next": None if every == 1 else t("note.next", day=_day(found["next"])),
+    }
+
+
 def recommendations(arrived: Callable[[], None]) -> dict:
     """{title, artists, new_songs, known_songs, loading, empty}: the suggested artists with the reason and their
     top tracks, and the suggested songs by new artists and by artists played."""
@@ -256,4 +284,5 @@ def recommendations(arrived: Callable[[], None]) -> dict:
         "new_songs": [_song(s, False) for s in left(found["new"])],
         "known_songs": [_song(s, True) for s in left(found["known"])],
         "report": discovery_report(),
+        "note": weekly_note(),
     }
