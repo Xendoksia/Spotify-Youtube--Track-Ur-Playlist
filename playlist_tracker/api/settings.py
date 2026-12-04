@@ -6,12 +6,14 @@ same rules, and a changed language or theme is told to the window (and to other 
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Callable
 
 from playlist_tracker import background
-from playlist_tracker.core import i18n, sync
+from playlist_tracker.core import i18n, plan, sync
 from playlist_tracker.core.config import load_config, save_config
-from playlist_tracker.core.i18n import t
+from playlist_tracker.core.i18n import number, t
+from playlist_tracker.music import history_import, listening
 from playlist_tracker.playlists import auto_check, spotify
 
 THEMES = ("system", "light", "dark")
@@ -86,6 +88,29 @@ def save(body: dict, emit: Callable[..., None]) -> dict:
     # The tray's choice and the services' login lines may have changed
     emit("settings")
     return {"ok": True, "message": message, "appearance_changed": appearance_changed}
+
+
+def import_history(paths: list[str], emit: Callable[..., None]) -> dict:
+    """Bring in Spotify's history files chosen in the window (Premium); {ok, message, detail}."""
+    if not plan.limits()["import_history"]:
+        return {"ok": False, "locked": True}
+    result = history_import.import_history([Path(path) for path in paths])
+    if not result["found"]:
+        return {"ok": False, "message": t("settings.import_empty")}
+    if not result["added"]:
+        return {"ok": True, "message": t("settings.import_none")}
+    emit("plays")
+    if sync.syncer:
+        sync.syncer.wake()
+    return {"ok": True, "message": t("settings.import_done", count=number(result["added"]),
+                                     first=_month(result["first"]), last=_month(result["last"])),
+            "detail": t("settings.import_known", count=number(result["known"])) if result["known"] else ""}
+
+
+def _month(iso: str) -> str:
+    """"March 2019" for a play's time."""
+    moment = listening.from_utc(iso).astimezone()
+    return f"{t('stats.months').split(',')[moment.month - 1]} {moment.year}"
 
 
 def help_page() -> dict:

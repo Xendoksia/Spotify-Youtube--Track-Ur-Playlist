@@ -64,6 +64,7 @@ class Api:
             ("GET", "/api/services"): lambda q, b: playlists.services(),
             ("GET", "/api/settings"): lambda q, b: settings.settings(),
             ("POST", "/api/settings"): lambda q, b: settings.save(b, emit),
+            ("POST", "/api/import-history"): lambda q, b: settings.import_history(list(b["paths"]), emit),
             ("GET", "/api/help"): lambda q, b: settings.help_page(),
             ("GET", "/api/account"): lambda q, b: account.page(),
             ("GET", "/api/plan"): lambda q, b: plan.info(),

@@ -1,5 +1,6 @@
 /** Settings (api/settings.py): Spotify and YouTube credentials, language, theme, the automatic check and running in
- * the background, saved together. A changed language or theme builds the window again, as in the Tk window. */
+ * the background, saved together. A changed language or theme builds the window again, as in the Tk window. Spotify's
+ * own history is brought in at once from its card (Premium). */
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { get, post } from "../api";
@@ -7,6 +8,7 @@ import Card from "../components/Card";
 import { useDialogs } from "../components/Dialog";
 import Icon from "../components/Icon";
 import Marker from "../components/Marker";
+import { PremiumLock, usePlan } from "../components/Premium";
 import { useTexts } from "../i18n";
 
 type Tab = "spotify" | "youtube" | "general";
@@ -82,6 +84,49 @@ function Switch({ label, checked, disabled = false, onChange }: {
       <input type="checkbox" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
       <span className="switch-track"><span className="switch-thumb" /></span>
     </label>
+  );
+}
+
+/** Spotify's extended streaming history brought in (music/history_import.py): where to ask for it, the file, and
+ * what came in */
+function ImportCard() {
+  const { t } = useTexts();
+  const plan = usePlan();
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ message: string; detail?: string } | null>(null);
+  const choose = async () => {
+    const paths = await window.tracker.openPaths(t("settings.import_filter"), ["zip", "json"]);
+    if (!paths.length) return;
+    setBusy(true);
+    setResult(null);
+    try {
+      setResult(await post<{ message: string; detail?: string }>("/api/import-history", { paths }));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card icon="history" title={t("settings.import")} className="settings-card">
+      <p className="import-note muted">{t("settings.import_note")}</p>
+      {plan && !plan.limits.import_history ? <PremiumLock text={t("settings.import_locked")} /> : (
+        <>
+          <div className="import-actions">
+            <a className="button" href="https://www.spotify.com/account/privacy/" target="_blank" rel="noreferrer">
+              <Icon name="link" />{t("settings.import_ask")}
+            </a>
+            <button className="button primary" disabled={busy} onClick={choose}>
+              <Icon name="download" />{t(busy ? "settings.import_working" : "settings.import_choose")}
+            </button>
+          </div>
+          {result && (
+            <p className="import-result">
+              <strong>{result.message}</strong>
+              {result.detail && <span className="muted">{result.detail}</span>}
+            </p>
+          )}
+        </>
+      )}
+    </Card>
   );
 }
 
@@ -190,6 +235,7 @@ export default function Settings({ tab, setTab, hidden }: { tab: Tab; setTab: (t
               <Switch label={t("settings.autostart")} checked={data.autostart} disabled={!data.autostart_supported}
                       onChange={(checked) => setData({ ...data, autostart: checked })} />
             </Card>
+            <ImportCard />
           </>
         )}
       </div>

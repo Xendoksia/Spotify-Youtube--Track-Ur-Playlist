@@ -16,6 +16,7 @@ declare global {
     tracker: {
       backend: () => Promise<Connection>;
       savePath: (name: string, filter: string) => Promise<string | null>;
+      openPaths: (filter: string, extensions: string[]) => Promise<string[]>;
       story: (id: string, slide: number) => Promise<string>;
       storyReady: () => void;
       saveImage: (name: string, filter: string, dataUrl: string) => Promise<boolean>;

@@ -293,6 +293,14 @@ async function start(): Promise<void> {
     });
     return result.canceled ? null : result.filePath;
   });
+  // Files the person picks to read (Spotify's history), an empty list when the dialog is closed
+  ipcMain.handle("open-paths", async (_event, filter: string, extensions: string[]) => {
+    const result = await dialog.showOpenDialog(window!, {
+      properties: ["openFile", "multiSelections"],
+      filters: [{ name: filter, extensions }],
+    });
+    return result.canceled ? [] : result.filePaths;
+  });
   // A summary slide as a story picture (1080 x 1920 PNG): the page lays the slide out alone at 720 x 1280 in a
   // hidden window drawn at one and a half times, says when its pictures are in, and the window is captured
   ipcMain.handle("story", (_event, id: string, slide: number) => storyPicture(id, slide));

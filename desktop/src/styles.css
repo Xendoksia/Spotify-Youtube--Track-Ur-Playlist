@@ -4331,6 +4331,31 @@ select.field {
   font-size: 12px;
 }
 
+/* Spotify's history: what it is, where to ask for it and the file, then what came in */
+.import-note {
+  max-width: 620px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.import-actions .button {
+  text-decoration: none;
+}
+
+.import-result {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  animation: fade-in 250ms ease-out both;
+}
+
 /* A setting that is on or off: its text on the left, the switch on the right */
 .setting-switch {
   display: flex;
