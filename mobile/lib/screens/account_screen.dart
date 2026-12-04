@@ -1,6 +1,11 @@
+import 'dart:isolate';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../data/history_import.dart';
 import '../data/now_playing.dart';
 import '../data/stats.dart';
 import '../l10n/strings.dart';
@@ -48,8 +53,9 @@ class AccountScreen extends StatelessWidget {
                       if (name.isNotEmpty) Text(name, style: Theme.of(context).textTheme.titleMedium),
                       Text(user.email ?? '', style: TextStyle(color: muted)),
                       Text(
-                        context.t('account.member_since',
-                            {'date': context.dateFormat('yMMMd').format(DateTime.parse(user.createdAt).toLocal())}),
+                        context.t('account.member_since', {
+                          'date': context.dateFormat('yMMMd').format(DateTime.parse(user.createdAt).toLocal()),
+                        }),
                         style: TextStyle(color: muted, fontSize: 13),
                       ),
                       if (controller.premium)
@@ -60,8 +66,14 @@ class AccountScreen extends StatelessWidget {
                             color: Palette.of(context).added.withValues(alpha: 0.18),
                             borderRadius: BorderRadius.circular(999),
                           ),
-                          child: Text(context.t('account.plan.premium'),
-                              style: TextStyle(color: Palette.of(context).added, fontSize: 12, fontWeight: FontWeight.w700)),
+                          child: Text(
+                            context.t('account.plan.premium'),
+                            style: TextStyle(
+                              color: Palette.of(context).added,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
                     ],
                   ),
@@ -151,12 +163,124 @@ class AccountScreen extends StatelessWidget {
           ),
         ),
         gap,
+        _ImportCard(store: store),
+        gap,
         OutlinedButton.icon(
           onPressed: () => controller.repository.logOut(),
           icon: const Icon(Icons.logout),
           label: Text(context.t('account.logout')),
         ),
       ],
+    );
+  }
+}
+
+/// Spotify's extended streaming history brought in (data/history_import.dart): where to ask for it, the file, and
+/// what came in, as the desktop app's settings card
+class _ImportCard extends StatefulWidget {
+  final DataStore store;
+
+  const _ImportCard({required this.store});
+
+  @override
+  State<_ImportCard> createState() => _ImportCardState();
+}
+
+class _ImportCardState extends State<_ImportCard> {
+  /// What is happening now (reading, sending), null when idle
+  String? _working;
+  String? _message;
+  String? _detail;
+
+  Future<void> _choose() async {
+    final picked = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: const ['zip', 'json']);
+    final files = [for (final file in picked) (file.name, await file.readAsBytes())];
+    if (files.isEmpty || !mounted) return;
+    setState(() {
+      _working = context.t('import.reading');
+      _message = _detail = null;
+    });
+    final existing = [for (final play in widget.store.plays) (play.trackKey, play.playedAt)];
+    // Off the screen's thread: years of history are a long read
+    final plan = await Isolate.run(() => newPlays(historyPlays(files), existing));
+    if (!mounted) return;
+    String month(String at) => context.dateFormat('MMMM y').format(DateTime.parse(at).toLocal());
+    try {
+      if (plan.fresh.isNotEmpty) {
+        final count = context.number(plan.fresh.length);
+        await widget.store.repository.importPlays(plan.fresh, (sent) {
+          if (!mounted) return;
+          setState(() => _working = context.t('import.sending', {'sent': context.number(sent), 'count': count}));
+        });
+        await widget.store.refresh();
+      }
+      if (!mounted) return;
+      setState(() {
+        _message = plan.found == 0
+            ? context.t('import.empty')
+            : plan.fresh.isEmpty
+            ? context.t('import.none')
+            : context.t('import.done', {
+                'count': context.number(plan.fresh.length),
+                'first': month(plan.fresh.first.playedAt),
+                'last': month(plan.fresh.last.playedAt),
+              });
+        _detail = plan.fresh.isNotEmpty && plan.known > 0
+            ? context.t('import.known', {'count': context.number(plan.known)})
+            : null;
+      });
+    } catch (error) {
+      if (mounted) setState(() => _message = context.t('import.failed', {'error': error}));
+    } finally {
+      if (mounted) setState(() => _working = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Palette.of(context).muted;
+    return SectionCard(
+      title: context.t('import.title'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(context.t('import.note'), style: TextStyle(color: muted, fontSize: 13)),
+          const SizedBox(height: 12),
+          if (!AppScope.of(context).limits.importHistory)
+            PremiumLock(text: context.t('import.locked'))
+          else ...[
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => launchUrl(
+                      Uri.parse('https://www.spotify.com/account/privacy/'),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                    icon: const Icon(Icons.open_in_new, size: 18),
+                    label: Text(context.t('import.ask'), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: _working == null ? _choose : null,
+                    icon: _working == null
+                        ? const Icon(Icons.file_open_outlined, size: 18)
+                        : const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                    label: Text(context.t('import.choose'), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
+                ),
+              ],
+            ),
+            if (_working ?? _message case final text?) ...[
+              const SizedBox(height: 10),
+              Text(text, style: TextStyle(fontWeight: _working == null ? FontWeight.w600 : null)),
+            ],
+            if (_working == null && _detail != null) ...[Text(_detail!, style: TextStyle(color: muted, fontSize: 13))],
+          ],
+        ],
+      ),
     );
   }
 }
@@ -236,22 +360,28 @@ class _SyncCardState extends State<SyncCard> {
             children: [
               Text(context.t('account.cloud_plays', {'count': context.number(cloud)})),
               if (twice > 0)
-                Text(context.t(twice == 1 ? 'account.twice_one' : 'account.twice', {'count': context.number(twice)}),
-                    style: TextStyle(color: palette.muted, fontSize: 13)),
+                Text(
+                  context.t(twice == 1 ? 'account.twice_one' : 'account.twice', {'count': context.number(twice)}),
+                  style: TextStyle(color: palette.muted, fontSize: 13),
+                ),
               const SizedBox(height: 6),
               FutureBuilder<int>(
                 future: _pending,
                 builder: (context, pending) {
                   final count = pending.data ?? 0;
                   return Text(
-                    count == 0 ? context.t('account.all_sent') : context.t('account.pending', {'count': context.number(count)}),
+                    count == 0
+                        ? context.t('account.all_sent')
+                        : context.t('account.pending', {'count': context.number(count)}),
                     style: TextStyle(color: count == 0 ? palette.added : palette.removed, fontWeight: FontWeight.w600),
                   );
                 },
               ),
               if (at != null)
-                Text(context.t('account.refreshed_at', {'time': context.dateFormat('HH:mm').format(at)}),
-                    style: TextStyle(color: palette.muted, fontSize: 13)),
+                Text(
+                  context.t('account.refreshed_at', {'time': context.dateFormat('HH:mm').format(at)}),
+                  style: TextStyle(color: palette.muted, fontSize: 13),
+                ),
               const SizedBox(height: 8),
               FilledButton.tonalIcon(
                 onPressed: _busy ? null : _syncNow,

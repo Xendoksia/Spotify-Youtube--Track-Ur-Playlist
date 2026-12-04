@@ -17,6 +17,12 @@ from playlist_tracker.music import listening
 SOURCE_IMPORT = "import"
 
 
+def import_uid(played_at: str, track_key: str) -> str:
+    """The id of an imported play, the same on every device (the phone's data/history_import.dart importUid), so a
+    history imported on the computer and on the phone is one set of plays in the account."""
+    return f"{SOURCE_IMPORT}|{played_at}|{track_key}"
+
+
 def _entries(path: Path) -> list[dict]:
     """Every entry of the history files in a ZIP or a JSON file; a file of another kind gives none."""
     if zipfile.is_zipfile(path):
@@ -88,7 +94,7 @@ def import_history(paths: list[Path], db_path: Path = listening.DB_PATH) -> dict
                           "AND (source != ? OR id <= ?) LIMIT 1",
                           (track_key, listening.to_utc(moment - window), listening.to_utc(moment + window),
                            SOURCE_IMPORT, before)).fetchone() \
-                    or not listening._insert(db, play, SOURCE_IMPORT):
+                    or not listening._insert(db, {**play, "uid": import_uid(play["played_at"], track_key)}, SOURCE_IMPORT):
                 known += 1
                 continue
             added += 1

@@ -39,6 +39,8 @@ class ImportTest(unittest.TestCase):
         self.assertEqual((result["found"], result["added"], result["short"]), (2, 1, 1))
         [play] = listening.recent_plays(db_path=self.db)
         self.assertEqual((play["played_at"], play["source"], play["album"]), ("2020-05-01T10:00:00Z", "import", "Album"))
+        # The same id the phone gives the same play
+        self.assertEqual(play["uid"], "import|2020-05-01T10:00:00Z|muse|uprising")
 
     def test_zip_reads_only_the_audio_history(self):
         archive = self.folder / "my_spotify_data.zip"

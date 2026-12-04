@@ -2,7 +2,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config.dart';
+import 'history_import.dart';
 import 'models.dart';
+import 'now_playing.dart';
 import 'play_cache.dart';
 
 /// Reads what the desktop app synced to Supabase. Row level security gives every user only their own rows.
@@ -34,17 +36,52 @@ class Repository {
     return withoutDuplicates(cache.ordered.map(Play.fromRow).toList());
   }
 
+  /// Plays brought in from Spotify's history (data/history_import.dart), sent in batches as this phone's;
+  /// [sent] is told how many went so far. Their ids are the same on every device, so sending again only adds the rest
+  Future<void> importPlays(List<HistoryPlay> plays, void Function(int sent) sent) async {
+    final user = _db.auth.currentUser!.id;
+    final (deviceId, deviceName) = await NowPlaying.device();
+    for (var start = 0; start < plays.length; start += importBatch) {
+      final batch = plays.skip(start).take(importBatch);
+      await _db.from('plays').upsert([
+        for (final play in batch)
+          {
+            'user_id': user,
+            'uid': importUid(play.playedAt, '${textKey(play.artist)}|${textKey(play.name)}'),
+            'device_id': deviceId,
+            'device_name': deviceName,
+            'played_at': play.playedAt,
+            'source': importSource,
+            'artist': play.artist,
+            'name': play.name,
+            'album': play.album,
+            'ms_played': play.ms,
+          },
+      ], onConflict: 'user_id,uid');
+      sent(start + batch.length);
+    }
+  }
+
+  /// Plays sent in one request, as the desktop app's sync.BATCH
+  static const importBatch = 500;
+
   /// The plays changed in the cloud from [since] on (an updated_at time), every play for null
   Future<List<Map<String, dynamic>>> _changedPlays(String? since) => _all((from, to) {
-        var query = _db.from('plays').select('uid,device_id,device_name,played_at,source,artist,name,album,ms_played,'
-            'updated_at');
-        if (since != null) query = query.gte('updated_at', since);
-        return query.order('updated_at').order('uid').range(from, to);
-      });
+    var query = _db
+        .from('plays')
+        .select(
+          'uid,device_id,device_name,played_at,source,artist,name,album,ms_played,'
+          'updated_at',
+        );
+    if (since != null) query = query.gte('updated_at', since);
+    return query.order('updated_at').order('uid').range(from, to);
+  });
 
   /// The songs' release years the desktop app found (music/years.py), by its song key
   Future<Map<String, int?>> songYears() async {
-    final rows = await _all((from, to) => _db.from('song_years').select('song_key,year').order('song_key').range(from, to));
+    final rows = await _all(
+      (from, to) => _db.from('song_years').select('song_key,year').order('song_key').range(from, to),
+    );
     return {for (final row in rows) row['song_key'] as String: row['year'] as int?};
   }
 
@@ -81,12 +118,14 @@ class Repository {
   }
 
   Future<List<PlaylistEvent>> events() async {
-    final rows = await _all((from, to) => _db
-        .from('playlist_events')
-        .select('uid,service,playlist_id,checked_at,event,name,artist,album,uri')
-        .order('checked_at', ascending: false)
-        .order('uid')
-        .range(from, to));
+    final rows = await _all(
+      (from, to) => _db
+          .from('playlist_events')
+          .select('uid,service,playlist_id,checked_at,event,name,artist,album,uri')
+          .order('checked_at', ascending: false)
+          .order('uid')
+          .range(from, to),
+    );
     return rows.map(PlaylistEvent.fromRow).nonNulls.toList();
   }
 
@@ -108,8 +147,11 @@ class Repository {
   /// The account's plan now, 'free' or 'premium' (public.current_plan(), as the desktop app's sync.pull_plan)
   Future<String> plan() async => '${await _db.rpc('current_plan')}';
 
-  Future<void> logIn() => _db.auth.signInWithOAuth(OAuthProvider.google,
-      redirectTo: Config.loginRedirect, authScreenLaunchMode: LaunchMode.externalApplication);
+  Future<void> logIn() => _db.auth.signInWithOAuth(
+    OAuthProvider.google,
+    redirectTo: Config.loginRedirect,
+    authScreenLaunchMode: LaunchMode.externalApplication,
+  );
 
   /// Log out; the next login asks for the notification access again if it is still not given
   Future<void> logOut() async {
@@ -121,7 +163,8 @@ class Repository {
   }
 
   Future<List<Map<String, dynamic>>> _all(
-      PostgrestTransformBuilder<List<Map<String, dynamic>>> Function(int from, int to) page) async {
+    PostgrestTransformBuilder<List<Map<String, dynamic>>> Function(int from, int to) page,
+  ) async {
     final rows = <Map<String, dynamic>>[];
     while (true) {
       final batch = await page(rows.length, rows.length + pageSize - 1);
