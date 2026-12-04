@@ -591,8 +591,10 @@ def recent_keys(now: datetime | None = None, rotate: int = ROTATE_DAYS) -> dict[
 def report(now: datetime | None = None, db_path: Path = DB_PATH) -> dict:
     """The discovery report of the last REPORT_DAYS days: {suggested, listened, favorites, rows, days}. Each artist
     suggested in them, from the first day it was, is a favorite (among the FAVORITE_TOP most played of the days,
-    collaborations counted for the artists they credit), listened (played at least once) or untried. rows are
-    {name, day, plays, state} with favorites first, days the suggestions by day, newest first."""
+    collaborations counted for the artists they credit), listened (played at least once) or untried. The counts are
+    of every artist suggested, rows the first REPORT_ROWS {name, day, plays, state}: favorites, then the played, then
+    the untried, the newest suggestion first so the report moves on with the days. days are the suggestions by day,
+    newest first."""
     now = now or datetime.now(timezone.utc)
     start = now.astimezone().date() - timedelta(days=REPORT_DAYS - 1)
     first: dict[str, tuple[str, str]] = {}
@@ -619,12 +621,11 @@ def report(now: datetime | None = None, db_path: Path = DB_PATH) -> dict:
         state = "favorite" if after and key in top else "listened" if after else "untried"
         found.append({"name": name, "day": day, "plays": after, "state": state})
     order = {"favorite": 0, "listened": 1, "untried": 2}
-    found.sort(key=lambda r: (order[r["state"]], -r["plays"], r["day"]))
-    found = found[:REPORT_ROWS]
+    found.sort(key=lambda r: (order[r["state"]], -r["plays"], -date.fromisoformat(r["day"]).toordinal()))
     days = [{"day": day, "names": history[day]} for day in sorted(history, reverse=True)
             if date.fromisoformat(day) >= start]
     return {"suggested": len(found), "listened": sum(r["state"] != "untried" for r in found),
-            "favorites": sum(r["state"] == "favorite" for r in found), "rows": found, "days": days}
+            "favorites": sum(r["state"] == "favorite" for r in found), "rows": found[:REPORT_ROWS], "days": days}
 
 
 ALIKE = 12

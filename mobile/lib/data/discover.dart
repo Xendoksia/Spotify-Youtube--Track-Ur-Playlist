@@ -575,15 +575,19 @@ class ReportRow {
 /// Which artists suggested in the last [reportDays] days were played from the day they were first suggested, as
 /// the desktop app's recommend.report
 class Report {
+  /// The first [reportRows]: favorites, then the played, then the untried, the newest suggestion first so the report
+  /// moves on with the days
   final List<ReportRow> rows;
 
   /// The suggestions by day, newest first
   final List<(String, List<String>)> days;
 
-  const Report(this.rows, this.days);
+  /// Of every artist suggested, not only the rows
+  final int suggested;
+  final int listened;
+  final int favorites;
 
-  int get listened => rows.where((r) => r.state != ReportState.untried).length;
-  int get favorites => rows.where((r) => r.state == ReportState.favorite).length;
+  const Report(this.rows, this.days, {this.suggested = 0, this.listened = 0, this.favorites = 0});
 
   factory Report.of(Map<String, List<String>> history, List<PlayRow> plays, DateTime now) {
     final start = _dayStart(dayKey(now)).subtract(const Duration(days: reportDays - 1));
@@ -617,13 +621,23 @@ class Report {
               : ReportState.listened;
       rows.add(ReportRow(name, day, after, state));
     }
+    // A tie keeps the order of the suggestions, as Python's sort does (Dart's is not stable)
+    final place = {for (final (index, row) in rows.indexed) row: index};
     rows.sort((a, b) {
       final order = a.state.index.compareTo(b.state.index);
       if (order != 0) return order;
       final played = b.plays.compareTo(a.plays);
-      return played != 0 ? played : a.day.compareTo(b.day);
+      if (played != 0) return played;
+      final newer = b.day.compareTo(a.day);
+      return newer != 0 ? newer : place[a]!.compareTo(place[b]!);
     });
-    return Report(rows.take(reportRows).toList(), [for (final day in days.reversed) (day, history[day]!)]);
+    return Report(
+      rows.take(reportRows).toList(),
+      [for (final day in days.reversed) (day, history[day]!)],
+      suggested: rows.length,
+      listened: rows.where((r) => r.state != ReportState.untried).length,
+      favorites: rows.where((r) => r.state == ReportState.favorite).length,
+    );
   }
 }
 

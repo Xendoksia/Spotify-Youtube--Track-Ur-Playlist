@@ -167,6 +167,16 @@ void main() {
     expect((report.listened, report.favorites, report.days.length), (1, 1, 1));
   });
 
+  test('the report counts every suggestion and shows the newest untried first', () {
+    final today = DateTime.fromMillisecondsSinceEpoch(now);
+    var history = remember({}, ['A', 'B', 'C', 'D', 'E', 'F'], today.subtract(const Duration(days: 3)));
+    history = remember(history, ['G', 'H'], today.subtract(const Duration(days: 1)));
+    final played = DateTime.parse(dayKey(today.subtract(const Duration(days: 2)))).millisecondsSinceEpoch;
+    final report = Report.of(history, [(artist: 'F', name: 'Song', at: played)], today);
+    expect((report.suggested, report.listened), (8, 1));
+    expect(report.rows.map((r) => r.name), ['F', 'G', 'H', 'A', 'B']);
+  });
+
   test('the mix is the same as on the desktop', () {
     // As test_recommend.py's, so both apps pick the same alike songs for a song
     expect((mix('metallica|one|Slayer'), mix('ş#Kurşuni Renkler')), (1746117843, 2005960483));

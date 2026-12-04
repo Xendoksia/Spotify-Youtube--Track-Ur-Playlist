@@ -361,6 +361,14 @@ class ReportTest(ModelTest):
         self.assertEqual((found["suggested"], found["listened"], found["favorites"]), (2, 1, 1))
         self.assertEqual(found["days"], [{"day": "2026-11-20", "names": ["Megadeth", "Slayer"]}])
 
+    def test_the_counts_are_of_every_suggestion_and_the_newest_untried_come_first(self):
+        recommend._remember(["A", "B", "C", "D", "E", "F"], NOW - timedelta(days=3))
+        recommend._remember(["G", "H"], NOW - timedelta(days=1))
+        self.play("F", "Song", "2026-11-19 10:00")
+        found = recommend.report(now=NOW, db_path=self.db)
+        self.assertEqual((found["suggested"], found["listened"]), (8, 1))
+        self.assertEqual([r["name"] for r in found["rows"]], ["F", "G", "H", "A", "B"])
+
     def test_the_history_keeps_sixty_days_and_one_list_a_day(self):
         recommend._remember(["Old"], NOW - timedelta(days=61))
         recommend._remember(["Morning"], NOW)

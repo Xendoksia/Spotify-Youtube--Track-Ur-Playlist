@@ -741,7 +741,7 @@ class _ReportCard extends StatelessWidget {
     final accent = palette.chart;
     String day(String key) => context.dateFormat('d MMM').format(DateTime.parse(key));
     var summary = context.t('discover.report.summary',
-        {'listened': context.number(report.listened), 'suggested': context.number(report.rows.length)});
+        {'listened': context.number(report.listened), 'suggested': context.number(report.suggested)});
     if (report.favorites > 0) {
       summary += context.t('discover.report.favorites', {'count': context.number(report.favorites)});
     }
@@ -762,7 +762,7 @@ class _ReportCard extends StatelessWidget {
               Text(context.number(report.listened),
                   style: theme.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w600, height: 1)),
               const SizedBox(width: 6),
-              Text('/ ${context.number(report.rows.length)}', style: TextStyle(color: palette.muted)),
+              Text('/ ${context.number(report.suggested)}', style: TextStyle(color: palette.muted)),
             ],
           ),
           const SizedBox(height: 4),
