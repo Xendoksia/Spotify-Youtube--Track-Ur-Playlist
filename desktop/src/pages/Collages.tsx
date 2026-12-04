@@ -35,6 +35,53 @@ interface CollageData {
   albums: CollageAlbum[];
 }
 
+/** A collage's picture with the mark under it, as the collages page's: Songlog on the left, the note on the right,
+ * drawn here for a collage whose card does not show the mark (the album collage card, pages/Sections.tsx). The
+ * phone draws the same (collage_card.dart markedPicture). */
+export async function markedPicture(picture: string, note: string, from: HTMLElement): Promise<string> {
+  const image = new Image();
+  image.src = picture;
+  await image.decode();
+  const scale = image.width / from.getBoundingClientRect().width;
+  const style = getComputedStyle(from);
+  const pad = 16 * scale, foot = 40 * scale;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(image.width + 2 * pad);
+  canvas.height = Math.round(image.height + pad + foot);
+  const draw = canvas.getContext("2d")!;
+  draw.fillStyle = style.getPropertyValue("--surface") || "#1f2228";
+  draw.fillRect(0, 0, canvas.width, canvas.height);
+  draw.drawImage(image, pad, pad);
+  const line = image.height + pad + foot / 2;
+  draw.textBaseline = "middle";
+  draw.fillStyle = style.color;
+  draw.font = `700 ${14 * scale}px ${style.fontFamily}`;
+  draw.fillText("Songlog", pad, line);
+  draw.fillStyle = style.getPropertyValue("--muted") || "#9aa0aa";
+  draw.font = `400 ${12 * scale}px ${style.fontFamily}`;
+  draw.textAlign = "right";
+  draw.fillText(note, canvas.width - pad, line, canvas.width - 2 * pad - 90 * scale);
+  return canvas.toDataURL("image/png");
+}
+
+/** A part of the window as a picture, saved where the person chooses or copied to paste anywhere; the message to
+ * show after, null when the save was cancelled */
+export async function shareElement(box: HTMLElement, kind: "save" | "copy", name: string,
+                                   t: (key: string) => string, note?: string): Promise<string | null> {
+  box.scrollIntoView({ block: "center" });
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  // A plain object: a DOMRect loses its values on the way to the main process
+  const { x, y, width, height } = box.getBoundingClientRect();
+  let picture = await window.tracker.capture({ x, y, width, height });
+  if (note) picture = await markedPicture(picture, note, box);
+  if (kind === "copy") {
+    const bytes = Uint8Array.from(atob(picture.split(",")[1]), (char) => char.charCodeAt(0));
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": new Blob([bytes], { type: "image/png" }) })]);
+    return t("wrapped.share.copied");
+  }
+  return (await window.tracker.saveImage(name, t("wrapped.share.filetype"), picture)) ? t("wrapped.share.saved") : null;
+}
+
 /** The layout picked last, kept while the window is open */
 let lastLayout = "podium";
 
@@ -308,22 +355,10 @@ export default function Collages({ visit, onClose }: { visit: ListVisit; onClose
   const shot = useRef<HTMLDivElement>(null);
   const [shared, setShared] = useState<string | null>(null);
   const share = async (kind: "save" | "copy") => {
-    const box = shot.current;
-    if (!box) return;
-    box.scrollIntoView({ block: "center" });
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    // A plain object: a DOMRect loses its values on the way to the main process
-    const { x, y, width, height } = box.getBoundingClientRect();
-    const picture = await window.tracker.capture({ x, y, width, height });
-    if (kind === "copy") {
-      const bytes = Uint8Array.from(atob(picture.split(",")[1]), (char) => char.charCodeAt(0));
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": new Blob([bytes], { type: "image/png" }) })]);
-      setShared(t("wrapped.share.copied"));
-    } else if (await window.tracker.saveImage(`songlog-${layout}.png`, t("wrapped.share.filetype"), picture)) {
-      setShared(t("wrapped.share.saved"));
-    } else {
-      return;
-    }
+    if (!shot.current) return;
+    const message = await shareElement(shot.current, kind, `songlog-${layout}.png`, t);
+    if (!message) return;
+    setShared(message);
     window.setTimeout(() => setShared(null), 2000);
   };
   const chosen = data?.layouts.find((item) => item.id === layout);

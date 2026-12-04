@@ -225,7 +225,7 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
               <Milestones data={sections.milestones} />
               <div className="pair">
                 <Genres data={genres?.genres ?? null} />
-                <Collage data={sections.collage} locked={collageLocked}
+                <Collage data={sections.collage} locked={collageLocked} periodTitle={data.title}
                          onMore={() => (collageLocked ? showPremium() : openList({ kind: "collage", period, offset }))} />
               </div>
               <MusicAge data={genres?.age ?? null} />

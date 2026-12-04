@@ -1,9 +1,12 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:playlist_tracker/data/repository.dart';
 import 'package:playlist_tracker/data/stats.dart';
+import 'package:playlist_tracker/screens/listening/collage_card.dart';
 import 'package:playlist_tracker/screens/listening/collages_screen.dart';
 import 'package:playlist_tracker/state/app_controller.dart';
 import 'package:playlist_tracker/state/data_store.dart';
@@ -21,6 +24,19 @@ void main() {
     final total = rects.fold<double>(0, (sum, r) => sum + r.width * r.height);
     expect(total, closeTo(90000, 1));
     expect(rects[0].width * rects[0].height / total, closeTo(51 / 176, 0.001));
+  });
+
+  testWidgets('a saved collage gets the mark under it', (tester) async {
+    await tester.runAsync(() async {
+      final recorder = ui.PictureRecorder();
+      Canvas(recorder).drawRect(const Rect.fromLTWH(0, 0, 300, 300), Paint()..color = Colors.red);
+      final grid = await recorder.endRecording().toImage(300, 300);
+      final bytes = await markedPicture(grid,
+          note: 'Album collage · This week', background: Colors.black, text: Colors.white, muted: Colors.grey);
+      final picture = await (await ui.instantiateImageCodec(bytes!)).getNextFrame();
+      // 16 around the grid and 40 for the mark, three times over
+      expect((picture.image.width, picture.image.height), (300 + 96, 300 + 48 + 120));
+    });
   });
 
   testWidgets('every layout draws at a phone width without spilling over', (tester) async {

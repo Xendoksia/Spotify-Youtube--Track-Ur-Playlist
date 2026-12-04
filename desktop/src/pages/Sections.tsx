@@ -1,6 +1,7 @@
 /** The overview's cards below the charts (api/sections.py): discoveries or forgotten tracks, diversity,
  * genres over time, the streak, this time last year, milestones, genres and the album collage. */
 
+import { useRef, useState } from "react";
 import BarList, { BarRow } from "../components/BarList";
 import Card from "../components/Card";
 import { FamilyWeb, GenreRing, RingSlice } from "../components/GenreWheel";
@@ -12,6 +13,7 @@ import GenreRibbons from "../components/GenreRibbons";
 import { Series, StackedColumn } from "../components/StackedColumns";
 import { CardSkeleton } from "../components/Skeleton";
 import { useTexts } from "../i18n";
+import { shareElement } from "./Collages";
 
 interface YearAgoRow {
   key: string; title: string; subtitle: string; image: string;
@@ -324,18 +326,36 @@ export function MusicAge({ data }: { data: GenresData["age"] | null }) {
 
 /** The period's covers in a grid, and the way to the collages page's other layouts (with Premium, else a lock that
  * leads to Premium) */
-export function Collage({ data, onMore, locked }: {
-  data: SectionsData["collage"]; onMore?: () => void; locked?: boolean;
+export function Collage({ data, onMore, locked, periodTitle }: {
+  data: SectionsData["collage"]; onMore?: () => void; locked?: boolean; periodTitle?: string;
 }) {
   const { t } = useTexts();
   const open = useOpenDetail();
+  // The grid as a picture with the mark under it, with or without Premium
+  const grid = useRef<HTMLDivElement>(null);
+  const [shared, setShared] = useState<string | null>(null);
+  const share = async (kind: "save" | "copy") => {
+    if (!grid.current) return;
+    const message = await shareElement(grid.current, kind, "songlog-collage.png", t,
+                                       `${data.title}${periodTitle ? ` · ${periodTitle}` : ""}`);
+    if (!message) return;
+    setShared(message);
+    window.setTimeout(() => setShared(null), 2000);
+  };
+  const actions = data.albums.length > 0 && (
+    <>
+      {shared && <span className="muted card-shared">{shared}</span>}
+      <button className="icon-button" title={t("wrapped.share.save")} onClick={() => share("save")}><Icon name="download" /></button>
+      <button className="icon-button" title={t("wrapped.share.copy")} onClick={() => share("copy")}><Icon name="layers" /></button>
+    </>
+  );
   if (!data.available) return null;
   return (
-    <Card icon="disc" title={data.title} summary={data.summary}>
+    <Card icon="disc" title={data.title} summary={data.summary} actions={actions}>
       {data.albums.length === 0 ? (
         <p className="empty">{data.empty}</p>
       ) : (
-        <div className="collage" style={{ gridTemplateColumns: `repeat(${data.columns}, 1fr)` }}>
+        <div className="collage" ref={grid} style={{ gridTemplateColumns: `repeat(${data.columns}, minmax(0, 1fr))` }}>
           {data.albums.map((album) => (
             <div key={album.key} className="collage-cell clickable" title={`${album.title}\n${album.artist}\n${album.detail}`}
                  onClick={() => open?.("album", album.key)}>

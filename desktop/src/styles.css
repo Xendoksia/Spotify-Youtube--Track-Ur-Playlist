@@ -743,6 +743,20 @@ img.picture.loaded {
   font-weight: 600;
 }
 
+/* Buttons at the title's end (Card's actions), such as saving the album collage */
+.card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.card-actions .icon-button .icon {
+  color: inherit;
+}
+
 .card-title .icon {
   color: var(--muted);
   font-size: 16px;

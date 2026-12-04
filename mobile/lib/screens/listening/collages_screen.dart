@@ -200,12 +200,14 @@ class _CollagesScreenState extends State<CollagesScreen> {
                             Row(
                               children: [
                                 const Text('Songlog', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                                const Spacer(),
-                                Flexible(
+                                const SizedBox(width: 12),
+                                // All the room after the name, not half of it beside a Spacer
+                                Expanded(
                                   child: Text(
                                     '$name · ${periodName(context, _period, _offset, range, _picked)}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.end,
                                     style: TextStyle(color: palette.muted, fontSize: 12),
                                   ),
                                 ),
