@@ -16102,6 +16102,44 @@ a.trk-list-name:hover {
   margin: 0;
 }
 
+.collage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
+.collage-share {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* What a saved or copied collage holds: the layout and the mark under it, on the card's color */
+.collage-shot {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px 24px 18px;
+  border-radius: 20px;
+  background: var(--surface);
+}
+
+.collage-mark {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.collage-mark strong {
+  font-size: 15px;
+  letter-spacing: 0.02em;
+}
+
 .collage-stage {
   max-width: 100%;
 }

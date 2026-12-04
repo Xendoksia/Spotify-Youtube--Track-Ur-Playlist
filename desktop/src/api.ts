@@ -20,6 +20,7 @@ declare global {
       story: (id: string, slide: number) => Promise<string>;
       storyReady: () => void;
       saveImage: (name: string, filter: string, dataUrl: string) => Promise<boolean>;
+      capture: (rect: { x: number; y: number; width: number; height: number }) => Promise<string>;
       onEvent: (listener: (message: BackendEvent) => void) => () => void;
     };
   }

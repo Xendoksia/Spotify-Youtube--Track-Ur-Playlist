@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld("tracker", {
   story: (id: string, slide: number) => ipcRenderer.invoke("story", id, slide),
   storyReady: () => ipcRenderer.send("story-ready"),
   saveImage: (name: string, filter: string, dataUrl: string) => ipcRenderer.invoke("save-image", name, filter, dataUrl),
+  capture: (rect: { x: number; y: number; width: number; height: number }) => ipcRenderer.invoke("capture", rect),
   onEvent: (listener: (message: unknown) => void) => {
     const handler = (_event: IpcRendererEvent, message: unknown) => listener(message);
     ipcRenderer.on("backend-event", handler);

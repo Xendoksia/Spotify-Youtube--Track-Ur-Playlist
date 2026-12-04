@@ -304,6 +304,11 @@ async function start(): Promise<void> {
   // A summary slide as a story picture (1080 x 1920 PNG): the page lays the slide out alone at 720 x 1280 in a
   // hidden window drawn at one and a half times, says when its pictures are in, and the window is captured
   ipcMain.handle("story", (_event, id: string, slide: number) => storyPicture(id, slide));
+  // A part of the window as a picture (a collage to save or copy), the rect in the page's pixels
+  ipcMain.handle("capture", async (_event, rect: { x: number; y: number; width: number; height: number }) => {
+    const area = { x: Math.round(rect.x), y: Math.round(rect.y), width: Math.round(rect.width), height: Math.round(rect.height) };
+    return (await window!.webContents.capturePage(area)).toDataURL();
+  });
   // A picture saved where the person chooses (true) or not saved (false)
   ipcMain.handle("save-image", async (_event, name: string, filter: string, dataUrl: string) => {
     const result = await dialog.showSaveDialog(window!, { defaultPath: name, filters: [{ name: filter, extensions: ["png"] }] });

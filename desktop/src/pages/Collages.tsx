@@ -304,6 +304,28 @@ export default function Collages({ visit, onClose }: { visit: ListVisit; onClose
     lastLayout = id;
     setLayout(id);
   };
+  // The collage with its mark under it, as a picture: saved where the person chooses or copied to paste anywhere
+  const shot = useRef<HTMLDivElement>(null);
+  const [shared, setShared] = useState<string | null>(null);
+  const share = async (kind: "save" | "copy") => {
+    const box = shot.current;
+    if (!box) return;
+    box.scrollIntoView({ block: "center" });
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    // A plain object: a DOMRect loses its values on the way to the main process
+    const { x, y, width, height } = box.getBoundingClientRect();
+    const picture = await window.tracker.capture({ x, y, width, height });
+    if (kind === "copy") {
+      const bytes = Uint8Array.from(atob(picture.split(",")[1]), (char) => char.charCodeAt(0));
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": new Blob([bytes], { type: "image/png" }) })]);
+      setShared(t("wrapped.share.copied"));
+    } else if (await window.tracker.saveImage(`songlog-${layout}.png`, t("wrapped.share.filetype"), picture)) {
+      setShared(t("wrapped.share.saved"));
+    } else {
+      return;
+    }
+    window.setTimeout(() => setShared(null), 2000);
+  };
   const chosen = data?.layouts.find((item) => item.id === layout);
   return (
     <div className="page stats-page collages-page">
@@ -340,10 +362,25 @@ export default function Collages({ visit, onClose }: { visit: ListVisit; onClose
       {error && <p className="error">{error}</p>}
       {data && (
         <section className="card collage-card">
-          {chosen && <p className="muted collage-summary">{chosen.summary}</p>}
+          <div className="collage-head">
+            {chosen && <p className="muted collage-summary">{chosen.summary}</p>}
+            {data.albums.length > 0 && (
+              <div className="collage-share">
+                {shared && <span className="muted">{shared}</span>}
+                <button className="button" onClick={() => share("save")}><Icon name="download" />{t("wrapped.share.save")}</button>
+                <button className="button" onClick={() => share("copy")}><Icon name="layers" />{t("wrapped.share.copy")}</button>
+              </div>
+            )}
+          </div>
           {data.albums.length === 0 ? <p className="empty">{data.empty}</p> : (
-            <div className="collage-stage" style={{ width: SIDE }}>
-              <Layout id={layout} data={data} />
+            <div className="collage-shot" ref={shot}>
+              <div className="collage-stage" style={{ width: SIDE }}>
+                <Layout id={layout} data={data} />
+              </div>
+              <div className="collage-mark">
+                <strong>Songlog</strong>
+                <span className="muted">{chosen?.name} · {data.period_title}</span>
+              </div>
             </div>
           )}
         </section>
