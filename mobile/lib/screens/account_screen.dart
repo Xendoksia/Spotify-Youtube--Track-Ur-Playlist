@@ -60,6 +60,7 @@ class AccountScreen extends StatelessWidget {
             child: Column(
               children: [
                 _Link(
+                  first: true,
                   title: context.t('profile.appearance'),
                   value: '${languages[controller.language]}, ${context.t('theme.${controller.theme}').toLowerCase()}',
                   onTap: () => _sheet(context, const _AppearanceCard()),
@@ -96,7 +97,18 @@ class _Link extends StatelessWidget {
   final VoidCallback onTap;
   final bool arrow;
 
-  const _Link({required this.title, this.value, this.valueColor, this.color, required this.onTap, this.arrow = true});
+  /// The card's first row, with no line over it
+  final bool first;
+
+  const _Link({
+    required this.title,
+    this.value,
+    this.valueColor,
+    this.color,
+    required this.onTap,
+    this.arrow = true,
+    this.first = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -106,18 +118,23 @@ class _Link extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 52),
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(border: Border(top: BorderSide(color: palette.border.withValues(alpha: 0.6), width: 0.5))),
+        decoration: first
+            ? null
+            : BoxDecoration(border: Border(top: BorderSide(color: palette.border.withValues(alpha: 0.6), width: 0.5))),
+        // The title takes the room the value leaves, so every value and arrow ends at the right edge
         child: Row(
           children: [
-            Expanded(child: Text(title, style: TextStyle(color: color))),
-            if (value != null)
-              Flexible(
+            Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: color))),
+            if (value != null) ...[
+              const SizedBox(width: 12),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 150),
                 child: Text(value!,
-                    textAlign: TextAlign.end,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: valueColor ?? palette.muted, fontSize: 13)),
               ),
+            ],
             if (arrow) ...[const SizedBox(width: 6), Icon(Icons.chevron_right, color: palette.muted, size: 20)],
           ],
         ),
@@ -403,8 +420,10 @@ class _DevicesCard extends StatelessWidget {
       );
     }
     final devices = found.values.toList()..sort((a, b) => b.plays.compareTo(a.plays));
+    // This phone blue, another phone green and a computer purple, as the desktop app's devices
+    final computer = Theme.of(context).brightness == Brightness.dark ? const Color(0xFF9B6FE8) : const Color(0xFF8A5CD6);
     Color colorOf(_Device device) =>
-        device.id == ownId ? Theme.of(context).colorScheme.primary : device.phone ? palette.added : palette.playable;
+        device.id == ownId ? Theme.of(context).colorScheme.primary : device.phone ? palette.added : computer;
     return SectionCard(
       title: context.t('profile.devices'),
       child: Column(

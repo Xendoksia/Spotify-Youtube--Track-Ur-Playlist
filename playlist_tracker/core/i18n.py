@@ -1062,7 +1062,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "profile.stop.until": "Ends",
         "profile.paid_with": "Paid through {store}.",
         "profile.given": "Given to this account, so there is nothing to pay.",
-        "profile.manage": "Manage subscription",
+        "profile.manage": "Subscription",
         "profile.change": "Change plan",
         "offer.back": "Back",
         "offer.choose": "Choose your plan",
