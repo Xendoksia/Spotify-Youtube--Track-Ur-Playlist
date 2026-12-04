@@ -11,6 +11,7 @@ import '../../data/artwork.dart';
 import '../../data/effects.dart';
 import '../../data/genres.dart';
 import '../../data/models.dart';
+import '../../data/plan.dart';
 import '../../data/mood.dart';
 import '../../data/preview.dart';
 import '../../data/stats.dart';
@@ -378,6 +379,32 @@ class WrappedNotice {
   }
 }
 
+/// How many summaries whose day is over the bell lists, and how far back they are looked for in months, as the
+/// desktop app's music/wrapped.py PAST
+const pastCount = 3;
+const _pastMonths = 36;
+
+/// The last summaries with plays whose day is over, newest first, the year's before the month's of the same day. A
+/// summary's day is the one its period ends on
+List<DateRange> pastSummaries(Iterable<Play> all, DateTime now, {int count = pastCount}) {
+  final months = {for (final play in all) _monthKey(play.playedAt)};
+  final today = DateTime(now.year, now.month, now.day);
+  final found = <DateRange>[];
+  for (var offset = 1; offset <= _pastMonths && found.length < count; offset++) {
+    final month = periodRange(Period.month, offset, now);
+    if (!month.end.isBefore(today)) continue;
+    for (final (range, played) in [
+      if (month.end.month == DateTime.january)
+        (DateRange(DateTime(month.end.year - 1), DateTime(month.end.year)),
+            months.any((key) => key.startsWith('${month.end.year - 1}-'))),
+      (month, months.contains(_monthKey(month.start))),
+    ]) {
+      if (played && found.length < count) found.add(range);
+    }
+  }
+  return found;
+}
+
 /// The summaries ready, behind the bell on the listening page for the rest of their day, seen or not: last month's
 /// and in January last year's too, so one whose notification was missed or swiped away is still there and one seen
 /// can be opened again until midnight. Besides the notification, this is the only way to a summary, to keep it
@@ -388,6 +415,10 @@ class WrappedInbox extends ChangeNotifier {
   WrappedInbox._();
 
   var items = const <DateRange>[];
+
+  /// The last summaries whose day is over, under the day's: Premium opens them again (wrappedAgain), without it
+  /// they show locked
+  var past = const <DateRange>[];
 
   /// The keys of the items opened already, no longer new
   var _seen = const <String>{};
@@ -406,6 +437,7 @@ class WrappedInbox extends ChangeNotifier {
       ])
         if (all.any((p) => range.contains(p.playedAt))) range,
     ];
+    past = pastSummaries(all, now);
     _seen = {for (final item in items) if (prefs.getString(_shownSetting(item)) == _key(item)) _key(item)};
     notifyListeners();
   }
@@ -438,6 +470,8 @@ class WrappedInboxButton extends StatelessWidget {
             listenable: WrappedInbox.instance,
             builder: (sheet, _) {
               final items = WrappedInbox.instance.items;
+              final past = WrappedInbox.instance.past;
+              final again = AppScope.of(sheet).limits.wrappedAgain;
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -463,6 +497,38 @@ class WrappedInboxButton extends StatelessWidget {
                         openWrapped(context, store, range);
                       },
                     ),
+                  if (past.isNotEmpty) ...[
+                    const Divider(indent: 24, endIndent: 24),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+                      child: Text(context.t('wrapped.inbox.past'),
+                          style: TextStyle(color: Palette.of(context).muted, fontWeight: FontWeight.w600)),
+                    ),
+                    for (final (order, range) in past.indexed)
+                      if (order >= again)
+                        ListTile(
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+                          leading: Icon(Icons.lock_outline, color: Palette.of(context).muted),
+                          title: Text(context.t('wrapped.inbox.past_item', {'name': _name(context, range)}),
+                              style: TextStyle(color: Palette.of(context).muted)),
+                          subtitle: Text(context.t('wrapped.inbox.locked')),
+                          onTap: () {
+                            Navigator.of(sheet).pop();
+                            showPremium.value++;
+                          },
+                        )
+                      else
+                        ListTile(
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+                          leading: Icon(Icons.history, color: Palette.of(context).muted),
+                          title: Text(context.t('wrapped.inbox.past_item', {'name': _name(context, range)})),
+                          subtitle: Text(context.t(isYear(range) ? 'wrapped.inbox.detail.year' : 'wrapped.inbox.detail')),
+                          onTap: () {
+                            Navigator.of(sheet).pop();
+                            openWrapped(context, store, range);
+                          },
+                        ),
+                  ],
                   const SizedBox(height: 8),
                 ],
               );
@@ -803,11 +869,12 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
   var _kinds = const <String>[];
   var _sharing = false;
 
-  /// Asks whether to save the slide showing to the gallery or share it; the slide holds meanwhile
+  /// Asks whether to save the slide showing to the gallery or share it, or every slide; the slide holds meanwhile
   Future<void> _chooseShare(String title) async {
     final wasPaused = _paused.value;
     _pause(true);
-    final save = await showModalBottomSheet<bool>(
+    final all = AppScope.read(context).limits.wrappedAll;
+    final choice = await showModalBottomSheet<(bool, bool)>(
       context: context,
       showDragHandle: true,
       builder: (sheet) => SafeArea(
@@ -817,25 +884,71 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
             ListTile(
               leading: const Icon(Icons.download),
               title: Text(context.t('wrapped.share.save')),
-              onTap: () => Navigator.of(sheet).pop(true),
+              onTap: () => Navigator.of(sheet).pop((true, false)),
             ),
             ListTile(
               leading: const Icon(Icons.ios_share),
               title: Text(context.t('wrapped.share.send')),
-              onTap: () => Navigator.of(sheet).pop(false),
+              onTap: () => Navigator.of(sheet).pop((false, false)),
+            ),
+            // Every slide at once with Premium, a lock leading to it without
+            ListTile(
+              leading: Icon(all ? Icons.collections_outlined : Icons.lock_outline),
+              title: Text(context.t('wrapped.share.save_all')),
+              onTap: () => Navigator.of(sheet).pop((true, true)),
+            ),
+            ListTile(
+              leading: Icon(all ? Icons.share_outlined : Icons.lock_outline),
+              title: Text(context.t('wrapped.share.send_all')),
+              onTap: () => Navigator.of(sheet).pop((false, true)),
             ),
             const SizedBox(height: 8),
           ],
         ),
       ),
     );
-    if (save != null) await _share(title, save: save);
+    if (choice != null && choice.$2 && !all) {
+      // The Premium card is on the account tab, under the summary
+      if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
+      showPremium.value++;
+      return;
+    }
+    if (choice != null) await (choice.$2 ? _shareAll(title, save: choice.$1) : _share(title, save: choice.$1));
     if (mounted && !wasPaused) _pause(false);
   }
 
-  void _tell(String key) {
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t(key))));
+  void _tell(String key, [Map<String, Object> args = const {}]) {
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t(key, args))));
   }
+
+  /// The slide at [index] as a story picture, once it is drawn: 1080 x 1920, or twice that without Songlog's name
+  /// with Premium
+  Future<Uint8List?> _picture(int index, String title) async {
+    final boundary = _slideKeys[index]?.currentContext?.findRenderObject();
+    if (boundary is! RenderRepaintBoundary) return null;
+    final limits = AppScope.read(context).limits;
+    final slide = await boundary.toImage(pixelRatio: 3.0 * limits.wrappedScale);
+    // The first slide's wall of covers fills the whole picture
+    final kind = _kinds[index];
+    final bytes = await storyImage(slide, _hue(index), title,
+        fill: index == 0 && !_analog && !_newYear && !_spring && !_summer && !_autumn,
+        sky: _sky ? _skyLook : null,
+        backdrop: _newYear
+            ? (canvas, size) => paintNewYearSky(canvas, size, newYearBackdrops[kind]!.$1)
+            : _spring
+                ? (canvas, size) => paintSpringSky(canvas, size, springBackdrops[kind]!.$1)
+                : _summer
+                    ? (canvas, size) => paintSummerSky(canvas, size, summerBackdrops[kind]!.$1)
+                    : _autumn
+                        ? (canvas, size) => paintAutumnSky(canvas, size, autumnBackdrops[kind]!.$1)
+                        : null,
+        scale: limits.wrappedScale,
+        mark: limits.wrappedMark);
+    slide.dispose();
+    return bytes;
+  }
+
+  String get _fileName => 'songlog-${_key(widget.month)}';
 
   /// The slide showing as a story picture, saved to the gallery or handed to the phone's share sheet
   Future<void> _share(String title, {required bool save}) async {
@@ -843,26 +956,9 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
     _sharing = true;
     try {
       final index = _index.value;
-      final boundary = _slideKeys[index]?.currentContext?.findRenderObject();
-      if (boundary is! RenderRepaintBoundary) return;
-      final slide = await boundary.toImage(pixelRatio: 3);
-      // The first slide's wall of covers fills the whole picture
-      final kind = _kinds[index];
-      final bytes = await storyImage(slide, _hue(index), title,
-          fill: index == 0 && !_analog && !_newYear && !_spring && !_summer && !_autumn,
-          sky: _sky ? _skyLook : null,
-          backdrop: _newYear
-              ? (canvas, size) => paintNewYearSky(canvas, size, newYearBackdrops[kind]!.$1)
-              : _spring
-                  ? (canvas, size) => paintSpringSky(canvas, size, springBackdrops[kind]!.$1)
-                  : _summer
-                      ? (canvas, size) => paintSummerSky(canvas, size, summerBackdrops[kind]!.$1)
-                      : _autumn
-                          ? (canvas, size) => paintAutumnSky(canvas, size, autumnBackdrops[kind]!.$1)
-                          : null);
-      slide.dispose();
+      final bytes = await _picture(index, title);
       if (bytes == null) return;
-      final name = 'playlist-tracker-${widget.month.start.year}-${widget.month.start.month}-${index + 1}';
+      final name = '$_fileName-${index + 1}';
       if (save) {
         try {
           if (!await Gal.hasPermission()) await Gal.requestPermission();
@@ -879,6 +975,64 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
       }
     } finally {
       _sharing = false;
+    }
+  }
+
+  /// How long a slide is given to come in before it is taken as a picture, as the desktop app's story window waits
+  static const _settleTime = Duration(milliseconds: 2600);
+
+  /// Turning the slides by hand to take every one as a picture: their timer, songs and sounds wait
+  var _turning = false;
+
+  /// Every slide as a story picture: each is turned to and taken once it has come in, with how many are ready
+  /// showing, then they go to the gallery or the share sheet together and the slide showing before comes back
+  Future<void> _shareAll(String title, {required bool save}) async {
+    if (_sharing) return;
+    _sharing = true;
+    _turning = true;
+    final start = _index.value;
+    final ready = ValueNotifier(0);
+    final messenger = ScaffoldMessenger.of(context);
+    final progress = messenger.showSnackBar(SnackBar(
+      duration: const Duration(minutes: 5),
+      content: ValueListenableBuilder(
+        valueListenable: ready,
+        builder: (context, done, _) => Text(context.t('wrapped.share.preparing', {'done': done, 'count': _count})),
+      ),
+    ));
+    final pictures = <Uint8List>[];
+    try {
+      for (var index = 0; index < _count && mounted; index++) {
+        _pages.jumpToPage(index);
+        await Future<void>.delayed(_settleTime);
+        if (!mounted) return;
+        final bytes = await _picture(index, title);
+        if (bytes != null) pictures.add(bytes);
+        ready.value = index + 1;
+      }
+      progress.close();
+      if (!mounted || pictures.isEmpty) return;
+      _pages.jumpToPage(start);
+      if (save) {
+        try {
+          if (!await Gal.hasPermission()) await Gal.requestPermission();
+          for (final (index, bytes) in pictures.indexed) {
+            await Gal.putImageBytes(bytes, name: '$_fileName-${index + 1}');
+          }
+          _tell('wrapped.share.saved_all', {'count': pictures.length});
+        } on GalException {
+          _tell('wrapped.share.failed');
+        }
+      } else {
+        await SharePlus.instance.share(ShareParams(
+          files: [for (final bytes in pictures) XFile.fromData(bytes, mimeType: 'image/png')],
+          fileNameOverrides: [for (var index = 0; index < pictures.length; index++) '$_fileName-${index + 1}.png'],
+        ));
+      }
+    } finally {
+      _turning = false;
+      _sharing = false;
+      progress.close();
     }
   }
 
@@ -973,6 +1127,8 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
                           itemCount: slides.length,
                           onPageChanged: (index) {
                             _index.value = index;
+                            // Turned to for its picture, the slide waits and stays quiet
+                            if (_turning) return;
                             // The new slide runs again, even when the one before was held, and its sounds start
                             // from its beginning
                             _paused.value = false;

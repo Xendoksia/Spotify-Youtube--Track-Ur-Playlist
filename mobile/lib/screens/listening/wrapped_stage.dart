@@ -181,14 +181,20 @@ ThemeData stageTheme(ThemeData dark) {
   );
 }
 
-/// A slide as a story picture (1080 x 1920) to share: the stage in the slide's hue with its lights held still, the
-/// slide in the middle and the summary's name with the app's under it. A slide with a picture behind it ([fill],
-/// the first one's curtain or sky) covers the whole picture instead, darker under the names so they stay readable
+/// A slide as a story picture (1080 x 1920, [scale] times that with Premium) to share: the stage in the slide's hue
+/// with its lights held still, the slide in the middle and the summary's name with the app's under it ([mark], left
+/// out with Premium). A slide with a picture behind it ([fill], the first one's curtain or sky) covers the whole
+/// picture instead, darker under the names so they stay readable
 Future<Uint8List?> storyImage(ui.Image slide, double hue, String title,
-    {bool fill = false, String? sky, void Function(Canvas canvas, Size size)? backdrop}) async {
+    {bool fill = false,
+    String? sky,
+    void Function(Canvas canvas, Size size)? backdrop,
+    int scale = 1,
+    bool mark = true}) async {
+  // Laid out at 1080 x 1920 and drawn scale times bigger
   const size = Size(1080, 1920);
   final recorder = ui.PictureRecorder();
-  final canvas = Canvas(recorder, Offset.zero & size);
+  final canvas = Canvas(recorder, Offset.zero & size * scale.toDouble())..scale(scale.toDouble());
   final colors = _StageColors.of(hue);
   // A season's sky, or the sky theme's night, instead of the stage's lights (wrapped_ends.dart)
   if (backdrop != null) {
@@ -198,8 +204,8 @@ Future<Uint8List?> storyImage(ui.Image slide, double hue, String title,
   } else {
     _paintStage(canvas, size, colors);
   }
-  _paintStory(canvas, size, slide, title, colors, fill);
-  final image = await recorder.endRecording().toImage(size.width.toInt(), size.height.toInt());
+  _paintStory(canvas, size, slide, title, colors, fill, mark);
+  final image = await recorder.endRecording().toImage(size.width.toInt() * scale, size.height.toInt() * scale);
   final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
   image.dispose();
   return bytes?.buffer.asUint8List();
@@ -224,7 +230,7 @@ void _paintStage(Canvas canvas, Size size, _StageColors colors) {
   }
 }
 
-void _paintStory(Canvas canvas, Size size, ui.Image slide, String title, _StageColors colors, bool fill) {
+void _paintStory(Canvas canvas, Size size, ui.Image slide, String title, _StageColors colors, bool fill, bool mark) {
   final rect = Offset.zero & size;
   // The slide as big as it fits between a margin and the footer, or over all of it, cut at the edges
   final area = fill ? rect : Rect.fromLTWH(48, 120, size.width - 96, size.height - 120 - 260);
@@ -249,7 +255,7 @@ void _paintStory(Canvas canvas, Size size, ui.Image slide, String title, _StageC
   }
   var bottom = size.height - 110;
   for (final (text, style) in [
-    ('Songlog', const TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w800)),
+    if (mark) ('Songlog', const TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w800)),
     (title, TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 32, fontWeight: FontWeight.w600)),
   ]) {
     final painter = TextPainter(text: TextSpan(text: text, style: style), textDirection: TextDirection.ltr)
