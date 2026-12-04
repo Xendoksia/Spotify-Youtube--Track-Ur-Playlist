@@ -172,7 +172,8 @@ class SlidingNavigationBar extends StatelessWidget {
   final int selected;
   final ValueChanged<int> onSelected;
 
-  /// The page's color (the statistics' number one cover), which the chosen icon, its pill and the edge take
+  /// The page's color (the statistics' number one cover), which the chosen icon, its pill and the edge take at once,
+  /// as the page's wash does (a color tween cannot end on no color, which left the bar an error box)
   final Color? color;
 
   const SlidingNavigationBar({
@@ -184,13 +185,7 @@ class SlidingNavigationBar extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<Color?>(
-    tween: ColorTween(end: color),
-    duration: _slide,
-    builder: (context, color, _) => _bar(context, color),
-  );
-
-  Widget _bar(BuildContext context, Color? color) {
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = Palette.of(context);
     final surface = theme.colorScheme.surfaceContainer;
