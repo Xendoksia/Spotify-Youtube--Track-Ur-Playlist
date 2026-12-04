@@ -514,7 +514,7 @@ class WrappedInboxButton extends StatelessWidget {
                           subtitle: Text(context.t('wrapped.inbox.locked')),
                           onTap: () {
                             Navigator.of(sheet).pop();
-                            showPremium.value++;
+                            openPremium('past');
                           },
                         )
                       else
@@ -908,9 +908,8 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
       ),
     );
     if (choice != null && choice.$2 && !all) {
-      // The Premium card is on the account tab, under the summary
-      if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
-      showPremium.value++;
+      // The offer opens over the summary, which waits held until it is back
+      openPremium('wrapped');
       return;
     }
     if (choice != null) await (choice.$2 ? _shareAll(title, save: choice.$1) : _share(title, save: choice.$1));

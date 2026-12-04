@@ -185,7 +185,7 @@ class _CollageCardState extends State<CollageCard> {
 
   void _more(BuildContext context) {
     if (!AppScope.of(context).limits.collageLayouts) {
-      showPremium.value++;
+      openPremium('collage');
       return;
     }
     Navigator.of(context).push(

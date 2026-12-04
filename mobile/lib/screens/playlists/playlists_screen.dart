@@ -371,7 +371,7 @@ class _Hero extends StatelessWidget {
                 onPressed: status.waiting || store.tracked.isEmpty
                     ? null
                     : nextAllowedText != null
-                    ? () => showPremium.value++
+                    ? () => openPremium('playlists')
                     : () => _check(context),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -460,7 +460,7 @@ class _ListsState extends State<_Lists> {
   /// Tracking one more is beyond the plan: the way to Premium instead
   bool _full(bool on) {
     if (!on || widget.store.canTrackMore(AppScope.of(context).limits.playlists)) return false;
-    showPremium.value++;
+    openPremium('playlists');
     return true;
   }
 

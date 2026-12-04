@@ -272,9 +272,7 @@ class _Unlock extends StatelessWidget {
             width: double.infinity,
             child: FilledButton(
               onPressed: () {
-                // The Premium card is on the account tab, under the pages opened over it
-                Navigator.of(context).popUntil((route) => route.isFirst);
-                showPremium.value++;
+                openPremium('lists');
               },
               child: Text(context.t('premium.lock.more')),
             ),

@@ -13,7 +13,10 @@ import 'cards.dart';
 class PremiumLock extends StatelessWidget {
   final String text;
 
-  const PremiumLock({super.key, required this.text});
+  /// The line of the offer page to mark (premiumLines)
+  final String? feature;
+
+  const PremiumLock({super.key, required this.text, this.feature});
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +47,7 @@ class PremiumLock extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          FilledButton(onPressed: () => showPremium.value++, child: Text(context.t('premium.lock.more'))),
+          FilledButton(onPressed: () => openPremium(feature), child: Text(context.t('premium.lock.more'))),
         ],
       ),
     );

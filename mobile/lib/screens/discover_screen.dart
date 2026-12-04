@@ -306,7 +306,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             ),
             if (_askedLocked) ...[
               const SizedBox(height: 12),
-              PremiumLock(text: context.t('discover.lesser_locked')),
+              PremiumLock(text: context.t('discover.lesser_locked'), feature: 'lesser'),
             ],
             const SizedBox(height: 12),
             if (found.artists.isNotEmpty) _TopPick(artist: found.artists.first),
@@ -342,7 +342,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             // Without Premium: when the next ones come, and what Premium would bring
             if (!AppScope.of(context).premium && found.next != null) ...[
               const SizedBox(height: 12),
-              PremiumLock(text: context.t('discover.premium_note', {'day': context.dateFormat('d MMM').format(found.next!)})),
+              PremiumLock(
+                  text: context.t('discover.premium_note', {'day': context.dateFormat('d MMM').format(found.next!)}),
+                  feature: 'discover'),
             ],
             if (found.report case final report? when report.rows.isNotEmpty) ...[
               const SizedBox(height: 12),

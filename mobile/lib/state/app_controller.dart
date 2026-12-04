@@ -75,13 +75,33 @@ class AppController extends ChangeNotifier {
   /// What this plan may use (data/plan.dart)
   Limits get limits => planLimits[plan] ?? planLimits[freePlan]!;
 
-  /// Read the account's plan and keep it (after logging in and on every refresh)
+  /// The membership's dates as last read (data/membership.dart), null on the free plan or before the first read
+  Map<String, dynamic>? get membership {
+    final saved = _prefs.getString(membershipSetting);
+    return saved == null ? null : jsonDecode(saved) as Map<String, dynamic>?;
+  }
+
+  /// This phone's id, made the first time it sends plays (NowPlaying.device)
+  String? get deviceId => _prefs.getString('DEVICE_ID');
+
+  /// Read the account's plan and its membership's dates and keep them (after logging in and on every refresh)
   Future<void> syncPlan() async {
     final found = await repository.plan();
+    var changed = false;
     if ((found == 'free' || found == 'premium') && found != plan) {
       await _prefs.setString(planSetting, found);
-      notifyListeners();
+      changed = true;
     }
+    try {
+      final row = jsonEncode(await repository.membership());
+      if (row != _prefs.getString(membershipSetting)) {
+        await _prefs.setString(membershipSetting, row);
+        changed = true;
+      }
+    } catch (_) {
+      // The dates are kept as last read
+    }
+    if (changed) notifyListeners();
   }
 
   /// Leave a suggestion out for good, or suggest it again

@@ -14,6 +14,7 @@ import '../widgets/mini_player.dart';
 import '../widgets/sliding.dart';
 import 'account_screen.dart';
 import 'discover_screen.dart';
+import 'offer_screen.dart';
 import 'listening/listening_screen.dart';
 import 'playlists/playlists_screen.dart';
 
@@ -53,7 +54,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     _sending = Timer.periodic(const Duration(minutes: 1), (_) => _sendPlays());
     _nowPlaying.addListener(_songChanged);
     WidgetsBinding.instance.addObserver(this);
-    showPremium.addListener(_openAccount);
+    showPremium.addListener(_openOffer);
     refresh().whenComplete(_readySoon);
     _askAccess();
   }
@@ -113,10 +114,14 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   }
 
   /// A lock card asked for the Premium card: the account page shows it
-  void _openAccount() {
-    if (_page == 3) return;
-    setState(() => _page = 3);
-    _shown.forward(from: 0);
+  /// The offer page over whatever shows, once (a second lock while it is open leaves it as it is)
+  var _offerOpen = false;
+
+  Future<void> _openOffer() async {
+    if (_offerOpen || !mounted) return;
+    _offerOpen = true;
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => OfferScreen(feature: premiumFeature)));
+    _offerOpen = false;
   }
 
   /// A song just recorded shows in the lists at once
@@ -134,7 +139,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    showPremium.removeListener(_openAccount);
+    showPremium.removeListener(_openOffer);
     _ahead?.cancel();
     _store.dispose();
     _sending?.cancel();

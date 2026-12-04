@@ -74,5 +74,14 @@ const Map<String, Limits> planLimits = {
 /// What Premium adds, as the account page lists it (as the desktop app's plan.BENEFITS)
 const premiumBenefits = ['history', 'discover', 'lesser', 'lists', 'range', 'import', 'playlists', 'wrapped', 'alike', 'ads'];
 
-/// Raised by a lock card to open the account page, where the Premium card is
+/// Raised to open the offer page (screens/offer_screen.dart), which the home screen pushes
 final showPremium = ValueNotifier<int>(0);
+
+/// The line of the offer page's Premium box the last lock asked to mark (its premiumLines key)
+String? premiumFeature;
+
+/// Opens the offer page, with the line of what was locked marked
+void openPremium([String? feature]) {
+  premiumFeature = feature;
+  showPremium.value++;
+}

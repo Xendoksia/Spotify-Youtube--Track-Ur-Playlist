@@ -6,7 +6,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/history_import.dart';
+import '../data/membership.dart';
 import '../data/now_playing.dart';
+import '../data/plan.dart';
 import '../data/stats.dart';
 import '../l10n/strings.dart';
 import '../state/app_controller.dart';
@@ -16,161 +18,534 @@ import '../widgets/cards.dart';
 import '../widgets/premium.dart';
 import '../widgets/format.dart';
 
-/// The logged-in user, the devices that recorded plays, the language and theme (shared by all devices), log out
+/// The profile, as the desktop app's account page (pages/Account.tsx, canvas "profil sayfası" B): who listens and how
+/// much, the membership with its days left and its stops, the devices with their share of the plays, and the
+/// account's links, each opening what it holds (appearance, syncing, recording on this phone, Spotify history)
 class AccountScreen extends StatelessWidget {
   final DataStore store;
   final NowPlaying nowPlaying;
 
   const AccountScreen({super.key, required this.store, required this.nowPlaying});
 
+  /// One of the account's links opens what it holds in a sheet from below
+  void _sheet(BuildContext context, Widget child) => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (sheet) => SafeArea(
+          child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(12, 0, 12, 16), child: child),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final controller = AppScope.of(context);
+    final palette = Palette.of(context);
+    const gap = SizedBox(height: 14);
+    return ListenableBuilder(
+      listenable: Listenable.merge([store, nowPlaying]),
+      builder: (context, _) => ListView(
+        padding: pagePadding(context),
+        children: [
+          _ProfileCard(store: store, premium: controller.premium),
+          gap,
+          controller.premium
+              ? _MembershipCard(view: membershipView(controller.membership, DateTime.now()))
+              : PlanCard(premium: controller.premium),
+          gap,
+          _DevicesCard(store: store, nowPlaying: nowPlaying, ownId: controller.deviceId),
+          gap,
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                _Link(
+                  title: context.t('profile.appearance'),
+                  value: '${languages[controller.language]}, ${context.t('theme.${controller.theme}').toLowerCase()}',
+                  onTap: () => _sheet(context, const _AppearanceCard()),
+                ),
+                _Link(title: context.t('profile.check'), onTap: () => _sheet(context, SyncCard(store: store))),
+                _Link(
+                  title: context.t('profile.recording'),
+                  value: nowPlaying.hasAccess ? context.t('phone.allowed') : null,
+                  valueColor: palette.added,
+                  onTap: () => _sheet(context, _RecordingCard(nowPlaying: nowPlaying)),
+                ),
+                _Link(title: context.t('profile.import'), onTap: () => _sheet(context, _ImportCard(store: store))),
+                _Link(
+                  title: context.t('account.logout'),
+                  color: palette.removed,
+                  onTap: () => controller.repository.logOut(),
+                  arrow: false,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One row of the account's links: what it is, what it holds now, and an arrow
+class _Link extends StatelessWidget {
+  final String title;
+  final String? value;
+  final Color? valueColor;
+  final Color? color;
+  final VoidCallback onTap;
+  final bool arrow;
+
+  const _Link({required this.title, this.value, this.valueColor, this.color, required this.onTap, this.arrow = true});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 52),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: palette.border.withValues(alpha: 0.6), width: 0.5))),
+        child: Row(
+          children: [
+            Expanded(child: Text(title, style: TextStyle(color: color))),
+            if (value != null)
+              Flexible(
+                child: Text(value!,
+                    textAlign: TextAlign.end,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: valueColor ?? palette.muted, fontSize: 13)),
+              ),
+            if (arrow) ...[const SizedBox(width: 6), Icon(Icons.chevron_right, color: palette.muted, size: 20)],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Who listens: the picture in a Premium ring, the name, since when, the most played artists and the numbers
+class _ProfileCard extends StatelessWidget {
+  final DataStore store;
+  final bool premium;
+
+  const _ProfileCard({required this.store, required this.premium});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
     final user = Supabase.instance.client.auth.currentUser!;
     final metadata = user.userMetadata ?? {};
     final name = (metadata['full_name'] ?? metadata['name'] ?? '') as String;
     final avatar = (metadata['avatar_url'] ?? metadata['picture']) as String?;
-    final muted = Palette.of(context).muted;
-    const gap = SizedBox(height: 12);
-    return ListView(
-      padding: pagePadding(context),
-      children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
+    final summary = Summary.of(store.plays);
+    final top = topArtists(store.plays, limit: 3);
+    final card = Theme.of(context).cardColor;
+    Widget number(int value, String label) => Expanded(
+          child: Column(
+            children: [
+              Text(context.number(value), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              Text(context.t(label), style: TextStyle(color: palette.muted, fontSize: 11)),
+            ],
+          ),
+        );
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 22, 16, 16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: palette.border),
+        gradient: RadialGradient(
+          center: const Alignment(-0.6, -1),
+          radius: 1.2,
+          colors: [Color.alphaBlend(palette.added.withValues(alpha: 0.16), card), card],
+        ),
+      ),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: premium ? palette.added : palette.border, width: 3),
+            ),
+            child: CircleAvatar(
+              radius: 44,
+              backgroundImage: avatar != null ? NetworkImage(avatar) : null,
+              child: avatar == null
+                  ? Text(name.isEmpty ? '?' : name[0].toUpperCase(), style: const TextStyle(fontSize: 32))
+                  : null,
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (name.isNotEmpty)
+            Text(name,
+                textAlign: TextAlign.center, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Text(
+            context.t('profile.since', {'date': context.dateFormat('d MMMM y').format(DateTime.parse(user.createdAt).toLocal())}),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: palette.muted, fontSize: 13),
+          ),
+          if (premium) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              decoration: BoxDecoration(
+                color: palette.added.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(context.t('profile.premium'),
+                  style: TextStyle(color: palette.added, fontSize: 12, fontWeight: FontWeight.w700)),
+            ),
+          ],
+          const SizedBox(height: 14),
+          Divider(height: 1, color: palette.border),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              number(summary.plays, 'profile.stat.plays'),
+              number(summary.tracks, 'profile.stat.tracks'),
+              number(summary.artists, 'profile.stat.artists'),
+              number(store.tracked.length, 'profile.stat.playlists'),
+            ],
+          ),
+          if (top.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Divider(height: 1, color: palette.border),
+            const SizedBox(height: 12),
+            Text(context.t('profile.top_artists'), style: TextStyle(color: palette.muted, fontSize: 12)),
+            const SizedBox(height: 8),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 6,
+              runSpacing: 6,
               children: [
-                CircleAvatar(
-                  radius: 28,
-                  backgroundImage: avatar != null ? NetworkImage(avatar) : null,
-                  child: avatar == null ? Text(name.isEmpty ? '?' : name[0].toUpperCase()) : null,
+                for (final artist in top)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(artist.title, style: const TextStyle(fontSize: 13)),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The membership: the days left in a ring beside its kind and who pays, its stops along a line, and the ways to
+/// manage it and change the plan
+class _MembershipCard extends StatelessWidget {
+  final MembershipView view;
+
+  const _MembershipCard({required this.view});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    final left = view.left;
+    String stopLabel(StopKind kind) => context.t(switch (kind) {
+          StopKind.since => 'profile.stop.since',
+          StopKind.trial => 'profile.stop.trial',
+          StopKind.renew => 'profile.stop.renew',
+          StopKind.until => 'profile.stop.until',
+        });
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                SizedBox.square(
+                  dimension: 92,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      CircularProgressIndicator(
+                        value: view.share,
+                        strokeWidth: 9,
+                        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                        color: palette.added,
+                      ),
+                      Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(left == null ? '∞' : context.number(left),
+                                style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, height: 1)),
+                            Text(context.t(left == null ? 'profile.forever_short' : 'profile.days_left'),
+                                style: TextStyle(color: palette.muted, fontSize: 11)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (name.isNotEmpty) Text(name, style: Theme.of(context).textTheme.titleMedium),
-                      Text(user.email ?? '', style: TextStyle(color: muted)),
+                      Text(context.t('profile.membership'), style: Theme.of(context).textTheme.titleMedium),
+                      const SizedBox(height: 2),
+                      Text(context.t(view.period == null ? 'profile.period.premium' : 'profile.period.${view.period}'),
+                          style: TextStyle(color: palette.added, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 2),
                       Text(
-                        context.t('account.member_since', {
-                          'date': context.dateFormat('yMMMd').format(DateTime.parse(user.createdAt).toLocal()),
-                        }),
-                        style: TextStyle(color: muted, fontSize: 13),
+                        view.store == null ? context.t('profile.given') : context.t('profile.paid_with', {'store': view.store!}),
+                        style: TextStyle(color: palette.muted, fontSize: 12),
                       ),
-                      if (controller.premium)
-                        Container(
-                          margin: const EdgeInsets.only(top: 6),
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: Palette.of(context).added.withValues(alpha: 0.18),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            context.t('account.plan.premium'),
-                            style: TextStyle(
-                              color: Palette.of(context).added,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
                     ],
                   ),
                 ),
               ],
             ),
-          ),
+            const SizedBox(height: 18),
+            LayoutBuilder(
+              builder: (context, box) {
+                final half = box.maxWidth / view.stops.length / 2;
+                return Stack(
+                  children: [
+                    Positioned(left: half, right: half, top: 6, child: Container(height: 2, color: palette.border)),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final stop in view.stops)
+                          Expanded(
+                            child: Column(
+                              children: [
+                                Container(
+                                  width: 14,
+                                  height: 14,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: stop.done ? palette.added : Theme.of(context).cardColor,
+                                    border: stop.done ? null : Border.all(color: palette.muted, width: 2),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(stopLabel(stop.kind), style: TextStyle(color: palette.muted, fontSize: 12)),
+                                Text(
+                                  stop.date == null
+                                      ? context.t('profile.forever')
+                                      : context.dateFormat('d MMM y').format(stop.date!),
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton(
+                    onPressed: () =>
+                        launchUrl(Uri.parse(manageSubscriptionUrl), mode: LaunchMode.externalApplication),
+                    child: Text(context.t('profile.manage'), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => openPremium(),
+                    child: Text(context.t('profile.change'), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
-        gap,
-        PlanCard(premium: controller.premium),
-        gap,
-        ListenableBuilder(
-          listenable: store,
-          builder: (context, _) {
-            final phones = {
-              for (final play in store.plays)
-                if (play.source == NowPlaying.source) play.deviceName ?? '',
-            };
-            return SectionCard(
-              title: context.t('account.devices'),
-              child: Column(
+      ),
+    );
+  }
+}
+
+/// A device that recorded plays: its name, whether it is a phone, how many plays and the last one
+typedef _Device = ({String id, String name, bool phone, int plays, DateTime last});
+
+/// The devices with their share of the plays: this phone (recording or waiting for access) and the others with
+/// their last play
+class _DevicesCard extends StatelessWidget {
+  final DataStore store;
+  final NowPlaying nowPlaying;
+  final String? ownId;
+
+  const _DevicesCard({required this.store, required this.nowPlaying, required this.ownId});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    final found = <String, _Device>{};
+    for (final play in store.plays) {
+      final before = found[play.deviceId];
+      found[play.deviceId] = (
+        id: play.deviceId,
+        name: (play.deviceName?.isNotEmpty ?? false) ? play.deviceName! : (before?.name ?? ''),
+        phone: (before?.phone ?? false) || play.source == NowPlaying.source,
+        plays: (before?.plays ?? 0) + 1,
+        last: before == null || play.playedAt.isAfter(before.last) ? play.playedAt : before.last,
+      );
+    }
+    final devices = found.values.toList()..sort((a, b) => b.plays.compareTo(a.plays));
+    Color colorOf(_Device device) =>
+        device.id == ownId ? Theme.of(context).colorScheme.primary : device.phone ? palette.added : palette.playable;
+    return SectionCard(
+      title: context.t('profile.devices'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (devices.isNotEmpty)
+            SizedBox(
+              height: 10,
+              child: Row(
                 children: [
-                  for (final MapEntry(key: device, value: count) in playsPerDevice(store.plays))
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(phones.contains(device) ? Icons.smartphone : Icons.computer),
-                      title: Text(device.isEmpty ? context.t('account.device_unknown') : device),
-                      trailing: Text(context.plays(count)),
+                  for (final (index, device) in devices.indexed)
+                    Expanded(
+                      flex: device.plays,
+                      child: Container(
+                        margin: EdgeInsets.only(left: index == 0 ? 0 : 3),
+                        decoration: BoxDecoration(color: colorOf(device), borderRadius: BorderRadius.circular(999)),
+                      ),
                     ),
                 ],
               ),
-            );
-          },
-        ),
-        gap,
-        SyncCard(store: store),
-        gap,
-        ListenableBuilder(
-          listenable: nowPlaying,
-          builder: (context, _) => SectionCard(
-            title: context.t('phone.title'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(context.t('phone.lead'), style: TextStyle(color: muted, fontSize: 13)),
-                if (nowPlaying.hasAccess) ...[
-                  const SizedBox(height: 6),
-                  Text(context.t('phone.battery'), style: TextStyle(color: muted, fontSize: 13)),
-                ],
-                const SizedBox(height: 8),
-                nowPlaying.hasAccess
-                    ? TextButton.icon(
-                        onPressed: nowPlaying.openSettings,
-                        icon: Icon(Icons.check_circle, color: Palette.of(context).added),
-                        label: Text(context.t('phone.allowed')),
-                      )
-                    : FilledButton.icon(
-                        onPressed: nowPlaying.openSettings,
-                        icon: const Icon(Icons.notifications_active_outlined),
-                        label: Text(context.t('phone.allow')),
-                      ),
-              ],
             ),
+          for (final device in devices)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: colorOf(device).withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(device.phone ? Icons.smartphone : Icons.laptop, color: colorOf(device), size: 18),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          device.id == ownId
+                              ? context.t('profile.device.this_phone')
+                              : device.name.isEmpty
+                                  ? context.t(device.phone ? 'profile.device.phone' : 'profile.device.computer')
+                                  : device.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        Text(
+                          device.id == ownId
+                              ? context.t(nowPlaying.hasAccess ? 'profile.device.recording' : 'profile.device.no_access')
+                              : context.t('profile.device.last', {'time': context.dateFormat('d MMM HH:mm').format(device.last)}),
+                          style: TextStyle(
+                            color: device.id == ownId && !nowPlaying.hasAccess ? palette.removed : palette.muted,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(context.t('profile.device.plays', {'count': context.number(device.plays)}),
+                      style: const TextStyle(fontSize: 13)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The language and theme, the same on all devices
+class _AppearanceCard extends StatelessWidget {
+  const _AppearanceCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = AppScope.of(context);
+    return SectionCard(
+      title: context.t('account.appearance'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Choice(
+            label: context.t('account.language'),
+            value: controller.language,
+            options: languages,
+            onChanged: (language) => controller.choose(language: language),
           ),
-        ),
-        gap,
-        SectionCard(
-          title: context.t('account.appearance'),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _Choice(
-                label: context.t('account.language'),
-                value: controller.language,
-                options: languages,
-                onChanged: (language) => controller.choose(language: language),
-              ),
-              _Choice(
-                label: context.t('account.theme'),
-                value: controller.theme,
-                options: {for (final key in themes.keys) key: context.t('theme.$key')},
-                onChanged: (theme) => controller.choose(theme: theme),
-              ),
-              const SizedBox(height: 4),
-              Text(context.t('account.synced_note'), style: TextStyle(color: muted, fontSize: 13)),
+          _Choice(
+            label: context.t('account.theme'),
+            value: controller.theme,
+            options: {for (final key in themes.keys) key: context.t('theme.$key')},
+            onChanged: (theme) => controller.choose(theme: theme),
+          ),
+          const SizedBox(height: 4),
+          Text(context.t('account.synced_note'), style: TextStyle(color: Palette.of(context).muted, fontSize: 13)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Recording the songs played on this phone: what it does, and the way to the notification access
+class _RecordingCard extends StatelessWidget {
+  final NowPlaying nowPlaying;
+
+  const _RecordingCard({required this.nowPlaying});
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Palette.of(context).muted;
+    return ListenableBuilder(
+      listenable: nowPlaying,
+      builder: (context, _) => SectionCard(
+        title: context.t('phone.title'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(context.t('phone.lead'), style: TextStyle(color: muted, fontSize: 13)),
+            if (nowPlaying.hasAccess) ...[
+              const SizedBox(height: 6),
+              Text(context.t('phone.battery'), style: TextStyle(color: muted, fontSize: 13)),
             ],
-          ),
+            const SizedBox(height: 8),
+            nowPlaying.hasAccess
+                ? TextButton.icon(
+                    onPressed: nowPlaying.openSettings,
+                    icon: Icon(Icons.check_circle, color: Palette.of(context).added),
+                    label: Text(context.t('phone.allowed')),
+                  )
+                : FilledButton.icon(
+                    onPressed: nowPlaying.openSettings,
+                    icon: const Icon(Icons.notifications_active_outlined),
+                    label: Text(context.t('phone.allow')),
+                  ),
+          ],
         ),
-        gap,
-        _ImportCard(store: store),
-        gap,
-        OutlinedButton.icon(
-          onPressed: () => controller.repository.logOut(),
-          icon: const Icon(Icons.logout),
-          label: Text(context.t('account.logout')),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -247,7 +622,7 @@ class _ImportCardState extends State<_ImportCard> {
           Text(context.t('import.note'), style: TextStyle(color: muted, fontSize: 13)),
           const SizedBox(height: 12),
           if (!AppScope.of(context).limits.importHistory)
-            PremiumLock(text: context.t('import.locked'))
+            PremiumLock(text: context.t('import.locked'), feature: 'import')
           else ...[
             Row(
               children: [

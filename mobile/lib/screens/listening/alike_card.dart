@@ -94,7 +94,7 @@ class _AlikeCardState extends State<AlikeCard> {
                             left: 8,
                             top: songs ? 50 : 40,
                             child: FilledButton.icon(
-                              onPressed: () => showPremium.value++,
+                              onPressed: () => openPremium('alike'),
                               icon: const Icon(Icons.lock_outline, size: 18),
                               label: Text(context.t('premium.unlock')),
                             ),

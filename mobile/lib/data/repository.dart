@@ -11,6 +11,9 @@ import 'play_cache.dart';
 /// Where the account's plan as last read is kept, so it holds offline
 const planSetting = 'ACCOUNT_PLAN';
 
+/// The membership's dates as last read (data/membership.dart), as JSON
+const membershipSetting = 'ACCOUNT_MEMBERSHIP';
+
 class Repository {
   /// Supabase returns at most this many rows per request (max_rows), so longer lists are read in pages
   static const pageSize = 1000;
@@ -147,6 +150,10 @@ class Repository {
   /// The account's plan now, 'free' or 'premium' (public.current_plan(), as the desktop app's sync.pull_plan)
   Future<String> plan() async => '${await _db.rpc('current_plan')}';
 
+  /// The account's own row of public.entitlements (the membership's dates), null on the free plan
+  Future<Map<String, dynamic>?> membership() =>
+      _db.from('entitlements').select('premium_since,premium_until,period,trial_until,source').maybeSingle();
+
   Future<void> logIn() => _db.auth.signInWithOAuth(
     OAuthProvider.google,
     redirectTo: Config.loginRedirect,
@@ -158,6 +165,7 @@ class Repository {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('ACCESS_ASKED');
     await prefs.remove(planSetting);
+    await prefs.remove(membershipSetting);
     await PlayCache.clear();
     await _db.auth.signOut();
   }

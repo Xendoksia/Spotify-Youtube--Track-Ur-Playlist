@@ -62,9 +62,7 @@ class PeriodBar extends StatelessWidget {
                 icon: (p) => p == Period.all && floor != null ? Icons.lock_outline : null,
                 onChanged: (p) {
                   if (p != Period.all || floor == null) return onPeriod(p);
-                  // The Premium card is on the account tab, under the pages opened over the statistics
-                  Navigator.of(context).popUntil((route) => route.isFirst);
-                  showPremium.value++;
+                  openPremium('history');
                 },
                 color: mood,
                 endIcon: onPick == null ? null : (canPick ? Icons.date_range : Icons.lock_outline),
@@ -109,8 +107,7 @@ class PeriodBar extends StatelessWidget {
   /// The calendar for days picked by hand, from the period on display; without Premium the way to it
   Future<void> _pick(BuildContext context) async {
     if (!canPick) {
-      Navigator.of(context).popUntil((route) => route.isFirst);
-      showPremium.value++;
+      openPremium('range');
       return;
     }
     final today = DateUtils.dateOnly(DateTime.now());
