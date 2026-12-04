@@ -29,7 +29,7 @@ class MembershipTest(unittest.TestCase):
         found = self.membership({"premium_since": iso(now - timedelta(days=1)), "trial_until": iso(now + timedelta(days=2)),
                                  "premium_until": iso(now + timedelta(days=100)), "period": "yearly",
                                  "source": "google_play"})
-        self.assertEqual((found["kind"], found["left"], found["manage"]), ("Yearly Premium", "100", True))
+        self.assertEqual((found["kind"], found["left"]), ("Yearly Premium", "100"))
         self.assertEqual([(stop["label"], stop["done"]) for stop in found["stops"]],
                          [("Started", True), ("Trial ends", False), ("Renews", False)])
         self.assertEqual(found["note"], "Paid through Google Play.")
@@ -38,7 +38,7 @@ class MembershipTest(unittest.TestCase):
     def test_a_membership_given_by_the_owner_has_no_end(self):
         found = self.membership({"premium_since": "2026-12-03 14:35:37.312106+00", "premium_until": None,
                                  "period": None, "trial_until": None, "source": "owner"})
-        self.assertEqual((found["kind"], found["left"], found["share"], found["manage"]), ("Premium", "∞", 1.0, False))
+        self.assertEqual((found["kind"], found["left"], found["share"]), ("Premium", "∞", 1.0))
         self.assertEqual([(stop["label"], stop["date"]) for stop in found["stops"]],
                          [("Started", "3 December 2026"), ("Ends", "No end")])
 

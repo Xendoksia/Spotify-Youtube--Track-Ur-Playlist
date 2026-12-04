@@ -51,7 +51,8 @@ interface Membership {
   share: number;
   note: string;
   stops: { label: string; date: string; done: boolean }[];
-  manage: boolean;
+  /** Where the subscription is managed (the store's page) */
+  manage: string;
 }
 
 interface ProfilePage {
@@ -190,6 +191,8 @@ function Avatar({ src, name, premium }: { src: string; name: string; premium: bo
 /** The membership: the days left in a ring beside its kind and who pays, and its stops along a line below */
 function MembershipCard({ membership }: { membership: Membership }) {
   const { t } = useTexts();
+  // Changing the plan comes with buying Premium: till then a click says so
+  const [changing, setChanging] = useState(false);
   return (
     <section className="card profile-membership">
       <div className="membership-head">
@@ -201,13 +204,12 @@ function MembershipCard({ membership }: { membership: Membership }) {
           <strong className="membership-kind">{membership.kind}</strong>
           <span className="muted">{membership.note}</span>
         </div>
-        {membership.manage && (
-          <div className="card-buttons">
-            <button className="button primary" disabled title={t("premium.soon")}>{t("profile.manage")}</button>
-            <button className="button" disabled title={t("premium.soon")}>{t("profile.change")}</button>
-          </div>
-        )}
+        <div className="card-buttons">
+          <a className="button primary" href={membership.manage} target="_blank" rel="noreferrer">{t("profile.manage")}</a>
+          <button className="button" onClick={() => setChanging(true)}>{t("profile.change")}</button>
+        </div>
       </div>
+      {changing && <p className="membership-soon muted">{t("profile.change_soon")}</p>}
       <ol className="membership-stops" style={{ "--count": membership.stops.length } as CSSProperties}>
         {membership.stops.map((stop) => (
           <li key={stop.label} className={stop.done ? "done" : ""}>
