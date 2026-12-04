@@ -1,4 +1,4 @@
-/** The whole top list a top list card opens: up to 50 songs, artists or albums of a period, each opening its page.
+/** The whole top list a top list card opens: up to 100 songs, artists or albums of a period, each opening its page.
  * Without Premium the first few show and the rest stay blurred in their places under a lock. The phone draws the
  * same (screens/listening/top_list_screen.dart). */
 
@@ -15,6 +15,9 @@ export type ListKind = "tracks" | "artists" | "albums";
 type Period = "week" | "month" | "year" | "all";
 const PERIODS: Period[] = ["week", "month", "year", "all"];
 const KINDS: ListKind[] = ["tracks", "artists", "albums"];
+// Locked rows drawn blurred under the lock card: enough to fill the space under it, as a blur over every one of
+// them would weigh on the graphics card (the phone's TopListScreen.blurredRows)
+const BLURRED_ROWS = 20;
 
 /** The list asked for: which kind, of which period ("collage": the collages page, pages/Collages.tsx) */
 export interface ListVisit {
@@ -158,7 +161,7 @@ export default function TopList({ visit, onClose }: { visit: ListVisit; onClose:
               <ol className="top-rows">{rows.slice(first, open).map((item) => row(item, false))}</ol>
               {data.lock && (
                 <div className="top-locked">
-                  <ol className="top-rows" aria-hidden>{rows.slice(open).map((item) => row(item, true))}</ol>
+                  <ol className="top-rows" aria-hidden>{rows.slice(open, open + BLURRED_ROWS).map((item) => row(item, true))}</ol>
                   <div className="top-unlock">
                     <span className="premium-lock-icon"><Icon name="lock" /></span>
                     <strong>{data.lock.title}</strong>

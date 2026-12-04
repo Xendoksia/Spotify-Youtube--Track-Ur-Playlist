@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -41,7 +42,11 @@ class TopListScreen extends StatefulWidget {
   });
 
   /// Rows of the whole list, as the desktop app's LIST_COUNT
-  static const listCount = 50;
+  static const listCount = 100;
+
+  /// Locked rows drawn blurred under the lock card, as the desktop app's BLURRED_ROWS: enough to fill the space under
+  /// it, as a blur over every one of them would weigh on the phone
+  static const blurredRows = 20;
 
   @override
   State<TopListScreen> createState() => _TopListScreenState();
@@ -194,7 +199,10 @@ class _TopListScreenState extends State<TopListScreen> {
                                           opacity: 0.7,
                                           child: ImageFiltered(
                                             imageFilter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
-                                            child: _list(rows.sublist(open), open + 1, open: false),
+                                            child: _list(
+                                                rows.sublist(open, math.min(rows.length, open + TopListScreen.blurredRows)),
+                                                open + 1,
+                                                open: false),
                                           ),
                                         ),
                                       ),

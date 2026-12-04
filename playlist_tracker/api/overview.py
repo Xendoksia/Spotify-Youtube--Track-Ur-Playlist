@@ -18,7 +18,7 @@ TOP_COUNT = 10
 # The longest stretch drawn day by day
 DAILY_DAYS = 62
 # The whole list a top list card opens, of these kinds
-LIST_COUNT = 50
+LIST_COUNT = 100
 LIST_KINDS = ("tracks", "artists", "albums")
 TILES = (("plays", "plays", number), ("time", "minutes", duration_text),
          ("tracks", "tracks", number), ("artists", "artists", number))
