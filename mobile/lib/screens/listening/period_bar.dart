@@ -7,8 +7,8 @@ import '../../l10n/strings.dart';
 import '../../widgets/format.dart';
 import '../../widgets/sliding.dart';
 
-/// Week, month, year or all time, with arrows to go back and forward by one period. With Premium the period's
-/// name opens a calendar to pick any days instead, as the desktop app's RangePicker.
+/// Week, month, year or all time, with arrows to go back and forward by one period. With Premium a calendar after
+/// the periods picks any days instead, as the desktop app's RangePicker beside its period buttons.
 class PeriodBar extends StatelessWidget {
   final Period period;
   final int offset;
@@ -86,6 +86,10 @@ class PeriodBar extends StatelessWidget {
                   showPremium.value++;
                 },
                 color: mood,
+                endIcon: onPick == null ? null : (canPick ? Icons.date_range : Icons.lock_outline),
+                endLabel: context.t('period.pick'),
+                endSelected: picked != null,
+                onEnd: onPick == null ? null : () => _pick(context),
               ),
             ),
             ?trailing,
@@ -103,34 +107,13 @@ class PeriodBar extends StatelessWidget {
                 icon: const Icon(Icons.chevron_left),
               ),
               Expanded(
-                child: onPick == null
-                    ? Text(_title(context), textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium)
-                    : InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () => _pick(context),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  _title(context),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.titleMedium,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Icon(
-                                canPick ? Icons.date_range : Icons.lock_outline,
-                                size: 18,
-                                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+                child: Text(
+                  _title(context),
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
               ),
               IconButton(
                 onPressed: picked != null || offset == 0 ? null : () => onOffset(offset - 1),

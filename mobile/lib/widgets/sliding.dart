@@ -24,6 +24,15 @@ class SlidingSegments<T> extends StatelessWidget {
   /// A small icon before a segment's name (a lock on one that opens with Premium), none when null
   final IconData? Function(T value)? icon;
 
+  /// A narrow last segment of only an icon, past a thin line (the statistics' calendar), which the thumb goes to
+  /// when [endSelected]
+  final IconData? endIcon;
+  final String? endLabel;
+  final bool endSelected;
+  final VoidCallback? onEnd;
+
+  static const _endWidth = 44.0;
+
   const SlidingSegments({
     super.key,
     required this.values,
@@ -32,6 +41,10 @@ class SlidingSegments<T> extends StatelessWidget {
     required this.onChanged,
     this.color,
     this.icon,
+    this.endIcon,
+    this.endLabel,
+    this.endSelected = false,
+    this.onEnd,
   });
 
   @override
@@ -39,7 +52,8 @@ class SlidingSegments<T> extends StatelessWidget {
     final palette = Palette.of(context);
     final theme = Theme.of(context);
     final thumb = color ?? theme.colorScheme.primary;
-    final index = selected == null ? -1 : values.indexOf(selected as T);
+    final index = endSelected || selected == null ? -1 : values.indexOf(selected as T);
+    final end = endIcon == null ? 0.0 : _endWidth;
     return Container(
       height: 40,
       padding: const EdgeInsets.all(3),
@@ -50,17 +64,24 @@ class SlidingSegments<T> extends StatelessWidget {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final width = constraints.maxWidth / values.length;
+          final width = (constraints.maxWidth - end) / values.length;
+          // Under the end segment the thumb narrows to it
+          final (left, thumbWidth) = endSelected ? (values.length * width, end) : (index * width, width);
           return Stack(
             children: [
               TweenAnimationBuilder<double>(
-                tween: Tween(end: index.toDouble()),
+                tween: Tween(end: thumbWidth),
                 duration: _slide,
                 curve: _slideCurve,
-                builder: (context, at, child) => Transform.translate(offset: Offset(at * width, 0), child: child),
-                child: Container(
-                  width: width,
-                  decoration: BoxDecoration(color: thumb, borderRadius: BorderRadius.circular(17)),
+                builder: (context, thumbWidth, child) => TweenAnimationBuilder<double>(
+                  tween: Tween(end: left),
+                  duration: _slide,
+                  curve: _slideCurve,
+                  builder: (context, at, child) => Transform.translate(offset: Offset(at, 0), child: child),
+                  child: Container(
+                    width: thumbWidth,
+                    decoration: BoxDecoration(color: thumb, borderRadius: BorderRadius.circular(17)),
+                  ),
                 ),
               ),
               Row(
@@ -99,6 +120,33 @@ class SlidingSegments<T> extends StatelessWidget {
                         ),
                       ),
                     ),
+                  if (endIcon case final symbol?) ...[
+                    // A thin line before it, hidden while the thumb is on either side of it
+                    AnimatedOpacity(
+                      duration: _slide,
+                      opacity: endSelected || index == values.length - 1 ? 0 : 1,
+                      child: Container(width: 1, height: 18, color: palette.border),
+                    ),
+                    SizedBox(
+                      width: end - 1,
+                      child: Semantics(
+                        button: true,
+                        selected: endSelected,
+                        label: endLabel,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(17),
+                          onTap: onEnd,
+                          child: Center(
+                            child: Icon(
+                              symbol,
+                              size: 18,
+                              color: endSelected ? Colors.white : theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ],
