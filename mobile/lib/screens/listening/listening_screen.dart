@@ -421,7 +421,13 @@ class _ListeningScreenState extends State<ListeningScreen> {
                       gap,
                       GenreShiftCard(period: drawn, range: range, plays: plays),
                       gap,
-                      CollageCard(store: widget.store, plays: plays),
+                      CollageCard(
+                        store: widget.store,
+                        plays: plays,
+                        period: _period,
+                        offset: _offset,
+                        picked: _picked,
+                      ),
                       gap,
                       MusicAgeCard(
                         store: widget.store,

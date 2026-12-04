@@ -44,26 +44,7 @@ class PeriodBar extends StatelessWidget {
     this.canPick = true,
   });
 
-  String _title(BuildContext context) {
-    if (picked case final days?) {
-      final last = days.end.subtract(const Duration(days: 1));
-      if (DateUtils.isSameDay(days.start, last)) return context.dateFormat('d MMMM y').format(last);
-      final first = context.dateFormat(days.start.year == last.year ? 'd MMM' : 'd MMM y').format(days.start);
-      return '$first – ${context.dateFormat('d MMM y').format(last)}';
-    }
-    switch (period) {
-      case Period.week:
-        if (offset == 0) return context.t('period.this_week');
-        final last = range.end.subtract(const Duration(days: 1));
-        return '${context.dateFormat('d MMM').format(range.start)} – ${context.dateFormat('d MMM').format(last)}';
-      case Period.month:
-        return context.dateFormat('MMMM y').format(range.start);
-      case Period.year:
-        return '${range.start.year}';
-      case Period.all:
-        return context.t('period.all_time');
-    }
-  }
+  String _title(BuildContext context) => periodName(context, period, offset, range, picked);
 
   @override
   Widget build(BuildContext context) {
@@ -146,5 +127,27 @@ class PeriodBar extends StatelessWidget {
     );
     if (found == null) return;
     onPick!(DateRange(DateUtils.dateOnly(found.start), DateTime(found.end.year, found.end.month, found.end.day + 1)));
+  }
+}
+
+/// The period's name as the bar shows it: this week, a month, a year, all time or the days picked by hand
+String periodName(BuildContext context, Period period, int offset, DateRange range, DateRange? picked) {
+  if (picked case final days?) {
+    final last = days.end.subtract(const Duration(days: 1));
+    if (DateUtils.isSameDay(days.start, last)) return context.dateFormat('d MMMM y').format(last);
+    final first = context.dateFormat(days.start.year == last.year ? 'd MMM' : 'd MMM y').format(days.start);
+    return '$first – ${context.dateFormat('d MMM y').format(last)}';
+  }
+  switch (period) {
+    case Period.week:
+      if (offset == 0) return context.t('period.this_week');
+      final last = range.end.subtract(const Duration(days: 1));
+      return '${context.dateFormat('d MMM').format(range.start)} – ${context.dateFormat('d MMM').format(last)}';
+    case Period.month:
+      return context.dateFormat('MMMM y').format(range.start);
+    case Period.year:
+      return '${range.start.year}';
+    case Period.all:
+      return context.t('period.all_time');
   }
 }

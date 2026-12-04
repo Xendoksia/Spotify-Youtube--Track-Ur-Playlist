@@ -56,14 +56,16 @@ class ArtworkImage extends StatefulWidget {
             hero: hero,
             corner: corner);
 
-  ArtworkImage.album({Key? key, required String artist, required String album, double size = 44, String? hero})
+  ArtworkImage.album(
+      {Key? key, required String artist, required String album, double size = 44, String? hero, double? corner})
       : this(
             key: key,
             find: (a) => a.albumCover(artist, album),
             which: 'album|$artist|$album',
             name: album,
             size: size,
-            hero: hero);
+            hero: hero,
+            corner: corner);
 
   /// A YouTube video's thumbnail, from YouTube's public image address (no account or key)
   ArtworkImage.video({Key? key, required String id, required String name, double size = 44, double? corner})
