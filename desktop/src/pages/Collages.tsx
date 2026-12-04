@@ -161,7 +161,7 @@ function Polaroids({ albums, first }: { albums: CollageAlbum[]; first: string })
       {shown.map(({ album, index, spot: [x, y, w, rot] }) => (
         <Cover key={album.key} album={album} className="cl-polaroid"
                style={{ left: px(x), top: px(y), width: px(w), transform: `rotate(${rot}deg)` }}>
-          <span className="cl-note" style={{ fontSize: px(index ? 10 : 12), height: px(26), lineHeight: px(26) }}>
+          <span className="cl-note" style={{ fontSize: px(index ? 15 : 18), height: px(28), lineHeight: px(28) }}>
             {index ? `#${index + 1} · ${album.plays}` : `${first} · ${album.plays_text}`}
           </span>
         </Cover>
@@ -198,8 +198,8 @@ function Film({ albums }: { albums: CollageAlbum[] }) {
 
 /** A hand of cards: the lower places at the ends, number one last, in the middle and bigger */
 function Fan({ albums }: { albums: CollageAlbum[] }) {
-  const spots: [number, number, number][] = [[6, -39, 112], [5, 39, 112], [4, -26, 116], [3, 26, 116], [2, -13, 120],
-                                             [1, 13, 120], [0, 0, 132]];
+  const spots: [number, number, number][] = [[6, -30, 112], [5, 30, 112], [4, -20, 116], [3, 20, 116], [2, -10, 120],
+                                             [1, 10, 120], [0, 0, 132]];
   const top = albums[0];
   return (
     <div className="cl-fan">

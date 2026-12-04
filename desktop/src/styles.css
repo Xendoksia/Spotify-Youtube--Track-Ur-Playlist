@@ -16320,7 +16320,8 @@ a.trk-list-name:hover {
   display: block;
   color: #2b2b2b;
   text-align: center;
-  font-family: "Segoe Print", "Bradley Hand", cursive;
+  font-family: "Caveat", cursive;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
