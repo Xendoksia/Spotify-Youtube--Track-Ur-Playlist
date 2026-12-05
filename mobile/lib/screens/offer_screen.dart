@@ -1,12 +1,14 @@
 /// The Premium offer, as the desktop app's pages/Offer.tsx (canvas "teklif sayfası" D): three boxes, Premium with its
 /// monthly or yearly price picked inside it, lifetime and the free plan, one under the other on the phone, each
 /// with what it gives. The line of the lock the page was opened from is marked in the Premium box. Every lock opens
-/// it (data/plan.dart openPremium). Buying comes with the store, so the buttons wait until then and the prices are
-/// not set yet.
+/// it (data/plan.dart openPremium). The prices and the purchase come from Google Play (data/billing.dart), and while
+/// Play has none of the products (no store, nothing set up) the prices say Soon and the buttons wait.
 library;
 
 import 'package:flutter/material.dart';
+import 'package:in_app_purchase/in_app_purchase.dart' show ProductDetails;
 
+import '../data/billing.dart';
 import '../l10n/strings.dart';
 import '../state/app_controller.dart';
 import '../theme/palette.dart';
@@ -29,12 +31,32 @@ class OfferScreen extends StatefulWidget {
 
 class _OfferScreenState extends State<OfferScreen> {
   var _yearly = true;
+  final _billing = Billing.instance;
 
   @override
-  Widget build(BuildContext context) {
+  void initState() {
+    super.initState();
+    // Again on every opening: the trial may have been used since, or Play reached after a failed try
+    _billing.result = null;
+    _billing.load();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(listenable: _billing, builder: (context, _) => _page(context));
+
+  Widget _page(BuildContext context) {
     final premium = AppScope.of(context).premium;
     final palette = Palette.of(context);
     final billing = _yearly ? 'yearly' : 'monthly';
+    final store = _billing.state == BillingState.ready;
+    final plan = _yearly ? _billing.yearly : _billing.monthly;
+    final trial = _yearly && _billing.yearlyTrial;
+    final lifetime = _billing.lifetime;
+    VoidCallback? buy(ProductDetails? product) =>
+        premium || product == null || _billing.busy ? null : () => _billing.buy(product);
+    // Before Play answers the yearly plan is shown with its trial, as it is sold to an account that never had one
+    final tryFree = _yearly && (trial || !store);
+    final terms = _yearly && !tryFree ? 'yearly_paid' : billing;
     return Scaffold(
       appBar: AppBar(title: Text(context.t('premium.title'))),
       body: ListView(
@@ -51,11 +73,11 @@ class _OfferScreenState extends State<OfferScreen> {
             name: context.t('offer.premium.name'),
             about: context.t('offer.premium.about'),
             picker: _Billing(yearly: _yearly, onChanged: (yearly) => setState(() => _yearly = yearly)),
-            price: context.t('offer.soon'),
+            price: plan == null ? context.t('offer.soon') : _billing.priceOf(plan),
             per: context.t('offer.per.$billing'),
             button: FilledButton(
-              onPressed: null,
-              child: Text(premium ? context.t('offer.current') : context.t(_yearly ? 'offer.try' : 'offer.subscribe')),
+              onPressed: buy(plan),
+              child: Text(premium ? context.t('offer.current') : context.t(tryFree ? 'offer.try' : 'offer.subscribe')),
             ),
             heading: context.t('offer.and_more'),
             lines: [for (final line in premiumLines) (context.t('offer.premium.$line'), line == widget.feature)],
@@ -64,9 +86,9 @@ class _OfferScreenState extends State<OfferScreen> {
           _Box(
             name: context.t('offer.lifetime.name'),
             about: context.t('offer.lifetime.about'),
-            price: context.t('offer.soon'),
+            price: lifetime == null ? context.t('offer.soon') : _billing.priceOf(lifetime),
             per: context.t('offer.once'),
-            button: OutlinedButton(onPressed: null, child: Text(context.t('offer.lifetime.buy'))),
+            button: OutlinedButton(onPressed: buy(lifetime), child: Text(context.t('offer.lifetime.buy'))),
             lines: [for (final line in lifetimeLines) (context.t('offer.lifetime.$line'), false)],
           ),
           const SizedBox(height: 18),
@@ -81,16 +103,47 @@ class _OfferScreenState extends State<OfferScreen> {
             plain: true,
           ),
           const SizedBox(height: 20),
-          Text(context.t('offer.terms.$billing'),
+          Text(context.t('offer.terms.$terms'),
               textAlign: TextAlign.center, style: TextStyle(color: palette.muted, fontSize: 12, height: 1.45)),
           const SizedBox(height: 4),
-          Text(context.t('premium.soon'), textAlign: TextAlign.center, style: TextStyle(color: palette.muted, fontSize: 12)),
-          Center(child: TextButton(onPressed: null, child: Text(context.t('offer.restore')))),
+          if (_billing.state == BillingState.unavailable)
+            Text(context.t('premium.soon'), textAlign: TextAlign.center, style: TextStyle(color: palette.muted, fontSize: 12)),
+          if (_billing.busy || _billing.state == BillingState.loading)
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Center(child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))),
+            ),
+          if (_billing.result case final result?)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                context.t('offer.${_resultKey[result]}'),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: result == BuyResult.failed || result == BuyResult.none ? palette.muted : palette.chart,
+                ),
+              ),
+            ),
+          Center(
+            child: TextButton(
+              onPressed: store && !_billing.busy ? _billing.restore : null,
+              child: Text(context.t('offer.restore')),
+            ),
+          ),
         ],
       ),
     );
   }
 }
+
+const _resultKey = {
+  BuyResult.pending: 'pending',
+  BuyResult.bought: 'thanks',
+  BuyResult.restored: 'restored',
+  BuyResult.none: 'none',
+  BuyResult.failed: 'failed',
+};
 
 /// One plan's box: its name and what it is for, the price, the button and what it gives
 class _Box extends StatelessWidget {

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../data/billing.dart';
 import '../data/history_import.dart';
 import '../data/membership.dart';
 import '../data/now_playing.dart';
@@ -372,8 +373,10 @@ class _MembershipCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: FilledButton(
-                    onPressed: () =>
-                        launchUrl(Uri.parse(manageSubscriptionUrl), mode: LaunchMode.externalApplication),
+                    onPressed: () async => launchUrl(
+                      await Billing.instance.manageUrl(AppScope.read(context).membership?['source'] as String?),
+                      mode: LaunchMode.externalApplication,
+                    ),
                     child: Text(context.t('profile.manage'), maxLines: 1, overflow: TextOverflow.ellipsis),
                   ),
                 ),

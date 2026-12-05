@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/billing.dart';
 import '../data/discover.dart';
 import '../data/mood.dart';
 import '../l10n/strings.dart';
@@ -56,6 +57,10 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     _nowPlaying.addListener(_songChanged);
     WidgetsBinding.instance.addObserver(this);
     showPremium.addListener(_openOffer);
+    // Play's purchases are listened to from here, as one can finish while the app was closed, and each one the
+    // server saves reads the plan again
+    Billing.instance.onPlanChanged = controller.syncPlan;
+    Billing.instance.start();
     refresh().whenComplete(_readySoon);
     _askAccess();
     // A new release's notification opens the Feed

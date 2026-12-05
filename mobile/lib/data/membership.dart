@@ -11,8 +11,9 @@ const membershipStores = {
   'stripe': 'Stripe',
 };
 
-/// Where a subscription is managed: Google Play's page of subscriptions
-const manageSubscriptionUrl = 'https://play.google.com/store/account/subscriptions';
+/// Where a subscription bought on the phone is managed: Google Play's page of this app's subscription
+const manageSubscriptionUrl =
+    'https://play.google.com/store/account/subscriptions?sku=songlog_premium&package=com.songlog.app';
 
 enum StopKind { since, trial, renew, until }
 
