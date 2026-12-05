@@ -16923,3 +16923,713 @@ button.discover-song-artist:hover {
   color: var(--added);
 }
 
+
+/* Share cards (components/ShareCard.tsx): 360 x 640, made into a 1080 x 1920 picture three times larger. Their
+   colors are their own, the same in the light and dark themes, as they are pictures. */
+@font-face {
+  font-family: "Anton";
+  src: url("./fonts/Anton.ttf") format("truetype");
+  font-weight: 400;
+  font-display: block;
+}
+
+.sc-card {
+  position: relative;
+  width: 360px;
+  height: 640px;
+  flex: none;
+  overflow: hidden;
+  box-sizing: border-box;
+  border-radius: 18px;
+  color: #e6e8eb;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  text-align: left;
+}
+
+.sc-card .picture {
+  display: block;
+  border-radius: 6px;
+  opacity: 1;
+}
+
+.sc-caption {
+  color: #c9ced6;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+
+.sc-caption.light {
+  position: absolute;
+  left: 24px;
+  top: 26px;
+  color: #e6dccd;
+}
+
+.sc-label {
+  margin-top: 4px;
+  color: #3fb950;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.sc-mark {
+  display: flex;
+  justify-content: space-between;
+  margin-top: auto;
+  color: #9aa1ab;
+  font-size: 11px;
+}
+
+.sc-mark strong {
+  color: #e6e8eb;
+}
+
+.sc-mark.dark strong {
+  color: #2b2622;
+}
+
+/* The list: the number one cover blurred behind */
+.sc-list {
+  background: #16181d;
+}
+
+.sc-list .sc-list-backdrop {
+  position: absolute;
+  inset: -40px;
+  width: 440px;
+  height: 440px;
+  object-fit: cover;
+  filter: blur(40px) saturate(1.4);
+  opacity: 0.55;
+}
+
+.sc-list-veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(22 24 29 / 0.2) 0%, #16181d 62%);
+}
+
+.sc-list-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 28px 24px;
+}
+
+.sc-list-stats {
+  display: flex;
+  gap: 18px;
+}
+
+.sc-list-stats strong {
+  display: block;
+  font-size: 30px;
+  line-height: 1;
+}
+
+.sc-list-stats span,
+.sc-grid-stats span {
+  color: #9aa1ab;
+  font-size: 12px;
+}
+
+.sc-list-songs {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sc-list-songs li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sc-list-songs .picture {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  object-fit: cover;
+}
+
+.sc-list-songs span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sc-list-songs strong,
+.sc-list-songs small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sc-list-songs strong {
+  font-size: 14px;
+}
+
+.sc-list-songs small {
+  color: #9aa1ab;
+  font-size: 12px;
+}
+
+.sc-rank {
+  width: 14px;
+  flex: none;
+  color: #9aa1ab;
+  font-weight: 700;
+}
+
+.sc-list-artists {
+  display: flex;
+  gap: 10px;
+}
+
+.sc-list-artists div {
+  width: 56px;
+  text-align: center;
+}
+
+.sc-list-artists .picture {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto;
+  border-radius: 26px;
+  object-fit: cover;
+}
+
+.sc-list-artists span {
+  display: block;
+  overflow: hidden;
+  margin-top: 4px;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The receipt */
+.sc-receipt-back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #2a2e36;
+}
+
+.sc-receipt {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 290px;
+  box-sizing: border-box;
+  padding: 22px 20px;
+  background: #f4f1ea;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.4);
+  color: #1f2328;
+  font-family: "Courier Prime", Consolas, monospace;
+  font-size: 12px;
+}
+
+.sc-receipt hr {
+  width: 100%;
+  margin: 5px 0;
+  border: 0;
+  border-top: 1px dashed #8a8f98;
+}
+
+.sc-receipt-head {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 4px;
+  text-align: center;
+}
+
+.sc-receipt-sub,
+.sc-receipt-center {
+  color: #555d6a;
+  text-align: center;
+}
+
+.sc-receipt-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sc-receipt-row span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sc-receipt-row.bold,
+.sc-receipt-row.total {
+  font-weight: 700;
+}
+
+.sc-receipt-row.total {
+  font-size: 14px;
+}
+
+.sc-receipt-artist {
+  overflow: hidden;
+  padding-left: 24px;
+  color: #555d6a;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sc-barcode {
+  display: flex;
+  gap: 2px;
+  height: 34px;
+  margin: 8px 10px 2px;
+}
+
+.sc-barcode span {
+  background: #1f2328;
+}
+
+/* The covers */
+.sc-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  background: #16181d;
+}
+
+.sc-grid-first,
+.sc-grid-two div {
+  position: relative;
+}
+
+.sc-grid-first .picture {
+  width: 100%;
+  height: 190px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.sc-grid-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sc-grid-two .picture {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.sc-grid-first span,
+.sc-grid-two span {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  left: 10px;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 4px #000;
+  white-space: nowrap;
+}
+
+.sc-grid-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  text-align: center;
+}
+
+.sc-grid-stats div {
+  padding: 8px 4px;
+  border-radius: 10px;
+  background: #1f2228;
+}
+
+.sc-grid-stats strong {
+  display: block;
+  font-size: 18px;
+}
+
+.sc-grid-artists {
+  color: #c9ced6;
+  font-size: 12px;
+}
+
+/* The festival poster */
+.sc-poster {
+  background: linear-gradient(180deg, #120a26 0%, #2b1145 38%, #7a1f4e 64%, #f06a3a 84%, #ffb35c 100%);
+  color: #fff4e8;
+}
+
+.sc-star {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 1px;
+  background: #fff;
+}
+
+.sc-sun {
+  position: absolute;
+  left: 70px;
+  top: 330px;
+  width: 220px;
+  height: 220px;
+  border-radius: 110px;
+  background: repeating-linear-gradient(180deg, #ffd27a 0 18px, transparent 18px 24px), linear-gradient(180deg, #ffe08a, #ff7a3d);
+  opacity: 0.95;
+}
+
+.sc-hills {
+  position: absolute;
+  right: 0;
+  bottom: 120px;
+  left: 0;
+}
+
+.sc-hills.far {
+  height: 120px;
+  background: #3a0f2e;
+  clip-path: polygon(0 60%, 18% 20%, 33% 55%, 52% 8%, 70% 50%, 85% 25%, 100% 55%, 100% 100%, 0 100%);
+}
+
+.sc-hills.near {
+  height: 70px;
+  background: #23091d;
+  clip-path: polygon(0 40%, 25% 75%, 45% 30%, 65% 70%, 82% 35%, 100% 60%, 100% 100%, 0 100%);
+}
+
+.sc-poster-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 20px 0;
+  text-align: center;
+}
+
+.sc-poster-dates {
+  padding: 4px 10px;
+  border: 1px solid rgb(255 244 232 / 0.6);
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.sc-poster-title,
+.sc-poster-head,
+.sc-poster-second,
+.sc-poster-third,
+.sc-ticket strong,
+.sc-ticket-stub {
+  font-family: Anton, Impact, sans-serif;
+  font-weight: 400;
+  letter-spacing: 1px;
+}
+
+.sc-poster-title {
+  margin-top: 12px;
+  color: #ffd27a;
+  font-size: 52px;
+  line-height: 1;
+  text-shadow: 0 3px 0 #b4362f, 0 8px 18px rgb(0 0 0 / 0.5);
+}
+
+.sc-poster-small {
+  margin-top: 12px;
+  color: #ffcfb0;
+  font-size: 10px;
+  letter-spacing: 3px;
+}
+
+.sc-poster-head {
+  font-size: 44px;
+  line-height: 1.05;
+  text-shadow: 0 4px 14px rgb(0 0 0 / 0.45);
+}
+
+.sc-poster-second {
+  font-size: 26px;
+  line-height: 1.15;
+}
+
+.sc-poster-third {
+  font-size: 19px;
+  line-height: 1.25;
+}
+
+.sc-poster-rest {
+  margin-top: 4px;
+  color: #ffe6d2;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  line-height: 1.5;
+}
+
+.sc-ticket {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  display: flex;
+  height: 86px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #fff4e8;
+  color: #2b1145;
+}
+
+.sc-ticket-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 14px;
+}
+
+.sc-ticket-label {
+  color: #b4362f;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.sc-ticket strong {
+  overflow: hidden;
+  font-size: 20px;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sc-ticket-main span:last-child {
+  color: #6a4a6e;
+  font-size: 10px;
+}
+
+.sc-ticket-stub {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 96px;
+  border-left: 2px dashed #c9a9b9;
+  font-size: 15px;
+}
+
+/* The cassette */
+.sc-cassette {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 30px 22px;
+  background: #e9e2d4;
+  color: #2b2622;
+}
+
+.sc-tape {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #2b2622;
+}
+
+.sc-tape-label {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #f4efe3;
+  font-family: Caveat, cursive;
+  font-size: 20px;
+}
+
+.sc-tape-window {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 10px;
+  border-radius: 30px;
+  background: #3a332d;
+}
+
+.sc-reel {
+  width: 46px;
+  height: 46px;
+  border-radius: 23px;
+  background: repeating-conic-gradient(#e9e2d4 0 20deg, #8a7f72 20deg 40deg);
+}
+
+.sc-tape-gap {
+  width: 70px;
+  height: 18px;
+  border-radius: 4px;
+  background: #1f1b17;
+}
+
+.sc-hand {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-family: Caveat, cursive;
+  font-size: 20px;
+  line-height: 1.15;
+}
+
+.sc-side-b {
+  margin-top: 6px;
+}
+
+.sc-cassette-total {
+  color: #6b6158;
+  font-size: 12px;
+}
+
+/* The polaroids */
+.sc-polaroids {
+  background: #2f2a26;
+}
+
+.sc-polaroid {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 10px 10px 34px;
+  background: #faf7f0;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.5);
+}
+
+.sc-polaroid .picture {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 0;
+  object-fit: cover;
+}
+
+.sc-polaroid span {
+  position: absolute;
+  right: 10px;
+  bottom: 6px;
+  left: 12px;
+  overflow: hidden;
+  color: #333;
+  font-family: Caveat, cursive;
+  font-size: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sc-polaroid-foot {
+  position: absolute;
+  right: 24px;
+  bottom: 22px;
+  left: 24px;
+  display: flex;
+  justify-content: space-between;
+  color: #b8ad9e;
+  font-size: 11px;
+}
+
+.sc-polaroid-foot strong {
+  color: #e6dccd;
+}
+
+/* The share window over the statistics: the designs on one side, the card on the other */
+.share-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 0.55);
+}
+
+.share-panel {
+  display: flex;
+  gap: 24px;
+  max-height: calc(100vh - 80px);
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.share-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 220px;
+}
+
+.share-side h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+
+.share-designs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.share-designs button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.share-designs button.selected {
+  border-color: var(--focus);
+  background: var(--selected);
+}
+
+.share-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.share-actions .button {
+  justify-content: center;
+}
+
+.share-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* The card as a picture (pages/Share.tsx ShareCardPage): the whole window, without rounded corners */
+.share-shot .sc-card {
+  border-radius: 0;
+}

@@ -27,6 +27,7 @@ declare global {
       storyAll: (id: string, count: number, look: StoryLook, name: string) => Promise<number>;
       onStoryProgress: (listener: (done: number, count: number) => void) => () => void;
       storyReady: () => void;
+      card: (design: string, period: string, offset: number) => Promise<string>;
       saveImage: (name: string, filter: string, dataUrl: string) => Promise<boolean>;
       capture: (rect: { x: number; y: number; width: number; height: number }) => Promise<string>;
       onEvent: (listener: (message: BackendEvent) => void) => () => void;

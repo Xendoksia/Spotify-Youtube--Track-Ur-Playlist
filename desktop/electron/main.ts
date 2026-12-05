@@ -77,6 +77,20 @@ interface StoryLook {
 const STORY_AT_ONCE = 3;
 
 async function storyPicture(id: string, slide: number, look: StoryLook): Promise<string> {
+  const scale = Math.min(2, Math.max(1, look.scale));
+  const search = `story=${encodeURIComponent(id)}&slide=${slide}${look.mark ? "" : "&mark=0"}`;
+  // The story page is 720 x 1280, drawn 1.5 times larger
+  return picture(search, 1080 * scale, 1920 * scale, 1.5 * scale);
+}
+
+/** A period's share card (pages/Share.tsx), 360 x 640 drawn three times larger as 1080 x 1920 */
+function cardPicture(design: string, period: string, offset: number): Promise<string> {
+  const search = `card=${encodeURIComponent(design)}&period=${encodeURIComponent(period)}&offset=${offset}`;
+  return picture(search, 1080, 1920, 3);
+}
+
+/** A page drawn in a hidden window at width x height, zoomed by zoom, once it says it is ready */
+async function picture(search: string, width: number, height: number, zoom: number): Promise<string> {
   // Off screen, so the window is not held to the screen's height and nothing shows
   const story = new BrowserWindow({
     width: 400,
@@ -87,8 +101,7 @@ async function storyPicture(id: string, slide: number, look: StoryLook): Promise
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true, offscreen: true },
   });
   try {
-    const scale = Math.min(2, Math.max(1, look.scale));
-    story.setContentSize(1080 * scale, 1920 * scale);
+    story.setContentSize(width, height);
     const ready = new Promise<void>((resolve) => {
       const listener = (event: Electron.IpcMainEvent) => {
         if (event.sender !== story.webContents) return;
@@ -101,10 +114,9 @@ async function storyPicture(id: string, slide: number, look: StoryLook): Promise
         resolve();
       }, STORY_WAIT_MS);
     });
-    const search = `story=${encodeURIComponent(id)}&slide=${slide}${look.mark ? "" : "&mark=0"}`;
     if (DEV) await story.loadURL(`http://127.0.0.1:5173?${search}`);
     else await story.loadFile(path.join(__dirname, "..", "dist", "index.html"), { search });
-    story.webContents.setZoomFactor(1.5 * scale);
+    story.webContents.setZoomFactor(zoom);
     await ready;
     return (await story.webContents.capturePage()).toDataURL();
   } finally {
@@ -318,6 +330,7 @@ async function start(): Promise<void> {
   // alone at 720 x 1280 in a hidden window drawn at one and a half (or three) times, says when its pictures are
   // in, and the window is captured
   ipcMain.handle("story", (_event, id: string, slide: number, look: StoryLook) => storyPicture(id, slide, look));
+  ipcMain.handle("card", (_event, design: string, period: string, offset: number) => cardPicture(design, period, offset));
   // Every slide of a summary as story pictures in the folder the person chooses, a few drawn at once, telling the
   // page how many are done ("story-progress"). The number saved, 0 when no folder was chosen
   ipcMain.handle("story-all", async (event, id: string, count: number, look: StoryLook, name: string) => {

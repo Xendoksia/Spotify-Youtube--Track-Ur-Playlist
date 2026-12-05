@@ -15,6 +15,7 @@ import { useOpenDetail } from "../navigation";
 import SearchBox from "../components/SearchBox";
 import RangePicker from "../components/RangePicker";
 import { ShowPremiumContext, usePlan } from "../components/Premium";
+import ShareDialog from "./Share";
 import { ListVisit } from "./TopList";
 import {
   Collage, Discoveries, Diversity, Genres, GenresData, GenreShift, Milestones, MusicAge, SectionsData, Streak, YearAgo,
@@ -99,6 +100,9 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
   const { t } = useTexts();
   const [period, setPeriod] = useState<string>("week");
   const [offset, setOffset] = useState(0);
+  // The share card window, over the period shown
+  const [sharing, setSharing] = useState(false);
+  const closeShare = useCallback(() => setSharing(false), []);
   const [data, error, loadOverview] = usePeriodData<OverviewData>("/api/overview", period, offset);
   const [sections, , loadSections] = usePeriodData<SectionsData>("/api/sections", period, offset);
   const [genres, , loadGenres] = usePeriodData<GenresData>("/api/genres", period, offset);
@@ -168,10 +172,14 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
         </button>
         <h1 className="period-title">{data?.title}</h1>
         <span className="spacer" />
+        <button className="button share-open" disabled={!data} onClick={() => setSharing(true)}>
+          <Icon name="share" />{t("share.button")}
+        </button>
         <SearchBox />
         <Inbox openSummary={openSummary} version={inboxVersion} />
       </header>
 
+      {sharing && <ShareDialog period={period} offset={offset} onClose={closeShare} />}
       {error && <p className="error">{error}</p>}
       {!data && !error && <OverviewSkeleton />}
       {data && (

@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld("tracker", {
     return () => ipcRenderer.removeListener("story-progress", handler);
   },
   storyReady: () => ipcRenderer.send("story-ready"),
+  card: (design: string, period: string, offset: number) => ipcRenderer.invoke("card", design, period, offset),
   saveImage: (name: string, filter: string, dataUrl: string) => ipcRenderer.invoke("save-image", name, filter, dataUrl),
   capture: (rect: { x: number; y: number; width: number; height: number }) => ipcRenderer.invoke("capture", rect),
   onEvent: (listener: (message: unknown) => void) => {
