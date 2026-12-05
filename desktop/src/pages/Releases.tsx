@@ -199,16 +199,18 @@ function shiftMonth(month: string, by: number) {
   return `${moved.getFullYear()}-${String(moved.getMonth() + 1).padStart(2, "0")}`;
 }
 
-/** The month's days from its first Monday on, six weeks, with the days of the months around it */
+/** The month's days from its first Monday on, five or six weeks, with the days of the months around it */
 function days(month: string) {
   const [year, number] = month.split("-").map(Number);
   const first = new Date(year, number - 1, 1);
   const start = new Date(year, number - 1, 1 - ((first.getDay() + 6) % 7));
-  return Array.from({ length: 42 }, (_, index) => {
+  const cells = Array.from({ length: 42 }, (_, index) => {
     const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + index);
     const iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
     return { iso, day: day.getDate(), inMonth: day.getMonth() === number - 1 };
   });
+  // A last week wholly in the next month is left out
+  return cells.slice(35).some((cell) => cell.inMonth) ? cells : cells.slice(0, 35);
 }
 
 function Calendar({ data }: { data: ReleasesData }) {

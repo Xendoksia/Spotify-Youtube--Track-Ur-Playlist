@@ -16512,6 +16512,10 @@ button.discover-song-artist:hover {
   margin-top: 10px;
 }
 
+.rel-actions .button {
+  text-decoration: none;
+}
+
 .rel-coming-card {
   margin: 0;
 }
