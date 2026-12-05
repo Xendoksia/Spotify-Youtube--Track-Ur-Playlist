@@ -132,6 +132,21 @@ export function checkoutPrice(period: unknown, hadTrial: boolean, prices: Paddle
   return undefined;
 }
 
+/** The prices a pricing preview gives, by plan: what is paid per period (a trial's free days not counted), in the
+ * buyer's currency as Paddle writes it */
+export function previewPrices(preview: Json, prices: PaddlePrices): Partial<Record<Period, string>> {
+  const found: Partial<Record<Period, string>> = {};
+  for (const line of preview?.details?.line_items ?? []) {
+    const id = line?.price?.id;
+    const total = line?.formatted_unit_totals?.total;
+    if (!id || !total) continue;
+    if (id === prices.monthly) found.monthly = total;
+    else if (id === prices.yearly || (id === prices.yearlyNoTrial && !found.yearly)) found.yearly = total;
+    else if (id === prices.lifetime) found.lifetime = total;
+  }
+  return found;
+}
+
 function paddlePeriod(item: Json, prices: PaddlePrices): Period {
   const id = item?.price?.id ?? item?.price_id;
   if (id && id === prices.monthly) return "monthly";

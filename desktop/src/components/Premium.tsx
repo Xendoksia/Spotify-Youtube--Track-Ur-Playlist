@@ -44,6 +44,9 @@ export interface PlanCardData {
   soon: string;
 }
 
+/** Sent on the window when the plan was read again outside a sync */
+export const PLAN_CHANGED = "plan-changed";
+
 /** The plan, read again after each sync (it may have changed on the account) */
 export function usePlanState(): Plan | null {
   const [plan, setPlan] = useState<Plan | null>(null);
@@ -54,6 +57,11 @@ export function usePlanState(): Plan | null {
   useEffect(() => window.tracker.onEvent((event) => {
     if (event.event === "synced" || event.event === "account") load();
   }), [load]);
+  // A purchase read on the offer page (Offer.tsx)
+  useEffect(() => {
+    window.addEventListener(PLAN_CHANGED, load);
+    return () => window.removeEventListener(PLAN_CHANGED, load);
+  }, [load]);
   return plan;
 }
 

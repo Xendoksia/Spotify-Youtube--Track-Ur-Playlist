@@ -1,11 +1,15 @@
 /** The Premium offer (chosen 2026-12-05, canvas "teklif sayfası" D): three boxes side by side, the free plan, Premium
  * with its monthly or yearly price picked inside it, and lifetime, each with what it gives. The line of the lock the
  * page was opened from is marked in the Premium box. Every lock and the profile's Change plan open it (App.tsx
- * showPremium). Buying comes with the store, so the buttons wait until then and the prices are not set yet. */
+ * showPremium). The prices and the checkout come from Paddle (api/premium.py): a button opens the checkout in the
+ * browser, and coming back to the window, or every few seconds while a checkout is open, reads the plan again until
+ * the purchase is there. While Paddle has no prices (nothing set up, no connection) they say Soon and the buttons
+ * wait. */
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { get, post } from "../api";
 import Icon from "../components/Icon";
-import { usePlan } from "../components/Premium";
+import { PLAN_CHANGED, usePlan } from "../components/Premium";
 import { useTexts } from "../i18n";
 
 // What the free plan gives, and what Premium adds, each line the key a lock opens the page with
@@ -15,6 +19,21 @@ export const PREMIUM_LINES = ["history", "discover", "lesser", "lists", "range",
 const LIFETIME_LINES = ["all", "renews", "devices"];
 
 type Billing = "monthly" | "yearly";
+
+interface Prices {
+  state: "ready" | "unavailable";
+  monthly: string | null;
+  yearly: string | null;
+  lifetime: string | null;
+  /** Whether the yearly plan still starts with the free days (the account never had them) */
+  trial: boolean;
+}
+
+type Message = "opened" | "thanks" | "failed" | "restored" | "none";
+
+// While a checkout is open in the browser the plan is read this often, and for this long at most
+const WAIT_SECONDS = 8;
+const WAIT_MINUTES = 20;
 
 function Lines({ prefix, lines, marked, open }: { prefix: string; lines: readonly string[]; marked?: string | null; open?: boolean }) {
   const { t } = useTexts();
@@ -33,6 +52,65 @@ export default function Offer({ feature, onClose }: { feature: string | null; on
   const { t } = useTexts();
   const premium = usePlan()?.premium ?? false;
   const [billing, setBilling] = useState<Billing>("yearly");
+  const [prices, setPrices] = useState<Prices | null>(null);
+  const [message, setMessage] = useState<Message | null>(null);
+  const [waiting, setWaiting] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    get<Prices>("/api/premium/prices").then(setPrices, () => setPrices(null));
+  }, []);
+
+  /** Reads the plan again; true when it is Premium now */
+  const reread = useCallback(async () => {
+    const found = await post<{ premium: boolean; changed: boolean }>("/api/premium/refresh", {});
+    if (found.changed) window.dispatchEvent(new Event(PLAN_CHANGED));
+    return found.premium;
+  }, []);
+
+  // Back from the browser, and every few seconds while a checkout is open (Paddle's webhook may come a little later)
+  useEffect(() => {
+    if (waiting === null) return;
+    const check = () => {
+      if (Date.now() - waiting > WAIT_MINUTES * 60_000) return setWaiting(null);
+      reread().then((now) => {
+        if (!now) return;
+        setWaiting(null);
+        setMessage("thanks");
+      }, () => {});
+    };
+    const timer = window.setInterval(check, WAIT_SECONDS * 1000);
+    window.addEventListener("focus", check);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", check);
+    };
+  }, [waiting, reread]);
+
+  const buy = (period: Billing | "lifetime") => {
+    setBusy(true);
+    setMessage(null);
+    post<{ url?: string; error?: string }>("/api/premium/checkout", { period })
+      .then(({ url }) => {
+        if (!url) return setMessage("failed");
+        window.open(url);
+        setMessage("opened");
+        setWaiting(Date.now());
+      }, () => setMessage("failed"))
+      .finally(() => setBusy(false));
+  };
+
+  const restore = () => {
+    setBusy(true);
+    setMessage(null);
+    reread().then((now) => setMessage(now ? "restored" : "none"), () => setMessage("none")).finally(() => setBusy(false));
+  };
+
+  const ready = prices?.state === "ready";
+  const price = (period: Billing | "lifetime") => (ready && prices?.[period]) || null;
+  const canBuy = (period: Billing | "lifetime") => !premium && !busy && price(period) !== null;
+  // Before the prices come the yearly plan is shown with its trial, as it is sold to an account that never had one
+  const tryFree = billing === "yearly" && (prices?.trial ?? true);
+  const terms = billing === "yearly" && !tryFree ? "yearly_paid" : billing;
   return (
     <div className="page offer">
       <header className="toolbar">
@@ -66,13 +144,16 @@ export default function Offer({ feature, onClose }: { feature: string | null; on
               <button key={name} role="radio" aria-checked={billing === name} className={billing === name ? "selected" : ""}
                       onClick={() => setBilling(name)}>
                 {t(`offer.${name}`)}
-                {name === "yearly" && <small>{t("offer.trial")}</small>}
+                {name === "yearly" && (prices?.trial ?? true) && <small>{t("offer.trial")}</small>}
               </button>
             ))}
           </div>
-          <div className="offer-price"><strong>{t("offer.soon")}</strong><span className="muted">{t(`offer.per.${billing}`)}</span></div>
-          <button className="button primary offer-button" disabled title={t("premium.soon")}>
-            {premium ? t("offer.current") : t(billing === "yearly" ? "offer.try" : "offer.subscribe")}
+          <div className="offer-price">
+            <strong>{price(billing) ?? t("offer.soon")}</strong><span className="muted">{t(`offer.per.${billing}`)}</span>
+          </div>
+          <button className="button primary offer-button" disabled={!canBuy(billing)} onClick={() => buy(billing)}
+                  title={ready ? undefined : t("premium.soon")}>
+            {premium ? t("offer.current") : t(tryFree ? "offer.try" : "offer.subscribe")}
           </button>
           <span className="offer-and muted">{t("offer.and_more")}</span>
           <Lines prefix="offer.premium" lines={PREMIUM_LINES} marked={feature} open />
@@ -83,18 +164,24 @@ export default function Offer({ feature, onClose }: { feature: string | null; on
             <h3>{t("offer.lifetime.name")}</h3>
             <span className="muted">{t("offer.lifetime.about")}</span>
           </div>
-          <div className="offer-price"><strong>{t("offer.soon")}</strong><span className="muted">{t("offer.once")}</span></div>
-          <button className="button offer-button" disabled title={t("premium.soon")}>{t("offer.lifetime.buy")}</button>
+          <div className="offer-price">
+            <strong>{price("lifetime") ?? t("offer.soon")}</strong><span className="muted">{t("offer.once")}</span>
+          </div>
+          <button className="button offer-button" disabled={!canBuy("lifetime")} onClick={() => buy("lifetime")}
+                  title={ready ? undefined : t("premium.soon")}>{t("offer.lifetime.buy")}</button>
           <Lines prefix="offer.lifetime" lines={LIFETIME_LINES} open />
         </section>
       </div>
 
       <div className="offer-foot">
         <span className="offer-terms muted">
-          <span>{t(`offer.terms.${billing}`)}</span>
-          <span>{t("premium.soon")}</span>
+          <span>{t(`offer.terms.${terms}`)}</span>
+          {prices?.state === "unavailable" && <span>{t("premium.soon")}</span>}
+          {message && <strong className={`offer-message ${message === "failed" || message === "none" ? "" : "good"}`}>
+            {t(`offer.${message}`)}
+          </strong>}
         </span>
-        <button className="link-button" disabled>{t("offer.restore")}</button>
+        <button className="link-button" disabled={busy} onClick={restore}>{t("offer.restore")}</button>
       </div>
     </div>
   );

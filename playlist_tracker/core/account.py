@@ -187,6 +187,17 @@ class AccountClient:
                 _session["token"] = None
             return self._call(f"/rest/v1/{path}", payload, self.access_token(), method, headers)
 
+    def function(self, name: str, payload: dict):
+        """A call to one of the project's Edge Functions (supabase/functions) as the logged-in user."""
+        try:
+            return self._call(f"/functions/v1/{name}", payload, self.access_token(), "POST")
+        except AccountError as error:
+            if error.status != 401:
+                raise
+            with _session_lock:
+                _session["token"] = None
+            return self._call(f"/functions/v1/{name}", payload, self.access_token(), "POST")
+
     def logout(self) -> None:
         try:
             if load_config().get("ACCOUNT_REFRESH_TOKEN"):

@@ -19,8 +19,6 @@ TOP_ARTISTS = 3
 
 # Where a paid membership is bought, as the store's webhook writes it in "source"
 STORES = {"google_play": "Google Play", "paddle": "Paddle", "lemon_squeezy": "Lemon Squeezy", "stripe": "Stripe"}
-# Where a subscription is managed: Google Play's page of subscriptions until the computer's store is chosen
-MANAGE_URL = "https://play.google.com/store/account/subscriptions"
 
 
 def _moment(iso: str | None) -> datetime | None:
@@ -118,7 +116,6 @@ def membership() -> dict | None:
         "share": share,
         "note": t("profile.paid_with", store=store) if store else t("profile.given"),
         "stops": stops,
-        "manage": MANAGE_URL,
     }
 
 

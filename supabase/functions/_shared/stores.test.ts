@@ -11,6 +11,7 @@ import {
   playNotice,
   playProduct,
   playSubscription,
+  previewPrices,
 } from "./stores.ts";
 
 const USER = "8b0f7a52-0000-4000-8000-000000000001";
@@ -170,4 +171,19 @@ test("Paddle's signature: the HMAC of ts:body, refused when altered, stale or mi
   assert.equal(await paddleSigned(`ts=${ts};h1=${h1}`, body, "other", now), false);
   assert.equal(await paddleSigned(`ts=${ts};h1=${h1}`, body, "pdl_secret", now + 600_000), false);
   assert.equal(await paddleSigned(null, body, "pdl_secret", now), false);
+});
+
+test("a pricing preview's prices by plan, in the buyer's currency", () => {
+  const preview = {
+    details: {
+      line_items: [
+        { price: { id: "pri_m" }, formatted_unit_totals: { total: "₺49,00" } },
+        { price: { id: "pri_y" }, formatted_unit_totals: { total: "₺399,00" } },
+        { price: { id: "pri_l" }, formatted_unit_totals: { total: "₺999,00" } },
+        { price: { id: "pri_other" }, formatted_unit_totals: { total: "₺1,00" } },
+      ],
+    },
+  };
+  assert.deepEqual(previewPrices(preview, prices), { monthly: "₺49,00", yearly: "₺399,00", lifetime: "₺999,00" });
+  assert.deepEqual(previewPrices({}, prices), {});
 });

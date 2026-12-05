@@ -51,8 +51,11 @@ interface Membership {
   share: number;
   note: string;
   stops: { label: string; date: string; done: boolean }[];
-  /** Where the subscription is managed (the store's page) */
-  manage: string;
+}
+
+/** Opens where the subscription is managed: Paddle's portal for one bought on the computer, Google Play's page else */
+function manage() {
+  post<{ url: string }>("/api/premium/manage", {}).then(({ url }) => window.open(url), () => {});
 }
 
 interface ProfilePage {
@@ -204,7 +207,7 @@ function MembershipCard({ membership }: { membership: Membership }) {
           <span className="muted">{membership.note}</span>
         </div>
         <div className="card-buttons">
-          <a className="button primary" href={membership.manage} target="_blank" rel="noreferrer">{t("profile.manage")}</a>
+          <button className="button primary" onClick={manage}>{t("profile.manage")}</button>
           <button className="button" onClick={() => showPremium()}>{t("profile.change")}</button>
         </div>
       </div>

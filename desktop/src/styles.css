@@ -4595,6 +4595,17 @@ select.field {
   font-size: 12px;
 }
 
+/* What the last checkout or restore came to */
+.offer-message {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.offer-message.good {
+  color: var(--added);
+}
+
 /* Without Premium the Premium card stands where the membership is, its list in two columns */
 .profile .plan-card {
   padding: 22px 28px;
