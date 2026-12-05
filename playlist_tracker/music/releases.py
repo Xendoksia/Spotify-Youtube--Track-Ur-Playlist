@@ -28,6 +28,8 @@ CACHE_PATH = ART_DIR / "releases.json"
 RECENT_DAYS = 30
 AHEAD_DAYS = 150
 MIN_PLAYS = 5
+# The most played artists whose every release brings a notification on its day (Premium)
+ALERT_ARTISTS = 20
 MIN_TRACKS = 2
 # An artist's releases are looked up again after this long
 REFRESH_SECONDS = 24 * 3600
@@ -176,6 +178,16 @@ def releases(today: date | None = None, db_path: Path = DB_PATH) -> dict:
     coming.sort(key=lambda r: (r["date"], r["rank"]))
     versions.sort(key=lambda r: r["date"], reverse=True)
     return {"out": out, "coming": coming, "versions": versions}
+
+
+def alerts(since: date, today: date, watched: list[dict], db_path: Path = DB_PATH) -> list[dict]:
+    """The releases to tell of: out after since up to today, by the ALERT_ARTISTS most played artists, or chosen to
+    be told of (watched, by id, any artist). Versions of earlier records are not told of."""
+    watched_ids = {str(w.get("id")) for w in watched}
+    top = {a["key"] for a in artists(db_path)[:ALERT_ARTISTS]}
+    found = releases(today, db_path)["out"]
+    return [r for r in found if since.isoformat() < r["date"] <= today.isoformat()
+            and (r["artist_key"] in top or r["id"] in watched_ids)]
 
 
 def fetch_cover(album_id: str) -> Path | None:

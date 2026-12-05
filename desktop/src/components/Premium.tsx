@@ -18,6 +18,9 @@ export interface Limits {
   history_days: number | null;
   custom_range: boolean;
   import_history: boolean;
+  release_artists: number | null;
+  release_ahead_days: number;
+  release_alerts: boolean;
   wrapped_mark: boolean;
   wrapped_scale: number;
   wrapped_all: boolean;

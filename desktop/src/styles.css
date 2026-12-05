@@ -16906,3 +16906,20 @@ button.discover-song-artist:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Asking for a notification on a coming release's day */
+.rel-watch {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 4px 12px;
+  font-size: 12px;
+}
+
+.rel-watch.on {
+  border-color: var(--added);
+  color: var(--added);
+}
+

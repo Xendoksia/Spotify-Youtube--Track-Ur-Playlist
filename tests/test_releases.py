@@ -1,5 +1,5 @@
 import unittest
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from unittest import mock
 
@@ -120,6 +120,42 @@ class ReleasesTest(ReleasesTestCase):
         self.assertIn("1 more coming later", page["locked_ahead"])
         self.assertIsNone(page["locked_artists"])
 
+
+    def alerted(self, config: dict, now: datetime) -> str | None:
+        """The release notification's text on a day, with the fake lookups and a config held in memory."""
+        if not getattr(self, "_looked_up", False):
+            self.found()
+            self._looked_up = True
+        i18n.set_language("en")
+        self.addCleanup(i18n.set_language, None)
+        artists, alerts = releases.artists, releases.alerts
+        with mock.patch.object(releases, "artists", lambda db_path=None: artists(self.db)),                 mock.patch.object(releases, "refresh", lambda today=None: False),                 mock.patch.object(releases, "alerts",
+                                  lambda since, today, watched: alerts(since, today, watched, self.db)),                 mock.patch.object(releases_api, "load_config", lambda: dict(config)),                 mock.patch.object(releases_api, "save_config", config.update),                 mock.patch.object(plan, "limits", lambda chosen=None: plan.LIMITS[plan.PREMIUM]):
+            return releases_api.alert(now)
+
+    def test_a_release_of_an_artist_played_most_is_told_of_once_on_its_day_from_ten(self):
+        config: dict = {}
+        self.assertIsNone(self.alerted(config, datetime(2026, 12, 4, 9)))
+        self.assertEqual(self.alerted(config, datetime(2026, 12, 4, 11)), "Starset put out a new album: Revelations")
+        self.assertEqual(config["RELEASES_ALERTED"], "2026-12-04")
+        self.assertIsNone(self.alerted(config, datetime(2026, 12, 4, 15)))
+
+    def test_a_release_asked_for_leaves_the_list_once_told_of(self):
+        config = {"RELEASES_WATCH": [{"id": "1", "title": "Revelations", "artist": "Starset", "date": "2026-12-04"}],
+                  "RELEASES_ALERTED": "2026-12-03"}
+        with mock.patch.object(releases, "ALERT_ARTISTS", 0):
+            self.assertEqual(self.alerted(config, datetime(2026, 12, 4, 11)), "Starset put out a new album: Revelations")
+        self.assertEqual(config["RELEASES_WATCH"], [])
+
+    def test_asking_for_a_notification_needs_premium(self):
+        config: dict = {}
+        with mock.patch.object(releases_api, "load_config", lambda: dict(config)),                 mock.patch.object(releases_api, "save_config", config.update):
+            with mock.patch.object(plan, "limits", lambda chosen=None: plan.LIMITS[plan.FREE]):
+                self.assertEqual(releases_api.watch({"id": "6", "watch": True}, TODAY), {"ok": False, "locked": True})
+            with mock.patch.object(plan, "limits", lambda chosen=None: plan.LIMITS[plan.PREMIUM]):
+                releases_api.watch({"id": "6", "title": "Next", "artist": "Starset", "date": "2027-03-19",
+                                    "watch": True}, TODAY)
+        self.assertEqual([w["id"] for w in config["RELEASES_WATCH"]], ["6"])
 
 if __name__ == "__main__":
     unittest.main()

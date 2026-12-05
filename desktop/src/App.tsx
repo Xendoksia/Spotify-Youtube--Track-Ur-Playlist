@@ -84,6 +84,8 @@ export default function App() {
     if (message.event === "appearance") location.search = `?section=${section}`;
     // The summary a notification opens shows in the Listening section
     if (message.event === "open-summary") setSection("listening");
+    // A new release's notification opens the Feed
+    if (message.event === "open-releases") setSection("releases");
   }), [section]);
 
   // The mini player's song and Discover's artists open in the Listening section, from any section, and closing

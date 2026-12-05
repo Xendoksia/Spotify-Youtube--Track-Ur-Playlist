@@ -17,7 +17,7 @@ import threading
 import time
 
 from playlist_tracker import background, migrate
-from playlist_tracker.api import server, wrapped as api_wrapped
+from playlist_tracker.api import releases as api_releases, server, wrapped as api_wrapped
 from playlist_tracker.api.account import Account
 from playlist_tracker.core import account, i18n, sync
 from playlist_tracker.core.config import BASE_DIR, load_config, save_config
@@ -28,6 +28,8 @@ _emit_lock = threading.Lock()
 PLAYS_LOOK_SECONDS = 2
 SUMMARY_FIRST_SECONDS = 60
 SUMMARY_LOOK_SECONDS = 600
+RELEASES_FIRST_SECONDS = 120
+RELEASES_LOOK_SECONDS = 1800
 
 
 def emit(event: str, **values) -> None:
@@ -96,6 +98,20 @@ def notify_summaries() -> None:
         time.sleep(SUMMARY_LOOK_SECONDS)
 
 
+def notify_releases() -> None:
+    """Once a day from 10:00, with Premium, say what the most played artists and the releases asked for put out
+    (api/releases.py alert); looked at every half hour, as the window may open later in the day."""
+    time.sleep(RELEASES_FIRST_SECONDS)
+    while True:
+        try:
+            message = api_releases.alert()
+            if message:
+                emit("notify", message=message, open="releases")
+        except Exception:  # offline or Deezer unavailable: looked at again later
+            pass
+        time.sleep(RELEASES_LOOK_SECONDS)
+
+
 def take_over_earlier_program() -> str | None:
     """In the installed desktop window: copy the earlier program's data the first time, and start this window
     with Windows in its place when the earlier one was. Returns what to tell about the copy."""
@@ -133,6 +149,7 @@ def main() -> None:
             tracker.start()
         threading.Thread(target=watch_plays, args=(tracker,), name="plays", daemon=True).start()
         threading.Thread(target=notify_summaries, name="summaries", daemon=True).start()
+        threading.Thread(target=notify_releases, name="release-alerts", daemon=True).start()
         # Plays stored without a listening time by an early version get their track's length
         threading.Thread(target=artwork.fill_missing_lengths, args=(lambda: emit("plays"),), name="lengths",
                          daemon=True).start()

@@ -10,12 +10,13 @@ from __future__ import annotations
 
 import threading
 import time
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Callable
 
 from playlist_tracker.api.overview import artist_url
 from playlist_tracker.api.recommend import spotify_search
-from playlist_tracker.core import plan
+from playlist_tracker.core import plan, sync
+from playlist_tracker.core.config import load_config, save_config
 from playlist_tracker.core.i18n import number, t
 from playlist_tracker.music import releases
 from playlist_tracker.music.text import month_name
@@ -26,6 +27,13 @@ FRESH_DAYS = 7
 LOOKUP_RETRY_SECONDS = 3600
 # The importance of each kind for the release on top: an album before an EP before a single
 KIND_ORDER = {"album": 0, "ep": 1, "single": 2}
+
+# Release notifications come from this hour on, not to wake anyone at midnight
+ALERT_HOUR = 10
+# Days looked back for releases not told of, when the app was not running on their day
+ALERT_DAYS_BACK = 3
+# The releases chosen to be told of, synced with the other devices
+WATCH = "RELEASES_WATCH"
 
 _lookup: threading.Thread | None = None
 _lookup_lock = threading.Lock()
@@ -68,11 +76,17 @@ def _kind(release: dict) -> str:
     return f"{kind} · {t('releases.songs', count=number(release['songs']))}"
 
 
-def _item(release: dict, today: date) -> dict:
+def _watched() -> set[str]:
+    return {str(w.get("id")) for w in load_config().get(WATCH) or []}
+
+
+def _item(release: dict, today: date, watched: set[str] = frozenset()) -> dict:
     day = date.fromisoformat(release["date"])
     coming = day > today
     cover = releases.cover_url(release["id"])
     return {
+        # A notification on its day was asked for
+        "watched": release["id"] in watched,
         "id": release["id"], "title": release["title"], "artist": release["artist"],
         "artist_key": release["artist_key"], "kind": release["type"], "kind_label": _kind(release),
         "date": release["date"], "date_label": _date_label(day, today),
@@ -109,6 +123,7 @@ def page(arrived: Callable[[], None], today: date | None = None) -> dict:
                 _lookup.start()
             looking = _lookup is not None
     found = releases.releases(today)
+    watched = _watched()
 
     # Without Premium only the most played artists, and only the next month ahead
     most = limits["release_artists"]
@@ -149,14 +164,70 @@ def page(arrived: Callable[[], None], today: date | None = None) -> dict:
         "loading": looking and not (out or coming),
         "empty": empty,
         "hero": hero_item,
-        "coming": [_item(r, today) for r in coming],
+        "coming": [_item(r, today, watched) for r in coming],
         "coming_versions": [_version(v, today) for v in coming_versions],
         "groups": groups,
         "versions": [_version(v, today) for v in out_versions],
-        "calendar": [_item(r, today) for r in out + coming],
+        "calendar": [_item(r, today, watched) for r in out + coming],
         "today": today.isoformat(),
         "first": (today - timedelta(days=releases.RECENT_DAYS)).isoformat(),
         "last": last.isoformat(),
         "locked_artists": t("releases.locked_artists", count=number(locked_artists)) if locked_artists else None,
         "locked_ahead": t("releases.locked_ahead", count=number(locked_ahead)) if locked_ahead else None,
     }
+
+
+def watch(body: dict, today: date | None = None) -> dict:
+    """Ask for a notification on a coming release's day, or no longer (Premium); kept with the other devices."""
+    if not plan.limits()["release_alerts"]:
+        return {"ok": False, "locked": True}
+    today = today or date.today()
+    oldest = (today - timedelta(days=ALERT_DAYS_BACK)).isoformat()
+    config = load_config()
+    watched = [w for w in config.get(WATCH) or [] if w.get("id") != body["id"] and w.get("date", "") >= oldest]
+    if body.get("watch"):
+        watched.append({key: body.get(key, "") for key in ("id", "title", "artist", "date")})
+    config[WATCH] = watched
+    sync.settings_changed(config)
+    save_config(config)
+    if sync.syncer:
+        sync.syncer.wake()
+    return {"ok": True}
+
+
+def _alert_text(found: list[dict]) -> str:
+    if len(found) == 1:
+        release = found[0]
+        return t("releases.alert.one", artist=release["artist"], title=release["title"],
+                 kind=t(f"releases.alert_kind.{release['type']}"))
+    names = list(dict.fromkeys(r["artist"] for r in found))
+    return t("releases.alert.many", count=number(len(found)), names=", ".join(names))
+
+
+def alert(now: datetime | None = None) -> str | None:
+    """Once a day from ALERT_HOUR on, with Premium: what the most played artists and the releases asked for put
+    out since the last time, looked up anew, as a notification's text, or None. The releases asked for that came
+    out leave the list."""
+    now = now or datetime.now()
+    if not plan.limits()["release_alerts"] or now.hour < ALERT_HOUR:
+        return None
+    today = now.date()
+    config = load_config()
+    last = config.get("RELEASES_ALERTED")
+    if last == today.isoformat():
+        return None
+    releases.refresh(today)
+    since = today - timedelta(days=1)
+    if last:
+        since = max(date.fromisoformat(last), today - timedelta(days=ALERT_DAYS_BACK))
+    found = releases.alerts(since, today, config.get(WATCH) or [])
+    config = load_config()
+    config["RELEASES_ALERTED"] = today.isoformat()
+    told = {r["id"] for r in found}
+    watched = config.get(WATCH) or []
+    if any(w.get("id") in told for w in watched):
+        config[WATCH] = [w for w in watched if w.get("id") not in told]
+        sync.settings_changed(config)
+    save_config(config)
+    return _alert_text(found) if found else None
+

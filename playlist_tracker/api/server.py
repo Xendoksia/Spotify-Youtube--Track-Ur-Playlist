@@ -58,6 +58,7 @@ class Api:
             ("GET", "/api/recommend/preview"):
                 lambda query, body: recommend.preview(query.get("artist", ""), query.get("title", "")),
             ("GET", "/api/releases"): lambda query, body: releases.page(self.found("releases")),
+            ("POST", "/api/releases/watch"): lambda query, body: releases.watch(body),
             ("GET", "/api/inbox"): lambda query, body: wrapped.inbox(),
             ("GET", "/api/wrapped"): lambda query, body: wrapped.summary(query["id"]),
             ("GET", "/api/wrapped/due"): lambda query, body: wrapped.due(query.get("force") == "1", query.get("theme")),

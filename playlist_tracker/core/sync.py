@@ -31,7 +31,7 @@ BATCH = 500
 OVERLAP = timedelta(minutes=2)
 
 # Settings that follow the user to every device; the others (tray, autostart, credentials) belong to a computer
-SYNCED_SETTINGS = ("LANGUAGE", "THEME", "DISCOVER_HIDDEN", "DISCOVER_FAME")
+SYNCED_SETTINGS = ("LANGUAGE", "THEME", "DISCOVER_HIDDEN", "DISCOVER_FAME", "RELEASES_WATCH")
 
 # The outcome of the last sync, for the account page: at (local time), sent, received, error
 last: dict = {}

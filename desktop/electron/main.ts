@@ -230,12 +230,14 @@ function onBackendEvent(message: BackendEvent): void {
       break;
     case "notify":
       if (Notification.isSupported()) {
-        // A click shows the window and opens the summary that is ready, while its day lasts
+        // A click shows the window and opens the summary that is ready, or the Feed of a new release, while its
+        // day lasts
         const notification = new Notification({ title: t("app.title"), body: String(message.message), icon: ICON });
+        const opens = message.open === "releases" ? "open-releases" : "open-summary";
         summaryNotices.add(notification);
         notification.on("click", () => {
           showWindow();
-          window?.webContents.send("backend-event", { event: "open-summary" });
+          window?.webContents.send("backend-event", { event: opens });
         });
         notification.show();
         const midnight = new Date();

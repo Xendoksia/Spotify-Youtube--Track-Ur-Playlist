@@ -3,12 +3,12 @@
  * blurred cover, then the coming ones with the days left and the rest by week and month. The calendar puts the
  * covers on their days. Every release opens in the Spotify app and plays its first song's preview in the window. */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { get, imageUrl } from "../api";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { get, imageUrl, post } from "../api";
 import Card from "../components/Card";
 import Icon from "../components/Icon";
 import Picture from "../components/Picture";
-import { PremiumLock } from "../components/Premium";
+import { PremiumLock, ShowPremiumContext, usePlan } from "../components/Premium";
 import { DiscoverSkeleton } from "../components/Skeleton";
 import { useTexts } from "../i18n";
 import { stopPreview } from "../preview";
@@ -37,6 +37,8 @@ interface Release {
   days_left: number | null;
   link: string;
   preview_title: string;
+  /** A notification on its day was asked for */
+  watched: boolean;
 }
 
 interface ReleasesData {
@@ -110,6 +112,29 @@ function Hero({ release, openArtist }: { release: NonNullable<ReleasesData["hero
   );
 }
 
+/** Ask for a notification on a coming release's day, or no longer; with Premium, else its offer */
+function WatchButton({ release }: { release: Release }) {
+  const { t } = useTexts();
+  const plan = usePlan();
+  const showPremium = useContext(ShowPremiumContext);
+  const [watched, setWatched] = useState(release.watched);
+  useEffect(() => setWatched(release.watched), [release.watched]);
+  const locked = plan ? !plan.limits.release_alerts : false;
+  const toggle = (event: React.MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (locked) return showPremium("releases");
+    setWatched(!watched);
+    post<{ ok: boolean }>("/api/releases/watch", { id: release.id, title: release.title, artist: release.artist,
+      date: release.date, watch: !watched }).catch(() => setWatched(watched));
+  };
+  return (
+    <button className={`button rel-watch${watched ? " on" : ""}`} onClick={toggle}>
+      <Icon name={locked ? "lock" : watched ? "check" : "bell"} />{t(watched ? "releases.watching" : "releases.watch")}
+    </button>
+  );
+}
+
 /** A coming release: the cover or, without one yet, the artist's photo dimmed under the days left */
 function Coming({ release }: { release: Release }) {
   const { t, number } = useTexts();
@@ -126,6 +151,7 @@ function Coming({ release }: { release: Release }) {
         <strong>{release.title}</strong>
         <span className="muted">{release.artist} · {release.kind_label}</span>
         <span className="muted">{release.date_label}</span>
+        <WatchButton release={release} />
       </span>
     </a>
   );
@@ -296,6 +322,7 @@ function Calendar({ data }: { data: ReleasesData }) {
                   <OpenButton release={release} />
                   {release.days_left === null && <PreviewButton artist={release.artist} title={release.preview_title} />}
                 </div>
+                {release.days_left !== null && <WatchButton release={release} />}
               </div>
             </div>
           ))}
