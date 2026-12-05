@@ -92,12 +92,22 @@ class _ReleasesScreenState extends State<ReleasesScreen> {
     });
     if (_working || !_artists.any((a) => cache.stale(a.key, now))) return;
     setState(() => _working = true);
+    // The tab fills as the artists come, at most every second
+    var shownAt = DateTime(0);
+    void show() {
+      if (!mounted || DateTime.now().difference(shownAt) < const Duration(seconds: 1)) return;
+      shownAt = DateTime.now();
+      setState(() => _found = releasesOf(cache, _artists, widget.store.plays, DateTime.now()));
+    }
     try {
-      if (await refreshReleases(cache, _artists, now) && mounted) {
-        setState(() => _found = releasesOf(cache, _artists, widget.store.plays, DateTime.now()));
-      }
+      await refreshReleases(cache, _artists, now, found: show);
     } finally {
-      if (mounted) setState(() => _working = false);
+      if (mounted) {
+        setState(() {
+          _found = releasesOf(cache, _artists, widget.store.plays, DateTime.now());
+          _working = false;
+        });
+      }
     }
   }
 
@@ -147,12 +157,18 @@ class _ReleasesScreenState extends State<ReleasesScreen> {
           const SizedBox(height: 2),
           Text(context.t('releases.intro'), style: TextStyle(color: palette.muted)),
           const SizedBox(height: 16),
-          if (!_ready || (_working && out.isEmpty && coming.isEmpty)) ...[
-            if (_working)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(context.t('releases.loading'), style: TextStyle(color: palette.muted)),
+          if (_working)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(
+                children: [
+                  const SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+                  const SizedBox(width: 10),
+                  Text(context.t('releases.loading'), style: TextStyle(color: palette.muted)),
+                ],
               ),
+            ),
+          if (!_ready || (_working && out.isEmpty && coming.isEmpty)) ...[
             const CardSkeleton(),
             const SizedBox(height: 12),
             const CardSkeleton(),

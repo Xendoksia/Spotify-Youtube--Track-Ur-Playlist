@@ -155,42 +155,56 @@ Future<Map<String, Object?>> lookUp(Deezer deezer, String name, DateTime now) as
     final today = DateTime(now.year, now.month, now.day);
     final first = isoDay(today.subtract(const Duration(days: recentDays)));
     final last = isoDay(today.add(const Duration(days: aheadDays)));
-    for (final album in await deezer.data('/artist/$id/albums', {'limit': '$albumsRead'})) {
-      final day = album['release_date'] as String? ?? '';
-      if (day.compareTo(first) < 0 || day.compareTo(last) > 0 || !releaseKinds.contains(album['record_type'])) continue;
-      final albumId = (album['id'] as num).toInt();
-      final released = day.compareTo(isoDay(today)) <= 0;
-      found.add({
-        'id': '$albumId',
-        'title': album['title'] as String? ?? '',
-        'type': album['record_type'],
-        'date': day,
-        'cover': album['cover_big'],
-        'tracks': released
-            ? [for (final t in await deezer.data('/album/$albumId/tracks', {'limit': '100'})) t['title'] as String? ?? '']
-            : <String>[],
-      });
-    }
+    final kept = [
+      for (final album in await deezer.data('/artist/$id/albums', {'limit': '$albumsRead'}))
+        if ((album['release_date'] as String? ?? '').compareTo(first) >= 0 &&
+            (album['release_date'] as String? ?? '').compareTo(last) <= 0 &&
+            releaseKinds.contains(album['record_type']))
+          album,
+    ];
+    // The songs of the ones out already, asked for together (Deezer's pace still kept by [Deezer.data])
+    found.addAll(await Future.wait([
+      for (final album in kept)
+        () async {
+          final albumId = (album['id'] as num).toInt();
+          final day = album['release_date'] as String;
+          return <String, Object?>{
+            'id': '$albumId',
+            'title': album['title'] as String? ?? '',
+            'type': album['record_type'],
+            'date': day,
+            'cover': album['cover_big'],
+            'tracks': day.compareTo(isoDay(today)) <= 0
+                ? [for (final t in await deezer.data('/album/$albumId/tracks', {'limit': '100'})) t['title'] as String? ?? '']
+                : <String>[],
+          };
+        }(),
+    ]));
   }
   return {'at': now.millisecondsSinceEpoch, 'releases': found};
 }
 
-/// Look up the artists not looked up in the last day; true when any was. Stops at Deezer's first error, as the rest
-/// would fail too, and keeps what came.
-Future<bool> refreshReleases(ReleaseCache cache, List<FollowedArtist> artists, DateTime now, {Deezer? deezer}) async {
+/// Look up the artists not looked up in the last day, all at once at Deezer's pace, the most played first; true
+/// when any was. [found] is told after each artist, so the tab fills as they come. An artist that fails (offline,
+/// Deezer's limit) is tried again on the next visit.
+Future<bool> refreshReleases(ReleaseCache cache, List<FollowedArtist> artists, DateTime now,
+    {Deezer? deezer, void Function()? found}) async {
   final client = deezer ?? Deezer();
   var changed = false;
-  for (final artist in artists) {
-    if (!cache.stale(artist.key, now)) continue;
-    try {
-      cache.artists[artist.key] = await lookUp(client, artist.name, now);
-    } catch (_) {
-      // Offline or Deezer's limit: tried again on the next visit
-      break;
-    }
-    changed = true;
-    await cache.save();
-  }
+  await Future.wait([
+    for (final artist in artists)
+      if (cache.stale(artist.key, now))
+        () async {
+          try {
+            cache.artists[artist.key] = await lookUp(client, artist.name, now);
+          } catch (_) {
+            return;
+          }
+          changed = true;
+          found?.call();
+        }(),
+  ]);
+  if (changed) await cache.save();
   return changed;
 }
 
