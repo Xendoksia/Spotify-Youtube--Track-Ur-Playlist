@@ -150,8 +150,9 @@ function Tile({ release, openArtist }: { release: Release; openArtist: (key: str
           {release.artist}
         </button>
         <span className="rel-tile-when">
-          <span className="rel-kind">{release.kind_label}</span>{release.date_label}{release.ago && ` · ${release.ago}`}
+          <span className="rel-kind">{release.kind_label}</span>{release.date_label}
         </span>
+        {release.ago && <span className="muted rel-tile-note">{release.ago}</span>}
         {release.singles && <span className="muted rel-tile-note">{release.singles}</span>}
       </div>
     </article>
