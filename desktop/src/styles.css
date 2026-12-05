@@ -16463,3 +16463,398 @@ button.discover-song-artist:hover {
   margin: 14px 0 0;
   font-size: 12px;
 }
+
+/* New releases (pages/Releases.tsx): the week's main release over its blurred cover, the coming ones beside it */
+.rel-top {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: 16px;
+}
+
+.rel-hero .hero-body {
+  gap: 24px;
+}
+
+.rel-hero-cover {
+  width: 200px;
+  height: 200px;
+  flex: none;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.3);
+}
+
+.rel-hero .hero-title {
+  font-size: 30px;
+  white-space: normal;
+}
+
+.rel-new {
+  color: var(--added);
+}
+
+.rel-artist {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.rel-artist:hover {
+  text-decoration: underline;
+}
+
+.rel-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.rel-coming-card {
+  margin: 0;
+}
+
+.rel-coming-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rel-coming {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.rel-coming-picture {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  flex: none;
+}
+
+.rel-coming-picture .picture {
+  width: 100%;
+  height: 100%;
+}
+
+/* A coming release's picture, or one without a cover yet: dimmed, as it is not out */
+.rel-dim {
+  filter: grayscale(0.5) brightness(0.55);
+}
+
+.rel-count {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 0.6);
+}
+
+.rel-count small {
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.rel-coming-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rel-coming-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rel-filter {
+  align-self: flex-start;
+}
+
+.rel-filter button,
+.rel-view button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 18px;
+}
+
+.rel-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rel-tile-cover {
+  position: relative;
+  display: block;
+}
+
+.rel-tile-cover .picture {
+  width: 100%;
+  aspect-ratio: 1;
+  height: auto;
+  border-radius: 10px;
+}
+
+.rel-badge {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgb(22 24 29 / 0.8);
+  color: #e6e8eb;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.rel-badge.new {
+  background: var(--added);
+  color: #16181d;
+  font-weight: 700;
+}
+
+.rel-badge .icon {
+  font-size: 10px;
+}
+
+.rel-tile-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-right: 34px;
+}
+
+.rel-tile-title {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rel-tile-meta {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rel-tile-play {
+  position: absolute;
+  right: 0;
+  bottom: 4px;
+}
+
+.rel-versions {
+  margin: 0;
+  font-size: 13px;
+}
+
+/* The calendar: the month's covers on their days, the picked day and the month beside it */
+.rel-calendar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.rel-calendar .card {
+  margin: 0;
+}
+
+.rel-month-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.rel-weekdays,
+.rel-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.rel-weekdays {
+  margin: 4px 0 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.rel-day {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+}
+
+.rel-day.outside {
+  background: transparent;
+  color: var(--muted);
+  opacity: 0.5;
+}
+
+.rel-day.has {
+  cursor: pointer;
+}
+
+.rel-day .picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+
+.rel-day.coming .picture {
+  filter: grayscale(0.5) brightness(0.55);
+}
+
+.rel-day.today {
+  box-shadow: inset 0 0 0 1px var(--muted);
+}
+
+.rel-day.picked {
+  outline: 2px solid var(--added);
+  outline-offset: 2px;
+}
+
+.rel-day-number {
+  position: absolute;
+  left: 8px;
+  top: 5px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rel-day.has .rel-day-number,
+.rel-day-more {
+  color: white;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.8);
+}
+
+.rel-day-more {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.rel-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.rel-day-release {
+  display: flex;
+  gap: 14px;
+}
+
+.rel-day-release + .rel-day-release {
+  margin-top: 14px;
+}
+
+.rel-day-cover {
+  width: 120px;
+  height: 120px;
+  flex: none;
+  border-radius: 10px;
+}
+
+.rel-day-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rel-month-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rel-month-list button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 6px 8px;
+  margin: 0 -8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rel-month-list button:hover,
+.rel-month-list button.picked {
+  background: var(--hover);
+}
+
+.rel-month-list .icon {
+  color: var(--added);
+}
+
+.rel-month-day {
+  width: 24px;
+  flex: none;
+  color: var(--muted);
+  font-weight: 700;
+  text-align: center;
+}
+
+.rel-month-cover {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 7px;
+}
+
+.rel-month-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+@media (max-width: 1100px) {
+  .rel-top,
+  .rel-calendar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,183 @@
+"""
+New releases of the artists played (the New releases section, chosen 2026-12-05): their albums, EPs and singles of
+the last RECENT_DAYS days and the coming ones Deezer already lists, up to AHEAD_DAYS ahead. An artist counts once
+played at least MIN_PLAYS times across at least MIN_TRACKS songs, so one heard by chance does not fill the list.
+
+Versions of an earlier record (remastered, instrumental, a cappella, deluxe and the like) are not releases of their
+own: they are kept apart, to be named in a line. A single that is on an album of the same artist in the list goes
+into that album. A release counts as heard when one of its songs was played. Deezer needs no account, and its
+answers are kept in artwork/releases.json and looked up again once a day.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import threading
+import time
+from datetime import date, timedelta
+from pathlib import Path
+from typing import Callable
+
+from playlist_tracker.music import artwork, listening
+from playlist_tracker.music.artwork import ART_DIR, SEARCH_URL, _get, _plain_title
+from playlist_tracker.music.listening import DB_PATH
+from playlist_tracker.music.recommend import _artist_entry, _data, fold, heard_songs, song_key
+
+CACHE_PATH = ART_DIR / "releases.json"
+RECENT_DAYS = 30
+AHEAD_DAYS = 150
+MIN_PLAYS = 5
+MIN_TRACKS = 2
+# An artist's releases are looked up again after this long
+REFRESH_SECONDS = 24 * 3600
+# Deezer lists an artist's releases newest first, mostly: enough of them to hold the last month and the coming ones
+ALBUMS_READ = 50
+TYPES = ("album", "ep", "single")
+VERSION = re.compile(r"\b(remaster(ed)?|instrumentals?|a ?cappellas?|acapellas?|deluxe|anniversary|expanded|"
+                     r"sped up|slowed|karaoke|re-?recorded|commentary)\b", re.IGNORECASE)
+
+_lock = threading.Lock()
+_cache: dict | None = None
+
+
+def _load() -> dict:
+    global _cache
+    if _cache is None:
+        try:
+            _cache = json.loads(CACHE_PATH.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            _cache = {}
+        _cache.setdefault("artists", {})
+        _cache.setdefault("covers", {})
+    return _cache
+
+
+def _save() -> None:
+    CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    temporary = CACHE_PATH.with_suffix(".tmp")
+    temporary.write_text(json.dumps(_cache, ensure_ascii=False), encoding="utf-8")
+    temporary.replace(CACHE_PATH)
+
+
+def artists(db_path: Path = DB_PATH) -> list[dict]:
+    """The artists whose releases are followed, most played first, each with its place among every artist played:
+    {key, name, rank, plays}."""
+    every = listening.credited_artists(db_path)
+    return [{"key": a["key"], "name": a["name"], "rank": index, "plays": a["plays"]}
+            for index, a in enumerate(every, 1) if a["plays"] >= MIN_PLAYS and a["tracks"] >= MIN_TRACKS]
+
+
+def is_version(title: str) -> bool:
+    """A new version of an earlier record rather than a release of its own."""
+    return bool(VERSION.search(title or ""))
+
+
+def plain(title: str) -> str:
+    """A title for matching: without version notes, case or accents, so "Faint - Live" matches "Faint"."""
+    return fold(_plain_title(title))
+
+
+def _stale(entry: dict | None) -> bool:
+    return not entry or time.time() - entry["at"] >= REFRESH_SECONDS
+
+
+def _tracks(get: Callable, album_id: int) -> list[str]:
+    return [t.get("title", "") for t in _data(get, f"{SEARCH_URL}/album/{album_id}/tracks?limit=100")]
+
+
+def look_up(name: str, today: date, get: Callable = _get) -> dict:
+    """An artist's releases from RECENT_DAYS ago to AHEAD_DAYS ahead, from Deezer: {at, releases: [{id, title,
+    type, date, tracks}]}, the songs of the ones out already. Raises LookupError when Deezer answers an error."""
+    artist_id = _artist_entry(name, get, fetch=True)["id"]
+    found = []
+    if artist_id:
+        first, last = (today - timedelta(days=RECENT_DAYS)).isoformat(), (today + timedelta(days=AHEAD_DAYS)).isoformat()
+        for album in _data(get, f"{SEARCH_URL}/artist/{artist_id}/albums?limit={ALBUMS_READ}"):
+            day = album.get("release_date") or ""
+            if not first <= day <= last or album.get("record_type") not in TYPES:
+                continue
+            released = day <= today.isoformat()
+            found.append({"id": album["id"], "title": album.get("title", ""), "type": album["record_type"],
+                          "date": day, "tracks": _tracks(get, album["id"]) if released else []})
+            if album.get("cover_big"):
+                with _lock:
+                    _load()["covers"][str(album["id"])] = album["cover_big"]
+    return {"at": time.time(), "releases": found}
+
+
+def refresh(today: date | None = None, get: Callable = _get, db_path: Path = DB_PATH) -> bool:
+    """Look up the artists not looked up in the last day; True when any was. Stops at Deezer's first error, as the
+    rest would fail too, and keeps what came."""
+    today = today or date.today()
+    changed = False
+    for artist in artists(db_path):
+        with _lock:
+            entry = _load()["artists"].get(artist["key"])
+        if not _stale(entry):
+            continue
+        try:
+            entry = look_up(artist["name"], today, get)
+        except Exception:  # offline or Deezer's limit: tried again on the next visit
+            break
+        with _lock:
+            _load()["artists"][artist["key"]] = entry
+            _save()
+        changed = True
+    return changed
+
+
+def needs_refresh(db_path: Path = DB_PATH) -> bool:
+    with _lock:
+        cached = _load()["artists"]
+    return any(_stale(cached.get(a["key"])) for a in artists(db_path))
+
+
+def cover_url(album_id: str) -> str | None:
+    with _lock:
+        return _load()["covers"].get(str(album_id))
+
+
+def releases(today: date | None = None, db_path: Path = DB_PATH) -> dict:
+    """What the section shows, from the kept lookups: {"out": releases out, newest first, "coming": coming ones,
+    soonest first, "versions": new versions of earlier records}. Each {id, title, type, date, artist, artist_key,
+    rank, heard, singles (singles of it in the list), first_track}."""
+    today = today or date.today()
+    first = (today - timedelta(days=RECENT_DAYS)).isoformat()
+    heard = heard_songs(db_path)
+    with _lock:
+        cached = dict(_load()["artists"])
+    out, coming, versions = [], [], []
+    for artist in artists(db_path):
+        found = [r for r in (cached.get(artist["key"]) or {}).get("releases", []) if r["date"] >= first]
+        # The songs of each album or EP out already, by its id, to find the singles that are on it
+        albums = {str(r["id"]): {plain(song) for song in r["tracks"]} for r in found
+                  if r["type"] != "single" and r["date"] <= today.isoformat() and not is_version(r["title"])}
+        items, singles = [], {}
+        for release in found:
+            item = {"id": str(release["id"]), "title": release["title"], "type": release["type"],
+                    "date": release["date"], "artist": artist["name"], "artist_key": artist["key"],
+                    "rank": artist["rank"], "singles": 0,
+                    "first_track": release["tracks"][0] if release["tracks"] else release["title"],
+                    "heard": any(song_key(artist["name"], song) in heard for song in release["tracks"])}
+            on_album = next((album_id for album_id, songs in albums.items() if plain(release["title"]) in songs), None)
+            if is_version(release["title"]):
+                versions.append(item)
+            elif release["date"] > today.isoformat():
+                coming.append(item)
+            elif release["type"] == "single" and on_album:
+                singles[on_album] = singles.get(on_album, 0) + 1
+            else:
+                items.append(item)
+        for item in items:
+            item["singles"] = singles.get(item["id"], 0)
+        out.extend(items)
+    out.sort(key=lambda r: (r["date"], -r["rank"]), reverse=True)
+    coming.sort(key=lambda r: (r["date"], r["rank"]))
+    versions.sort(key=lambda r: r["date"], reverse=True)
+    return {"out": out, "coming": coming, "versions": versions}
+
+
+def fetch_cover(album_id: str) -> Path | None:
+    """A release's cover, kept under artwork/releases, or None."""
+    return artwork._fetch_now(artwork._path("releases", str(album_id)), lambda: cover_url(album_id))

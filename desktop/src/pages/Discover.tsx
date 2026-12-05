@@ -144,7 +144,7 @@ function SpotifyLink({ href, label, artist, title }: { href: string; label: stri
 }
 
 /** Plays or stops the song's 30 second preview, with a ring filling as it plays */
-function PreviewButton({ artist, title, className = "" }: { artist: string; title: string; className?: string }) {
+export function PreviewButton({ artist, title, className = "" }: { artist: string; title: string; className?: string }) {
   const { t } = useTexts();
   const { state, progress, toggle } = usePreview(artist, title);
   const label = t(state === "none" ? "discover.preview_none" : state === "idle" ? "discover.preview" : "discover.preview_stop");

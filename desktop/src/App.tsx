@@ -7,6 +7,7 @@ import MiniPlayer from "./components/MiniPlayer";
 import { NowPlayingContext, useNowPlayingPoll } from "./nowPlaying";
 import Listening, { OpenRequest } from "./pages/Listening";
 import Discover from "./pages/Discover";
+import Releases from "./pages/Releases";
 import Account, { AccountContext, LoginScreen, useAccountState } from "./pages/Account";
 import { DialogProvider } from "./components/Dialog";
 import { PlanContext, ShowPremiumContext, usePlanState } from "./components/Premium";
@@ -15,11 +16,12 @@ import Help from "./pages/Help";
 import Offer from "./pages/Offer";
 import Settings, { NarrowContext, OpenSettingsContext } from "./pages/Settings";
 
-type Section = "listening" | "discover" | "account" | "settings" | "help" | "premium";
+type Section = "listening" | "releases" | "discover" | "account" | "settings" | "help" | "premium";
 
 // The sections of the sidebar, as in the Tk window: the app's own at the top, the rest at the bottom
 const SECTIONS: { name: Section; label: string; icon: IconName; bottom?: boolean }[] = [
   { name: "listening", label: "nav.listening", icon: "stats" },
+  { name: "releases", label: "nav.releases", icon: "disc" },
   { name: "discover", label: "nav.discover", icon: "discover" },
   { name: "account", label: "nav.account", icon: "account", bottom: true },
   { name: "help", label: "nav.help", icon: "help", bottom: true },
@@ -162,6 +164,7 @@ export default function App() {
         <main className="main">
           <div className="content">
             <div hidden={section !== "listening"}><Listening request={request} /></div>
+            <Releases hidden={section !== "releases"} openArtist={(key) => openPage("artist_key", key)} />
             <Discover hidden={section !== "discover"} openArtist={(key) => openPage("artist_key", key)} />
             <div hidden={section !== "account"}><Account onLoggedOut={() => setLoginScreen(true)} /></div>
             {section === "help" && <Help />}

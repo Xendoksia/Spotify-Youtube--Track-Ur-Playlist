@@ -14,11 +14,11 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import parse_qs, urlparse
 
-from playlist_tracker.api import detail, listening, overview, recommend, search, sections, settings, wrapped
+from playlist_tracker.api import detail, listening, overview, recommend, releases, search, sections, settings, wrapped
 from playlist_tracker.api.account import AVATAR_PATH, Account
 from playlist_tracker.core import i18n, plan
 from playlist_tracker.core.config import load_config
-from playlist_tracker.music import artwork
+from playlist_tracker.music import artwork, releases as music_releases
 
 
 class Api:
@@ -57,6 +57,7 @@ class Api:
             ("POST", "/api/recommend/fame"): lambda query, body: recommend.set_fame(body["fame"]),
             ("GET", "/api/recommend/preview"):
                 lambda query, body: recommend.preview(query.get("artist", ""), query.get("title", "")),
+            ("GET", "/api/releases"): lambda query, body: releases.page(self.found("releases")),
             ("GET", "/api/inbox"): lambda query, body: wrapped.inbox(),
             ("GET", "/api/wrapped"): lambda query, body: wrapped.summary(query["id"]),
             ("GET", "/api/wrapped/due"): lambda query, body: wrapped.due(query.get("force") == "1", query.get("theme")),
@@ -139,11 +140,16 @@ class Api:
             return artwork.fetch_cover(query.get("artist", ""), query.get("album", ""), query.get("name", ""))
         if path == "/api/artist-photo":
             return artwork.fetch_artist(query.get("name", ""))
+        if path == "/api/release-cover":
+            return music_releases.fetch_cover(query.get("id", ""))
         if path == "/api/video-thumbnail":
             return artwork.fetch_video_thumbnail(query.get("id", ""))
         if path == "/api/avatar":
             return AVATAR_PATH if AVATAR_PATH.exists() else None
         return None
+
+
+IMAGE_PATHS = ("/api/cover", "/api/artist-photo", "/api/release-cover", "/api/video-thumbnail", "/api/avatar")
 
 
 def handler_for(api: Api):
@@ -185,7 +191,7 @@ def handler_for(api: Api):
             query = {k: v[0] for k, v in parse_qs(url.query).items()}
             if not self._allowed(query):
                 return self._json(403, {"error": "forbidden"})
-            if method == "GET" and url.path in ("/api/cover", "/api/artist-photo", "/api/video-thumbnail", "/api/avatar"):
+            if method == "GET" and url.path in IMAGE_PATHS:
                 path = api.image(url.path, query)
                 if path is None:
                     return self._send(404, b"", "image/jpeg")
