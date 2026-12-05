@@ -9,12 +9,20 @@ from __future__ import annotations
 
 from playlist_tracker.api.overview import artist_url, bounds, cover_url, title
 from playlist_tracker.core import account, plan
+from playlist_tracker.core import i18n
 from playlist_tracker.core.i18n import number, t
 from playlist_tracker.music import listening
 
 DESIGNS = ("list", "receipt", "grid", "poster", "cassette", "polaroid")
 TOP_SONGS = 5
 TOP_ARTISTS = 9
+
+
+def upper(text: str) -> str:
+    """Capitals as the language writes them: Deniz is DENİZ in Turkish."""
+    if i18n.current() == "tr":
+        text = text.replace("i", "İ").replace("ı", "I")
+    return text.upper()
 
 
 def card(period: str, offset: int) -> dict:
@@ -37,7 +45,7 @@ def card(period: str, offset: int) -> dict:
         "tracks": number(found["tracks"]),
         "artists": number(found["artists"]),
         "more_artists": max(0, found["artists"] - TOP_ARTISTS),
-        "fest": t("share.fest", name=name[0].upper()) if name else t("share.fest_plain"),
+        "fest": t("share.fest", name=upper(name[0])) if name else t("share.fest_plain"),
         "songs": [{"title": r["name"], "artist": r["artist"], "plays": r["plays"],
                    "image": cover_url(r["artist"], r.get("album"), r["name"])}
                   for r in listening.top_tracks(start, end, TOP_SONGS)],
