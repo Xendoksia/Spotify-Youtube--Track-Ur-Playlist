@@ -1,0 +1,259 @@
+/// New releases of the artists played, the Feed tab, as the desktop app's music/releases.py: their albums, EPs and
+/// singles of the last [recentDays] days and the coming ones Deezer already lists, up to [aheadDays] ahead. An
+/// artist counts once played at least [minPlays] times across at least [minTracks] songs.
+///
+/// Versions of an earlier record (remastered, instrumental, deluxe and the like) are kept apart, to be named in a
+/// line. A single that is on an album of the same artist in the list goes into that album. A release counts as
+/// heard when one of its songs was played. Deezer's answers are kept in the settings and looked up again once a day.
+library;
+
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'discover.dart' show Deezer, songKey;
+import 'models.dart';
+import 'search.dart' show fold;
+import 'stats.dart' show plainTitle;
+
+const recentDays = 30;
+const aheadDays = 150;
+const minPlays = 5;
+const minTracks = 2;
+
+/// An artist's releases are looked up again after this long
+const refreshAfter = Duration(hours: 24);
+
+/// Enough of an artist's releases to hold the last month and the coming ones
+const albumsRead = 50;
+const releaseKinds = ['album', 'ep', 'single'];
+final _version = RegExp(
+    r'\b(remaster(ed)?|instrumentals?|a ?cappellas?|acapellas?|deluxe|anniversary|expanded|sped up|slowed|karaoke|'
+    r're-?recorded|commentary)\b',
+    caseSensitive: false);
+const _cacheKey = 'RELEASES_CACHE';
+
+/// An artist whose releases are followed, with its place among every artist played
+typedef FollowedArtist = ({String key, String name, int rank, int plays});
+
+/// The artists whose releases are followed, most played first
+List<FollowedArtist> followedArtists(List<Play> plays) {
+  final solo = knownArtists(plays.map((p) => p.artist));
+  final found = <String, ({String name, int plays, Set<String> tracks})>{};
+  for (final play in plays) {
+    for (final part in credited(play.artist, solo)) {
+      final entry = found[textKey(part)] ?? (name: part, plays: 0, tracks: <String>{});
+      entry.tracks.add(play.trackKey);
+      found[textKey(part)] = (name: entry.name, plays: entry.plays + 1, tracks: entry.tracks);
+    }
+  }
+  final every = found.entries.toList()..sort((a, b) => b.value.plays.compareTo(a.value.plays));
+  return [
+    for (final (index, e) in every.indexed)
+      if (e.value.plays >= minPlays && e.value.tracks.length >= minTracks)
+        (key: e.key, name: e.value.name, rank: index + 1, plays: e.value.plays),
+  ];
+}
+
+/// A new version of an earlier record rather than a release of its own
+bool isVersion(String title) => _version.hasMatch(title);
+
+/// A title for matching: without version notes, case or accents
+String plainOf(String title) => fold(plainTitle(title));
+
+String isoDay(DateTime day) =>
+    '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+
+/// One release as the tab shows it
+class Release {
+  final String id;
+  final String title;
+
+  /// album, ep or single
+  final String kind;
+
+  /// YYYY-MM-DD
+  final String date;
+  final String artist;
+  final String artistKey;
+  final int rank;
+  final bool heard;
+
+  /// Singles of it that came out before, in the list no more
+  final int singles;
+
+  /// How many songs, 0 before it is out
+  final int songs;
+  final String firstTrack;
+  final String? cover;
+
+  const Release({
+    required this.id,
+    required this.title,
+    required this.kind,
+    required this.date,
+    required this.artist,
+    required this.artistKey,
+    required this.rank,
+    this.heard = false,
+    this.singles = 0,
+    this.songs = 0,
+    required this.firstTrack,
+    this.cover,
+  });
+
+  DateTime get day => DateTime.parse(date);
+}
+
+class Releases {
+  /// Out already, newest first
+  final List<Release> out;
+
+  /// Coming, soonest first
+  final List<Release> coming;
+
+  /// New versions of earlier records, newest first
+  final List<Release> versions;
+
+  const Releases(this.out, this.coming, this.versions);
+
+  static const empty = Releases([], [], []);
+}
+
+/// The lookups kept: by artist key {at, releases: [{id, title, type, date, tracks, cover}]}
+class ReleaseCache {
+  final Map<String, Map<String, Object?>> artists;
+
+  ReleaseCache(this.artists);
+
+  static Future<ReleaseCache> load() async {
+    final prefs = await SharedPreferences.getInstance();
+    try {
+      final saved = (jsonDecode(prefs.getString(_cacheKey) ?? '{}') as Map).cast<String, Object?>();
+      return ReleaseCache({for (final e in saved.entries) e.key: (e.value as Map).cast<String, Object?>()});
+    } catch (_) {
+      return ReleaseCache({});
+    }
+  }
+
+  Future<void> save() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_cacheKey, jsonEncode(artists));
+  }
+
+  bool stale(String key, DateTime now) {
+    final at = artists[key]?['at'] as int?;
+    return at == null || now.difference(DateTime.fromMillisecondsSinceEpoch(at)) >= refreshAfter;
+  }
+}
+
+/// An artist's releases from [recentDays] ago to [aheadDays] ahead, from Deezer, the songs of the ones out already
+Future<Map<String, Object?>> lookUp(Deezer deezer, String name, DateTime now) async {
+  final id = await deezer.artistId(name);
+  final found = <Map<String, Object?>>[];
+  if (id != null) {
+    final today = DateTime(now.year, now.month, now.day);
+    final first = isoDay(today.subtract(const Duration(days: recentDays)));
+    final last = isoDay(today.add(const Duration(days: aheadDays)));
+    for (final album in await deezer.data('/artist/$id/albums', {'limit': '$albumsRead'})) {
+      final day = album['release_date'] as String? ?? '';
+      if (day.compareTo(first) < 0 || day.compareTo(last) > 0 || !releaseKinds.contains(album['record_type'])) continue;
+      final albumId = (album['id'] as num).toInt();
+      final released = day.compareTo(isoDay(today)) <= 0;
+      found.add({
+        'id': '$albumId',
+        'title': album['title'] as String? ?? '',
+        'type': album['record_type'],
+        'date': day,
+        'cover': album['cover_big'],
+        'tracks': released
+            ? [for (final t in await deezer.data('/album/$albumId/tracks', {'limit': '100'})) t['title'] as String? ?? '']
+            : <String>[],
+      });
+    }
+  }
+  return {'at': now.millisecondsSinceEpoch, 'releases': found};
+}
+
+/// Look up the artists not looked up in the last day; true when any was. Stops at Deezer's first error, as the rest
+/// would fail too, and keeps what came.
+Future<bool> refreshReleases(ReleaseCache cache, List<FollowedArtist> artists, DateTime now, {Deezer? deezer}) async {
+  final client = deezer ?? Deezer();
+  var changed = false;
+  for (final artist in artists) {
+    if (!cache.stale(artist.key, now)) continue;
+    try {
+      cache.artists[artist.key] = await lookUp(client, artist.name, now);
+    } catch (_) {
+      // Offline or Deezer's limit: tried again on the next visit
+      break;
+    }
+    changed = true;
+    await cache.save();
+  }
+  return changed;
+}
+
+/// What the tab shows, from the kept lookups
+Releases releasesOf(ReleaseCache cache, List<FollowedArtist> artists, List<Play> plays, DateTime now) {
+  final today = isoDay(now);
+  final first = isoDay(DateTime(now.year, now.month, now.day).subtract(const Duration(days: recentDays)));
+  final heard = {for (final play in plays) songKey(play.artist, play.name)};
+  final out = <Release>[], coming = <Release>[], versions = <Release>[];
+  for (final artist in artists) {
+    final found = [
+      for (final r in (cache.artists[artist.key]?['releases'] as List?) ?? const [])
+        if (((r as Map)['date'] as String).compareTo(first) >= 0) r.cast<String, Object?>(),
+    ];
+    List<String> tracksOf(Map<String, Object?> r) => ((r['tracks'] as List?) ?? const []).cast<String>();
+    // The songs of each album or EP out already, by its id, to find the singles that are on it
+    final albums = {
+      for (final r in found)
+        if (r['type'] != 'single' && (r['date'] as String).compareTo(today) <= 0 && !isVersion(r['title'] as String))
+          r['id'] as String: {for (final song in tracksOf(r)) plainOf(song)},
+    };
+    final items = <Map<String, Object?>>[];
+    final singles = <String, int>{};
+    for (final r in found) {
+      final title = r['title'] as String;
+      final onAlbum = albums.entries.where((a) => a.value.contains(plainOf(title))).map((a) => a.key).firstOrNull;
+      if (isVersion(title)) {
+        items.add({...r, 'as': 'version'});
+      } else if ((r['date'] as String).compareTo(today) > 0) {
+        items.add({...r, 'as': 'coming'});
+      } else if (r['type'] == 'single' && onAlbum != null) {
+        singles[onAlbum] = (singles[onAlbum] ?? 0) + 1;
+      } else {
+        items.add({...r, 'as': 'out'});
+      }
+    }
+    for (final r in items) {
+      final tracks = tracksOf(r);
+      final release = Release(
+        id: r['id'] as String,
+        title: r['title'] as String,
+        kind: r['type'] as String,
+        date: r['date'] as String,
+        artist: artist.name,
+        artistKey: artist.key,
+        rank: artist.rank,
+        heard: tracks.any((song) => heard.contains(songKey(artist.name, song))),
+        singles: singles[r['id']] ?? 0,
+        songs: tracks.length,
+        firstTrack: tracks.isNotEmpty ? tracks.first : r['title'] as String,
+        cover: r['cover'] as String?,
+      );
+      (switch (r['as']) { 'version' => versions, 'coming' => coming, _ => out }).add(release);
+    }
+  }
+  out.sort((a, b) {
+    final byDate = b.date.compareTo(a.date);
+    return byDate != 0 ? byDate : a.rank.compareTo(b.rank);
+  });
+  coming.sort((a, b) {
+    final byDate = a.date.compareTo(b.date);
+    return byDate != 0 ? byDate : a.rank.compareTo(b.rank);
+  });
+  versions.sort((a, b) => b.date.compareTo(a.date));
+  return Releases(out, coming, versions);
+}

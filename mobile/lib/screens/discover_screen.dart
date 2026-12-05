@@ -492,12 +492,12 @@ class _TopPick extends StatelessWidget {
 }
 
 /// Plays or stops a song's 30 second preview, with a ring filling as it plays
-class _PreviewButton extends StatelessWidget {
+class PreviewButton extends StatelessWidget {
   final String artist;
   final String title;
   final double size;
 
-  const _PreviewButton({required this.artist, required this.title, this.size = 36});
+  const PreviewButton({super.key, required this.artist, required this.title, this.size = 36});
 
   @override
   Widget build(BuildContext context) {
@@ -573,7 +573,7 @@ class _TrackRow extends StatelessWidget {
                 ArtworkImage.cover(artist: artist, album: '', name: title, size: 40, artistFallback: true),
                 const SizedBox(width: 10),
                 Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                _PreviewButton(artist: artist, title: title),
+                PreviewButton(artist: artist, title: title),
               ],
             ),
           ),
@@ -635,7 +635,7 @@ class _ArtistCard extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
                             child: Row(
                               children: [
-                                _PreviewButton(artist: track['artist'] as String, title: track['title'] as String, size: 26),
+                                PreviewButton(artist: track['artist'] as String, title: track['title'] as String, size: 26),
                                 const SizedBox(width: 2),
                                 Expanded(
                                   child: Text(track['title'] as String,
@@ -727,7 +727,7 @@ class _SongList extends StatelessWidget {
                         ],
                       ),
                     ),
-                    _PreviewButton(artist: song['artist'] as String, title: song['name'] as String, size: 40),
+                    PreviewButton(artist: song['artist'] as String, title: song['name'] as String, size: 40),
                     _HideMenu(
                       hidden: (
                         kind: 'song',
