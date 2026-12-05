@@ -141,7 +141,7 @@ def cover_url(album_id: str) -> str | None:
 def releases(today: date | None = None, db_path: Path = DB_PATH) -> dict:
     """What the section shows, from the kept lookups: {"out": releases out, newest first, "coming": coming ones,
     soonest first, "versions": new versions of earlier records}. Each {id, title, type, date, artist, artist_key,
-    rank, heard, singles (singles of it in the list), first_track}."""
+    rank, heard, singles (singles of it in the list), songs (how many, 0 before it is out), first_track}."""
     today = today or date.today()
     first = (today - timedelta(days=RECENT_DAYS)).isoformat()
     heard = heard_songs(db_path)
@@ -157,7 +157,7 @@ def releases(today: date | None = None, db_path: Path = DB_PATH) -> dict:
         for release in found:
             item = {"id": str(release["id"]), "title": release["title"], "type": release["type"],
                     "date": release["date"], "artist": artist["name"], "artist_key": artist["key"],
-                    "rank": artist["rank"], "singles": 0,
+                    "rank": artist["rank"], "singles": 0, "songs": len(release["tracks"]),
                     "first_track": release["tracks"][0] if release["tracks"] else release["title"],
                     "heard": any(song_key(artist["name"], song) in heard for song in release["tracks"])}
             on_album = next((album_id for album_id, songs in albums.items() if plain(release["title"]) in songs), None)

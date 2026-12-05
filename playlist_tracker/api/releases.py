@@ -60,13 +60,21 @@ def _out_caption(day: date, today: date) -> str:
     return t("releases.out.days", count=number(days))
 
 
+def _kind(release: dict) -> str:
+    """"Album · 12 songs": an album's or EP's kind with its songs once out, a single's alone."""
+    kind = t(f"releases.kind.{release['type']}")
+    if release["type"] == "single" or not release.get("songs"):
+        return kind
+    return f"{kind} · {t('releases.songs', count=number(release['songs']))}"
+
+
 def _item(release: dict, today: date) -> dict:
     day = date.fromisoformat(release["date"])
     coming = day > today
     cover = releases.cover_url(release["id"])
     return {
         "id": release["id"], "title": release["title"], "artist": release["artist"],
-        "artist_key": release["artist_key"], "kind": release["type"], "kind_label": t(f"releases.kind.{release['type']}"),
+        "artist_key": release["artist_key"], "kind": release["type"], "kind_label": _kind(release),
         "date": release["date"], "date_label": _date_label(day, today),
         # How long ago, past yesterday
         "ago": t("releases.ago", count=number((today - day).days)) if (today - day).days > 1 else "",
@@ -131,7 +139,7 @@ def page(arrived: Callable[[], None], today: date | None = None) -> dict:
     hero_item = None
     if hero:
         hero_item = {**_item(hero, today), "caption": t("releases.hero_caption", when=_out_caption(
-            date.fromisoformat(hero["date"]), today), kind=t(f"releases.kind.{hero['type']}"))}
+            date.fromisoformat(hero["date"]), today), kind=_kind(hero))}
     empty = None
     if not followed:
         empty = t("releases.no_artists")

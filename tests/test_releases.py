@@ -109,7 +109,7 @@ class ReleasesTest(ReleasesTestCase):
     def test_the_page_leads_with_the_week_s_album_and_counts_down_the_coming_ones(self):
         page = self.page(plan.PREMIUM)
         self.assertEqual(page["hero"]["title"], "Revelations")
-        self.assertEqual(page["hero"]["caption"], "Out yesterday · Album")
+        self.assertEqual(page["hero"]["caption"], "Out yesterday · Album · 2 songs")
         self.assertEqual([g["title"] for g in page["groups"]], ["November"])
         self.assertEqual(page["coming"][0]["days_left"], 104)
         self.assertEqual(len(page["calendar"]), 3)
