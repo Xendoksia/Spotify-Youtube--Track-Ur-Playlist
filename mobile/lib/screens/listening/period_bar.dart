@@ -16,10 +16,11 @@ class PeriodBar extends StatelessWidget {
   final ValueChanged<Period> onPeriod;
   final ValueChanged<int> onOffset;
 
-  /// Beside the period buttons (the notifications' bell)
+  /// Last in the period's title row (search and the notifications' bell): beside the period buttons they left a
+  /// 360 wide phone too little room, Week, Month and Year running into each other
   final Widget? trailing;
 
-  /// At the end of the period's title row (sharing the period), where the period buttons have no room for it
+  /// In the period's title row before [trailing] (sharing the period)
   final Widget? action;
 
   /// How far back the plan's statistics reach (historyFloor): no going back to a period wholly before it, and all
@@ -55,33 +56,28 @@ class PeriodBar extends StatelessWidget {
     final mood = MoodColor.of(context);
     return Column(
       children: [
-        Row(
-          children: [
-            Expanded(
-              // The selected period in the color of the number one's cover, its mark sliding to a new one
-              child: SlidingSegments<Period>(
-                values: Period.values,
-                selected: picked == null ? period : null,
-                label: (p) => context.t('period.${p.name}'),
-                icon: (p) => p == Period.all && floor != null ? Icons.lock_outline : null,
-                onChanged: (p) {
-                  if (p != Period.all || floor == null) return onPeriod(p);
-                  openPremium('history');
-                },
-                color: mood,
-                endIcon: onPick == null ? null : (canPick ? Icons.date_range : Icons.lock_outline),
-                endLabel: context.t('period.pick'),
-                endSelected: picked != null,
-                onEnd: onPick == null ? null : () => _pick(context),
-              ),
-            ),
-            ?trailing,
-          ],
+        // The selected period in the color of the number one's cover, its mark sliding to a new one, the whole width
+        // its own
+        SlidingSegments<Period>(
+          values: Period.values,
+          selected: picked == null ? period : null,
+          label: (p) => context.t('period.${p.name}'),
+          icon: (p) => p == Period.all && floor != null ? Icons.lock_outline : null,
+          onChanged: (p) {
+            if (p != Period.all || floor == null) return onPeriod(p);
+            openPremium('history');
+          },
+          color: mood,
+          endIcon: onPick == null ? null : (canPick ? Icons.date_range : Icons.lock_outline),
+          endLabel: context.t('period.pick'),
+          endSelected: picked != null,
+          onEnd: onPick == null ? null : () => _pick(context),
         ),
         if (period != Period.all || picked != null)
           Row(
             children: [
               IconButton(
+                visualDensity: VisualDensity.compact,
                 onPressed:
                     picked == null &&
                         (floor == null || periodRange(period, offset + 1, DateTime.now()).end.isAfter(floor!))
@@ -90,24 +86,27 @@ class PeriodBar extends StatelessWidget {
                 icon: const Icon(Icons.chevron_left),
               ),
               Expanded(
-                child: Text(
-                  _title(context),
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleMedium,
+                // A long name (days picked by hand) shrinks to fit beside the buttons rather than lose its end
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(_title(context), maxLines: 1, style: Theme.of(context).textTheme.titleMedium),
                 ),
               ),
               IconButton(
+                visualDensity: VisualDensity.compact,
                 onPressed: picked != null || offset == 0 ? null : () => onOffset(offset - 1),
                 icon: const Icon(Icons.chevron_right),
               ),
               ?action,
+              ?trailing,
             ],
           )
-        // All time has no title row: the action stands alone on the right
-        else if (action != null)
-          Align(alignment: Alignment.centerRight, child: action),
+        // All time has no title row: the buttons stand alone on the right
+        else if (action != null || trailing != null)
+          Align(
+            alignment: Alignment.centerRight,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [?action, ?trailing]),
+          ),
       ],
     );
   }

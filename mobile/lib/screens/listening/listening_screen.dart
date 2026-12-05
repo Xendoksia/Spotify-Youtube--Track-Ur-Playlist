@@ -215,33 +215,36 @@ class _ListeningScreenState extends State<ListeningScreen> {
         }),
         // The period as a picture to share (share_screen.dart)
         action: IconButton(
-        tooltip: context.t('share.button'),
-        visualDensity: VisualDensity.compact,
-        icon: const Icon(Icons.ios_share),
-        onPressed: plays.isEmpty
-            ? null
-            : () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => ShareScreen(
-                    data: ShareCardData(
-                      caption: context.t('share.caption.${_picked != null ? 'range' : _period.name}'),
-                      period: _cardPeriod(context, range),
-                      time: context.minutes(summary.minutes),
-                      hours: summary.minutes ~/ 60,
-                      plays: summary.plays,
-                      tracks: summary.tracks,
-                      artists: summary.artists,
-                      songs: topTracks(plays, limit: 5),
-                      topArtists: topArtists(plays, limit: 9),
-                      mark: AppScope.read(context).limits.wrappedMark,
+          tooltip: context.t('share.button'),
+          visualDensity: VisualDensity.compact,
+          icon: const Icon(Icons.ios_share),
+          onPressed: plays.isEmpty
+              ? null
+              : () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ShareScreen(
+                      data: ShareCardData(
+                        caption: context.t('share.caption.${_picked != null ? 'range' : _period.name}'),
+                        period: _cardPeriod(context, range),
+                        time: context.minutes(summary.minutes),
+                        hours: summary.minutes ~/ 60,
+                        plays: summary.plays,
+                        tracks: summary.tracks,
+                        artists: summary.artists,
+                        songs: topTracks(plays, limit: 5),
+                        topArtists: topArtists(plays, limit: 9),
+                        mark: AppScope.read(context).limits.wrappedMark,
+                      ),
                     ),
                   ),
-                )),
+                ),
         ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
               tooltip: context.t('search.placeholder'),
+              visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.search),
               onPressed: () =>
                   Navigator.of(context).push(MaterialPageRoute(builder: (_) => SearchScreen(store: widget.store))),
@@ -457,13 +460,7 @@ class _ListeningScreenState extends State<ListeningScreen> {
                       gap,
                       GenreShiftCard(period: drawn, range: range, plays: plays),
                       gap,
-                      CollageCard(
-                        store: widget.store,
-                        plays: plays,
-                        period: _period,
-                        offset: _offset,
-                        picked: _picked,
-                      ),
+                      CollageCard(store: widget.store, plays: plays, period: _period, offset: _offset, picked: _picked),
                       gap,
                       MusicAgeCard(
                         store: widget.store,
