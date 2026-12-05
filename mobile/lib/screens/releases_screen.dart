@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/plan.dart' show openPremium;
 import '../data/preview.dart';
 import '../data/releases.dart';
 import '../data/stats.dart' show DetailTarget;
@@ -78,8 +79,18 @@ class _ReleasesScreenState extends State<ReleasesScreen> {
     super.dispose();
   }
 
+  /// The plays the background check's artists were last told for
+  var _remembered = -1;
+
   Future<void> _update() async {
     final store = widget.store;
+    if (store.loaded && store.plays.length != _remembered) {
+      // Told whether the tab is shown or not, so the notifications come without opening it
+      _remembered = store.plays.length;
+      final cache = _cache ??= await ReleaseCache.load();
+      if (!mounted) return;
+      await rememberAlertArtists(cache, followedArtists(store.plays), on: AppScope.read(context).limits.releaseAlerts);
+    }
     if (!widget.active || !store.loaded || (store.plays.length == _plays && _ready)) return;
     _plays = store.plays.length;
     final cache = _cache ??= await ReleaseCache.load();
@@ -101,6 +112,7 @@ class _ReleasesScreenState extends State<ReleasesScreen> {
     }
     try {
       await refreshReleases(cache, _artists, now, found: show);
+      if (mounted) await rememberAlertArtists(cache, _artists, on: AppScope.read(context).limits.releaseAlerts);
     } finally {
       if (mounted) {
         setState(() {
@@ -469,6 +481,33 @@ String _daysLeft(BuildContext context, Release r, DateTime today) {
 void _openArtist(BuildContext context, DataStore store, Release r) =>
     openDetail(context, store, DetailTarget.artist(r.artist));
 
+/// Ask for a notification on a coming release's day, or no longer; with Premium, else its offer
+class _WatchButton extends StatelessWidget {
+  final Release release;
+
+  const _WatchButton({required this.release});
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = AppScope.of(context);
+    final palette = Palette.of(context);
+    final locked = !controller.limits.releaseAlerts;
+    final on = !locked && controller.watched.any((w) => w['id'] == release.id);
+    return TextButton.icon(
+      style: TextButton.styleFrom(
+        foregroundColor: on ? palette.added : null,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        minimumSize: const Size(0, 36),
+        visualDensity: VisualDensity.compact,
+      ),
+      onPressed: () => locked ? openPremium('releases') : AppScope.read(context).watch(release, !on),
+      icon: Icon(locked ? Icons.lock_outline : on ? Icons.notifications_active : Icons.notifications_none, size: 18),
+      label: Text(context.t(on ? 'releases.watching' : 'releases.watch'),
+          maxLines: 2, style: const TextStyle(fontSize: 12)),
+    );
+  }
+}
+
 class _ViewToggle extends StatelessWidget {
   final String view;
   final ValueChanged<String> onChanged;
@@ -684,6 +723,7 @@ class _ComingGrid extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontSize: 12, color: palette.muted)),
+                        _WatchButton(release: r),
                       ],
                     ),
                   ),
@@ -911,6 +951,7 @@ class _DayRelease extends StatelessWidget {
                       style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                   Text(r.artist, style: TextStyle(fontSize: 13, color: palette.muted)),
                   if (coming) Text(_daysLeft(context, r, today), style: TextStyle(fontSize: 13, color: palette.added)),
+                  if (coming) _WatchButton(release: r),
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 6,

@@ -33,6 +33,17 @@ final _version = RegExp(
     caseSensitive: false);
 const _cacheKey = 'RELEASES_CACHE';
 
+/// The coming releases a notification on their day was asked for, as the desktop app's RELEASES_WATCH: [{id, title,
+/// artist, date}], synced with the other devices
+const watchSetting = 'RELEASES_WATCH';
+
+/// What the phone's background check (ReleaseNotice.kt) looks up: the most played artists' Deezer ids, [{id, name}],
+/// empty without Premium
+const alertArtistsSetting = 'RELEASE_ALERT_ARTISTS';
+
+/// The most played artists whose every release brings a notification on its day (Premium)
+const alertArtists = 20;
+
 /// An artist whose releases are followed, with its place among every artist played
 typedef FollowedArtist = ({String key, String name, int rank, int plays});
 
@@ -181,7 +192,7 @@ Future<Map<String, Object?>> lookUp(Deezer deezer, String name, DateTime now) as
         }(),
     ]));
   }
-  return {'at': now.millisecondsSinceEpoch, 'releases': found};
+  return {'at': now.millisecondsSinceEpoch, 'deezer': id, 'releases': found};
 }
 
 /// Look up the artists not looked up in the last day, all at once at Deezer's pace, the most played first; true
@@ -271,3 +282,15 @@ Releases releasesOf(ReleaseCache cache, List<FollowedArtist> artists, List<Play>
   versions.sort((a, b) => b.date.compareTo(a.date));
   return Releases(out, coming, versions);
 }
+
+/// Tell the background check which artists to look up: the [alertArtists] most played with their Deezer ids, or
+/// none without Premium
+Future<void> rememberAlertArtists(ReleaseCache cache, List<FollowedArtist> artists, {required bool on}) async {
+  final found = [
+    if (on)
+      for (final artist in artists.take(alertArtists))
+        if (cache.artists[artist.key]?['deezer'] case final int id) {'id': id, 'name': artist.name},
+  ];
+  await (await SharedPreferences.getInstance()).setString(alertArtistsSetting, jsonEncode(found));
+}
+

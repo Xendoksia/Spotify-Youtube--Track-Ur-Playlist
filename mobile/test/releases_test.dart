@@ -90,6 +90,15 @@ void main() {
     expect(found.coming.map((r) => r.title), ['Next']);
     // Kept for a day
     expect(await refreshReleases(cache, artists, _today, deezer: fakeDeezer()), isFalse);
+
+    // The background check is told the artists' Deezer ids with Premium only
+    await rememberAlertArtists(cache, artists, on: true);
+    final prefs = await SharedPreferences.getInstance();
+    expect(jsonDecode(prefs.getString(alertArtistsSetting)!), [
+      {'id': 100, 'name': 'Starset'},
+    ]);
+    await rememberAlertArtists(cache, artists, on: false);
+    expect(jsonDecode(prefs.getString(alertArtistsSetting)!), isEmpty);
   });
 
   for (final language in ['tr', 'en']) {

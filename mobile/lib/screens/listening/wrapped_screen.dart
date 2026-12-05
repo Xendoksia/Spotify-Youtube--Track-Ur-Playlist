@@ -332,9 +332,22 @@ class WrappedNotice {
     return DateRange(start, parts.length == 2 ? DateTime(start.year, start.month + 1) : DateTime(start.year + 1));
   }
 
+  /// Raised when a new release's notification (ReleaseNotice.kt) is tapped while the app is open, for the Feed
+  static final feedTapped = ValueNotifier<int>(0);
+
   static void listen() => _channel.setMethodCallHandler((call) async {
         if (call.method == 'tapped') tapped.value = range(call.arguments);
+        if (call.method == 'feed') feedTapped.value++;
       });
+
+  /// Whether the app was opened from a new release's notification
+  static Future<bool> takeFeed() async {
+    try {
+      return await _channel.invokeMethod<bool>('takeFeed') ?? false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
 
   /// The summary of the notification the app was opened from, marked as seen
   static Future<DateRange?> takeTapped() async {

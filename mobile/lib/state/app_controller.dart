@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/discover.dart';
 import '../data/plan.dart';
 import '../data/repository.dart';
+import '../data/releases.dart';
 import '../l10n/strings.dart';
 
 const themes = {'system': ThemeMode.system, 'light': ThemeMode.light, 'dark': ThemeMode.dark};
@@ -45,6 +46,11 @@ class AppController extends ChangeNotifier {
         await _prefs.setString(hiddenSetting, hidden);
         changed = true;
       }
+    }
+    final watch = data[watchSetting];
+    if (watch is List && jsonEncode(watch) != (_prefs.getString(watchSetting) ?? '[]')) {
+      await _prefs.setString(watchSetting, jsonEncode(watch));
+      notifyListeners();
     }
     final fame = data[fameSetting];
     if (fame is String && fameBands.containsKey(fame) && fame != readFame(_prefs)) {
@@ -119,6 +125,29 @@ class AppController extends ChangeNotifier {
     await _save().catchError((_) {});
   }
 
+  /// The coming releases a notification on their day was asked for (data/releases.dart watchSetting)
+  List<Map<String, dynamic>> get watched {
+    try {
+      return (jsonDecode(_prefs.getString(watchSetting) ?? '[]') as List).cast<Map<String, dynamic>>();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  /// Ask for a notification on a coming release's day, or no longer; kept with the other devices. Those whose day
+  /// is long past leave the list.
+  Future<void> watch(Release release, bool on) async {
+    final oldest = isoDay(DateTime.now().subtract(const Duration(days: 3)));
+    final kept = [
+      for (final w in watched)
+        if (w['id'] != release.id && (w['date'] as String? ?? '').compareTo(oldest) >= 0) w,
+      if (on) {'id': release.id, 'title': release.title, 'artist': release.artist, 'date': release.date},
+    ];
+    await _prefs.setString(watchSetting, jsonEncode(kept));
+    notifyListeners();
+    await _save().catchError((_) {});
+  }
+
   Future<void> _setHidden(List<Hidden> hidden) async {
     await _prefs.setString(hiddenSetting, jsonEncode(hiddenJson(hidden)));
     _discoverChanged();
@@ -136,6 +165,7 @@ class AppController extends ChangeNotifier {
         'THEME': theme,
         hiddenSetting: hiddenJson(hidden),
         fameSetting: fame,
+        watchSetting: watched,
       });
 
   Future<void> _apply(String? language, String? theme) async {

@@ -17,6 +17,7 @@ import 'discover_screen.dart';
 import 'releases_screen.dart';
 import 'offer_screen.dart';
 import 'listening/listening_screen.dart';
+import 'listening/wrapped_screen.dart' show WrappedNotice;
 
 /// The logged-in app: listening, the feed of new releases, discover and the account, along the bottom
 class HomeScreen extends StatefulWidget {
@@ -57,6 +58,17 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     showPremium.addListener(_openOffer);
     refresh().whenComplete(_readySoon);
     _askAccess();
+    // A new release's notification opens the Feed
+    WrappedNotice.feedTapped.addListener(_openFeed);
+    WrappedNotice.takeFeed().then((tapped) {
+      if (tapped) _openFeed();
+    });
+  }
+
+  void _openFeed() {
+    if (!mounted || _page == 1) return;
+    setState(() => _page = 1);
+    _shown.forward(from: 0);
   }
 
   /// A few seconds after the app opens, once the first page is drawn, the day's Discover suggestions are worked
@@ -140,6 +152,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     showPremium.removeListener(_openOffer);
+    WrappedNotice.feedTapped.removeListener(_openFeed);
     _ahead?.cancel();
     _store.dispose();
     _sending?.cancel();

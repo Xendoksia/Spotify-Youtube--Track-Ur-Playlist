@@ -14,10 +14,14 @@ class MainActivity : FlutterActivity() {
     /** The month of the summary notification the app was opened from, until Flutter takes it */
     private var tapped: String? = null
 
+    /** Whether the app was opened from a new release's notification (ReleaseNotice), until Flutter takes it */
+    private var feed = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Not again when the app is opened from the recent apps with the notification's intent
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
             tapped = intent.getStringExtra(WrappedNotice.EXTRA)
+            feed = intent.getBooleanExtra(ReleaseNotice.EXTRA, false)
         }
         super.onCreate(savedInstanceState)
     }
@@ -32,6 +36,10 @@ class MainActivity : FlutterActivity() {
                     "takeTapped" -> {
                         result.success(tapped)
                         tapped = null
+                    }
+                    "takeFeed" -> {
+                        result.success(feed)
+                        feed = false
                     }
                     // For the summary notification; Android asks only while the user has not said no for good
                     "askPermission" -> {
@@ -58,6 +66,7 @@ class MainActivity : FlutterActivity() {
     /** The notification tapped while the app was open */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (intent.getBooleanExtra(ReleaseNotice.EXTRA, false)) wrapped?.invokeMethod("feed", null)
         val month = intent.getStringExtra(WrappedNotice.EXTRA) ?: return
         wrapped?.invokeMethod("tapped", month)
     }
