@@ -15,8 +15,6 @@ typedef Limits = ({
   int? historyDays,
   bool customRange,
   bool importHistory,
-  int? playlists,
-  int checkHours,
   bool wrappedMark,
   int wrappedScale,
   bool wrappedAll,
@@ -40,8 +38,6 @@ const Map<String, Limits> planLimits = {
     historyDays: 365,
     customRange: false,
     importHistory: false,
-    playlists: 3,
-    checkHours: 24,
     wrappedMark: true,
     wrappedScale: 1,
     wrappedAll: false,
@@ -60,8 +56,6 @@ const Map<String, Limits> planLimits = {
     historyDays: null,
     customRange: true,
     importHistory: true,
-    playlists: null,
-    checkHours: 1,
     wrappedMark: false,
     wrappedScale: 2,
     wrappedAll: true,
@@ -72,7 +66,7 @@ const Map<String, Limits> planLimits = {
 };
 
 /// What Premium adds, as the account page lists it (as the desktop app's plan.BENEFITS)
-const premiumBenefits = ['history', 'discover', 'lesser', 'lists', 'range', 'import', 'playlists', 'wrapped', 'alike', 'ads'];
+const premiumBenefits = ['history', 'discover', 'lesser', 'lists', 'range', 'import', 'wrapped', 'alike', 'ads'];
 
 /// Raised to open the offer page (screens/offer_screen.dart), which the home screen pushes
 final showPremium = ValueNotifier<int>(0);

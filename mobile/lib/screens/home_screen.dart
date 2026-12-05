@@ -16,9 +16,8 @@ import 'account_screen.dart';
 import 'discover_screen.dart';
 import 'offer_screen.dart';
 import 'listening/listening_screen.dart';
-import 'playlists/playlists_screen.dart';
 
-/// The logged-in app: listening, playlists, discover and the account, along the bottom
+/// The logged-in app: listening, discover and the account, along the bottom
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -155,8 +154,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   Widget build(BuildContext context) {
     final pages = [
       ListeningScreen(store: _store, onRefresh: refresh, mood: _mood),
-      PlaylistsScreen(store: _store, onRefresh: refresh),
-      DiscoverScreen(store: _store, onRefresh: refresh, active: _page == 2),
+      DiscoverScreen(store: _store, onRefresh: refresh, active: _page == 1),
       AccountScreen(store: _store, nowPlaying: _nowPlaying),
     ];
     return Scaffold(
@@ -188,7 +186,6 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
               },
               items: [
                 BarItem(Icons.bar_chart_outlined, Icons.bar_chart, context.t('nav.listening')),
-                BarItem(Icons.queue_music_outlined, Icons.queue_music, context.t('nav.playlists')),
                 BarItem(Icons.explore_outlined, Icons.explore, context.t('nav.discover')),
                 BarItem(Icons.person_outline, Icons.person, context.t('nav.account')),
               ],

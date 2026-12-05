@@ -12,8 +12,8 @@ import '../state/app_controller.dart';
 import '../theme/palette.dart';
 
 /// What the free plan gives, and what Premium adds, each line the key a lock opens the page with
-const freeLines = ['history', 'discover', 'lists', 'playlists', 'wrapped', 'alike'];
-const premiumLines = ['history', 'discover', 'lesser', 'lists', 'range', 'import', 'playlists', 'wrapped', 'past',
+const freeLines = ['history', 'discover', 'lists', 'wrapped', 'alike'];
+const premiumLines = ['history', 'discover', 'lesser', 'lists', 'range', 'import', 'wrapped', 'past',
     'alike', 'collage', 'ads'];
 const lifetimeLines = ['all', 'renews', 'devices'];
 

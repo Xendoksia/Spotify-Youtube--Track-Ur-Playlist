@@ -3,7 +3,6 @@ library;
 
 import 'package:flutter/material.dart';
 
-import '../data/models.dart';
 
 class Palette extends ThemeExtension<Palette> {
   final Color muted;
@@ -47,14 +46,6 @@ class Palette extends ThemeExtension<Palette> {
     playable: Color(0xFF58A6FF),
     initial: Color(0xFF8B949E),
   );
-
-  Color event(EventKind kind) => switch (kind) {
-        EventKind.added => added,
-        EventKind.removed => removed,
-        EventKind.unplayable => unplayable,
-        EventKind.playableAgain => playable,
-        EventKind.initial => initial,
-      };
 
   static Palette of(BuildContext context) => Theme.of(context).extension<Palette>()!;
 

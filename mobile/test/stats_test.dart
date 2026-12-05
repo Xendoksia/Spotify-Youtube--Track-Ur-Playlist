@@ -13,18 +13,6 @@ Play play(String artist, String name, DateTime at, {int minutes = 3, String albu
   msPlayed: minutes * 60000,
 );
 
-PlaylistEvent event(EventKind kind, DateTime at, {String name = 'Song', String album = ''}) => PlaylistEvent(
-  uid: '$kind|$at|$name',
-  service: 'spotify',
-  playlistId: 'p1',
-  checkedAt: at,
-  kind: kind,
-  name: name,
-  artist: 'A',
-  album: album,
-  uri: 'spotify:track:$name',
-);
-
 void main() {
   test('a track climbs among all tracks as it is played', () {
     Play play(String name, String at) => Play(
@@ -180,40 +168,6 @@ void main() {
       final counts = playsPerDevice([...plays, play('D', 'Phone', DateTime(2026), device: 'Pixel')]);
       expect(counts.first, isA<MapEntry<String, int>>().having((e) => e.value, 'plays', 4));
       expect(counts.last.key, 'Pixel');
-    });
-  });
-
-  group('playlist changes', () {
-    test('the latest check that found changes, counted by kind', () {
-      final latest = latestChanges([
-        event(EventKind.initial, DateTime(2026, 11, 1), name: '20 tracks recorded'),
-        event(EventKind.added, DateTime(2026, 11, 2)),
-        event(EventKind.removed, DateTime(2026, 11, 4)),
-        event(EventKind.removed, DateTime(2026, 11, 4), name: 'Other'),
-        event(EventKind.unplayable, DateTime(2026, 11, 4), name: 'Third'),
-      ])!;
-      expect(latest.at, DateTime(2026, 11, 4));
-      expect(latest.counts, {EventKind.removed: 2, EventKind.unplayable: 1});
-    });
-
-    test('only the first check is no change', () {
-      expect(latestChanges([event(EventKind.initial, DateTime(2026))]), isNull);
-      expect(event(EventKind.initial, DateTime(2026), name: '20 tracks recorded').initialCount, 20);
-    });
-
-    test('rows of unknown kinds are skipped', () {
-      final row = {
-        'uid': 'e1',
-        'service': 'spotify',
-        'playlist_id': 'p1',
-        'checked_at': '2026-11-07T10:00:00+03:00',
-        'event': 'SOMETHING_NEW',
-        'name': 'Song',
-        'artist': 'A',
-        'album': '',
-      };
-      expect(PlaylistEvent.fromRow(row), isNull);
-      expect(PlaylistEvent.fromRow({...row, 'event': 'REMOVED'})!.checkedAt, DateTime.utc(2026, 11, 7, 7).toLocal());
     });
   });
 
@@ -484,34 +438,6 @@ void main() {
       expect(years.unit, TrendUnit.year);
       expect(years.starts.length, 6);
       expect(years.values.first.plays, 1);
-    });
-  });
-
-  group('playlist cards', () {
-    test('the newest covers leave out removed tracks and repeated albums', () {
-      final tracks = newestTracks([
-        event(EventKind.added, DateTime(2026, 11, 1), name: 'Old', album: 'X'),
-        event(EventKind.added, DateTime(2026, 11, 2), name: 'Gone', album: 'Y'),
-        event(EventKind.added, DateTime(2026, 11, 3), name: 'Same album', album: 'X'),
-        event(EventKind.removed, DateTime(2026, 11, 4), name: 'Gone', album: 'Y'),
-        event(EventKind.added, DateTime(2026, 11, 5), name: 'New', album: 'Z'),
-      ]);
-      expect(tracks.map((t) => t.name), ['New', 'Same album']);
-    });
-
-    test('the last 30 days count the tracks added and removed per day', () {
-      final now = DateTime(2026, 11, 16, 10);
-      final days = dailyChanges([
-        event(EventKind.added, DateTime(2026, 11, 16, 8), name: 'One'),
-        event(EventKind.added, DateTime(2026, 11, 16, 8), name: 'Two'),
-        event(EventKind.removed, DateTime(2026, 10, 18, 8), name: 'Three'),
-        event(EventKind.added, DateTime(2026, 10, 1), name: 'Too old'),
-      ], now)!;
-      expect(days.length, 30);
-      expect(days.last.added, 2);
-      expect(days.first.day, DateTime(2026, 10, 18));
-      expect(days.first.removed, 1);
-      expect(dailyChanges([event(EventKind.initial, DateTime(2026, 11, 16))], now), isNull);
     });
   });
 }

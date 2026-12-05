@@ -225,7 +225,7 @@ class _ProfileCard extends StatelessWidget {
               number(summary.plays, 'profile.stat.plays'),
               number(summary.tracks, 'profile.stat.tracks'),
               number(summary.artists, 'profile.stat.artists'),
-              number(store.tracked.length, 'profile.stat.playlists'),
+              number(summary.minutes ~/ 60, 'profile.stat.hours'),
             ],
           ),
           if (top.isNotEmpty) ...[
