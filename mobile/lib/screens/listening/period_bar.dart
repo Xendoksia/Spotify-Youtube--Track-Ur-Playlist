@@ -19,6 +19,9 @@ class PeriodBar extends StatelessWidget {
   /// Beside the period buttons (the notifications' bell)
   final Widget? trailing;
 
+  /// At the end of the period's title row (sharing the period), where the period buttons have no room for it
+  final Widget? action;
+
   /// How far back the plan's statistics reach (historyFloor): no going back to a period wholly before it, and all
   /// time shows a lock and leads to Premium
   final DateTime? floor;
@@ -38,6 +41,7 @@ class PeriodBar extends StatelessWidget {
     required this.onPeriod,
     required this.onOffset,
     this.trailing,
+    this.action,
     this.floor,
     this.picked,
     this.onPick,
@@ -98,8 +102,12 @@ class PeriodBar extends StatelessWidget {
                 onPressed: picked != null || offset == 0 ? null : () => onOffset(offset - 1),
                 icon: const Icon(Icons.chevron_right),
               ),
+              ?action,
             ],
-          ),
+          )
+        // All time has no title row: the action stands alone on the right
+        else if (action != null)
+          Align(alignment: Alignment.centerRight, child: action),
       ],
     );
   }

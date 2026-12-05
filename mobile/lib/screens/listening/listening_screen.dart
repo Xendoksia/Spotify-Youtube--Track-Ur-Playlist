@@ -162,6 +162,16 @@ class _ListeningScreenState extends State<ListeningScreen> {
     );
   }
 
+  /// The period as the share card names it, by its days as on the desktop app: "30 Nov – 6 Dec 2026", "November
+  /// 2026", "2026"
+  String _cardPeriod(BuildContext context, DateRange range) {
+    if (_picked == null && _period == Period.all) return context.t('period.all');
+    if (_picked == null && _period == Period.year) return '${range.start.year}';
+    if (_picked == null && _period == Period.month) return context.dateFormat('MMMM y').format(range.start);
+    final last = range.end.subtract(const Duration(days: 1));
+    return '${context.dateFormat('d MMM').format(range.start)} – ${context.dateFormat('d MMM y').format(last)}';
+  }
+
   List<Widget> _content(BuildContext context, List<Play> played) {
     final now = DateTime.now();
     // Without Premium the statistics reach the last 12 months
@@ -203,35 +213,34 @@ class _ListeningScreenState extends State<ListeningScreen> {
           _direction = 0;
           _picked = days;
         }),
+        // The period as a picture to share (share_screen.dart)
+        action: IconButton(
+        tooltip: context.t('share.button'),
+        visualDensity: VisualDensity.compact,
+        icon: const Icon(Icons.ios_share),
+        onPressed: plays.isEmpty
+            ? null
+            : () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => ShareScreen(
+                    data: ShareCardData(
+                      caption: context.t('share.caption.${_picked != null ? 'range' : _period.name}'),
+                      period: _cardPeriod(context, range),
+                      time: context.minutes(summary.minutes),
+                      hours: summary.minutes ~/ 60,
+                      plays: summary.plays,
+                      tracks: summary.tracks,
+                      artists: summary.artists,
+                      songs: topTracks(plays, limit: 5),
+                      topArtists: topArtists(plays, limit: 9),
+                      mark: AppScope.read(context).limits.wrappedMark,
+                    ),
+                  ),
+                )),
+        ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // The period as a picture to share (share_screen.dart)
             IconButton(
-              tooltip: context.t('share.button'),
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.ios_share),
-              onPressed: plays.isEmpty
-                  ? null
-                  : () => Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => ShareScreen(
-                          data: ShareCardData(
-                            caption: context.t('share.caption.${_picked != null ? 'range' : _period.name}'),
-                            period: periodName(context, _period, _offset, range, _picked),
-                            time: context.minutes(summary.minutes),
-                            hours: summary.minutes ~/ 60,
-                            plays: summary.plays,
-                            tracks: summary.tracks,
-                            artists: summary.artists,
-                            songs: topTracks(plays, limit: 5),
-                            topArtists: topArtists(plays, limit: 9),
-                            mark: AppScope.read(context).limits.wrappedMark,
-                          ),
-                        ),
-                      )),
-            ),
-            IconButton(
-              visualDensity: VisualDensity.compact,
               tooltip: context.t('search.placeholder'),
               icon: const Icon(Icons.search),
               onPressed: () =>
