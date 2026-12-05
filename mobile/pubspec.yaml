@@ -88,6 +88,9 @@ flutter:
     - family: Caveat
       fonts:
         - asset: assets/fonts/Caveat.ttf
+    - family: Anton
+      fonts:
+        - asset: assets/fonts/Anton.ttf
     - family: Playfair Display
       fonts:
         - asset: assets/fonts/PlayfairDisplay.ttf

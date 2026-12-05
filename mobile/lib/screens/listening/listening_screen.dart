@@ -12,6 +12,7 @@ import '../../widgets/artwork_image.dart';
 import '../../widgets/cards.dart';
 import '../../widgets/format.dart';
 import '../../widgets/hour_clock.dart';
+import '../../widgets/share_card.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/sparkline.dart';
 import 'collage_card.dart';
@@ -22,6 +23,7 @@ import 'genre_cards.dart';
 import 'listening_chart.dart';
 import 'period_bar.dart';
 import 'search_screen.dart';
+import 'share_screen.dart';
 import 'top_list_screen.dart';
 import 'trends.dart';
 import 'wrapped_screen.dart';
@@ -204,7 +206,32 @@ class _ListeningScreenState extends State<ListeningScreen> {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // The period as a picture to share (share_screen.dart)
             IconButton(
+              tooltip: context.t('share.button'),
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.ios_share),
+              onPressed: plays.isEmpty
+                  ? null
+                  : () => Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => ShareScreen(
+                          data: ShareCardData(
+                            caption: context.t('share.caption.${_picked != null ? 'range' : _period.name}'),
+                            period: periodName(context, _period, _offset, range, _picked),
+                            time: context.minutes(summary.minutes),
+                            hours: summary.minutes ~/ 60,
+                            plays: summary.plays,
+                            tracks: summary.tracks,
+                            artists: summary.artists,
+                            songs: topTracks(plays, limit: 5),
+                            topArtists: topArtists(plays, limit: 9),
+                            mark: AppScope.read(context).limits.wrappedMark,
+                          ),
+                        ),
+                      )),
+            ),
+            IconButton(
+              visualDensity: VisualDensity.compact,
               tooltip: context.t('search.placeholder'),
               icon: const Icon(Icons.search),
               onPressed: () =>
