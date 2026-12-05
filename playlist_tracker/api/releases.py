@@ -48,7 +48,7 @@ def _date_label(day: date, today: date) -> str:
         return t("releases.today")
     if day == today - timedelta(days=1):
         return t("releases.yesterday")
-    return f"{day.day} {month_name(day.month, short=True)}"
+    return f"{day.day} {month_name(day.month)}"
 
 
 def _out_caption(day: date, today: date) -> str:
@@ -68,6 +68,8 @@ def _item(release: dict, today: date) -> dict:
         "id": release["id"], "title": release["title"], "artist": release["artist"],
         "artist_key": release["artist_key"], "kind": release["type"], "kind_label": t(f"releases.kind.{release['type']}"),
         "date": release["date"], "date_label": _date_label(day, today),
+        # How long ago, past yesterday
+        "ago": t("releases.ago", count=number((today - day).days)) if (today - day).days > 1 else "",
         "cover": f"/api/release-cover?id={release['id']}" if cover else artist_url(release["artist"]),
         # Without a cover yet the artist's photo stands in, dimmed
         "placeholder": not cover,

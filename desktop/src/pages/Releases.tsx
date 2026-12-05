@@ -25,6 +25,8 @@ interface Release {
   /** YYYY-MM-DD */
   date: string;
   date_label: string;
+  /** "13 days ago", past yesterday */
+  ago: string;
   cover: string;
   /** No cover yet: the artist's photo stands in */
   placeholder: boolean;
@@ -129,21 +131,29 @@ function Coming({ release }: { release: Release }) {
   );
 }
 
-function Tile({ release }: { release: Release }) {
+function Tile({ release, openArtist }: { release: Release; openArtist: (key: string) => void }) {
   const { t } = useTexts();
   return (
     <article className="rel-tile">
-      <a className="rel-tile-cover" href={release.link} target="_blank" rel="noreferrer" title={t("discover.open_spotify")}
-         onClick={openSpotify(release.artist, release.title)}>
-        <Picture src={release.cover} alt={release.title} />
+      <div className="rel-tile-cover">
+        <a href={release.link} target="_blank" rel="noreferrer" title={t("discover.open_spotify")}
+           onClick={openSpotify(release.artist, release.title)}>
+          <Picture src={release.cover} alt={release.title} />
+        </a>
         {release.fresh && <span className="rel-badge new">{t("releases.new")}</span>}
         {release.heard && <span className="rel-badge"><Icon name="check" />{t("releases.heard")}</span>}
-      </a>
+        <PreviewButton artist={release.artist} title={release.preview_title} className="rel-tile-play" />
+      </div>
       <div className="rel-tile-text">
         <span className="rel-tile-title" title={release.title}>{release.title}</span>
-        <span className="muted rel-tile-meta">{release.artist} · {release.kind_label} · {release.date_label}</span>
+        <button className="rel-artist rel-tile-artist" title={release.artist} onClick={() => openArtist(release.artist_key)}>
+          {release.artist}
+        </button>
+        <span className="rel-tile-when">
+          <span className="rel-kind">{release.kind_label}</span>{release.date_label}{release.ago && ` · ${release.ago}`}
+        </span>
+        {release.singles && <span className="muted rel-tile-note">{release.singles}</span>}
       </div>
-      <PreviewButton artist={release.artist} title={release.preview_title} className="small rel-tile-play" />
     </article>
   );
 }
@@ -181,7 +191,7 @@ function Feed({ data, openArtist }: { data: ReleasesData; openArtist: (key: stri
       {groups.map((group) => (
         <Card key={group.title} icon="disc" title={group.title}>
           <div className="rel-grid">
-            {group.rows.map((release) => <Tile key={release.id} release={release} />)}
+            {group.rows.map((release) => <Tile key={release.id} release={release} openArtist={openArtist} />)}
           </div>
         </Card>
       ))}
