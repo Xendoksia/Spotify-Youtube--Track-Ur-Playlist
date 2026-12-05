@@ -9,37 +9,35 @@ web
 (Desktop app built with Electron + React + TypeScript in `desktop/`, Windows only, with a Python backend. A Flutter phone app in `mobile/` mirrors it.)
 
 ## Users
-One person, the owner, keeps their own Spotify and YouTube playlists and their own listening. They open the desktop app at their PC through the day. On the playlist tracking page they want to know what changed in their playlists since the last check.
+People who listen on Spotify every day and want to see their own listening: the owner first, then anyone who installs the app. They open it on their PC through the day and on their phone, to look at their numbers, find something new to play and open their monthly summary.
 
 ## Product Purpose
-Playlist Tracker watches chosen Spotify and YouTube playlists and records every change: a track added, a track removed, a track turned unplayable or playable again. It also records the user's own listening and turns it into statistics, Wrapped, and discovery suggestions. Success on the tracking page is seeing the last check's changes at first glance.
+Songlog records what the user plays in Spotify on their own devices and turns it into statistics, pages for every track, artist and album, discovery suggestions and monthly and yearly summaries. Success is the user recognising their own listening at a glance and finding a reason to come back.
 
 ## Positioning
-Spotify and YouTube show a playlist as it is now. They forget what left it. This app keeps the full history of each tracked playlist, from the first snapshot onward, on the user's own machine and synced to their phone.
+Spotify shows a summary once a year. Songlog keeps the whole record, every day, on the user's own devices, without the Spotify API. Recording reads the system's media controls (Windows) and media notification (Android), and older listening can come from the user's own Spotify data export.
 
 ## Operating Context
-- Checks run in the backend one at a time and can also run automatically. Progress shows as a status line, and the card of the playlist being compared shows that state.
-- Each service needs its own login. Without API details, the service's settings tab opens.
-- The history can be filtered by playlist and by event kind and saved as CSV.
+- Recording runs in the background (tray on Windows, a listener on Android). A play counts after 30 seconds.
+- Plays sync between devices through the user's Supabase account. The computer also works without one.
+- Free and Premium plans (core/plan.py and mobile/lib/data/plan.dart). Every lock opens the offer page with its own line marked.
 
 ## Capabilities and Constraints
-- Services: Spotify and YouTube. Each playlist can be tracked or not, and playlists can be loaded from the account or added by link.
-- Event kinds: added, removed, unplayable, playable, initial snapshot.
+- No Spotify or YouTube API (decided 2026-12-05). Outside data comes from Deezer, MusicBrainz, Wikidata and offline ListenBrainz models.
 - Interface texts are Turkish and English (i18n). App texts never use semicolons and stay short.
-- Light and dark themes both follow Windows or the user's setting.
+- Light and dark themes both follow the system or the user's setting.
 - The target machine has an Intel GPU, so window-sized fades and full-page motion must be avoided.
-- Open: the user did not say which job they do most on the tracking page besides seeing the changes.
+- New charts and cards look the same on the phone and the PC, one layout only scaled.
 
 ## Brand Commitments
-- Name: Playlist Tracker. Font: Segoe UI Variable, with Segoe Fluent Icons for icons.
+- Name: Songlog. Font: Segoe UI Variable, with Segoe Fluent Icons for icons.
 - Every page keeps the app's shared theme: the tokens in `desktop/src/styles.css` (light and dark), Segoe UI, the cards and heroes the other pages use. A redesign changes a page's structure, never its theme (user, 2026-11-24).
 
 ## Evidence on Hand
-- Real data lives in `%APPDATA%/Playlist Tracker` (`history.db`, `listening.db`). As of 2026-11-24 it holds 6 Spotify playlists, 2 of them tracked ("Xen's Chillin Temple", 160 tracks, and "Xen's Car Musics", 279 tracks), 18 added, 7 removed and 5 initial snapshot events.
-- Album covers come from Spotify and Deezer through the artwork cache.
+- Real data lives in `%APPDATA%/Playlist Tracker` (`listening.db`). As of 2026-12-05 the owner's account holds about 1,065 plays of 305 songs by 115 artists, about 60 hours, from the PC and a Honor phone.
 
 ## Product Principles
-1. Change first. What moved since the last check leads, and the inventory follows.
-2. The record is the product. Nothing that left a playlist is forgotten.
-3. One owner, one machine. The data stays personal and on the device.
-4. Calm while working. Checks run in the background without blocking the page.
+1. Your own record. Every play is the user's, kept on their devices.
+2. Recognisable at a glance. The number one and what changed lead, details follow.
+3. A reason to come back. Notes, summaries and suggestions give each visit something new.
+4. Calm while working. Recording and syncing run in the background without blocking the page.
