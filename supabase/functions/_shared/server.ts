@@ -82,7 +82,7 @@ async function googleToken(): Promise<string> {
   return google.token;
 }
 
-const PACKAGE = () => Deno.env.get("PLAY_PACKAGE") ?? "io.github.xendoksia.playlist_tracker";
+const PACKAGE = () => Deno.env.get("PLAY_PACKAGE") ?? "com.songlog.app";
 const API = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications";
 
 /** Calls the Play Developer API for this app: GET when there is no body, POST otherwise */

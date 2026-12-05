@@ -45,7 +45,7 @@ android/                    the Android project (manifest: internet, login redir
 3. `config.json` next to this file holds `SUPABASE_URL` and `SUPABASE_KEY` (the publishable key, as in the desktop
    app's config.json; see `config.example.json`). It is kept out of git.
 4. In Supabase: **Authentication → URL Configuration → Redirect URLs**, add
-   `io.github.xendoksia.playlisttracker://login-callback`, or the browser cannot come back to the app after logging in.
+   `com.songlog.app://login-callback`, or the browser cannot come back to the app after logging in.
 
 ## Test
 

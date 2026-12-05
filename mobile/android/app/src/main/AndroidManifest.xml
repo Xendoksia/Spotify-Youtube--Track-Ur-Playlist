@@ -37,7 +37,7 @@
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="io.github.xendoksia.playlisttracker" android:host="login-callback"/>
+                <data android:scheme="com.songlog.app" android:host="login-callback"/>
             </intent-filter>
         </activity>
         <!-- Given notification access, lets the app read what Spotify plays (NowPlaying.kt) -->

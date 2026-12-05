@@ -1,4 +1,4 @@
-package io.github.xendoksia.playlist_tracker
+package com.songlog.app
 
 import android.app.Notification
 import android.app.NotificationChannel
