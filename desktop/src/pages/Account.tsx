@@ -108,6 +108,73 @@ function Message() {
   return <p className={message.error ? "account-message error" : "account-message muted"}>{message.text}</p>;
 }
 
+// Supabase sends one code a minute to an address
+const RESEND_SECONDS = 60;
+
+/** Logging in with a code e-mailed to the address (api/account.py send_code, verify_code): first the address, then
+ * the code. An address with no account gets one, the same account as a Google login with that address. */
+function EmailLogin({ remember }: { remember?: boolean }) {
+  const { t } = useTexts();
+  const { data } = useAccount();
+  const [email, setEmail] = useState("");
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [wait, setWait] = useState(0);
+  useEffect(() => {
+    if (wait <= 0) return;
+    const timer = window.setTimeout(() => setWait(wait - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [wait]);
+
+  const send = (address: string) => {
+    setSending(true);
+    setError(null);
+    post<{ sent?: boolean; error?: string }>("/api/account/send-code", { email: address, remember })
+      .then((answer) => {
+        if (!answer.sent) return setError(answer.error ?? null);
+        setSentTo(address.trim());
+        setCode("");
+        setWait(RESEND_SECONDS);
+      }, () => {})
+      .finally(() => setSending(false));
+  };
+
+  if (!sentTo) {
+    return (
+      <form className="email-login" onSubmit={(event) => { event.preventDefault(); send(email); }}>
+        <span className="email-login-or muted">{t("login.or")}</span>
+        <input className="field" type="email" autoComplete="email" placeholder={t("login.email")} aria-label={t("login.email")}
+               value={email} onChange={(event) => setEmail(event.target.value)} />
+        <button className="button" type="submit" disabled={sending || data?.busy || !email.trim()}>{t("login.send_code")}</button>
+        {error && <p className="account-message error">{error}</p>}
+      </form>
+    );
+  }
+  return (
+    <form className="email-login" onSubmit={(event) => {
+      event.preventDefault();
+      post("/api/account/verify-code", { email: sentTo, code });
+    }}>
+      <p className="muted">{t("login.code_sent", { email: sentTo })}</p>
+      <input className="field email-code" inputMode="numeric" autoComplete="one-time-code" maxLength={10} autoFocus
+             placeholder={t("login.code")} aria-label={t("login.code")} value={code}
+             onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))} />
+      <button className="button primary" type="submit" disabled={data?.busy || code.length < 6}>{t("login.verify")}</button>
+      <div className="email-login-links">
+        <button type="button" className="link-button" disabled={wait > 0 || sending} onClick={() => send(sentTo)}>
+          {wait > 0 ? t("login.resend_in", { seconds: wait }) : t("login.resend")}
+        </button>
+        <button type="button" className="link-button" onClick={() => { setSentTo(null); setError(null); }}>
+          {t("login.change_email")}
+        </button>
+      </div>
+      {error && <p className="account-message error">{error}</p>}
+    </form>
+  );
+}
+
 /** Covers the window when it opens logged out with an account service set up; closes once logged in or skipped */
 export function LoginScreen({ onDone }: { onDone: () => void }) {
   const { t } = useTexts();
@@ -130,6 +197,7 @@ export function LoginScreen({ onDone }: { onDone: () => void }) {
           <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
           {t("login_screen.remember")}
         </label>
+        <EmailLogin remember={remember} />
         <Message />
         <hr />
         <button className="link-button" disabled={data?.busy} onClick={async () => {
@@ -171,6 +239,7 @@ export default function Account({ onLoggedOut }: { onLoggedOut: () => void }) {
             <button className="button primary" disabled={data.busy} onClick={() => post("/api/account/login", {})}>
               {t("account.login_google")}
             </button>
+            <EmailLogin />
             <Message />
           </section>
         )}

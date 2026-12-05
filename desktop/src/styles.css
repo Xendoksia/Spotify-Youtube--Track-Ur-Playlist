@@ -4856,6 +4856,41 @@ select.field {
   accent-color: var(--focus);
 }
 
+/* Logging in with an e-mailed code, under the Google button */
+.email-login {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 10px;
+  margin-top: 20px;
+  text-align: center;
+}
+
+.account-login .email-login {
+  max-width: 360px;
+}
+
+.email-login-or {
+  font-size: 13px;
+}
+
+.email-login p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.email-code {
+  font-size: 22px;
+  letter-spacing: 0.4em;
+  text-align: center;
+}
+
+.email-login-links {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .login-card .account-message {
   margin-top: 12px;
 }

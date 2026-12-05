@@ -116,6 +116,14 @@ class Repository {
     authScreenLaunchMode: LaunchMode.externalApplication,
   );
 
+  /// E-mail a one-time login code to the address; an address with no account gets one (the same account as a Google
+  /// login with that address)
+  Future<void> sendCode(String email) => _db.auth.signInWithOtp(email: email, shouldCreateUser: true);
+
+  /// Log in with the code sendCode e-mailed
+  Future<void> verifyCode(String email, String code) =>
+      _db.auth.verifyOTP(email: email, token: code, type: OtpType.email);
+
   /// Log out; the next login asks for the notification access again if it is still not given
   Future<void> logOut() async {
     final prefs = await SharedPreferences.getInstance();

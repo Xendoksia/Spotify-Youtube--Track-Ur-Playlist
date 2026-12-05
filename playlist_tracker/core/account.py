@@ -152,6 +152,22 @@ class AccountClient:
         with _session_lock:
             return self._store(session)
 
+    def send_code(self, email: str) -> None:
+        """E-mail a one-time login code to the address; an address with no account gets one (the same account as a
+        Google login with that address)."""
+        self._call("/auth/v1/otp", {"email": email, "create_user": True})
+
+    def verify_code(self, email: str, code: str) -> dict:
+        """Log in with the code e-mailed by send_code; return the profile."""
+        try:
+            session = self._call("/auth/v1/verify", {"type": "email", "email": email, "token": code})
+        except AccountError as error:
+            if error.status in (400, 401, 403):
+                raise AccountError(t("login.bad_code"), error.status)
+            raise
+        with _session_lock:
+            return self._store(session)
+
     def refresh(self) -> dict:
         """Renew the session and read the profile again from Supabase."""
         with _session_lock:

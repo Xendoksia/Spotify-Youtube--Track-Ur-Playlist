@@ -78,6 +78,8 @@ class Api:
             ("POST", "/api/premium/refresh"): lambda q, b: premium.refresh(),
             ("POST", "/api/account/skip"): lambda q, b: account.skip(),
             ("POST", "/api/account/login"): lambda q, b: account.login(b.get("remember")),
+            ("POST", "/api/account/send-code"): lambda q, b: account.send_code(b.get("email", ""), b.get("remember")),
+            ("POST", "/api/account/verify-code"): lambda q, b: account.verify_code(b.get("email", ""), b.get("code", "")),
             ("POST", "/api/account/refresh"): lambda q, b: account.refresh(),
             ("POST", "/api/account/logout"): lambda q, b: account.logout(),
             ("POST", "/api/account/sync"): lambda q, b: account.sync_now(),

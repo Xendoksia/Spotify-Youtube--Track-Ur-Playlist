@@ -7,6 +7,7 @@ event: state "done" (message) or "error" (message).
 
 from __future__ import annotations
 
+import re
 import threading
 from datetime import datetime, timedelta
 from typing import Callable
@@ -20,6 +21,9 @@ from playlist_tracker.music import artwork, listening
 from playlist_tracker.music.text import month_name
 
 AVATAR_PATH = artwork.ART_DIR / "account" / "avatar.jpg"
+
+# An address worth sending a code to; Supabase checks the rest
+EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 
 
 def day(iso: str | None) -> str:
@@ -150,6 +154,26 @@ class Account:
         if remember is not None:
             account.set_remembered(remember)
         return self._run(lambda: account.AccountClient().login(), self._logged_in, t("account.waiting"))
+
+    def send_code(self, email: str, remember: bool | None = None) -> dict:
+        """E-mails a login code: {sent} or {error}. Asked at once, as the window waits for it to show the code's box."""
+        email = (email or "").strip()
+        if not EMAIL.fullmatch(email):
+            return {"error": t("login.bad_email")}
+        if remember is not None:
+            account.set_remembered(remember)
+        try:
+            account.AccountClient().send_code(email)
+        except TrackerError as error:
+            if error.status == 429:
+                return {"error": t("login.too_soon")}
+            return {"error": t("login.send_failed", error=str(error))}
+        return {"sent": True}
+
+    def verify_code(self, email: str, code: str) -> dict:
+        code = "".join(ch for ch in (code or "") if ch.isdigit())
+        return self._run(lambda: account.AccountClient().verify_code((email or "").strip(), code), self._logged_in,
+                         t("login.checking"))
 
     def refresh(self) -> dict:
         return self._run(lambda: account.AccountClient().refresh(), self._logged_in, t("account.refreshing"))
