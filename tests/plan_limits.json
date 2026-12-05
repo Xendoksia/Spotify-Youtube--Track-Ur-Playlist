@@ -16,6 +16,9 @@
     "release_artists": 10,
     "release_ahead_days": 30,
     "release_alerts": false,
+    "share_designs": [
+      "list"
+    ],
     "wrapped_mark": true,
     "wrapped_scale": 1,
     "wrapped_all": false,
@@ -41,6 +44,14 @@
     "release_artists": null,
     "release_ahead_days": 150,
     "release_alerts": true,
+    "share_designs": [
+      "list",
+      "receipt",
+      "grid",
+      "poster",
+      "cassette",
+      "polaroid"
+    ],
     "wrapped_mark": false,
     "wrapped_scale": 2,
     "wrapped_all": true,

@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import parse_qs, urlparse
 
-from playlist_tracker.api import detail, listening, overview, recommend, releases, search, sections, settings, wrapped
+from playlist_tracker.api import detail, listening, overview, recommend, releases, search, sections, settings, share, wrapped
 from playlist_tracker.api.account import AVATAR_PATH, Account
 from playlist_tracker.core import i18n, plan
 from playlist_tracker.core.config import load_config
@@ -58,6 +58,8 @@ class Api:
             ("GET", "/api/recommend/preview"):
                 lambda query, body: recommend.preview(query.get("artist", ""), query.get("title", "")),
             ("GET", "/api/releases"): lambda query, body: releases.page(self.found("releases")),
+            ("GET", "/api/share-card"):
+                lambda query, body: share.card(query.get("period", "week"), int(query.get("offset", 0))),
             ("POST", "/api/releases/watch"): lambda query, body: releases.watch(body),
             ("GET", "/api/inbox"): lambda query, body: wrapped.inbox(),
             ("GET", "/api/wrapped"): lambda query, body: wrapped.summary(query["id"]),
