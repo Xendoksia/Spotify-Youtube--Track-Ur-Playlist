@@ -16,7 +16,6 @@ BASE_DIR = (Path(_DATA_DIR) if _DATA_DIR
             else Path(sys.executable).resolve().parent if getattr(sys, "frozen", False)
             else Path(__file__).resolve().parents[2])
 CONFIG_PATH = BASE_DIR / "config.json"
-DEFAULT_MARKET = "TR"
 
 
 def load_config() -> dict:
@@ -27,8 +26,3 @@ def load_config() -> dict:
 
 def save_config(config: dict) -> None:
     CONFIG_PATH.write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
-
-
-def market() -> str:
-    """Country code used to check playability on Spotify and YouTube."""
-    return load_config().get("MARKET") or DEFAULT_MARKET

@@ -14,7 +14,6 @@ from playlist_tracker.core.config import load_config
 from playlist_tracker.core.i18n import number, t
 from playlist_tracker.music import listening
 from playlist_tracker.music.text import month_name
-from playlist_tracker.playlists import allowance
 
 TOP_ARTISTS = 3
 
@@ -38,15 +37,14 @@ def _day(moment: datetime) -> str:
 
 
 def stats() -> dict:
-    """The plays, songs and artists since the first play, the playlists tracked and the most played artists."""
+    """The plays, songs, artists and hours since the first play and the most played artists."""
     start, end = datetime(2000, 1, 1).astimezone(), datetime.now().astimezone() + timedelta(days=1)
     found = listening.summary(start, end)
-    playlists = len(allowance._tracked())
     return {
         "numbers": [{"value": number(found["plays"]), "label": t("profile.stat.plays")},
                     {"value": number(found["tracks"]), "label": t("profile.stat.tracks")},
                     {"value": number(found["artists"]), "label": t("profile.stat.artists")},
-                    {"value": number(playlists), "label": t("profile.stat.playlists")}],
+                    {"value": number(found["minutes"] // 60), "label": t("profile.stat.hours")}],
         "top_artists": [{"key": row["key"], "name": row["name"]} for row in listening.top_artists(start, end, TOP_ARTISTS)],
     }
 

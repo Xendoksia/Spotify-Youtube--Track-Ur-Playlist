@@ -6,7 +6,6 @@ import Logo from "./components/Logo";
 import MiniPlayer from "./components/MiniPlayer";
 import { NowPlayingContext, useNowPlayingPoll } from "./nowPlaying";
 import Listening, { OpenRequest } from "./pages/Listening";
-import Playlists from "./pages/Playlists";
 import Discover from "./pages/Discover";
 import Account, { AccountContext, LoginScreen, useAccountState } from "./pages/Account";
 import { DialogProvider } from "./components/Dialog";
@@ -16,12 +15,11 @@ import Help from "./pages/Help";
 import Offer from "./pages/Offer";
 import Settings, { NarrowContext, OpenSettingsContext } from "./pages/Settings";
 
-type Section = "listening" | "playlists" | "discover" | "account" | "settings" | "help" | "premium";
+type Section = "listening" | "discover" | "account" | "settings" | "help" | "premium";
 
 // The sections of the sidebar, as in the Tk window: the app's own at the top, the rest at the bottom
 const SECTIONS: { name: Section; label: string; icon: IconName; bottom?: boolean }[] = [
   { name: "listening", label: "nav.listening", icon: "stats" },
-  { name: "playlists", label: "nav.playlists", icon: "list" },
   { name: "discover", label: "nav.discover", icon: "discover" },
   { name: "account", label: "nav.account", icon: "account", bottom: true },
   { name: "help", label: "nav.help", icon: "help", bottom: true },
@@ -46,11 +44,7 @@ export default function App() {
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [section, setSection] = useState<Section>(START_SECTION ?? "listening");
-  const [settingsTab, setSettingsTab] = useState<"spotify" | "youtube" | "general">("general");
-  const openSettings = useCallback((tab: "spotify" | "youtube" | "general" = "general") => {
-    setSettingsTab(tab);
-    setSection("settings");
-  }, []);
+  const openSettings = useCallback(() => setSection("settings"), []);
   const [request, setRequest] = useState<OpenRequest | null>(null);
   const [narrow, setNarrowState] = useState(storedNarrow);
   // Chosen in the settings, applied at once
@@ -83,13 +77,6 @@ export default function App() {
     setLoginScreen(false);
     setSection("listening");
   }, []);
-  // Without any service's credentials the app opens on the settings, as in the Tk window
-  useEffect(() => {
-    if (START_SECTION) return;
-    get<{ services: { has_credentials: boolean }[] }>("/api/services").then((result) => {
-      if (!result.services.some((service) => service.has_credentials)) openSettings("spotify");
-    }, () => {});
-  }, [openSettings]);
   // A new language or theme, here or from another device: built again with its texts and colors
   useEffect(() => window.tracker.onEvent((message) => {
     if (message.event === "appearance") location.search = `?section=${section}`;
@@ -175,12 +162,11 @@ export default function App() {
         <main className="main">
           <div className="content">
             <div hidden={section !== "listening"}><Listening request={request} /></div>
-            <div hidden={section !== "playlists"}><Playlists /></div>
             <Discover hidden={section !== "discover"} openArtist={(key) => openPage("artist_key", key)} />
             <div hidden={section !== "account"}><Account onLoggedOut={() => setLoginScreen(true)} /></div>
             {section === "help" && <Help />}
             {section === "premium" && <Offer feature={offer?.feature ?? null} onClose={closeOffer} />}
-            <Settings tab={settingsTab} setTab={setSettingsTab} hidden={section !== "settings"} />
+            <Settings hidden={section !== "settings"} />
           </div>
           <MiniPlayer openTrack={openTrack} />
         </main>

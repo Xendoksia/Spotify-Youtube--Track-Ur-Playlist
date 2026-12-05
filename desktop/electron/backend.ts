@@ -1,6 +1,6 @@
 /**
  * The Python side of the app (playlist_tracker/backend.py): started with the window, it records listening,
- * checks playlists, syncs and serves the window's data on 127.0.0.1. It stops when this process ends,
+ * syncs and serves the window's data on 127.0.0.1. It stops when this process ends,
  * as its stdin closes.
  */
 

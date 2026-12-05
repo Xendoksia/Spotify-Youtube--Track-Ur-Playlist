@@ -1,6 +1,5 @@
 """
-The app behind the desktop window (desktop/, Electron), which starts it: records listening, checks playlists and
-syncs, and serves the window's data through api/server.py.
+The app behind the desktop window (desktop/, Electron), which starts it: records listening and syncs, and serves the window's data through api/server.py.
 
 Events go to the window as JSON lines on stdout ({"event": "ready", "port": ...} first); the backend stops
 when stdin closes, which happens when the window's process ends. The token for the API is read from the
@@ -20,11 +19,9 @@ import time
 from playlist_tracker import background, migrate
 from playlist_tracker.api import server, wrapped as api_wrapped
 from playlist_tracker.api.account import Account
-from playlist_tracker.api.playlists import Playlists
 from playlist_tracker.core import account, i18n, sync
 from playlist_tracker.core.config import BASE_DIR, load_config, save_config
 from playlist_tracker.music import artwork, nowplaying
-from playlist_tracker.playlists.auto_check import AutoChecker
 
 _emit_lock = threading.Lock()
 # How often the recorder is looked at for new plays
@@ -54,26 +51,20 @@ def set_tracking(tracker: nowplaying.LocalTracker, enabled: bool) -> None:
     emit("recording", enabled=enabled)
 
 
-def forward(commands, playlists: Playlists) -> None:
+def forward(commands) -> None:
     """Requests of later copies and results of the background work, as events for the window."""
     while True:
         command = commands.get()
         if command == "show":
             emit("show")
-        elif isinstance(command, tuple) and command[0] == "checked":
-            # Results of the automatic check: ("checked", service name, results)
-            playlists.show_results(command[1], command[2], automatic=True)
         elif isinstance(command, tuple) and command[0] == "synced":
-            # What the sync brought: plays, playlists tracked elsewhere, changes found elsewhere, settings
+            # What the sync brought: plays and settings
             result = command[1] or {}
             if result.get("settings"):
                 # Language or theme changed on another device
                 i18n.set_language(load_config().get("LANGUAGE"))
                 emit("appearance")
-            emit("synced", **{key: bool(result.get(key)) for key in ("received", "playlists", "events", "settings")})
-            if result.get("check"):
-                # A check of the tracked playlists asked for on the phone
-                playlists.check_all()
+            emit("synced", **{key: bool(result.get(key)) for key in ("received", "settings")})
 
 
 def watch_plays(tracker: nowplaying.LocalTracker) -> None:
@@ -132,10 +123,9 @@ def main() -> None:
     i18n.set_language(load_config().get("LANGUAGE"))
     instance = background.SingleInstance()
     owner = instance.acquire()
-    playlists = Playlists(emit)
     # Told once the window listens, after "ready"
     migrated = take_over_earlier_program() if owner else None
-    tracker = checker = None
+    tracker = None
     if owner:
         account.end_unremembered_session()
         tracker = nowplaying.LocalTracker()
@@ -147,14 +137,11 @@ def main() -> None:
         threading.Thread(target=artwork.fill_missing_lengths, args=(lambda: emit("plays"),), name="lengths",
                          daemon=True).start()
         commands = instance.requests
-        checker = AutoChecker(lambda message: emit("notify", message=message),
-                              lambda service, results: commands.put(("checked", service, results)))
-        checker.start()
         sync.syncer = sync.Syncer(lambda result: commands.put(("synced", result)))
         sync.syncer.start()
-        threading.Thread(target=forward, args=(commands, playlists), name="events", daemon=True).start()
+        threading.Thread(target=forward, args=(commands,), name="events", daemon=True).start()
 
-    api = server.start(server.Api(token, tracker, lambda enabled: set_tracking(tracker, enabled), emit, playlists, Account(emit)))
+    api = server.start(server.Api(token, tracker, lambda enabled: set_tracking(tracker, enabled), emit, Account(emit)))
     emit("ready", port=api.server_address[1], recording=owner)
     if migrated:
         emit("notify", message=migrated)
@@ -165,7 +152,6 @@ def main() -> None:
     finally:
         api.shutdown()
         if owner:
-            checker.stop()
             sync.syncer.stop()
             tracker.stop()
             instance.release()

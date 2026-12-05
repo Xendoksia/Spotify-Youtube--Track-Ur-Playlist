@@ -25,8 +25,6 @@ LIMITS: dict[str, dict] = {
         "history_days": 365,  # how far back the statistics reach
         "custom_range": False,
         "import_history": False,
-        "playlists": 3,  # playlists tracked
-        "check_hours": 24,  # automatic playlist checks
         "wrapped_mark": True,  # Songlog's name under a shared summary slide
         "wrapped_scale": 1,  # a shared slide's size: 1080 x 1920 times this
         "wrapped_all": False,  # every slide of a summary saved at once
@@ -45,8 +43,6 @@ LIMITS: dict[str, dict] = {
         "history_days": None,
         "custom_range": True,
         "import_history": True,
-        "playlists": None,
-        "check_hours": 1,
         "wrapped_mark": False,
         "wrapped_scale": 2,
         "wrapped_all": True,
@@ -57,7 +53,7 @@ LIMITS: dict[str, dict] = {
 }
 
 # What Premium adds, as the account page lists it
-BENEFITS = ("history", "discover", "lesser", "lists", "range", "import", "playlists", "wrapped", "alike", "ads")
+BENEFITS = ("history", "discover", "lesser", "lists", "range", "import", "wrapped", "alike", "ads")
 
 
 # For checking how the free plan looks on an account with Premium: PLAYLIST_TRACKER_PLAN=free

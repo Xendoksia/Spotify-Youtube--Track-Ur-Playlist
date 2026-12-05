@@ -1,5 +1,5 @@
 """
-Local web server that catches the browser's redirect at the end of a Spotify or Google login.
+Local web server that catches the browser's redirect at the end of the account login.
 """
 
 from __future__ import annotations

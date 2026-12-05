@@ -16,7 +16,6 @@ from urllib.parse import parse_qs, urlparse
 
 from playlist_tracker.api import detail, listening, overview, recommend, search, sections, settings, wrapped
 from playlist_tracker.api.account import AVATAR_PATH, Account
-from playlist_tracker.api.playlists import Playlists
 from playlist_tracker.core import i18n, plan
 from playlist_tracker.core.config import load_config
 from playlist_tracker.music import artwork
@@ -29,10 +28,9 @@ class Api:
     FOUND_EVENT_SECONDS = 3
 
     def __init__(self, token: str, tracker, set_tracking: Callable[[bool], None], emit: Callable[..., None],
-                 playlists: Playlists, account: Account):
+                 account: Account):
         self.token = token
         self.account = account
-        self.playlists = playlists
         self.emit = emit
         self._found_timers: dict[str, threading.Timer] = {}
         self._found_callbacks: dict[str, Callable[[], None]] = {}
@@ -63,7 +61,6 @@ class Api:
             ("GET", "/api/wrapped"): lambda query, body: wrapped.summary(query["id"]),
             ("GET", "/api/wrapped/due"): lambda query, body: wrapped.due(query.get("force") == "1", query.get("theme")),
             ("GET", "/api/now"): self.now,
-            ("GET", "/api/services"): lambda q, b: playlists.services(),
             ("GET", "/api/settings"): lambda q, b: settings.settings(),
             ("POST", "/api/settings"): lambda q, b: settings.save(b, emit),
             ("POST", "/api/import-history"): lambda q, b: settings.import_history(list(b["paths"]), emit),
@@ -76,23 +73,6 @@ class Api:
             ("POST", "/api/account/logout"): lambda q, b: account.logout(),
             ("POST", "/api/account/sync"): lambda q, b: account.sync_now(),
             ("POST", "/api/account/check"): lambda q, b: account.check_now(),
-            ("GET", "/api/playlists"): lambda q, b: playlists.page(q["service"]),
-            ("POST", "/api/playlists/toggle"): lambda q, b: playlists.toggle(b["service"], b["id"]),
-            ("POST", "/api/playlists/all"): lambda q, b: playlists.set_all(b["service"], bool(b["tracked"])),
-            ("POST", "/api/playlists/login"): lambda q, b: playlists.login(b["service"]),
-            ("POST", "/api/playlists/load"): lambda q, b: playlists.load(b["service"]),
-            ("POST", "/api/playlists/add"): lambda q, b: playlists.add(b["service"], b["link"]),
-            ("POST", "/api/playlists/check"): lambda q, b: playlists.check(b["service"]),
-            ("GET", "/api/history"): lambda q, b: playlists.history(q["service"], q.get("playlist"), q.get("event")),
-            ("POST", "/api/history/export"): lambda q, b: playlists.export(b["service"], b["path"]),
-            ("GET", "/api/tracking"): lambda q, b: playlists.tracking(q.get("q", ""), q.get("service", ""),
-                                                                    q.get("playlist", ""), q.get("event", "")),
-            ("POST", "/api/tracking/track"): lambda q, b: playlists.set_tracking(b["key"], bool(b["tracked"])),
-            ("POST", "/api/tracking/skip"): lambda q, b: playlists.skip_found(list(b["keys"])),
-            ("POST", "/api/tracking/track-found"): lambda q, b: playlists.track_found(),
-            ("POST", "/api/tracking/add"): lambda q, b: playlists.add_link(b["link"]),
-            ("POST", "/api/tracking/check"): lambda q, b: playlists.check_all(),
-            ("POST", "/api/tracking/find"): lambda q, b: playlists.find_in_background(True) or {"started": True},
             ("GET", "/api/recent"): self.recent,
             ("GET", "/api/recording"): self.get_recording,
             ("POST", "/api/recording"): self.set_recording,

@@ -22,7 +22,7 @@ import webbrowser
 from playlist_tracker.core.config import load_config, save_config
 from playlist_tracker.core.errors import TrackerError
 from playlist_tracker.core.i18n import t
-from playlist_tracker.playlists.oauth import start_redirect_server, wait_for_redirect
+from playlist_tracker.core.oauth import start_redirect_server, wait_for_redirect
 
 REDIRECT_PORT = 8889
 REDIRECT_URI = f"http://127.0.0.1:{REDIRECT_PORT}/callback"

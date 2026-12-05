@@ -1,12 +1,10 @@
 import re
 import sqlite3
 import unittest
-from pathlib import Path
 from unittest import mock
 
 from playlist_tracker.core import sync
 from playlist_tracker.music import listening
-from playlist_tracker.playlists import history
 from tests.test_listening import ListeningTestCase, utc
 
 
@@ -103,10 +101,6 @@ class SyncTest(ListeningTestCase):
                                         lambda *args, original=original: original(*args, db_path=db_path))
             patcher.start()
             self.addCleanup(patcher.stop)
-        self.spotify_db = Path(self._folder.name) / "history.db"
-        patcher = mock.patch.object(sync, "PLAYLIST_DATABASES", {"spotify": self.spotify_db})
-        patcher.start()
-        self.addCleanup(patcher.stop)
 
     def test_push_sends_own_plays_with_this_device(self):
         self.play("A", "Song", "2026-11-02 10:00")
@@ -141,99 +135,6 @@ class SyncTest(ListeningTestCase):
         self.assertEqual(sync.pull(client), sync.BATCH + 3)
         self.assertEqual(self.config["SYNC_PULLED"], rows[-1]["updated_at"])
 
-
-    def test_tracking_changes_are_sent_once(self):
-        history.set_tracked("p1", "Mix", True, self.spotify_db)
-        client = FakeClient()
-        self.assertEqual(sync.push_playlists(client, "user"), 1)
-        [row] = client.sent
-        self.assertEqual((row["service"], row["playlist_id"], row["tracked"]), ("spotify", "p1", True))
-        self.assertEqual(sync.push_playlists(client, "user"), 0)
-
-    def test_a_newer_change_from_another_device_wins(self):
-        history.set_tracked("p1", "Mix", True, self.spotify_db)
-        rows = [{"service": "spotify", "playlist_id": "p1", "name": "Mix", "tracked": False,
-                 "changed_at": "2999-01-01T00:00:00.000000Z", "updated_at": "2026-11-05T10:00:00+00:00"},
-                {"service": "spotify", "playlist_id": "p2", "name": "New", "tracked": True,
-                 "changed_at": "2999-01-01T00:00:00.000000Z", "updated_at": "2026-11-05T10:00:01+00:00"}]
-        self.assertEqual(sync.pull_playlists(FakeClient(rows)), 2)
-        self.assertEqual([p["playlist_id"] for p in history.tracked_playlists(self.spotify_db)], ["p2"])
-        # Taken over, so not sent back
-        self.assertEqual(history.unsynced_playlists(self.spotify_db), [])
-
-    def test_an_older_change_from_another_device_is_ignored(self):
-        history.set_tracked("p1", "Mix", True, self.spotify_db)
-        rows = [{"service": "spotify", "playlist_id": "p1", "name": "Mix", "tracked": False,
-                 "changed_at": "2000-01-01T00:00:00.000000Z", "updated_at": "2026-11-05T10:00:00+00:00"}]
-        self.assertEqual(sync.pull_playlists(FakeClient(rows)), 0)
-        self.assertEqual(len(history.tracked_playlists(self.spotify_db)), 1)
-
-    def test_playlists_tracked_before_syncing_lose_to_any_change(self):
-        with history.open_db(self.spotify_db) as db:
-            db.execute("INSERT INTO playlists (playlist_id, name, tracked) VALUES ('p1', 'Old', 1)")
-        [playlist] = history.unsynced_playlists(self.spotify_db)
-        self.assertEqual(playlist["changed_at"], history.NEVER)
-        history.mark_playlists_synced([playlist], self.spotify_db)
-        self.assertEqual(history.unsynced_playlists(self.spotify_db), [])
-
-    def remote_event(self, uid, event, checked_at, uri="track:1", added_at="2026-01-01T00:00:00Z"):
-        return {"uid": uid, "device_id": "phone", "service": "spotify", "playlist_id": "p1",
-                "checked_at": checked_at, "event": event, "uri": uri, "name": "Song", "artist": "A",
-                "album": "", "added_at": added_at, "updated_at": f"2026-11-07T10:00:00.{uid[-1]}+00:00"}
-
-    def test_events_found_here_are_sent_once_with_this_device(self):
-        with history.open_db(self.spotify_db) as db:
-            history._write_event(db, "p1", "2026-11-07T10:00:00+03:00", history.EVENT_REMOVED,
-                                 {"uri": "track:1", "name": "Song", "added_at": "2026-01-01T00:00:00Z"})
-        client = FakeClient()
-        self.assertEqual(sync.push_events(client, "user"), 1)
-        [row] = client.sent
-        self.assertEqual((row["service"], row["device_id"], row["event"]), ("spotify", "pc", "REMOVED"))
-        self.assertNotIn("device", row)
-        self.assertEqual(sync.push_events(client, "user"), 0)
-
-    def test_events_of_other_devices_are_stored_once_and_not_sent_back(self):
-        rows = [self.remote_event("e1", history.EVENT_REMOVED, "2026-11-07T10:00:00+03:00")]
-        self.assertEqual(sync.pull_events(FakeClient(rows)), 1)
-        self.assertEqual(sync.pull_events(FakeClient(rows)), 0)
-        self.assertEqual(len(history.get_events(None, self.spotify_db)), 1)
-        self.assertEqual(history.unsynced_events(10, self.spotify_db), [])
-        self.assertEqual(self.config["SYNC_EVENTS_PULLED"], rows[-1]["updated_at"])
-
-    def test_a_change_two_devices_found_is_stored_once(self):
-        with history.open_db(self.spotify_db) as db:
-            history._write_event(db, "p1", "2026-11-07T12:00:00+03:00", history.EVENT_UNPLAYABLE,
-                                 {"uri": "track:1", "added_at": "2026-01-01T00:00:00Z"})
-        # Found earlier on the phone, and again here
-        rows = [self.remote_event("e1", history.EVENT_UNPLAYABLE, "2026-11-07T10:00:00+03:00")]
-        self.assertEqual(sync.pull_events(FakeClient(rows)), 0)
-        # A later change of the same track is not the same one
-        rows = [self.remote_event("e2", history.EVENT_PLAYABLE, "2026-11-07T13:00:00+03:00")]
-        self.assertEqual(sync.pull_events(FakeClient(rows)), 1)
-        with history.open_db(self.spotify_db) as db:
-            self.assertFalse(history._write_event(db, "p1", "2026-11-07T14:00:00+03:00", history.EVENT_PLAYABLE,
-                                                  {"uri": "track:1", "added_at": "2026-01-01T00:00:00Z"}))
-            self.assertTrue(history._write_event(db, "p1", "2026-11-07T15:00:00+03:00", history.EVENT_UNPLAYABLE,
-                                                 {"uri": "track:1", "added_at": "2026-01-01T00:00:00Z"}))
-
-    def test_a_check_does_not_report_what_another_device_found(self):
-        class Client:
-            def __init__(self, tracks):
-                self.tracks = tracks
-
-            def playlist_name(self, playlist_id):
-                return "Mix"
-
-            def playlist_tracks(self, playlist_id):
-                return [dict(track) for track in self.tracks]
-
-        track = {"key": "k1", "uri": "track:1", "name": "Song", "artist": "A", "album": "",
-                 "added_at": "2026-01-01T00:00:00Z", "added_by": "", "playable": True}
-        other = {**track, "key": "k2", "uri": "track:2", "name": "Other"}
-        history.check_playlist(Client([track, other]), "p1", self.spotify_db)
-        sync.pull_events(FakeClient([self.remote_event("e1", history.EVENT_REMOVED, "2000-01-01T00:00:00Z")]))
-        result = history.check_playlist(Client([other]), "p1", self.spotify_db)
-        self.assertEqual(result["removed"], [])
 
     def test_settings_changed_here_are_sent_once(self):
         self.config.update(LANGUAGE="tr", THEME="dark", CLOSE_TO_TRAY=True)

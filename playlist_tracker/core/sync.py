@@ -1,9 +1,9 @@
 """
 Syncs with the account in Supabase while the app runs (also in the tray): plays recorded or changed here are
-sent, plays recorded on the user's other devices are fetched into listening.db. Tracked playlists, the changes
-found by checking them and the language and theme go both ways too.
+sent, plays recorded on the user's other devices are fetched into listening.db. The language, theme and Discover
+settings go both ways too.
 
-Each play and event has an id that is the same everywhere (uid), so sending or fetching one twice changes
+Each play has an id that is the same everywhere (uid), so sending or fetching one twice changes
 nothing. Fetching asks only for what changed since the last fetch (SYNC_PULLED and the like in config.json, the
 server's time).
 """
@@ -21,7 +21,6 @@ from playlist_tracker.core import account
 from playlist_tracker.core.config import load_config, save_config
 from playlist_tracker.core.errors import TrackerError
 from playlist_tracker.music import listening, years
-from playlist_tracker.playlists import auto_check, history, spotify, youtube
 
 # Not right at startup, while the app and Windows are still busy starting
 FIRST_SYNC_SECONDS = 10
@@ -30,9 +29,6 @@ INTERVAL_SECONDS = 5 * 60
 BATCH = 500
 # A row written while the previous fetch ran can carry a slightly earlier time, so fetches overlap by this much
 OVERLAP = timedelta(minutes=2)
-
-# Service names in Supabase and their databases
-PLAYLIST_DATABASES = {"spotify": spotify.DB_PATH, "youtube": youtube.DB_PATH}
 
 # Settings that follow the user to every device; the others (tray, autostart, credentials) belong to a computer
 SYNCED_SETTINGS = ("LANGUAGE", "THEME", "DISCOVER_HIDDEN", "DISCOVER_FAME")
@@ -155,84 +151,9 @@ def _save_since(key: str, since: str | None, newest: str | None) -> None:
         save_config(config)
 
 
-def push_playlists(client: account.AccountClient, user_id: str) -> int:
-    """Send tracking changes not sent yet; return how many."""
-    sent = 0
-    for service, db_path in PLAYLIST_DATABASES.items():
-        playlists = history.unsynced_playlists(db_path)
-        if not playlists:
-            continue
-        rows = [{"user_id": user_id, "service": service, "playlist_id": p["playlist_id"], "name": p["name"],
-                 "tracked": bool(p["tracked"]), "changed_at": p["changed_at"], "seen": bool(p["seen"]),
-                 "size": p["size"], "found_at": p["found_at"]} for p in playlists]
-        client.rest("POST", "tracked_playlists?on_conflict=user_id,service,playlist_id", rows,
-                    "resolution=merge-duplicates,return=minimal")
-        history.mark_playlists_synced(playlists, db_path)
-        sent += len(playlists)
-    return sent
-
-
-def pull_playlists(client: account.AccountClient) -> int:
-    """Fetch tracking changes since the last fetch; return how many playlists changed here. This device's own
-    changes come back too and change nothing."""
-    since, query = _since_query("SYNC_PLAYLISTS_PULLED")
-    changed, offset, newest = 0, 0, since
-    while True:
-        rows = client.rest("GET", "tracked_playlists?select=service,playlist_id,name,tracked,changed_at,seen,size,"
-                           "found_at,updated_at"
-                           f"&order=updated_at,service,playlist_id&limit={BATCH}&offset={offset}{query}") or []
-        for service, db_path in PLAYLIST_DATABASES.items():
-            mine = [row for row in rows if row["service"] == service]
-            if mine:
-                changed += history.merge_remote_playlists(mine, db_path)
-        if rows:
-            newest = rows[-1]["updated_at"]
-        if len(rows) < BATCH:
-            break
-        offset += BATCH
-    _save_since("SYNC_PLAYLISTS_PULLED", since, newest)
-    return changed
-
-
-def push_events(client: account.AccountClient, user_id: str) -> int:
-    """Send the playlist changes found here and not sent yet; return how many."""
-    device_id, _ = device()
-    sent = 0
-    for service, db_path in PLAYLIST_DATABASES.items():
-        while events := history.unsynced_events(BATCH, db_path):
-            rows = [{**{f: e[f] for f in history.EVENT_FIELDS if f != "device"}, "user_id": user_id,
-                     "service": service, "device_id": e["device"] or device_id} for e in events]
-            client.rest("POST", "playlist_events?on_conflict=user_id,uid", rows,
-                        "resolution=ignore-duplicates,return=minimal")
-            history.mark_events_synced(events, db_path)
-            sent += len(events)
-    return sent
-
-
-def pull_events(client: account.AccountClient) -> int:
-    """Fetch playlist changes found on other devices since the last fetch; return how many were new here."""
-    device_id, _ = device()
-    since, changed_since = _since_query("SYNC_EVENTS_PULLED")
-    added, offset, newest = 0, 0, since
-    query = "select=uid,device_id,service,playlist_id,checked_at,event,uri,name,artist,album,added_at,updated_at"             f"&device_id=neq.{device_id}&order=updated_at,uid&limit={BATCH}{changed_since}"
-    while True:
-        rows = client.rest("GET", f"playlist_events?{query}&offset={offset}") or []
-        for service, db_path in PLAYLIST_DATABASES.items():
-            mine = [{**row, "device": row["device_id"]} for row in rows if row["service"] == service]
-            if mine:
-                added += history.merge_remote_events(mine, db_path)
-        if rows:
-            newest = rows[-1]["updated_at"]
-        if len(rows) < BATCH:
-            break
-        offset += BATCH
-    _save_since("SYNC_EVENTS_PULLED", since, newest)
-    return added
-
-
 def settings_changed(config: dict) -> None:
     """The language, theme or Discover settings were changed here (config is saved by the caller): send it with the next sync."""
-    config["SETTINGS_CHANGED_AT"] = history.now_utc()
+    config["SETTINGS_CHANGED_AT"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
     config["SETTINGS_SYNCED"] = False
 
 
@@ -258,7 +179,7 @@ def pull_settings(client: account.AccountClient) -> bool:
     """Take the settings when they were changed later on another device; return whether any changed here."""
     [row] = client.rest("GET", "settings?select=data,changed_at") or [None]
     config = load_config()
-    if not row or row["changed_at"] <= (config.get("SETTINGS_CHANGED_AT") or history.NEVER):
+    if not row or row["changed_at"] <= (config.get("SETTINGS_CHANGED_AT") or ""):
         return False
     changed = False
     for key in SYNCED_SETTINGS:
@@ -330,14 +251,8 @@ def sync_now() -> dict:
     client = account.AccountClient()
     sent = push(client, user["id"])
     received = pull(client)
-    push_playlists(client, user["id"])
-    playlists = pull_playlists(client)
-    push_events(client, user["id"])
-    events = pull_events(client)
     push_settings(client, user["id"])
     settings = pull_settings(client)
-    push_status(client, user["id"])
-    check = pull_check_request(client)
     try:
         push_years(client, user["id"])
     except Exception:  # the song_years table missing (before its migration) must not stop the rest of the sync
@@ -351,8 +266,7 @@ def sync_now() -> dict:
         pull_device_names(client)
     except Exception:  # nor do the profile page's details
         pass
-    return {"sent": sent, "received": received, "playlists": playlists, "events": events, "settings": settings,
-            "check": check, "plan": plan}
+    return {"sent": sent, "received": received, "settings": settings, "plan": plan}
 
 
 def push_years(client: account.AccountClient, user_id: str) -> int:
@@ -367,43 +281,13 @@ def push_years(client: account.AccountClient, user_id: str) -> int:
     return sent
 
 
-def push_status(client: account.AccountClient, user_id: str) -> bool:
-    """Tell the phone the last check of the tracked playlists and the next automatic one, when they changed."""
-    status = auto_check.status()
-    config = load_config()
-    if config.get("SYNC_STATUS_SENT") == status:
-        return False
-    client.rest("POST", "playlist_status?on_conflict=user_id", [{"user_id": user_id, **status}],
-                "resolution=merge-duplicates,return=minimal")
-    config = load_config()
-    config["SYNC_STATUS_SENT"] = status
-    save_config(config)
-    return True
-
-
-def pull_check_request(client: account.AccountClient) -> bool:
-    """Whether a check of the tracked playlists was asked for on the phone since the last one answered."""
-    [row] = client.rest("GET", "playlist_status?select=check_requested_at") or [None]
-    asked = (row or {}).get("check_requested_at")
-    config = load_config()
-    if not asked or asked <= config.get("CHECK_REQUEST_DONE", ""):
-        return False
-    config["CHECK_REQUEST_DONE"] = asked
-    save_config(config)
-    return True
-
-
 def forget() -> None:
-    """Another account logged in: it gets every play, playlist, event and the settings, and fetches from the
+    """Another account logged in: it gets every play and the settings, and fetches from the
     start."""
     listening.mark_all_unsynced()
     years.mark_all_unsynced()
-    for db_path in PLAYLIST_DATABASES.values():
-        history.mark_all_playlists_unsynced(db_path)
-        history.mark_all_events_unsynced(db_path)
     config = load_config()
-    for key in ("SYNC_PULLED", "SYNC_PLAYLISTS_PULLED", "SYNC_EVENTS_PULLED"):
-        config.pop(key, None)
+    config.pop("SYNC_PULLED", None)
     config["SETTINGS_SYNCED"] = False
     save_config(config)
     last.clear()

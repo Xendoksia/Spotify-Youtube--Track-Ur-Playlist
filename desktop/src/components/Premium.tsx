@@ -18,8 +18,6 @@ export interface Limits {
   history_days: number | null;
   custom_range: boolean;
   import_history: boolean;
-  playlists: number | null;
-  check_hours: number;
   wrapped_mark: boolean;
   wrapped_scale: number;
   wrapped_all: boolean;

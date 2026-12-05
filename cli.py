@@ -1,5 +1,5 @@
 """
-Command line, for using the trackers without the window:  python cli.py  shows the commands.
+Command line, for reading the listening history without the window:  python cli.py  shows the commands.
 """
 
 from playlist_tracker.cli import main

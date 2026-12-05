@@ -283,7 +283,7 @@ function Profile({ data, page }: { data: AccountData; page: ProfilePage }) {
         </section>
 
         <section className="card profile-links">
-          <button className="profile-link" onClick={() => openSettings("general")}>
+          <button className="profile-link" onClick={() => openSettings()}>
             <span>{t("profile.appearance")}</span><span className="muted">{page.appearance}</span><Icon name="chevron" />
           </button>
           <button className={`profile-link${checking ? " open" : ""}`} onClick={() => setChecking(!checking)}>
@@ -300,7 +300,7 @@ function Profile({ data, page }: { data: AccountData; page: ProfilePage }) {
               </button>
             </div>
           )}
-          <button className="profile-link" onClick={() => openSettings("general")}>
+          <button className="profile-link" onClick={() => openSettings()}>
             <span>{t("profile.import")}</span><span /><Icon name="chevron" />
           </button>
           <button className="profile-link" disabled={data.busy} onClick={() => post("/api/account/refresh", {})}>

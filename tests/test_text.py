@@ -1,13 +1,10 @@
-import os
 import re
 import unittest
 from datetime import datetime
 from pathlib import Path
-from unittest import mock
 
-from playlist_tracker.core import i18n, plan
+from playlist_tracker.core import i18n
 from playlist_tracker.core.text import format_date, format_length, track_label
-from playlist_tracker.playlists import auto_check
 from playlist_tracker.music import text as stats_text
 
 PACKAGE = Path(__file__).resolve().parents[1] / "playlist_tracker"
@@ -87,26 +84,6 @@ class TextTest(LanguageTestCase):
     def test_hour_buckets(self):
         buckets = stats_text.hour_buckets([0] * 23 + [4])
         self.assertEqual((len(buckets), buckets[23]["label"], buckets[23]["value"]), (24, "23", 4))
-
-
-class SettingsTest(unittest.TestCase):
-    def test_auto_check_interval(self):
-        chosen = lambda interval: {"AUTO_CHECK": interval, "AUTO_CHECK_CHOSEN": True}
-        with mock.patch.dict(os.environ, {plan.FORCED_ENV: plan.PREMIUM}):
-            # Premium checks every hour by itself, until another interval is chosen
-            self.assertEqual(auto_check.interval_hours({}), 1)
-            self.assertEqual(auto_check.interval_hours({"AUTO_CHECK": "24h"}), 1)
-            self.assertEqual(auto_check.interval_hours(chosen("6h")), 6)
-            self.assertEqual(auto_check.interval_hours(chosen("off")), 0)
-            self.assertEqual(auto_check.interval_hours(chosen("nonsense")), 1)
-            # Saved before choices were marked: any other than the old default was chosen
-            self.assertEqual(auto_check.interval_hours({"AUTO_CHECK": "off"}), 0)
-        with mock.patch.dict(os.environ, {plan.FORCED_ENV: plan.FREE}):
-            # Without Premium once a day at most
-            self.assertEqual(auto_check.interval_hours({}), 24)
-            self.assertEqual(auto_check.interval_hours(chosen("1h")), 24)
-            self.assertEqual(auto_check.interval_hours(chosen("6h")), 24)
-            self.assertEqual(auto_check.interval_hours(chosen("off")), 0)
 
 
 if __name__ == "__main__":

@@ -9,8 +9,8 @@ import { usePlan } from "../components/Premium";
 import { useTexts } from "../i18n";
 
 // What the free plan gives, and what Premium adds, each line the key a lock opens the page with
-const FREE_LINES = ["history", "discover", "lists", "playlists", "wrapped", "alike"];
-export const PREMIUM_LINES = ["history", "discover", "lesser", "lists", "range", "import", "playlists", "wrapped", "past",
+const FREE_LINES = ["history", "discover", "lists", "wrapped", "alike"];
+export const PREMIUM_LINES = ["history", "discover", "lesser", "lists", "range", "import", "wrapped", "past",
   "alike", "collage", "ads"] as const;
 const LIFETIME_LINES = ["all", "renews", "devices"];
 
