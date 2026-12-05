@@ -420,3 +420,11 @@ enabled = true
 # formatted with uppercase keywords, indent 2, max width 180, trailing commas,
 # and column/key alignment. Set to "null" to emit raw, unformatted SQL.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}"
+
+# The stores call these two themselves, with no user's token: Paddle signs its webhooks and Play's Pub/Sub push
+# carries a secret in its URL, which the functions check instead
+[functions.paddle-webhook]
+verify_jwt = false
+
+[functions.play-notify]
+verify_jwt = false
