@@ -32,6 +32,22 @@ extension Formats on BuildContext {
 
   String date(DateTime moment) => DateFormat.yMMMd(_locale).format(moment);
 
+  /// "3 December"
+  String dayMonth(DateTime moment) => DateFormat.MMMMd(_locale).format(moment.toLocal());
+
+  /// "just now", "12 min ago", "today at 18:42", "3 December", as the desktop app's profile._ago
+  String ago(DateTime moment) {
+    final now = DateTime.now();
+    final local = moment.toLocal();
+    final minutes = now.difference(local).inMinutes;
+    if (minutes < 1) return t('profile.ago.now');
+    if (minutes < 60) return t('profile.ago.minutes', {'count': minutes});
+    if (local.year == now.year && local.month == now.month && local.day == now.day) {
+      return t('profile.ago.today', {'time': time(local)});
+    }
+    return DateFormat.MMMMd(_locale).format(local);
+  }
+
   /// A track's length: 214000 ms → "3:34"
   String length(int ms) {
     final seconds = ms ~/ 1000;

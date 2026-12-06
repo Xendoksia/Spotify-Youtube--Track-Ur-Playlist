@@ -12,6 +12,7 @@ const APPLY = [
   "20261105130000_advisor_fixes.sql",
   "20261203120000_entitlements.sql",
   "20261206140000_social.sql",
+  "20261207120000_friends_overview.sql",
 ];
 
 const SUPABASE = `
@@ -215,6 +216,53 @@ test("compare and the score line need a friendship", async () => {
   ]);
   const stranger = await as(U.dua, "select * from public.match_history($1, $2)", [U.bea, ["2026-W49"]]);
   assert.equal(stranger[0].score, null);
+});
+
+test("the friends overview gives each friend's score, now playing and last play as they share them", async () => {
+  await upload(U.can, "quarter", "now", summary([["Linkin Park", 10], ["STARSET", 4]]));
+  await upload(U.can, "recent", "now", { plays: [{ n: "Numb", a: "Linkin Park", al: "Meteora", at: "2026-12-06T10:00:00Z" }] });
+  await as(U.can, "insert into public.now_playing (name, artist, album) values ('Faint', 'Linkin Park', 'Meteora')");
+  const rows = await as(U.ali, "select * from public.friends_overview()");
+  assert.deepEqual(rows.map((r) => r.username), ["bea", "can_s"], "best match first");
+  const can = rows.find((r) => r.username === "can_s");
+  assert.equal(can.now_name, "Faint");
+  assert.equal(can.last_name, "Numb");
+  assert.equal(can.last_at, "2026-12-06T10:00:00Z");
+  assert.ok(can.score > 0);
+  assert.deepEqual(can.top_shared, ["Linkin Park"]);
+  await as(U.can, "update public.profiles set share_now = false, share_recent = false");
+  const hidden = (await as(U.ali, "select * from public.friends_overview()")).find((r) => r.username === "can_s");
+  assert.equal(hidden.now_name, null);
+  assert.equal(hidden.last_name, null);
+  await as(U.can, "update public.profiles set share_now = true, share_recent = true");
+  assert.equal((await as(U.dua, "select * from public.friends_overview()")).length, 0, "no friends, no rows");
+});
+
+test("the compare page lists shared and own artists and songs side by side", async () => {
+  await upload(U.ali, "month", "2026-12", summary(
+    [["Evanescence", 20], ["Linkin Park", 30], ["Slipknot", 5], ["Metallica", 2]],
+    [["Numb", "Linkin Park", 9], ["Lacrymosa", "Evanescence", 7], ["Snuff", "Slipknot", 5]],
+    { ms: 600000, plays: 57 }));
+  await upload(U.bea, "month", "2026-12", summary(
+    [["Evanescence", 30], ["Linkin Park", 10], ["Nightwish", 4]],
+    [["Lacrymosa", "Evanescence", 12], ["Numb", "Linkin Park", 2]],
+    { ms: 400000, plays: 44 }));
+  const found = await rpc(U.ali, "compare_detail", U.bea, "month", "2026-12");
+  assert.deepEqual([found.shared, found.only_me, found.only_them], [2, 2, 1]);
+  assert.deepEqual(found.me, { ms: 600000, plays: 57, artists: null });
+  assert.equal(found.them.plays, 44);
+  assert.deepEqual(found.artists, [{ n: "Evanescence", me: 20, them: 30 }, { n: "Linkin Park", me: 30, them: 10 }]);
+  assert.deepEqual(found.tracks.map((t) => t.n), ["Lacrymosa", "Numb"]);
+  assert.deepEqual(found.only_me_names, ["Slipknot", "Metallica"]);
+  assert.deepEqual(found.only_them_names, ["Nightwish"]);
+  await as(U.bea, "update public.profiles set share_stats = false");
+  const hidden = await rpc(U.ali, "compare_detail", U.bea, "month", "2026-12");
+  assert.equal(hidden.them, null);
+  assert.equal(hidden.artists, null);
+  assert.ok(hidden.score > 0, "the score still shows");
+  await as(U.bea, "update public.profiles set share_stats = true");
+  assert.equal(await rpc(U.ali, "compare_detail", U.bea, "year", "2026"), null, "no summary for it");
+  assert.equal(await rpc(U.dua, "compare_detail", U.bea, "month", "2026-12"), null, "not friends");
 });
 
 test("the week board and the friends' top of the week", async () => {

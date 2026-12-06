@@ -24,7 +24,12 @@
     "wrapped_all": false,
     "wrapped_again": 0,
     "ads": true,
-    "ai_days": 7
+    "ai_days": 7,
+    "friends": 10,
+    "friend_periods": [
+      "week"
+    ],
+    "friend_discover": false
   },
   "premium": {
     "discover_days": 1,
@@ -57,6 +62,14 @@
     "wrapped_all": true,
     "wrapped_again": 3,
     "ads": false,
-    "ai_days": 1
+    "ai_days": 1,
+    "friends": null,
+    "friend_periods": [
+      "week",
+      "month",
+      "year",
+      "all"
+    ],
+    "friend_discover": true
   }
 }

@@ -1,12 +1,17 @@
 /** Friends (api/social.py, canvas "Sosyal · arkadaşlar", layout B chosen 2026-12-06). The first time it is the setup:
  * the name friends see, the username they find you by, checked as it is typed, and the switches of what they may see,
- * all on. The same form opens again from the section's toolbar and the account page. Friends themselves, the match
- * cards and the week's podium come in the next parts. */
+ * all on. The same form opens again from the section's toolbar and the account page, with the blocked people. Then
+ * the best match, the friends over the cover of what they play now or last, finding and asking people, a friend's
+ * page and the compare page. The phone's screens/friends_screen.dart shows the same. */
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, CSSProperties, ReactNode, useCallback, useContext, useEffect, useState } from "react";
 import { get, post } from "../api";
+import { useDialogs } from "../components/Dialog";
 import Icon from "../components/Icon";
+import Picture from "../components/Picture";
+import { PremiumLock, ShowPremiumContext } from "../components/Premium";
 import { useTexts } from "../i18n";
+import { PreviewButton } from "./Discover";
 
 export interface SocialProfile {
   username: string;
@@ -26,6 +31,13 @@ interface SocialData {
   profile?: SocialProfile | null;
   switches?: { key: SwitchKey; title: string; detail: string }[];
   start?: { display_name: string; username: string };
+  friends?: Friend[];
+  friends_offline?: boolean;
+  best?: Best | null;
+  incoming?: (Person & { when: string })[];
+  sent?: Person[];
+  limit?: string;
+  full?: boolean;
 }
 
 interface NameCheck {
@@ -142,29 +154,684 @@ function SocialForm({ data, first, onSaved, onCancel }: {
   );
 }
 
+interface Person {
+  id: string;
+  username: string;
+  display_name: string;
+  initial: string;
+}
+
+interface Friend extends Person {
+  score: number | null;
+  shared: number;
+  top_shared: string[];
+  live: boolean;
+  song: { name: string; artist: string; album: string } | null;
+  when: string;
+  cover: string | null;
+}
+
+interface Best extends Friend {
+  reason: string;
+  shared_text: string;
+  photos: { name: string; photo: string }[];
+  more: number;
+}
+
+interface Period {
+  id: string;
+  label: string;
+  locked: boolean;
+  selected: boolean;
+}
+
+type View = { kind: "home" } | { kind: "add" } | { kind: "friend"; id: string } | { kind: "compare"; id: string; name: string };
+
+// A face's color, the same for a person every time (the phone picks it the same way)
+const FACES = ["#c0587e", "#4f8a5b", "#7a63c9", "#c78a3b", "#5a8fb8", "#b4637a", "#6a7bd1", "#3f9e93"];
+
+function faceColor(id: string) {
+  let sum = 0;
+  for (const letter of id) sum = (sum * 31 + letter.charCodeAt(0)) >>> 0;
+  return FACES[sum % FACES.length];
+}
+
+function Face({ person, size = 44, live = false }: { person: Pick<Person, "id" | "initial">; size?: number; live?: boolean }) {
+  return (
+    <span className={`friend-face${live ? " live" : ""}`}
+          style={{ background: faceColor(person.id), width: size, height: size, fontSize: size * 0.4 } as CSSProperties}>
+      {person.initial}
+    </span>
+  );
+}
+
+/** A score in a ring, filled as far as it goes */
+function Ring({ score, size = 44 }: { score: number; size?: number }) {
+  return (
+    <span className="friend-ring" style={{ "--score": score, width: size, height: size } as CSSProperties}>
+      <span>{score}</span>
+    </span>
+  );
+}
+
+function BackBar({ title, onBack, children }: { title: string; onBack: () => void; children?: ReactNode }) {
+  const { t } = useTexts();
+  return (
+    <header className="toolbar">
+      <button className="icon-button" onClick={onBack} aria-label={t("offer.back")}><Icon name="back" /></button>
+      <h1 className="period-title">{title}</h1>
+      {children && <div className="toolbar-actions">{children}</div>}
+    </header>
+  );
+}
+
+/** The periods a friend is compared on, the locked ones opening the offer page */
+function Periods({ periods, onChoose }: { periods: Period[]; onChoose: (id: string) => void }) {
+  const showPremium = useContext(ShowPremiumContext);
+  return (
+    <div className="segmented friend-periods" role="tablist">
+      {periods.map((period) => (
+        <button key={period.id} role="tab" aria-selected={period.selected} className={period.selected ? "selected" : ""}
+                onClick={() => (period.locked ? showPremium("friends") : onChoose(period.id))}>
+          {period.label}{period.locked && <Icon name="lock" />}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The tab (layout B): the best match, the friends over the cover of what they play, and the limit */
+function Home({ data, open, add }: { data: SocialData; open: (view: View) => void; add: () => void }) {
+  const { t } = useTexts();
+  const profile = data.profile!;
+  const friends = data.friends ?? [];
+  if (data.friends_offline) {
+    return <div className="friends-message"><p className="muted">{t("social.offline")}</p></div>;
+  }
+  if (!friends.length) {
+    return (
+      <div className="empty-state friends-empty">
+        <span className="social-faces" aria-hidden="true">
+          <span className="social-face me">{profile.display_name.charAt(0).toUpperCase()}</span>
+          <span className="social-face one" />
+          <span className="social-face two" />
+        </span>
+        <h2>{t("social.empty.title")}</h2>
+        <p>{t("social.empty.lead", { username: profile.username })}</p>
+        <button className="button primary" onClick={add}><Icon name="add_friend" />{t("social.add")}</button>
+      </div>
+    );
+  }
+  const best = data.best;
+  return (
+    <div className="friends-home">
+      {best && (
+        <button className="card friend-best" onClick={() => open({ kind: "friend", id: best.id })}>
+          <span className="friend-best-label">{t("social.best.title")}</span>
+          <span className="friend-best-head">
+            <span className="friend-best-faces">
+              <span className="friend-face" style={{ background: "var(--focus)" }}>
+                {profile.display_name.charAt(0).toUpperCase()}
+              </span>
+              <Face person={best} size={56} />
+            </span>
+            <span className="friend-best-score"><strong>{best.score}</strong><small>/100</small></span>
+            <span className="friend-best-names">{t("social.compare.title", { name: best.display_name })}</span>
+          </span>
+          {best.reason && <span className="friend-best-reason">{best.reason}, {best.shared_text}</span>}
+          {best.photos.length > 0 && (
+            <span className="friend-best-photos">
+              {best.photos.map((photo) => <Picture key={photo.name} src={photo.photo} alt={photo.name} round />)}
+              {best.more > 0 && <span className="friend-best-more">+{best.more}</span>}
+            </span>
+          )}
+        </button>
+      )}
+      <h2 className="social-heading">{t("social.friends_heading")}</h2>
+      <div className="friend-grid">
+        {friends.map((friend) => (
+          <button key={friend.id} className={`card friend-tile${friend.live ? " live" : ""}`}
+                  onClick={() => open({ kind: "friend", id: friend.id })}>
+            {friend.cover && <Picture src={friend.cover} alt={friend.song?.name ?? ""} className="friend-tile-cover" />}
+            <span className="friend-tile-shade" />
+            <Face person={friend} size={36} />
+            {friend.score !== null && <span className="friend-tile-score">{friend.score}</span>}
+            <span className="friend-tile-text">
+              <strong>{friend.display_name}</strong>
+              {friend.when && <span className={`friend-tile-when${friend.live ? " live" : ""}`}>
+                {friend.live ? "● " : ""}{friend.when}</span>}
+              {friend.song && <span className="friend-tile-song">{friend.song.name} · {friend.song.artist}</span>}
+            </span>
+          </button>
+        ))}
+      </div>
+      {data.limit && <p className="muted friends-limit">{data.limit}</p>}
+    </div>
+  );
+}
+
+interface Found extends Person {
+  state: "none" | "friend" | "sent" | "received";
+}
+
+/** Finding people by username, the requests to and from the user, and the user's own username */
+function AddView({ data, reload, back }: { data: SocialData; reload: () => void; back: () => void }) {
+  const { t } = useTexts();
+  const dialogs = useDialogs();
+  const [query, setQuery] = useState("");
+  const [found, setFound] = useState<Found[] | null>(null);
+  const [message, setMessage] = useState<{ text: string; good: boolean } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const search = (text: string) => get<{ people: Found[] }>("/api/social/search", { q: text }).then((answer) => setFound(answer.people), () => {});
+  useEffect(() => {
+    if (query.trim().replace(/^@/, "").length < 2) return setFound(null);
+    const timer = window.setTimeout(() => search(query), 300);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+  const after = (answer: { state: string; message: string }) => {
+    setMessage({ text: answer.message, good: answer.state === "sent" || answer.state === "accepted" });
+    reload();
+    if (query.trim()) search(query);
+  };
+  const ask = (person: Found) => post<{ state: string; message: string }>("/api/social/request", { name: person.username }).then(after, () => {});
+  const accept = (person: Person, yes: boolean) =>
+    post<{ state: string; message: string }>("/api/social/answer", { id: person.id, accept: yes }).then(after, () => {});
+  const block = async (person: Person) => {
+    if (!await dialogs.confirm(t("social.block"), t("social.block.confirm", { name: person.display_name }))) return;
+    await post("/api/social/block", { id: person.id });
+    reload();
+  };
+  const takeBack = (person: Person) => post("/api/social/remove", { id: person.id }).then(reload, () => {});
+  const username = data.profile!.username;
+  return (
+    <div className="page friends">
+      <BackBar title={t("social.add")} onBack={back} />
+      <div className="friends-add">
+        <label className="social-label" htmlFor="friend-search">{t("social.search.label")}</label>
+        <div className="social-username field friend-search">
+          <Icon name="search" />
+          <span className="muted" aria-hidden="true">@</span>
+          <input id="friend-search" autoFocus spellCheck={false} autoComplete="off" value={query}
+                 onChange={(event) => setQuery(event.target.value)} />
+        </div>
+        {message && <p className={message.good ? "event-added" : "account-message error"} role="status">{message.text}</p>}
+        {found && (
+          <div className="card friend-rows">
+            {found.length === 0 && <p className="muted">{t("social.search.none")}</p>}
+            {found.map((person) => (
+              <div key={person.id} className="friend-row">
+                <Face person={person} />
+                <span className="friend-row-text"><strong>{person.display_name}</strong>
+                  <span className="muted">@{person.username}</span></span>
+                {person.state === "none" && (
+                  <button className="button primary" disabled={data.full} onClick={() => ask(person)}>
+                    <Icon name="add" />{t("social.action.add")}
+                  </button>
+                )}
+                {person.state === "received" && (
+                  <button className="button primary" onClick={() => accept(person, true)}>{t("social.accept")}</button>
+                )}
+                {person.state === "sent" && <span className="friend-state">{t("social.state.sent")}</span>}
+                {person.state === "friend" && <span className="friend-state"><Icon name="check" />{t("social.state.friend")}</span>}
+              </div>
+            ))}
+          </div>
+        )}
+        <p className="muted friend-hint">{t("social.search.hint")}</p>
+        {data.full && <PremiumLock text={t("social.full")} feature="friends" />}
+
+        {(data.incoming?.length ?? 0) > 0 && (
+          <>
+            <h2 className="social-heading">{t("social.incoming")} · {data.incoming!.length}</h2>
+            <div className="card friend-rows">
+              {data.incoming!.map((person) => (
+                <div key={person.id} className="friend-row request">
+                  <Face person={person} />
+                  <span className="friend-row-text"><strong>{person.display_name}</strong>
+                    <span className="muted">@{person.username} · {person.when}</span></span>
+                  <button className="button primary" onClick={() => accept(person, true)}>{t("social.accept")}</button>
+                  <button className="button" onClick={() => accept(person, false)}>{t("social.decline")}</button>
+                  <button className="icon-button" title={t("social.block")} aria-label={t("social.block")}
+                          onClick={() => block(person)}><Icon name="hide" /></button>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+
+        {(data.sent?.length ?? 0) > 0 && (
+          <>
+            <h2 className="social-heading">{t("social.outgoing")} · {data.sent!.length}</h2>
+            <div className="card friend-rows">
+              {data.sent!.map((person) => (
+                <div key={person.id} className="friend-row">
+                  <Face person={person} size={40} />
+                  <span className="friend-row-text"><strong>{person.display_name}</strong>
+                    <span className="muted">{t("social.waiting")}</span></span>
+                  <button className="button" onClick={() => takeBack(person)}>{t("social.take_back")}</button>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+
+        <div className="card friend-own">
+          <span className="friend-own-text">
+            <span className="muted">{t("social.your_name")}</span>
+            <strong>@{username}</strong>
+            <span className="muted">{t("social.your_name.hint")}</span>
+          </span>
+          <button className="icon-button" title={t("social.copy")} aria-label={t("social.copy")} onClick={() => {
+            navigator.clipboard.writeText(`@${username}`).then(() => setCopied(true), () => {});
+          }}><Icon name={copied ? "check" : "layers"} /></button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface FriendPage {
+  gone?: boolean;
+  error?: string;
+  id: string;
+  username: string;
+  display_name: string;
+  initial: string;
+  since: string;
+  now: { name: string; artist: string; album: string; cover: string } | null;
+  match: { score: number; title: string; text: string } | null;
+  periods: Period[];
+  stats_hidden: boolean;
+  numbers: { value: string; label: string }[];
+  artists: { key: string; name: string; photo: string; shared: boolean }[];
+  tracks: { rank: number; name: string; artist: string; cover: string; plays: string; shared: boolean }[];
+  recent: { name: string; artist: string; cover: string; when: string }[];
+  discover: { name: string; artist: string; cover: string; plays: string }[];
+  discover_title: string;
+  discover_locked: boolean;
+  discover_covers: string[];
+}
+
+/** A friend: what they play now, the match with them, their numbers and lists of a period, and what to find
+ * through them */
+function FriendView({ id, back, compare, reload }: {
+  id: string; back: () => void; compare: (name: string) => void; reload: () => void;
+}) {
+  const { t } = useTexts();
+  const dialogs = useDialogs();
+  const [period, setPeriod] = useState("week");
+  const [page, setPage] = useState<FriendPage | null>(null);
+  useEffect(() => {
+    get<FriendPage>("/api/social/friend", { id, period }).then(setPage, () => {});
+  }, [id, period]);
+  if (!page) return <div className="page friends"><BackBar title="" onBack={back} /></div>;
+  if (page.gone || page.error) {
+    return (
+      <div className="page friends">
+        <BackBar title="" onBack={back} />
+        <p className="muted friends-message">{page.error ?? t("social.answer.not_found")}</p>
+      </div>
+    );
+  }
+  const leave = async (block: boolean) => {
+    const ask = block ? t("social.block.confirm", { name: page.display_name }) : t("social.remove.confirm", { name: page.display_name });
+    if (!await dialogs.confirm(t(block ? "social.block" : "social.remove"), ask)) return;
+    await post(block ? "/api/social/block" : "/api/social/remove", { id });
+    reload();
+    back();
+  };
+  return (
+    <div className="page friends">
+      <BackBar title={page.display_name} onBack={back} />
+      <div className="friend-page">
+        <div className="friend-hero">
+          <Face person={page} size={88} />
+          <h2>{page.display_name}</h2>
+          <span className="muted">@{page.username}{page.since ? ` · ${page.since}` : ""}</span>
+        </div>
+        {page.now && (
+          <div className="card friend-now">
+            <Picture src={page.now.cover} alt={page.now.name} />
+            <span className="friend-row-text">
+              <span className="friend-live">● {t("social.now")}</span>
+              <strong>{page.now.name}</strong><span className="muted">{page.now.artist}</span>
+            </span>
+          </div>
+        )}
+        {page.match && (
+          <button className="card friend-match" onClick={() => compare(page.display_name)}>
+            <Ring score={page.match.score} size={72} />
+            <span className="friend-row-text">
+              <strong>{page.match.title}</strong>
+              <span className="muted">{page.match.text}</span>
+              <span className="friend-match-link">{t("social.compare")} ›</span>
+            </span>
+          </button>
+        )}
+        <Periods periods={page.periods} onChoose={setPeriod} />
+        {page.stats_hidden ? <p className="muted">{t("social.stats_hidden", { name: page.display_name })}</p> : (
+          <>
+            {page.numbers.length > 0 && (
+              <div className="friend-numbers">
+                {page.numbers.map((item) => (
+                  <div key={item.label} className="card"><strong>{item.value}</strong><span className="muted">{item.label}</span></div>
+                ))}
+              </div>
+            )}
+            {page.artists.length > 0 && (
+              <section>
+                <h3 className="social-heading">{t("social.top_artists")}</h3>
+                <div className="friend-artists">
+                  {page.artists.map((artist) => (
+                    <div key={artist.key} className="friend-artist">
+                      <span className="friend-artist-photo">
+                        <Picture src={artist.photo} alt={artist.name} round />
+                        {artist.shared && <span className="friend-shared" title={t("social.shared_mark")}><Icon name="check" /></span>}
+                      </span>
+                      <span>{artist.name}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+            {page.tracks.length > 0 && (
+              <section>
+                <h3 className="social-heading">{t("social.top_tracks")}</h3>
+                <div className="card friend-rows">
+                  {page.tracks.map((track) => (
+                    <div key={track.rank} className="friend-row">
+                      <span className="friend-rank">{track.rank}</span>
+                      <Picture src={track.cover} alt={track.name} />
+                      <span className="friend-row-text"><strong>{track.name}</strong>
+                        <span className="muted">{track.artist} · {track.plays}</span></span>
+                      {track.shared && <span className="friend-shared-text">{t("social.shared_mark")}</span>}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+          </>
+        )}
+        {page.recent.length > 0 && (
+          <section>
+            <h3 className="social-heading">{t("social.recent")}</h3>
+            <div className="card friend-rows">
+              {page.recent.map((play, index) => (
+                <div key={index} className="friend-row">
+                  <Picture src={play.cover} alt={play.name} />
+                  <span className="friend-row-text"><strong>{play.name}</strong><span className="muted">{play.artist}</span></span>
+                  <span className="muted">{play.when}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+        {(page.discover.length > 0 || page.discover_locked) && (
+          <section className="card friend-discover">
+            <span className="friend-discover-label">{t("social.discover")}</span>
+            <strong>{page.discover_title}</strong>
+            {page.discover_locked ? (
+              <>
+                <div className="friend-discover-covers" aria-hidden="true">
+                  {page.discover_covers.map((cover) => <Picture key={cover} src={cover} alt="" />)}
+                </div>
+                <PremiumLock text={t("social.discover.locked")} feature="friends" />
+              </>
+            ) : (
+              <div className="friend-rows">
+                {page.discover.map((song) => (
+                  <div key={`${song.artist}|${song.name}`} className="friend-row">
+                    <Picture src={song.cover} alt={song.name} />
+                    <span className="friend-row-text"><strong>{song.name}</strong>
+                      <span className="muted">{song.artist} · {song.plays}</span></span>
+                    <PreviewButton artist={song.artist} title={song.name} />
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+        <div className="friend-leave">
+          <button className="button" onClick={() => leave(false)}>{t("social.remove")}</button>
+          <button className="button danger" onClick={() => leave(true)}>{t("social.block")}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface ComparePage {
+  locked?: boolean;
+  error?: string;
+  empty?: string;
+  periods: Period[];
+  score?: number | null;
+  line?: (number | null)[];
+  change?: string;
+  rising?: boolean;
+  venn?: { shared: number; only_me: number; only_them: number };
+  hidden?: boolean;
+  side?: { label: string; me: string; them: string; me_share: number; them_share: number }[];
+  artists?: { name: string; photo: string; me: number; them: number; me_share: number; them_share: number }[];
+  tracks?: { name: string; artist: string; cover: string; plays: string }[];
+  only_me?: string[];
+  only_them?: string[];
+  only_me_more?: string;
+  only_them_more?: string;
+}
+
+/** The score of the last 8 weeks as a line, the weeks either has no summary for left out */
+function ScoreLine({ line }: { line: (number | null)[] }) {
+  const { t } = useTexts();
+  const points = line.map((score, index) => (score === null ? null : [6 + index * (288 / Math.max(1, line.length - 1)), 48 - score * 0.42]))
+    .filter((point): point is number[] => point !== null);
+  if (points.length < 2) return null;
+  const last = points[points.length - 1];
+  return (
+    <svg className="friend-line" viewBox="0 0 300 64" role="img" aria-label={t("social.compare.score")}>
+      <polyline points={points.map((point) => point.join(",")).join(" ")} fill="none" />
+      <circle cx={last[0]} cy={last[1]} r="4" />
+      <text x="6" y="62">{t("social.compare.weeks_ago")}</text>
+      <text x="294" y="62" textAnchor="end">{t("social.compare.this_week")}</text>
+    </svg>
+  );
+}
+
+function CompareView({ id, name, back }: { id: string; name: string; back: () => void }) {
+  const { t } = useTexts();
+  const [period, setPeriod] = useState("week");
+  const [page, setPage] = useState<ComparePage | null>(null);
+  useEffect(() => {
+    get<ComparePage>("/api/social/compare", { id, period }).then(setPage, () => {});
+  }, [id, period]);
+  return (
+    <div className="page friends">
+      <BackBar title={t("social.compare.title", { name })} onBack={back} />
+      <div className="friend-page">
+        {page && <Periods periods={page.periods} onChoose={setPeriod} />}
+        {page?.locked && <PremiumLock text={t("social.compare.locked")} feature="friends" />}
+        {page?.error && <p className="account-message error">{page.error}</p>}
+        {page?.empty && <p className="muted friends-message">{page.empty}</p>}
+        {page?.venn && (
+          <section className="card friend-venn">
+            <svg viewBox="0 0 300 170" role="img"
+                 aria-label={`${page.venn.only_me} ${t("social.compare.only_me_short")}, ${page.venn.shared} ${t("social.compare.shared_short")}, ${page.venn.only_them} ${t("social.compare.only_them_short")}`}>
+              <circle className="venn-me" cx="112" cy="85" r="78" />
+              <circle className="venn-them" cx="188" cy="85" r="78" />
+              <text x="66" y="82" className="venn-number">{page.venn.only_me}</text>
+              <text x="66" y="102" className="venn-label">{t("social.compare.only_me_short")}</text>
+              <text x="150" y="84" className="venn-number big">{page.venn.shared}</text>
+              <text x="150" y="104" className="venn-label strong">{t("social.compare.shared_short")}</text>
+              <text x="234" y="82" className="venn-number">{page.venn.only_them}</text>
+              <text x="234" y="102" className="venn-label">{t("social.compare.only_them_short")}</text>
+            </svg>
+            {page.score !== null && page.score !== undefined && (
+              <div className="friend-venn-score">
+                <span className="muted">{t("social.compare.score")}</span>
+                <strong>{page.score}</strong>
+                {page.change && <span className={`friend-change${page.rising ? " up" : ""}`}>{page.change}</span>}
+              </div>
+            )}
+            {page.line && <ScoreLine line={page.line} />}
+          </section>
+        )}
+        {page?.hidden && <p className="muted">{t("social.compare.hidden")}</p>}
+        {page?.side && !page.hidden && (
+          <section>
+            <h3 className="social-heading">{t("social.compare.side")}</h3>
+            <div className="card friend-side">
+              {page.side.map((row) => (
+                <div key={row.label} className="friend-side-row">
+                  <div className="friend-side-text"><strong>{row.me}</strong><span className="muted">{row.label}</span><strong>{row.them}</strong></div>
+                  <div className="friend-side-bars">
+                    <span className="me"><span style={{ width: `${row.me_share * 100}%` }} /></span>
+                    <span className="them"><span style={{ width: `${row.them_share * 100}%` }} /></span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+        {(page?.artists?.length ?? 0) > 0 && (
+          <section>
+            <h3 className="social-heading">{t("social.compare.shared_artists")}</h3>
+            <div className="card friend-mirror">
+              {page!.artists!.map((artist) => (
+                <div key={artist.name} className="friend-mirror-row">
+                  <strong className="me">{artist.me}</strong>
+                  <span className="bar me"><span style={{ width: `${artist.me_share * 100}%` }} /></span>
+                  <span className="friend-mirror-artist">
+                    <Picture src={artist.photo} alt={artist.name} round /><span>{artist.name}</span>
+                  </span>
+                  <span className="bar them"><span style={{ width: `${artist.them_share * 100}%` }} /></span>
+                  <strong className="them">{artist.them}</strong>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+        {(page?.tracks?.length ?? 0) > 0 && (
+          <section>
+            <h3 className="social-heading">{t("social.compare.shared_tracks")}</h3>
+            <div className="friend-shared-songs">
+              {page!.tracks!.map((track) => (
+                <div key={`${track.artist}|${track.name}`} className="friend-shared-song">
+                  <Picture src={track.cover} alt={track.name} />
+                  <strong>{track.name}</strong>
+                  <span className="muted">{track.plays}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+        {((page?.only_me?.length ?? 0) > 0 || (page?.only_them?.length ?? 0) > 0) && (
+          <section className="friend-only">
+            <div className="card">
+              <span className="friend-only-label me">{t("social.compare.only_me")}</span>
+              {page!.only_me!.map((artist) => <span key={artist}>{artist}</span>)}
+              {page!.only_me_more && <span className="muted">{page!.only_me_more}</span>}
+            </div>
+            <div className="card">
+              <span className="friend-only-label them">{t("social.compare.only_them")}</span>
+              {page!.only_them!.map((artist) => <span key={artist}>{artist}</span>)}
+              {page!.only_them_more && <span className="muted">{page!.only_them_more}</span>}
+            </div>
+          </section>
+        )}
+        {page?.venn && <p className="muted friend-how">{t("social.compare.how")}</p>}
+      </div>
+    </div>
+  );
+}
+
+/** Blocked people, unblocked from the profile form */
+function Blocked() {
+  const { t } = useTexts();
+  const [people, setPeople] = useState<Person[] | null>(null);
+  const load = () => get<{ people: Person[] }>("/api/social/blocked").then((answer) => setPeople(answer.people), () => {});
+  useEffect(() => {
+    load();
+  }, []);
+  if (!people) return null;
+  return (
+    <section className="social-blocked">
+      <h3 className="social-heading">{t("social.blocked")}</h3>
+      <div className="card friend-rows">
+        {people.length === 0 && <p className="muted">{t("social.blocked.none")}</p>}
+        {people.map((person) => (
+          <div key={person.id} className="friend-row">
+            <Face person={person} size={36} />
+            <span className="friend-row-text"><strong>{person.display_name}</strong>
+              {person.username && <span className="muted">@{person.username}</span>}</span>
+            <button className="button" onClick={() => post("/api/social/unblock", { id: person.id }).then(load, () => {})}>
+              {t("social.unblock")}
+            </button>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default function Friends({ hidden, editRequest }: { hidden: boolean; editRequest: number }) {
   const { t } = useTexts();
   const [data, setData] = useState<SocialData | null>(null);
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
-  const load = () => get<SocialData>("/api/social").then(setData, () => {});
-  // Read again each time the section is shown, as the profile may change on the phone
+  const [view, setView] = useState<View>({ kind: "home" });
+  const [stack, setStack] = useState<View[]>([]);
+  const load = useCallback(() => get<SocialData>("/api/social").then(setData, () => {}), []);
+  // Read again each time the section is shown, as the profile and the friends change elsewhere
   useEffect(() => {
     if (!hidden) load();
-  }, [hidden]);
+  }, [hidden, load]);
   // The account page's link opens the form
   useEffect(() => {
-    if (editRequest) setEditing(true);
+    if (editRequest) {
+      setEditing(true);
+      setView({ kind: "home" });
+    }
   }, [editRequest]);
+  // What friends play changes while the section is open
+  useEffect(() => {
+    if (hidden) return;
+    const timer = window.setInterval(load, 60_000);
+    return () => window.clearInterval(timer);
+  }, [hidden, load]);
 
   if (hidden || !data) return null;
+  const open = (next: View) => {
+    setStack([...stack, view]);
+    setView(next);
+  };
+  const back = () => {
+    setView(stack[stack.length - 1] ?? { kind: "home" });
+    setStack(stack.slice(0, -1));
+  };
+  if (view.kind === "add" && data.profile) return <AddView data={data} reload={load} back={back} />;
+  if (view.kind === "friend") {
+    return <FriendView key={view.id} id={view.id} back={back} reload={load}
+                       compare={(name) => open({ kind: "compare", id: view.id, name })} />;
+  }
+  if (view.kind === "compare") return <CompareView id={view.id} name={view.name} back={back} />;
+
   const profile = data.profile;
+  const requests = data.incoming?.length ?? 0;
   return (
     <div className="page friends">
       <header className="toolbar">
         <h1 className="period-title">{t("social.title")}</h1>
         {profile && !editing && (
           <div className="toolbar-actions">
+            <button className="icon-button friend-badge-button" title={t("social.requests")}
+                    aria-label={requests ? t("social.requests.count", { count: requests }) : t("social.requests")}
+                    onClick={() => open({ kind: "add" })}>
+              <Icon name="bell" />
+              {requests > 0 && <span className="friend-badge">{requests}</span>}
+            </button>
+            <button className="icon-button" title={t("social.add")} aria-label={t("social.add")} onClick={() => open({ kind: "add" })}>
+              <Icon name="add_friend" />
+            </button>
             <button className="icon-button" title={t("social.edit")} aria-label={t("social.edit")}
                     onClick={() => { setSaved(false); setEditing(true); }}>
               <Icon name="settings" />
@@ -181,25 +848,23 @@ export default function Friends({ hidden, editRequest }: { hidden: boolean; edit
           </div>
         )}
         {data.logged_in && !data.offline && (!profile || editing) && (
-          <SocialForm key={profile ? "edit" : "first"} data={data} first={!profile}
-                      onCancel={profile ? () => setEditing(false) : undefined}
-                      onSaved={(next) => {
-                        setData({ ...data, profile: next });
-                        setEditing(false);
-                        setSaved(Boolean(profile));
-                      }} />
+          <>
+            <SocialForm key={profile ? "edit" : "first"} data={data} first={!profile}
+                        onCancel={profile ? () => setEditing(false) : undefined}
+                        onSaved={(next) => {
+                          setData({ ...data, profile: next });
+                          setEditing(false);
+                          setSaved(Boolean(profile));
+                          load();
+                        }} />
+            {profile && <Blocked />}
+          </>
         )}
         {profile && !editing && (
-          <div className="empty-state friends-empty">
-            <span className="social-faces" aria-hidden="true">
-              <span className="social-face me">{profile.display_name.charAt(0).toUpperCase()}</span>
-              <span className="social-face one" />
-              <span className="social-face two" />
-            </span>
-            <h2>{t("social.empty.title")}</h2>
-            <p>{t("social.empty.lead", { username: profile.username })}</p>
+          <>
             {saved && <p className="event-added" role="status">{t("social.saved")}</p>}
-          </div>
+            <Home data={data} open={open} add={() => open({ kind: "add" })} />
+          </>
         )}
       </div>
     </div>

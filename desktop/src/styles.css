@@ -17882,3 +17882,752 @@ button.discover-song-artist:hover {
 .friends-empty {
   width: 100%;
 }
+
+/* Friends: the tab (layout B), finding people, a friend's page and the compare page */
+
+.friends-home,
+.friends-add,
+.friend-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 760px;
+  padding-bottom: 40px;
+}
+
+.friends-add,
+.friend-page {
+  margin: 12px auto 0;
+}
+
+.friend-face {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: white;
+  font-weight: 700;
+}
+
+.friend-ring {
+  display: grid;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: conic-gradient(var(--accent) calc(var(--score) * 3.6deg), var(--raised) 0);
+}
+
+.friend-ring span {
+  display: grid;
+  place-items: center;
+  width: calc(100% - 10px);
+  height: calc(100% - 10px);
+  border-radius: 50%;
+  background: var(--surface);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.friend-badge-button {
+  position: relative;
+}
+
+.friend-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--removed);
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.friend-best {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 14%, var(--surface)),
+                              color-mix(in srgb, var(--series-4) 12%, var(--surface)));
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.friend-best-label,
+.friend-discover-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.friend-best-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.friend-best-faces {
+  display: flex;
+}
+
+.friend-best-faces .friend-face {
+  width: 56px;
+  height: 56px;
+  border: 3px solid var(--surface);
+  font-size: 22px;
+}
+
+.friend-best-faces .friend-face + .friend-face {
+  margin-left: -16px;
+}
+
+.friend-best-score strong {
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.friend-best-score small {
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.friend-best-names {
+  font-weight: 600;
+}
+
+.friend-best-reason {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.friend-best-photos {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.friend-best-photos .picture {
+  width: 36px;
+  height: 36px;
+}
+
+.friend-best-more {
+  padding: 8px 10px;
+  border-radius: 18px;
+  background: var(--raised);
+  font-size: 12px;
+}
+
+.friend-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.friend-tile {
+  position: relative;
+  height: 200px;
+  overflow: hidden;
+  padding: 0;
+  color: white;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.friend-tile-cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.5;
+}
+
+.friend-tile.live .friend-tile-cover {
+  opacity: 0.9;
+}
+
+.friend-tile-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(0 0 0 / 0.05) 30%, rgb(0 0 0 / 0.85));
+}
+
+.friend-tile .friend-face {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  border: 2px solid rgb(0 0 0 / 0.4);
+}
+
+.friend-tile-score {
+  position: absolute;
+  top: 12px;
+  right: 10px;
+  padding: 4px 9px;
+  border-radius: 13px;
+  background: rgb(0 0 0 / 0.6);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.friend-tile-text {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  left: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.friend-tile-when {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgb(255 255 255 / 0.7);
+}
+
+.friend-tile-when.live,
+.friend-live {
+  color: var(--added);
+}
+
+.friend-live {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.friend-tile-song {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.friends-limit,
+.friend-hint,
+.friend-how {
+  margin: 0;
+  font-size: 12px;
+  text-align: center;
+}
+
+.friend-search .icon {
+  color: var(--muted);
+}
+
+.friend-rows {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 16px;
+}
+
+.friend-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.friend-row + .friend-row {
+  border-top: 1px solid var(--border);
+}
+
+.friend-row .picture {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 6px;
+}
+
+.friend-row-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.friend-row-text > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.friend-row-text .muted {
+  font-size: 12px;
+}
+
+.friend-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 16px;
+  background: var(--raised);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.friend-own {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+}
+
+.friend-own-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+}
+
+.friend-own-text strong {
+  font-size: 20px;
+}
+
+.friend-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.friend-hero h2 {
+  margin: 6px 0 0;
+  font-size: 26px;
+}
+
+.friend-now {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.friend-now .picture {
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
+}
+
+.friend-match {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.friend-match .friend-row-text > * {
+  white-space: normal;
+}
+
+.friend-match-link {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.friend-periods {
+  align-self: center;
+  margin: 0;
+}
+
+.friend-periods button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.friend-periods .icon {
+  color: var(--unplayable);
+  font-size: 11px;
+}
+
+.friend-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  text-align: center;
+}
+
+.friend-numbers .card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.friend-numbers strong {
+  font-size: 20px;
+}
+
+.friend-numbers .muted {
+  font-size: 12px;
+}
+
+.friend-artists {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.friend-artist {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 86px;
+  font-size: 12px;
+  text-align: center;
+}
+
+.friend-artist-photo {
+  position: relative;
+}
+
+.friend-artist-photo .picture {
+  width: 72px;
+  height: 72px;
+}
+
+.friend-shared {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  background: var(--accent);
+  color: white;
+  font-size: 10px;
+}
+
+.friend-rank {
+  width: 18px;
+  color: var(--muted);
+  font-weight: 700;
+  text-align: center;
+}
+
+.friend-shared-text {
+  flex: none;
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.friend-discover {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid color-mix(in srgb, var(--unplayable) 45%, var(--border));
+}
+
+.friend-discover .friend-rows {
+  padding: 0;
+}
+
+.friend-discover-covers {
+  display: flex;
+  gap: 6px;
+  filter: blur(3px);
+  opacity: 0.7;
+}
+
+.friend-discover-covers .picture {
+  width: 60px;
+  height: 60px;
+  border-radius: 8px;
+}
+
+.friend-leave {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.friend-leave .button.danger {
+  color: var(--removed);
+}
+
+.friend-venn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.friend-venn svg {
+  width: 100%;
+  max-width: 340px;
+}
+
+.venn-me {
+  fill: color-mix(in srgb, var(--accent) 45%, transparent);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.venn-them {
+  fill: color-mix(in srgb, var(--series-5) 40%, transparent);
+  stroke: var(--series-5);
+  stroke-width: 2;
+}
+
+.venn-number,
+.venn-label {
+  fill: var(--text);
+  text-anchor: middle;
+}
+
+.venn-number {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.venn-number.big {
+  font-size: 34px;
+  font-weight: 800;
+}
+
+.venn-label {
+  font-size: 11px;
+}
+
+.venn-label.strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.friend-venn-score {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.friend-venn-score strong {
+  font-size: 30px;
+  font-weight: 800;
+}
+
+.friend-change {
+  padding: 3px 9px;
+  border-radius: 12px;
+  background: var(--raised);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.friend-change.up {
+  color: var(--added);
+}
+
+.friend-line {
+  width: 100%;
+  max-width: 340px;
+}
+
+.friend-line polyline {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.friend-line circle {
+  fill: var(--accent);
+}
+
+.friend-line text {
+  fill: var(--muted);
+  font-size: 10px;
+}
+
+.friend-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.friend-side-text {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+.friend-side-bars {
+  display: flex;
+  gap: 4px;
+  height: 8px;
+}
+
+.friend-side-bars > span,
+.friend-mirror-row .bar {
+  display: flex;
+  flex: 1;
+  border-radius: 4px;
+  background: var(--raised);
+}
+
+.friend-side-bars .me,
+.friend-mirror-row .bar.me {
+  justify-content: flex-end;
+}
+
+.friend-side-bars span span,
+.friend-mirror-row .bar span {
+  border-radius: 4px;
+}
+
+.friend-side-bars .me span,
+.friend-mirror-row .bar.me span {
+  background: var(--accent);
+}
+
+.friend-side-bars .them span,
+.friend-mirror-row .bar.them span {
+  background: var(--series-5);
+}
+
+.friend-mirror {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 16px;
+}
+
+.friend-mirror-row {
+  display: grid;
+  grid-template-columns: 32px 1fr 120px 1fr 32px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.friend-mirror-row + .friend-mirror-row {
+  border-top: 1px solid var(--border);
+}
+
+.friend-mirror-row .bar {
+  height: 8px;
+}
+
+.friend-mirror-row strong.me {
+  color: var(--accent);
+  text-align: right;
+}
+
+.friend-mirror-row strong.them {
+  color: var(--series-5);
+}
+
+.friend-mirror-artist {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  font-size: 11px;
+  text-align: center;
+}
+
+.friend-mirror-artist .picture {
+  width: 40px;
+  height: 40px;
+}
+
+.friend-mirror-artist span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.friend-shared-songs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.friend-shared-song {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.friend-shared-song .picture {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 10px;
+}
+
+.friend-shared-song strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.friend-shared-song .muted {
+  font-size: 11px;
+}
+
+.friend-only {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.friend-only .card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.friend-only-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.friend-only-label.me {
+  color: var(--accent);
+}
+
+.friend-only-label.them {
+  color: var(--series-5);
+}
+
+.social-blocked {
+  width: 100%;
+  max-width: 520px;
+  padding-bottom: 32px;
+}

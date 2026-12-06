@@ -17,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Callable
 from urllib.parse import quote
 
-from playlist_tracker.core import account
+from playlist_tracker.core import account, social
 from playlist_tracker.core.config import load_config, save_config
 from playlist_tracker.core.errors import TrackerError
 from playlist_tracker.music import listening, years
@@ -256,6 +256,10 @@ def sync_now() -> dict:
     try:
         push_years(client, user["id"])
     except Exception:  # the song_years table missing (before its migration) must not stop the rest of the sync
+        pass
+    try:
+        social.push(client, user["id"])
+    except Exception:  # the friends' summaries failing must not stop the rest of the sync
         pass
     try:
         plan = pull_plan(client)

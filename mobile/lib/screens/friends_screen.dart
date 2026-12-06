@@ -1,21 +1,31 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../data/friends.dart';
 import '../data/social.dart';
 import '../l10n/strings.dart';
+import '../state/app_controller.dart';
+import '../state/data_store.dart';
 import '../theme/palette.dart';
+import '../widgets/artwork_image.dart';
 import '../widgets/cards.dart';
+import '../widgets/format.dart';
+import 'friend_pages.dart';
 
 /// Friends, as the desktop app's pages/Friends.tsx (canvas "Sosyal · arkadaşlar", layout B chosen 2026-12-06). The
 /// first time it is the setup: the name friends see, the username they find you by, checked as it is typed, and the
-/// switches of what they may see, all on. The same form opens again from the tab's gear and the account page. Friends
-/// themselves, the match cards and the week's podium come in the next parts.
+/// switches of what they may see, all on. The same form opens again from the tab's gear and the account page, with
+/// the blocked people. Then the best match, the friends over the cover of what they play now or last, finding and
+/// asking people, a friend's page and the compare page (screens/friend_pages.dart).
 class FriendsScreen extends StatefulWidget {
+  final DataStore store;
+
   /// The tab is the one shown: the profile is read again
   final bool active;
 
-  const FriendsScreen({super.key, required this.active});
+  const FriendsScreen({super.key, required this.store, required this.active});
 
   @override
   State<FriendsScreen> createState() => _FriendsScreenState();
@@ -23,9 +33,15 @@ class FriendsScreen extends StatefulWidget {
 
 class _FriendsScreenState extends State<FriendsScreen> {
   final _social = Social();
+  final _friends = Friends();
   SocialProfile? _profile;
+  FriendsOverview? _overview;
   var _loaded = false;
   var _failed = false;
+  var _friendsFailed = false;
+
+  /// What friends play changes while the tab is open
+  Timer? _ticking;
 
   @override
   void initState() {
@@ -38,6 +54,15 @@ class _FriendsScreenState extends State<FriendsScreen> {
       });
       if (widget.active) _read();
     });
+    _ticking = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (widget.active && _profile != null) _read();
+    });
+  }
+
+  @override
+  void dispose() {
+    _ticking?.cancel();
+    super.dispose();
   }
 
   @override
@@ -49,9 +74,20 @@ class _FriendsScreenState extends State<FriendsScreen> {
   Future<void> _read() async {
     try {
       final found = await _social.read();
+      FriendsOverview? overview;
+      var friendsFailed = false;
+      if (found != null) {
+        try {
+          overview = await _friends.overview();
+        } catch (_) {
+          friendsFailed = true;
+        }
+      }
       if (mounted) {
         setState(() {
           _profile = found;
+          _overview = overview ?? _overview;
+          _friendsFailed = friendsFailed && _overview == null;
           _loaded = true;
           _failed = false;
         });
@@ -74,10 +110,38 @@ class _FriendsScreenState extends State<FriendsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t('social.saved'))));
   }
 
+  bool get _full {
+    final limit = AppScope.read(context).limits.friends;
+    return limit != null && (_overview?.taken ?? 0) >= limit;
+  }
+
+  Future<void> _add() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AddFriendsScreen(
+          username: _profile!.username,
+          overview: _overview ?? const FriendsOverview([], [], []),
+          full: _full,
+        ),
+      ),
+    );
+    if (mounted) await _read();
+  }
+
+  Future<void> _open(FriendRow friend) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => FriendScreen(id: friend.id, store: widget.store),
+      ),
+    );
+    if (mounted) await _read();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final profile = _profile;
+    final requests = _overview?.incoming.length ?? 0;
     return RefreshIndicator(
       onRefresh: _read,
       child: ListView(
@@ -91,12 +155,31 @@ class _FriendsScreenState extends State<FriendsScreen> {
                   style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
-              if (profile != null)
+              if (profile != null) ...[
+                Badge(
+                  isLabelVisible: requests > 0,
+                  label: Text('$requests'),
+                  child: IconButton.outlined(
+                    tooltip: requests > 0
+                        ? context.t('social.requests.count', {'count': requests})
+                        : context.t('social.requests'),
+                    onPressed: _add,
+                    icon: const Icon(Icons.inbox_outlined),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                IconButton.outlined(
+                  tooltip: context.t('social.add'),
+                  onPressed: _add,
+                  icon: const Icon(Icons.person_add_alt_1_outlined),
+                ),
+                const SizedBox(width: 4),
                 IconButton.outlined(
                   tooltip: context.t('social.edit'),
                   onPressed: _edit,
                   icon: const Icon(Icons.settings_outlined),
                 ),
+              ],
             ],
           ),
           const SizedBox(height: 16),
@@ -105,7 +188,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
               padding: EdgeInsets.all(48),
               child: Center(child: CircularProgressIndicator()),
             )
-          else if (_failed)
+          else if (_failed || _friendsFailed)
             MessageView(
               icon: Icons.cloud_off,
               text: context.t('social.offline'),
@@ -113,20 +196,321 @@ class _FriendsScreenState extends State<FriendsScreen> {
               onAction: _read,
             )
           else if (profile == null)
-            SocialForm(first: true, onSaved: (saved) => setState(() => _profile = saved))
+            SocialForm(
+              first: true,
+              onSaved: (saved) {
+                setState(() => _profile = saved);
+                // A new profile's summaries go at once, so friends see them
+                if (widget.store.loaded) _social.pushSnapshots(widget.store.plays, force: true).catchError((_) => 0);
+                _read();
+              },
+            )
+          else if ((_overview?.friends ?? const []).isEmpty)
+            _Empty(profile: profile, onAdd: _add)
           else
-            _Empty(profile: profile),
+            FriendsHome(profile: profile, overview: _overview!, open: _open),
         ],
       ),
     );
   }
 }
 
-/// Before any friend: the faces, and the username to give friends
+/// The tab (layout B): the best match, the friends over the cover of what they play now or last, and the limit
+class FriendsHome extends StatelessWidget {
+  final SocialProfile profile;
+  final FriendsOverview overview;
+  final ValueChanged<FriendRow> open;
+
+  const FriendsHome({super.key, required this.profile, required this.overview, required this.open});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    final best = overview.best;
+    final limit = AppScope.of(context).limits.friends;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (best != null) _BestCard(profile: profile, best: best, onTap: () => open(best)),
+        const SizedBox(height: 18),
+        Text(
+          context.t('social.friends_heading').toUpperCase(),
+          style: TextStyle(color: palette.muted, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1),
+        ),
+        const SizedBox(height: 10),
+        LayoutBuilder(
+          builder: (context, box) {
+            final width = (box.maxWidth - 10) / 2;
+            return Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final friend in overview.friends)
+                  SizedBox(
+                    width: width,
+                    height: 196,
+                    child: _FriendTile(friend: friend, onTap: () => open(friend)),
+                  ),
+              ],
+            );
+          },
+        ),
+        if (limit != null) ...[
+          const SizedBox(height: 12),
+          Text(
+            context.t('social.limit', {'count': context.number(overview.taken), 'limit': context.number(limit)}),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: palette.muted, fontSize: 12),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// The friend with the highest score: both faces, the score and the shared artists that make it
+class _BestCard extends StatelessWidget {
+  final SocialProfile profile;
+  final FriendRow best;
+  final VoidCallback onTap;
+
+  const _BestCard({required this.profile, required this.best, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    final theme = Theme.of(context);
+    final accent = palette.chart;
+    final surface = theme.colorScheme.surface;
+    final names = best.topShared.take(2).toList();
+    final shown = best.topShared.take(4).toList();
+    final more = best.shared - shown.length;
+    final me = Person(id: '', username: profile.username, displayName: profile.displayName);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: Color.lerp(palette.border, accent, 0.4)!),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color.lerp(surface, accent, 0.14)!, Color.lerp(surface, const Color(0xFF8A5CD6), 0.12)!],
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                context.t('social.best.title').toUpperCase(),
+                style: TextStyle(color: palette.muted, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  SizedBox(
+                    width: 96,
+                    height: 56,
+                    child: Stack(
+                      children: [
+                        Container(
+                          width: 56,
+                          height: 56,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.primary,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: surface, width: 3),
+                          ),
+                          child: Text(
+                            me.initial,
+                            style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        Positioned(
+                          left: 40,
+                          child: FriendFace(person: best, size: 56, border: surface),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: '${best.score}',
+                                style: const TextStyle(fontSize: 42, fontWeight: FontWeight.w800, height: 1),
+                              ),
+                              TextSpan(
+                                text: '/100',
+                                style: TextStyle(fontSize: 16, color: palette.muted),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Text(
+                          context.t('social.compare.title', {'name': best.displayName}),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (names.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  '${context.t('social.best.reason', {'artists': names.join(context.t('social.and'))})}, '
+                  '${context.t('social.best.shared', {'count': context.number(best.shared)})}',
+                  style: TextStyle(color: palette.muted, fontSize: 13, height: 1.4),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    for (final name in shown)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ArtworkImage.artist(artist: name, size: 36),
+                      ),
+                    if (more > 0)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Text('+$more', style: const TextStyle(fontSize: 12)),
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A friend over the cover of what they play now (live) or played last, with the score
+class _FriendTile extends StatelessWidget {
+  final FriendRow friend;
+  final VoidCallback onTap;
+
+  const _FriendTile({required this.friend, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    final song = friend.song;
+    final when = friend.live
+        ? '● ${context.t('social.live')}'
+        : friend.playedAt == null || song == null
+        ? ''
+        : context.ago(friend.playedAt!);
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: LayoutBuilder(
+          builder: (context, box) => Stack(
+            children: [
+              if (song != null)
+                Opacity(
+                  opacity: friend.live ? 0.9 : 0.45,
+                  child: ArtworkImage.cover(
+                    artist: song.artist,
+                    album: song.album,
+                    name: song.name,
+                    size: math.max(box.maxWidth, box.maxHeight),
+                    corner: 0,
+                  ),
+                ),
+              const Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: [0.3, 1],
+                      colors: [Color(0x0D000000), Color(0xD9000000)],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(left: 10, top: 10, child: FriendFace(person: friend, size: 36)),
+              if (friend.score != null)
+                Positioned(
+                  right: 10,
+                  top: 12,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                    decoration: BoxDecoration(color: const Color(0x99000000), borderRadius: BorderRadius.circular(13)),
+                    child: Text(
+                      '${friend.score}',
+                      style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+              Positioned(
+                left: 10,
+                right: 10,
+                bottom: 10,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      friend.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700),
+                    ),
+                    if (when.isNotEmpty)
+                      Text(
+                        when,
+                        style: TextStyle(
+                          color: friend.live ? palette.added : Colors.white70,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    if (song != null)
+                      Text(
+                        '${song.name} · ${song.artist}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white, fontSize: 12),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Before any friend: the faces, the username to give friends and the way to add one
 class _Empty extends StatelessWidget {
   final SocialProfile profile;
+  final VoidCallback onAdd;
 
-  const _Empty({required this.profile});
+  const _Empty({required this.profile, required this.onAdd});
 
   @override
   Widget build(BuildContext context) {
@@ -147,6 +531,12 @@ class _Empty extends StatelessWidget {
             context.t('social.empty.lead', {'username': profile.username}),
             textAlign: TextAlign.center,
             style: TextStyle(color: Palette.of(context).muted),
+          ),
+          const SizedBox(height: 18),
+          FilledButton.icon(
+            onPressed: onAdd,
+            icon: const Icon(Icons.person_add_alt_1),
+            label: Text(context.t('social.add')),
           ),
         ],
       ),
@@ -250,6 +640,7 @@ class _SocialSettingsScreenState extends State<SocialSettingsScreen> {
                   first: _profile == null,
                   onSaved: (saved) => Navigator.of(context).pop(saved),
                 ),
+                if (_profile != null) const BlockedCard(),
               ],
             ),
     );

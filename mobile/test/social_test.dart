@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playlist_tracker/data/models.dart';
 import 'package:playlist_tracker/data/repository.dart';
 import 'package:playlist_tracker/data/social.dart';
+import 'package:playlist_tracker/data/stats.dart';
 import 'package:playlist_tracker/screens/friends_screen.dart';
 import 'package:playlist_tracker/state/app_controller.dart';
 import 'package:playlist_tracker/theme/palette.dart';
@@ -83,6 +85,51 @@ void main() {
     expect(usernameProblem('deniz_'), 'edge');
     expect(usernameProblem('songlog'), 'reserved');
     expect(cleanUsername('  @Deniz '), 'deniz');
+  });
+
+  test('weeks are named as ISO weeks, as the desktop app', () {
+    expect(weekKey(DateTime(2026, 12, 7)), '2026-W50');
+    expect(weekKey(DateTime(2026, 12, 29)), '2026-W53');
+    expect(weekKey(DateTime(2027, 1, 4)), '2027-W01');
+  });
+
+  test('the summaries match the desktop app for the same plays (tests/test_social.py)', () {
+    var n = 0;
+    Play play(String artist, String name, String at) => Play(
+      uid: '${n++}',
+      deviceId: 'd',
+      playedAt: DateTime.parse(at).toLocal(),
+      artist: artist,
+      name: name,
+      album: 'Album',
+      msPlayed: 180000,
+    );
+    final plays = [
+      play('Linkin Park', 'Numb', '2026-12-07T10:00:00Z'),
+      play('Linkin Park', 'Numb', '2026-12-07T11:00:00Z'),
+      play('Linkin Park, Jay-Z', 'Numb / Encore', '2026-12-08T09:00:00Z'),
+      play('Slipknot', 'Snuff', '2026-12-01T12:00:00Z'),
+      play('Evanescence', 'Lacrymosa', '2026-11-20T12:00:00Z'),
+    ];
+    rememberSoloArtists(plays);
+    final found = {
+      for (final (period, key, data) in snapshotRows(plays, DateTime.parse('2026-12-09T12:00:00Z').toLocal()))
+        '$period $key': data,
+    };
+    expect(found.keys.where((key) => key.startsWith('week ')).length, socialWeeks);
+    final week = found['week 2026-W50']!;
+    expect([week['plays'], week['track_count'], week['ms']], [3, 2, 9 * 60000]);
+    expect(week['artists'], [
+      {'k': 'linkin park', 'n': 'Linkin Park', 'p': 3, 'ms': 9 * 60000},
+    ]);
+    expect((week['tracks'] as List).first, {'k': 'linkin park|numb', 'n': 'Numb', 'a': 'Linkin Park', 'p': 2});
+    expect(found['week 2026-W49']!['plays'], 1);
+    expect(found['month 2026-12']!['plays'], 4);
+    expect(found['all all']!['plays'], 5);
+    expect(found['quarter now']!['plays'], 5);
+    final recent = (found['recent now']!['plays'] as List).first as Map;
+    expect(recent['n'], 'Numb / Encore');
+    expect(recent['at'], '2026-12-08T09:00:00Z');
   });
 
   test('a suggestion spells Turkish letters the Latin way, as the desktop app', () {

@@ -233,6 +233,7 @@ class AccountClient:
         config.pop(MEMBERSHIP_KEY, None)
         # The friends profile (core/social.py) goes with the account
         config.pop("SOCIAL_PROFILE", None)
+        config.pop("SOCIAL_PUSHED", None)
         save_config(config)
 
 

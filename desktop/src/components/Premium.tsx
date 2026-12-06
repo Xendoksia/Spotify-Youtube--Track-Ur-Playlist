@@ -27,6 +27,9 @@ export interface Limits {
   wrapped_again: number;
   ads: boolean;
   ai_days: number;
+  friends: number | null;
+  friend_periods: string[];
+  friend_discover: boolean;
 }
 
 export interface Plan {

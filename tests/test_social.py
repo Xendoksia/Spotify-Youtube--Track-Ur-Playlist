@@ -1,8 +1,12 @@
+import tempfile
 import unittest
+from datetime import datetime, timezone
+from pathlib import Path
 from unittest import mock
 
 from playlist_tracker.api import social as social_page
 from playlist_tracker.core import account, i18n, social
+from playlist_tracker.music import listening
 
 USER = {"id": "u-1", "name": "Deniz Kaya", "email": "deniz@example.com"}
 SAVED = {"username": "deniz", "display_name": "Deniz", "share_now": True, "share_recent": True,
@@ -57,7 +61,7 @@ class SocialPageTest(unittest.TestCase):
         self.client.rest.assert_called_with("GET", f"profiles?user_id=eq.u-1&select={social.COLUMNS}")
 
     def test_the_profile_read_is_kept_and_shown_offline(self):
-        self.client.rest.return_value = [SAVED]
+        self.client.rest.side_effect = lambda method, path, *rest, **kw: [SAVED] if path.startswith("profiles") else []
         self.assertEqual(social_page.page()["profile"], SAVED)
         self.client.rest.side_effect = account.AccountError("offline")
         found = social_page.page()
@@ -108,6 +112,148 @@ class SocialPageTest(unittest.TestCase):
                          {"error": "Write a name of up to 30 letters"})
         self.assertEqual(social_page.save({"username": "x", "display_name": "Deniz"}),
                          {"error": "At least 3 characters"})
+
+
+class FriendsTest(unittest.TestCase):
+    """The friends list, the requests and the compare page, from what the database functions answer"""
+
+    def setUp(self):
+        self.client = mock.Mock()
+        for patcher in (mock.patch.object(i18n, "_language", "en"),
+                        mock.patch.object(account, "profile", return_value=USER),
+                        mock.patch.object(account, "AccountClient", return_value=self.client),
+                        mock.patch.object(social, "cached", return_value=SAVED),
+                        mock.patch.object(social, "read", return_value=SAVED),
+                        mock.patch.object(social_page.plan, "current", return_value="free")):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def row(self, **extra):
+        return {"user_id": "f-1", "username": "ece", "display_name": "Ece", "score": 87, "shared": 41,
+                "top_shared": ["Evanescence", "Linkin Park", "Metallica"], "now_name": None, "now_at": None,
+                "last_name": "Lacrymosa", "last_artist": "Evanescence", "last_album": "Fallen",
+                "last_at": "2026-12-06T10:00:00Z", **extra}
+
+    def test_a_song_told_in_the_last_10_minutes_is_live_else_the_last_play_shows(self):
+        now = datetime(2026, 12, 6, 12, tzinfo=timezone.utc)
+        live = social_page.friend_row(self.row(now_name="Snuff", now_artist="Slipknot", now_album="All Hope",
+                                               now_at="2026-12-06T11:55:00+00:00"), now)
+        self.assertTrue(live["live"])
+        self.assertEqual((live["song"]["name"], live["when"]), ("Snuff", "NOW"))
+        self.assertIn("artist=Slipknot", live["cover"])
+        old = social_page.friend_row(self.row(now_name="Snuff", now_at="2026-12-06T11:40:00+00:00"), now)
+        self.assertFalse(old["live"])
+        self.assertEqual(old["song"]["name"], "Lacrymosa")
+        hidden = social_page.friend_row(self.row(last_name=None, last_at=None), now)
+        self.assertIsNone(hidden["song"])
+        self.assertEqual(hidden["when"], "")
+
+    def test_the_page_lists_friends_the_best_match_and_both_kinds_of_requests(self):
+        people = [{"user_id": "r-1", "username": "selin", "display_name": "Selin", "state": "received",
+                   "since": "2026-12-06T10:00:00Z"},
+                  {"user_id": "s-1", "username": "ecem", "display_name": "ecem", "state": "sent",
+                   "since": "2026-12-06T10:00:00Z"}]
+        answers = {"rpc/friends_overview": [self.row(), self.row(user_id="f-2", display_name="Mert", score=None)],
+                   "rpc/social_list": people}
+        self.client.rest.side_effect = lambda method, path, *rest, **kw: answers[path]
+        found = social_page.page()
+        self.assertEqual([f["display_name"] for f in found["friends"]], ["Ece", "Mert"])
+        self.assertEqual(found["best"]["display_name"], "Ece")
+        self.assertEqual(found["best"]["reason"], "You meet most on Evanescence and Linkin Park")
+        self.assertEqual(found["best"]["more"], 38)
+        self.assertEqual([p["username"] for p in found["incoming"]], ["selin"])
+        self.assertEqual([p["username"] for p in found["sent"]], ["ecem"])
+        self.assertEqual(found["limit"], "3 of 10 friends on the free plan")
+        self.assertFalse(found["full"])
+
+    def test_requests_answer_with_a_message(self):
+        self.client.rest.return_value = "limit"
+        self.assertEqual(social_page.request("@Ece"),
+                         {"state": "limit", "message": "The free plan allows up to 10 friends"})
+        self.client.rest.assert_called_with("POST", "rpc/send_friend_request", {"name": "ece"})
+        self.client.rest.return_value = "accepted"
+        self.assertEqual(social_page.answer("f-1", True)["message"], "You are friends now")
+        self.client.rest.return_value = "something new"
+        self.assertEqual(social_page.request("x")["state"], "not_found")
+
+    def test_a_free_plan_compares_only_weeks(self):
+        self.assertTrue(social_page.compare("f-1", "month")["locked"])
+        self.client.rest.assert_not_called()
+
+    def test_the_compare_page_puts_both_side_by_side(self):
+        detail = {"score": 87, "shared": 41, "only_me": 18, "only_them": 22,
+                  "me": {"ms": 593 * 60000, "plays": 174, "artists": 42},
+                  "them": {"ms": 461 * 60000, "plays": 142, "artists": 38},
+                  "artists": [{"n": "Evanescence", "me": 24, "them": 31}, {"n": "Linkin Park", "me": 27, "them": 11}],
+                  "tracks": [{"n": "Lacrymosa", "a": "Evanescence", "me": 7, "them": 14}],
+                  "only_me_names": ["Slipknot"], "only_them_names": ["Nightwish"]}
+        line = [{"week": week, "score": score} for week, score in zip(social.last_weeks(), [None] * 6 + [82, 87])]
+        answers = {"rpc/compare_detail": detail, "rpc/match_history": line}
+        self.client.rest.side_effect = lambda method, path, *rest, **kw: answers[path]
+        found = social_page.compare("f-1", "week")
+        self.assertEqual(found["change"], "+5 since last week")
+        self.assertTrue(found["rising"])
+        self.assertEqual(found["venn"], {"shared": 41, "only_me": 18, "only_them": 22})
+        self.assertEqual(found["side"][0]["me"], "9 h 53 min")
+        self.assertEqual(found["side"][1]["them"], "142")
+        self.assertAlmostEqual(found["artists"][0]["them_share"], 1.0)
+        self.assertEqual(found["tracks"][0]["plays"], "you 7 · them 14")
+        self.assertEqual(found["only_me_more"], "and 17 more")
+        self.assertEqual([p["id"] for p in found["periods"] if p["locked"]], ["month", "year", "all"])
+
+
+class SnapshotTest(unittest.TestCase):
+    """The summaries friends read, from plays in a database of their own"""
+
+    def setUp(self):
+        self._folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self._folder.cleanup)
+        self.db = Path(self._folder.name) / "listening.db"
+        plays = [("Linkin Park", "Numb", "2026-12-07 10:00"), ("Linkin Park", "Numb", "2026-12-07 11:00"),
+                 ("Linkin Park, Jay-Z", "Numb / Encore", "2026-12-08 09:00"), ("Slipknot", "Snuff", "2026-12-01 12:00"),
+                 ("Evanescence", "Lacrymosa", "2026-11-20 12:00")]
+        with listening.open_db(self.db) as db:
+            for artist, name, at in plays:
+                moment = datetime.fromisoformat(at).replace(tzinfo=timezone.utc)
+                listening._insert(db, {"artist": artist, "name": name, "album": "Album",
+                                       "played_at": listening.to_utc(moment), "ms_played": 180_000}, "local")
+        self.now = datetime(2026, 12, 9, 12, tzinfo=timezone.utc).astimezone()
+
+    def test_weeks_are_named_as_iso_weeks(self):
+        self.assertEqual(social.week_key(datetime(2026, 12, 7).astimezone()), "2026-W50")
+        self.assertEqual(social.week_key(datetime(2026, 12, 29).astimezone()), "2026-W53")
+        self.assertEqual(social.week_key(datetime(2027, 1, 4).astimezone()), "2027-W01")
+
+    def test_every_period_is_summed_with_collaborations_credited(self):
+        found = {(period, key): data for period, key, data in social.snapshots(self.now, db_path=self.db)}
+        self.assertEqual(len([key for period, key in found if period == "week"]), social.WEEKS)
+        week = found[("week", "2026-W50")]
+        self.assertEqual((week["plays"], week["track_count"], week["ms"]), (3, 2, 9 * 60000))
+        self.assertEqual(week["artists"][0], {"k": "linkin park", "n": "Linkin Park", "p": 3, "ms": 9 * 60000})
+        self.assertEqual([a["k"] for a in week["artists"]], ["linkin park"])
+        self.assertEqual(week["tracks"][0], {"k": "linkin park|numb", "n": "Numb", "a": "Linkin Park", "p": 2})
+        self.assertEqual(found[("week", "2026-W49")]["plays"], 1)
+        self.assertEqual(found[("month", "2026-12")]["plays"], 4)
+        self.assertEqual(found[("all", "all")]["plays"], 5)
+        self.assertEqual(found[("quarter", "now")]["plays"], 5)
+        recent = found[("recent", "now")]["plays"]
+        self.assertEqual(recent[0]["n"], "Numb / Encore")
+        self.assertEqual(set(recent[0]), {"n", "a", "al", "at"})
+
+    def test_sending_waits_for_a_profile_and_ten_minutes(self):
+        config = {}
+        client = mock.Mock()
+        with mock.patch.object(social, "load_config", side_effect=lambda: dict(config)),                 mock.patch.object(social, "save_config", side_effect=lambda c: config.update(c)),                 mock.patch.object(social, "snapshots", return_value=[("all", "all", {"plays": 1})]):
+            self.assertEqual(social.push(client, "u-1", self.now), 0)
+            config[social.PROFILE_KEY] = SAVED
+            self.assertEqual(social.push(client, "u-1", self.now), 1)
+            self.assertEqual(client.rest.call_args_list[0].args[2][0]["period_key"], "all")
+            self.assertTrue(client.rest.call_args_list[1].args[1].startswith("social_snapshots?period=eq.week"))
+            self.assertEqual(social.push(client, "u-1", self.now), 0)
+            later = self.now.replace(minute=11)
+            self.assertEqual(social.push(client, "u-1", later), 1)
+            # The same day: the old weeks are not looked at again
+            self.assertEqual(client.rest.call_count, 3)
 
 
 if __name__ == "__main__":

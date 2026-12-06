@@ -8,6 +8,11 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'models.dart';
+import 'now_playing.dart';
+import 'releases.dart' show isoDay;
+import 'stats.dart';
+
 /// Where the profile as last read is kept, as JSON
 const socialSetting = 'SOCIAL_PROFILE';
 
@@ -16,6 +21,20 @@ const socialSwitches = ['share_now', 'share_recent', 'share_stats', 'share_board
 
 /// The longest display name
 const displayNameLength = 30;
+
+/// When the summaries were last sent, as JSON {at, day}
+const socialPushedSetting = 'SOCIAL_PUSHED';
+
+// The summaries friends read (social_snapshots), as the desktop app's core/social.py: the lists' lengths, the weeks
+// kept for the match line, and how often they are sent at most
+const _topArtists = 50;
+const _topTracks = 100;
+const _recent = 20;
+const socialWeeks = 8;
+const _pushEvery = Duration(minutes: 10);
+
+/// A song told again as playing at most this often; a new song goes at once
+const _nowEvery = Duration(minutes: 5);
 
 const _columns = 'username,display_name,share_now,share_recent,share_stats,share_board,discoverable';
 
@@ -123,4 +142,139 @@ class Social {
       rethrow;
     }
   }
+
+  /// Send the summaries when the user has a profile, at most every 10 minutes ([force] at once), the past weeks once
+  /// a day; weeks older than the line's go. Returns how many were sent
+  Future<int> pushSnapshots(List<Play> plays, {bool force = false, DateTime? now}) async {
+    if (await cached() == null) return 0;
+    now ??= DateTime.now();
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(socialPushedSetting);
+    final pushed = saved == null ? const <String, dynamic>{} : jsonDecode(saved) as Map<String, dynamic>;
+    final last = DateTime.tryParse('${pushed['at']}');
+    if (!force && last != null && now.difference(last) < _pushEvery) return 0;
+    final day = isoDay(now);
+    final weeks = force || pushed['day'] != day;
+    final user = _db.auth.currentUser!.id;
+    final rows = [
+      for (final (period, key, data) in snapshotRows(plays, now, weeks: weeks))
+        {'user_id': user, 'period': period, 'period_key': key, 'data': data},
+    ];
+    await _db.from('social_snapshots').upsert(rows, onConflict: 'user_id,period,period_key');
+    if (weeks) {
+      final oldest = weekKey(periodRange(Period.week, socialWeeks - 1, now).start);
+      await _db.from('social_snapshots').delete().eq('user_id', user).eq('period', 'week').lt('period_key', oldest);
+    }
+    await prefs.setString(socialPushedSetting, jsonEncode({'at': now.toIso8601String(), 'day': day}));
+    return rows.length;
+  }
+
+  static String? _nowSent;
+  static DateTime? _nowAt;
+
+  /// Tell friends the song playing, when the user has a profile that shares it: a new song at once, the same one
+  /// again after 5 minutes, so it stays live while it plays
+  Future<void> sendNowPlaying(Song song) async {
+    final key = '${song.artist}|${song.title}';
+    final now = DateTime.now();
+    if (key == _nowSent && _nowAt != null && now.difference(_nowAt!) < _nowEvery) return;
+    final profile = await cached();
+    if (profile == null || profile.switches['share_now'] != true) return;
+    _nowSent = key;
+    _nowAt = now;
+    await _db.from('now_playing').upsert({
+      'user_id': _db.auth.currentUser!.id,
+      'name': song.title,
+      'artist': song.artist,
+      'album': song.album,
+      'started_at': now.toUtc().toIso8601String(),
+    }, onConflict: 'user_id');
+  }
+}
+
+/// The ISO week a local Monday starts, as "2026-W49", as the desktop app names weeks
+String weekKey(DateTime monday) {
+  final day = DateTime.utc(monday.year, monday.month, monday.day);
+  final thursday = day.add(Duration(days: DateTime.thursday - day.weekday));
+  final week = thursday.difference(DateTime.utc(thursday.year)).inDays ~/ 7 + 1;
+  return '${thursday.year}-W${week.toString().padLeft(2, '0')}';
+}
+
+/// The key of the current week, month, year or all time, as the summaries are sent
+String periodKey(String period, DateTime now) {
+  final range = switch (period) {
+    'week' => periodRange(Period.week, 0, now),
+    'month' => periodRange(Period.month, 0, now),
+    'year' => periodRange(Period.year, 0, now),
+    _ => null,
+  };
+  if (range == null) return 'all';
+  final start = range.start;
+  return switch (period) {
+    'week' => weekKey(start),
+    'month' => '${start.year}-${start.month.toString().padLeft(2, '0')}',
+    _ => '${start.year}',
+  };
+}
+
+/// The keys of the weeks on the match line, the oldest first
+List<String> lastWeeks(DateTime now) => [
+  for (var back = socialWeeks - 1; back >= 0; back--) weekKey(periodRange(Period.week, back, now).start),
+];
+
+/// What friends see of some plays: totals, the top artists (a collaboration for the artists it credits) and songs
+Map<String, dynamic> summaryOf(List<Play> plays) {
+  final summary = Summary.of(plays);
+  return {
+    'ms': summary.minutes * 60000,
+    'plays': summary.plays,
+    'track_count': summary.tracks,
+    'artist_count': summary.artists,
+    'artists': [
+      for (final artist in topArtists(plays, limit: _topArtists))
+        {'k': artist.key, 'n': artist.title, 'p': artist.plays, 'ms': artist.minutes * 60000},
+    ],
+    'tracks': [
+      for (final track in topTracks(plays, limit: _topTracks))
+        {'k': track.key, 'n': track.title, 'a': track.subtitle, 'p': track.plays},
+    ],
+  };
+}
+
+/// A play's time as the desktop app keeps it, "2026-12-05T16:38:19Z"
+String _playedAt(DateTime moment) => '${moment.toUtc().toIso8601String().split('.').first.replaceAll('Z', '')}Z';
+
+/// Every summary to send as (period, key, data), as the desktop app's social.snapshots: this week, month and year,
+/// all time, the last 90 days (the match score's), the last plays, and with [weeks] the 7 weeks before this one
+List<(String, String, Map<String, dynamic>)> snapshotRows(List<Play> plays, DateTime now, {bool weeks = true}) {
+  List<Play> within(DateRange range) => playsIn(plays, range);
+  final month = periodRange(Period.month, 0, now).start;
+  final latest = [...plays]..sort((a, b) => b.playedAt.compareTo(a.playedAt));
+  return [
+    for (var back = 0; back < (weeks ? socialWeeks : 1); back++)
+      if (periodRange(Period.week, back, now) case final range)
+        ('week', weekKey(range.start), summaryOf(within(range))),
+    (
+      'month',
+      '${month.year}-${month.month.toString().padLeft(2, '0')}',
+      summaryOf(within(periodRange(Period.month, 0, now))),
+    ),
+    ('year', '${now.year}', summaryOf(within(periodRange(Period.year, 0, now)))),
+    ('all', 'all', summaryOf(plays)),
+    (
+      'quarter',
+      'now',
+      summaryOf(within(DateRange(now.subtract(const Duration(days: 90)), now.add(const Duration(minutes: 1))))),
+    ),
+    (
+      'recent',
+      'now',
+      {
+        'plays': [
+          for (final play in latest.take(_recent))
+            {'n': play.name, 'a': play.artist, 'al': play.album, 'at': _playedAt(play.playedAt)},
+        ],
+      },
+    ),
+  ];
 }

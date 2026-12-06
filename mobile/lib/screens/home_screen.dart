@@ -9,6 +9,7 @@ import '../data/mood.dart';
 import '../l10n/strings.dart';
 import '../data/now_playing.dart';
 import '../data/plan.dart';
+import '../data/social.dart';
 import '../state/app_controller.dart';
 import '../state/data_store.dart';
 import '../widgets/mini_player.dart';
@@ -129,7 +130,11 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
       controller.syncSettings().catchError((_) {}),
       controller.syncPlan().catchError((_) {}),
     ]);
+    // Friends read a summary of the plays, sent when the user has a friends profile
+    if (_store.loaded) await _social.pushSnapshots(_store.plays).catchError((_) => 0);
   }
+
+  final _social = Social();
 
   /// A lock card asked for the Premium card: the account page shows it
   /// The offer page over whatever shows, once (a second lock while it is open leaves it as it is)
@@ -144,6 +149,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
 
   /// A song just recorded shows in the lists at once
   void _songChanged() {
+    final song = _nowPlaying.song;
+    if (song != null && song.playing) _social.sendNowPlaying(song).catchError((_) {});
     final recorded = _nowPlaying.song?.recorded ?? false;
     if (recorded && !_recorded) _sendPlays();
     _recorded = recorded;
@@ -176,7 +183,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
       ListeningScreen(store: _store, onRefresh: refresh, mood: _mood),
       ReleasesScreen(store: _store, onRefresh: refresh, active: _page == 1),
       DiscoverScreen(store: _store, onRefresh: refresh, active: _page == 2),
-      FriendsScreen(active: _page == 3),
+      FriendsScreen(store: _store, active: _page == 3),
       AccountScreen(store: _store, nowPlaying: _nowPlaying),
     ];
     return Scaffold(

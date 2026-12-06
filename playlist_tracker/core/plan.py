@@ -35,6 +35,9 @@ LIMITS: dict[str, dict] = {
         "wrapped_again": 0,  # past summaries that open again
         "ads": True,
         "ai_days": 7,
+        "friends": 10,  # friends, with the requests sent (supabase friend_limit())
+        "friend_periods": ["week"],  # the periods a friend is compared on
+        "friend_discover": False,  # a friend's songs never played here, on their page
     },
     PREMIUM: {
         "discover_days": 1,
@@ -57,11 +60,15 @@ LIMITS: dict[str, dict] = {
         "wrapped_again": 3,
         "ads": False,
         "ai_days": 1,
+        "friends": None,
+        "friend_periods": ["week", "month", "year", "all"],
+        "friend_discover": True,
     },
 }
 
 # What Premium adds, as the account page lists it
-BENEFITS = ("history", "discover", "lesser", "lists", "range", "import", "releases", "share", "wrapped", "alike", "ads")
+BENEFITS = ("history", "discover", "lesser", "lists", "range", "import", "releases", "share", "wrapped", "alike", "friends",
+            "ads")
 
 
 # For checking how the free plan looks on an account with Premium: PLAYLIST_TRACKER_PLAN=free

@@ -26,6 +26,9 @@ Map<String, Object?> _asJson(Limits limits) => {
       'wrapped_again': limits.wrappedAgain,
       'ads': limits.ads,
       'ai_days': limits.aiDays,
+      'friends': limits.friends,
+      'friend_periods': limits.friendPeriods,
+      'friend_discover': limits.friendDiscover,
     };
 
 void main() {
