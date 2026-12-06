@@ -186,6 +186,11 @@ def period_key(period: str, now: datetime | None = None) -> str:
     return {"week": week_key(start), "month": f"{start:%Y-%m}", "year": f"{start:%Y}"}.get(period, "all")
 
 
+def last_week_key(now: datetime | None = None) -> str:
+    """The key of the week before this one, for the podium while this week has hardly begun."""
+    return week_key(listening.period_range("week", 1, (now or datetime.now()).astimezone())[0])
+
+
 def last_weeks(now: datetime | None = None) -> list[str]:
     """The keys of the weeks on the match line, the oldest first."""
     now = (now or datetime.now()).astimezone()

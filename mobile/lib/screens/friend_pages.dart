@@ -280,11 +280,12 @@ class Podium extends StatelessWidget {
   }
 }
 
-/// The song and the artist the friends played most this week
+/// The song and the artist the friends played most this week, or [lastWeek] last week
 class WeekCards extends StatelessWidget {
   final WeekTop top;
+  final bool lastWeek;
 
-  const WeekCards({super.key, required this.top});
+  const WeekCards({super.key, required this.top, this.lastWeek = false});
 
   @override
   Widget build(BuildContext context) {
@@ -336,7 +337,7 @@ class WeekCards extends StatelessWidget {
             children: [
               if (song != null)
                 card(
-                  context.t('social.week.song'),
+                  context.t(lastWeek ? 'social.week.song_last' : 'social.week.song'),
                   ArtworkImage.cover(artist: song.artist, album: '', name: song.name, size: size, corner: 10),
                   song.name,
                   '${song.artist} · ${by(top.songPeople, top.songPlays)}',
@@ -344,7 +345,7 @@ class WeekCards extends StatelessWidget {
               if (song != null && artist != null) const SizedBox(width: 10),
               if (artist != null)
                 card(
-                  context.t('social.week.artist'),
+                  context.t(lastWeek ? 'social.week.artist_last' : 'social.week.artist'),
                   ArtworkImage.artist(artist: artist, size: size),
                   artist,
                   by(top.artistPeople, top.artistPlays),

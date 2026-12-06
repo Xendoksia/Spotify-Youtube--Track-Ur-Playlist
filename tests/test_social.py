@@ -183,6 +183,25 @@ class FriendsTest(unittest.TestCase):
         self.assertEqual(found["week_artist"]["name"], "Linkin Park")
         self.assertEqual(found["reactions"][0]["text"], "Ece sent a heart for Numb")
 
+    def test_until_two_played_this_week_last_weeks_podium_and_top_show(self):
+        this_week, last_week = social.period_key("week"), social.last_week_key()
+        boards = {this_week: [{"user_id": "u-1", "display_name": "Deniz", "ms": 0, "me": True},
+                              {"user_id": "f-1", "display_name": "Ece", "ms": 4 * 60000, "me": False}],
+                  last_week: [{"user_id": "f-1", "display_name": "Ece", "ms": 9 * 3600000, "me": False},
+                              {"user_id": "u-1", "display_name": "Deniz", "ms": 5 * 3600000, "me": True}]}
+        tops = {last_week: {"track": {"name": "Numb", "artist": "Linkin Park", "plays": 9, "people": 1}}}
+        self.client.rest.side_effect = lambda method, path, body=None: (
+            boards[body["week"]] if path == "rpc/week_board" else tops.get(body["week"], {}))
+        found = social_page._board(self.client, {})
+        self.assertTrue(found["last_week"])
+        self.assertEqual([row["display_name"] for row in found["board"]], ["Ece", "You"])
+        self.assertEqual(found["week_song"]["by"], "1 friend, 9 plays")
+        # Two playing this week bring this week's back
+        boards[this_week][0]["ms"] = 60000
+        found = social_page._board(self.client, {})
+        self.assertFalse(found["last_week"])
+        self.assertIsNone(found["week_song"])
+
     def test_requests_answer_with_a_message(self):
         self.client.rest.return_value = "limit"
         self.assertEqual(social_page.request("@Ece"),

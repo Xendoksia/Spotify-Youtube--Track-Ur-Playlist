@@ -119,7 +119,8 @@ def page() -> dict:
         friends = [friend_row(row) for row in client.rest("POST", "rpc/friends_overview", {}) or []]
         people = client.rest("POST", "rpc/social_list", {}) or []
         names = {row["user_id"]: row["display_name"] for row in people}
-        week = _board(client, names) if friends else {"board": [], "week_song": None, "week_artist": None}
+        week = _board(client, names) if friends else {"last_week": False, "board": [], "week_song": None,
+                                                      "week_artist": None}
         reactions = _reactions(client, names)
     except TrackerError:
         return {**result, "friends_offline": True}
@@ -396,12 +397,20 @@ REACTIONS = ("fire", "heart", "same")
 SEEN_KEY = "SOCIAL_SEEN"
 # More new reactions than this are told as one notice
 REACTIONS_TOLD = 3
+# How many need to have played in a week for its podium to show (the phone's boardLeast)
+BOARD_LEAST = 2
 
 
 def _board(client, people: dict[str, str]) -> dict:
-    """The week's podium (public.week_board) and the song and artist the friends played most this week."""
+    """The week's podium (public.week_board) and the song and artist the friends played most this week, or last
+    week's until BOARD_LEAST have played this week, as on a Monday morning."""
     week = social.period_key("week")
     rows = client.rest("POST", "rpc/week_board", {"week": week}) or []
+    last_week = False
+    if played_on(rows) < BOARD_LEAST:
+        before = client.rest("POST", "rpc/week_board", {"week": social.last_week_key()}) or []
+        if played_on(before) >= BOARD_LEAST:
+            week, rows, last_week = social.last_week_key(), before, True
     top = client.rest("POST", "rpc/friends_week_top", {"week": week}) or {}
     board = [{"id": row["user_id"], "rank": index + 1, "me": bool(row.get("me")),
               "display_name": t("social.board.you") if row.get("me") else row.get("display_name") or "",
@@ -410,6 +419,7 @@ def _board(client, people: dict[str, str]) -> dict:
              for index, row in enumerate(rows) if row.get("ms") or row.get("me")]
     song, artist = top.get("track"), top.get("artist")
     return {
+        "last_week": last_week,
         "board": board if len(board) > 1 else [],
         "week_song": {"name": song["name"], "artist": song["artist"], "cover": _cover(song["artist"], "", song["name"]),
                       "by": week_by(song["people"], song["plays"])}
@@ -422,6 +432,11 @@ def _board(client, people: dict[str, str]) -> dict:
 def week_by(people: int, plays: int) -> str:
     """Who played the week's song or artist and how often, one friend said as one."""
     return t("social.week.by_one" if people == 1 else "social.week.by", people=number(people), plays=number(plays))
+
+
+def played_on(rows: list[dict]) -> int:
+    """How many on a week_board answer played that week."""
+    return sum(1 for row in rows if row.get("ms"))
 
 
 def board_top(rows: list[dict]) -> int:

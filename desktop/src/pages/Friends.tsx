@@ -38,6 +38,7 @@ interface SocialData {
   sent?: Person[];
   limit?: string;
   full?: boolean;
+  last_week?: boolean;
   board?: { id: string; rank: number; me: boolean; display_name: string; initial: string; time: string; share: number }[];
   week_song?: { name: string; artist: string; cover: string; by: string } | null;
   week_artist?: { name: string; photo: string; by: string } | null;
@@ -220,7 +221,7 @@ function Podium({ board }: { board: NonNullable<SocialData["board"]> }) {
   );
 }
 
-/** The song and the artist the friends played most this week */
+/** The song and the artist the friends played most this week, or last week while this one has hardly begun */
 function WeekCards({ data }: { data: SocialData }) {
   const { t } = useTexts();
   if (!data.week_song && !data.week_artist) return null;
@@ -228,7 +229,7 @@ function WeekCards({ data }: { data: SocialData }) {
     <div className="friend-week">
       {data.week_song && (
         <div className="card friend-week-card">
-          <span className="friend-best-label">{t("social.week.song")}</span>
+          <span className="friend-best-label">{t(data.last_week ? "social.week.song_last" : "social.week.song")}</span>
           <Picture src={data.week_song.cover} alt={data.week_song.name} />
           <strong>{data.week_song.name}</strong>
           <span className="muted">{data.week_song.artist} · {data.week_song.by}</span>
@@ -236,7 +237,7 @@ function WeekCards({ data }: { data: SocialData }) {
       )}
       {data.week_artist && (
         <div className="card friend-week-card">
-          <span className="friend-best-label">{t("social.week.artist")}</span>
+          <span className="friend-best-label">{t(data.last_week ? "social.week.artist_last" : "social.week.artist")}</span>
           <Picture src={data.week_artist.photo} alt={data.week_artist.name} round />
           <strong>{data.week_artist.name}</strong>
           <span className="muted">{data.week_artist.by}</span>
@@ -370,7 +371,7 @@ function Home({ data, open, add }: { data: SocialData; open: (view: View) => voi
       {data.limit && <p className="muted friends-limit">{data.limit}</p>}
       {(data.board?.length ?? 0) > 1 && (
         <>
-          <h2 className="social-heading">{t("social.board.title")}</h2>
+          <h2 className="social-heading">{t(data.last_week ? "social.board.last_week" : "social.board.title")}</h2>
           <Podium board={data.board!} />
         </>
       )}

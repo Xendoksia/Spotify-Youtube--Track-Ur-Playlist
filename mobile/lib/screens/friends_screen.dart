@@ -267,11 +267,17 @@ class FriendsHome extends StatelessWidget {
         ],
         if (overview.board.length > 1) ...[
           const SizedBox(height: 18),
-          Text(context.t('social.board.title').toUpperCase(), style: heading),
+          Text(
+            context.t(overview.lastWeek ? 'social.board.last_week' : 'social.board.title').toUpperCase(),
+            style: heading,
+          ),
           const SizedBox(height: 10),
           Podium(board: overview.board),
         ],
-        if (overview.weekTop case final top?) ...[const SizedBox(height: 12), WeekCards(top: top)],
+        if (overview.weekTop case final top?) ...[
+          const SizedBox(height: 12),
+          WeekCards(top: top, lastWeek: overview.lastWeek),
+        ],
         if (overview.reactions.isNotEmpty) ...[
           const SizedBox(height: 18),
           Text(context.t('social.reactions.title').toUpperCase(), style: heading),

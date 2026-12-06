@@ -260,6 +260,34 @@ void main() {
         expect(find.byType(ReactionsCard), findsOneWidget);
       });
 
+      testWidgets('last week\'s podium and top are named so ($tag)', (tester) async {
+        final lastWeek = FriendsOverview(
+          _overview.friends,
+          _overview.incoming,
+          _overview.sent,
+          board: _overview.board,
+          weekTop: _overview.weekTop,
+          lastWeek: true,
+          names: _overview.names,
+        );
+        await _pump(
+          tester,
+          language,
+          scale,
+          Scaffold(
+            body: ListView(
+              children: [FriendsHome(profile: _me, overview: lastWeek, open: (_) {})],
+            ),
+          ),
+        );
+        await _scrollThrough(tester);
+        expect(tester.takeException(), isNull);
+        final podium = language == 'tr' ? 'GEÇEN HAFTANIN KÜRSÜSÜ' : 'LAST WEEK\'S PODIUM';
+        final song = language == 'tr' ? 'GEÇEN HAFTANIN ŞARKISI' : 'LAST WEEK\'S SONG';
+        expect(find.text(podium), findsOneWidget);
+        expect(find.text(song), findsOneWidget);
+      });
+
       testWidgets('adding friends shows the search and the own username ($tag)', (tester) async {
         await _pump(
           tester,

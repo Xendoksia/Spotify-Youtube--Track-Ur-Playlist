@@ -93,6 +93,12 @@ const reactionKinds = ['fire', 'heart', 'same'];
 /// How each reaction shows
 const reactionIcons = {'fire': '\u{1F525}', 'heart': '\u2764\uFE0F', 'same': '\u{1F3A7}'};
 
+/// How many need to have played in a week for its podium to show, as the desktop app's api/social.py BOARD_LEAST
+const boardLeast = 2;
+
+/// How many on a week_board answer played that week
+int playedOn(List board) => board.where((row) => (((row as Map)['ms'] as num?) ?? 0) > 0).length;
+
 /// A place on the week's podium (public.week_board)
 class BoardRow {
   final String id;
@@ -140,6 +146,9 @@ class FriendsOverview {
   final List<Person> sent;
   final List<BoardRow> board;
   final WeekTop? weekTop;
+
+  /// The podium and the top are last week's, as fewer than two played this week yet
+  final bool lastWeek;
   final List<Reaction> reactions;
 
   /// Names of everyone the user is connected to, by id
@@ -151,6 +160,7 @@ class FriendsOverview {
     this.sent, {
     this.board = const [],
     this.weekTop,
+    this.lastWeek = false,
     this.reactions = const [],
     this.names = const {},
   });
@@ -203,8 +213,19 @@ class Friends {
     final rows = await _db.rpc('friends_overview') as List;
     final people = (await _db.rpc('social_list') as List).cast<Map<String, dynamic>>();
     final friends = [for (final row in rows) FriendRow.fromRow(row as Map<String, dynamic>, now)];
-    final week = periodKey('week', now);
-    final board = friends.isEmpty ? const [] : await _db.rpc('week_board', params: {'week': week}) as List;
+    var week = periodKey('week', now);
+    Future<List> boardOf(String week) async => await _db.rpc('week_board', params: {'week': week}) as List;
+    var board = friends.isEmpty ? const [] : await boardOf(week);
+    // Until two have played this week, as on a Monday morning, last week's podium and top show instead
+    var lastWeek = false;
+    if (friends.isNotEmpty && playedOn(board) < boardLeast) {
+      final before = await boardOf(lastWeekKey(now));
+      if (playedOn(before) >= boardLeast) {
+        board = before;
+        week = lastWeekKey(now);
+        lastWeek = true;
+      }
+    }
     final top = friends.isEmpty
         ? null
         : await _db.rpc('friends_week_top', params: {'week': week}) as Map<String, dynamic>?;
@@ -240,6 +261,7 @@ class Friends {
               artistPlays: (artist?['plays'] as num?)?.toInt() ?? 0,
               artistPeople: (artist?['people'] as num?)?.toInt() ?? 0,
             ),
+      lastWeek: lastWeek,
       reactions: await received(),
       names: {for (final row in people) row['user_id'] as String: '${row['display_name'] ?? ''}'},
     );

@@ -217,6 +217,9 @@ String periodKey(String period, DateTime now) {
   };
 }
 
+/// The key of the week before this one, for the podium while this week has hardly begun
+String lastWeekKey(DateTime now) => weekKey(periodRange(Period.week, 1, now).start);
+
 /// The keys of the weeks on the match line, the oldest first
 List<String> lastWeeks(DateTime now) => [
   for (var back = socialWeeks - 1; back >= 0; back--) weekKey(periodRange(Period.week, back, now).start),
