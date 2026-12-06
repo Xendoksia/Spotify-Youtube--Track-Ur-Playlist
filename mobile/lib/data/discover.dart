@@ -738,6 +738,9 @@ const _historyKey = 'DISCOVER_HISTORY';
 const _songHistoryKey = 'DISCOVER_SONG_HISTORY';
 const _fansKey = 'DISCOVER_FANS';
 
+/// What Discover keeps on the phone for the account, gone at logging out so the next account starts with none
+const discoverAccountSettings = [_savedKey, _historyKey, _songHistoryKey, _fansKey, hiddenSetting, fameSetting];
+
 Future<Suggestions>? _working;
 
 /// The suggestions: the saved ones while they are fresh, else worked out again on a background isolate. Asked

@@ -2,10 +2,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config.dart';
+import 'discover.dart';
 import 'history_import.dart';
 import 'models.dart';
 import 'now_playing.dart';
 import 'play_cache.dart';
+import 'releases.dart';
 import 'social.dart';
 
 /// Reads what the desktop app synced to Supabase. Row level security gives every user only their own rows.
@@ -134,6 +136,11 @@ class Repository {
     await prefs.remove(socialSetting);
     await prefs.remove(socialPushedSetting);
     await prefs.remove('SOCIAL_SEEN');
+    // The account's suggestions, hidden ones and watched releases, else the next account sees them and saves them
+    // to its own settings
+    for (final key in [...discoverAccountSettings, watchSetting, alertArtistsSetting, 'PLAY_MONTHS']) {
+      await prefs.remove(key);
+    }
     await PlayCache.clear();
     await _db.auth.signOut();
   }
