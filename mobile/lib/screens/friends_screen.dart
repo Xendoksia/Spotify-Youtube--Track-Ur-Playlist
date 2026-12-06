@@ -115,13 +115,14 @@ class _FriendsScreenState extends State<FriendsScreen> {
     return limit != null && (_overview?.taken ?? 0) >= limit;
   }
 
-  Future<void> _add() async {
+  Future<void> _add({bool requests = false}) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => AddFriendsScreen(
           username: _profile!.username,
           overview: _overview ?? const FriendsOverview([], [], []),
           full: _full,
+          requests: requests,
         ),
       ),
     );
@@ -163,7 +164,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                     tooltip: requests > 0
                         ? context.t('social.requests.count', {'count': requests})
                         : context.t('social.requests'),
-                    onPressed: _add,
+                    onPressed: () => _add(requests: true),
                     icon: const Icon(Icons.inbox_outlined),
                   ),
                 ),

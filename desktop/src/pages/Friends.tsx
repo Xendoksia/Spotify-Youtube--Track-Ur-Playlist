@@ -246,7 +246,8 @@ function WeekCards({ data }: { data: SocialData }) {
   );
 }
 
-type View = { kind: "home" } | { kind: "add" } | { kind: "friend"; id: string } | { kind: "compare"; id: string; name: string };
+type View = { kind: "home" } | { kind: "add" } | { kind: "requests" } | { kind: "friend"; id: string }
+  | { kind: "compare"; id: string; name: string };
 
 // A face's color, the same for a person every time (the phone picks it the same way)
 const FACES = ["#c0587e", "#4f8a5b", "#7a63c9", "#c78a3b", "#5a8fb8", "#b4637a", "#6a7bd1", "#3f9e93"];
@@ -401,8 +402,8 @@ interface Found extends Person {
   state: "none" | "friend" | "sent" | "received";
 }
 
-/** Finding people by username, the requests to and from the user, and the user's own username */
-function AddView({ data, reload, back }: { data: SocialData; reload: () => void; back: () => void }) {
+/** Finding people by username and the user's own username, or with [requests] the requests to and from the user */
+function AddView({ data, reload, back, requests }: { data: SocialData; reload: () => void; back: () => void; requests: boolean }) {
   const { t } = useTexts();
   const dialogs = useDialogs();
   const [query, setQuery] = useState("");
@@ -432,8 +433,12 @@ function AddView({ data, reload, back }: { data: SocialData; reload: () => void;
   const username = data.profile!.username;
   return (
     <div className="page friends">
-      <BackBar title={t("social.add")} onBack={back} />
+      <BackBar title={t(requests ? "social.requests" : "social.add")} onBack={back} />
       <div className="friends-add">
+        {requests && !data.incoming?.length && !data.sent?.length && (
+          <p className="muted friends-message">{t("social.requests.none")}</p>
+        )}
+        {!requests && <>
         <label className="social-label" htmlFor="friend-search">{t("social.search.label")}</label>
         <div className="social-username field friend-search">
           <Icon name="search" />
@@ -466,8 +471,9 @@ function AddView({ data, reload, back }: { data: SocialData; reload: () => void;
         )}
         <p className="muted friend-hint">{t("social.search.hint")}</p>
         {data.full && <PremiumLock text={t("social.full")} feature="friends" />}
+        </>}
 
-        {(data.incoming?.length ?? 0) > 0 && (
+        {requests && (data.incoming?.length ?? 0) > 0 && (
           <>
             <h2 className="social-heading">{t("social.incoming")} · {data.incoming!.length}</h2>
             <div className="card friend-rows">
@@ -486,7 +492,7 @@ function AddView({ data, reload, back }: { data: SocialData; reload: () => void;
           </>
         )}
 
-        {(data.sent?.length ?? 0) > 0 && (
+        {requests && (data.sent?.length ?? 0) > 0 && (
           <>
             <h2 className="social-heading">{t("social.outgoing")} · {data.sent!.length}</h2>
             <div className="card friend-rows">
@@ -502,7 +508,7 @@ function AddView({ data, reload, back }: { data: SocialData; reload: () => void;
           </>
         )}
 
-        <div className="card friend-own">
+        {!requests && <div className="card friend-own">
           <span className="friend-own-text">
             <span className="muted">{t("social.your_name")}</span>
             <strong>@{username}</strong>
@@ -511,7 +517,7 @@ function AddView({ data, reload, back }: { data: SocialData; reload: () => void;
           <button className="icon-button" title={t("social.copy")} aria-label={t("social.copy")} onClick={() => {
             navigator.clipboard.writeText(`@${username}`).then(() => setCopied(true), () => {});
           }}><Icon name={copied ? "check" : "layers"} /></button>
-        </div>
+        </div>}
       </div>
     </div>
   );
@@ -920,7 +926,9 @@ export default function Friends({ hidden, editRequest }: { hidden: boolean; edit
     setView(stack[stack.length - 1] ?? { kind: "home" });
     setStack(stack.slice(0, -1));
   };
-  if (view.kind === "add" && data.profile) return <AddView data={data} reload={load} back={back} />;
+  if ((view.kind === "add" || view.kind === "requests") && data.profile) {
+    return <AddView data={data} reload={load} back={back} requests={view.kind === "requests"} />;
+  }
   if (view.kind === "friend") {
     return <FriendView key={view.id} id={view.id} back={back} reload={load}
                        compare={(name) => open({ kind: "compare", id: view.id, name })} />;
@@ -937,7 +945,7 @@ export default function Friends({ hidden, editRequest }: { hidden: boolean; edit
           <div className="toolbar-actions">
             <button className="icon-button friend-badge-button" title={t("social.requests")}
                     aria-label={requests ? t("social.requests.count", { count: requests }) : t("social.requests")}
-                    onClick={() => open({ kind: "add" })}>
+                    onClick={() => open({ kind: "requests" })}>
               <Icon name="bell" />
               {requests > 0 && <span className="friend-badge">{requests}</span>}
             </button>

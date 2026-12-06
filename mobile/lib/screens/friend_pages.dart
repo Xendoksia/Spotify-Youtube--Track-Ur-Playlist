@@ -321,8 +321,10 @@ class WeekCards extends StatelessWidget {
         ),
       ),
     );
-    String by(int people, int plays) =>
-        context.t(people == 1 ? 'social.week.by_one' : 'social.week.by', {'people': context.number(people), 'plays': context.number(plays)});
+    String by(int people, int plays) => context.t(people == 1 ? 'social.week.by_one' : 'social.week.by', {
+      'people': context.number(people),
+      'plays': context.number(plays),
+    });
     return LayoutBuilder(
       builder: (context, box) {
         final size = (box.maxWidth - 10) / 2 - 24;
@@ -478,7 +480,17 @@ class AddFriendsScreen extends StatefulWidget {
   final bool full;
   final Friends? friends;
 
-  const AddFriendsScreen({super.key, required this.username, required this.overview, required this.full, this.friends});
+  /// The requests to and from the user instead of finding people (the tab's requests button)
+  final bool requests;
+
+  const AddFriendsScreen({
+    super.key,
+    required this.username,
+    required this.overview,
+    required this.full,
+    this.friends,
+    this.requests = false,
+  });
 
   @override
   State<AddFriendsScreen> createState() => _AddFriendsScreenState();
@@ -547,67 +559,87 @@ class _AddFriendsScreenState extends State<AddFriendsScreen> {
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
+    final requests = widget.requests;
     return PopScope(
       canPop: true,
       child: Scaffold(
-        appBar: AppBar(title: Text(context.t('social.add'))),
+        appBar: AppBar(title: Text(context.t(requests ? 'social.requests' : 'social.add'))),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
           children: [
-            TextField(
-              controller: _query,
-              autofocus: true,
-              autocorrect: false,
-              enableSuggestions: false,
-              decoration: InputDecoration(
-                labelText: context.t('social.search.label'),
-                prefixIcon: const Icon(Icons.search),
-                prefixText: '@',
+            if (requests && _overview.incoming.isEmpty && _overview.sent.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 24),
+                child: Text(
+                  context.t('social.requests.none'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: palette.muted),
+                ),
               ),
-              onChanged: _typed,
-            ),
-            if (_message case (final text, final good)) ...[
-              const SizedBox(height: 10),
-              Text(text, style: TextStyle(color: good ? palette.added : palette.removed)),
+            if (requests && _message != null)
+              Text(_message!.$1, style: TextStyle(color: _message!.$2 ? palette.added : palette.removed)),
+            if (!requests) ...[
+              TextField(
+                controller: _query,
+                autofocus: true,
+                autocorrect: false,
+                enableSuggestions: false,
+                decoration: InputDecoration(
+                  labelText: context.t('social.search.label'),
+                  prefixIcon: const Icon(Icons.search),
+                  prefixText: '@',
+                ),
+                onChanged: _typed,
+              ),
+              if (_message case (final text, final good)) ...[
+                const SizedBox(height: 10),
+                Text(text, style: TextStyle(color: good ? palette.added : palette.removed)),
+              ],
+              if (_found case final found?) ...[
+                const SizedBox(height: 12),
+                found.isEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Text(context.t('social.search.none'), style: TextStyle(color: palette.muted)),
+                      )
+                    : _Rows(
+                        children: [
+                          for (final (person, state) in found)
+                            Row(
+                              children: [
+                                FriendFace(person: person),
+                                const SizedBox(width: 12),
+                                _texts(context, person.displayName, '@${person.username}'),
+                                const SizedBox(width: 8),
+                                switch (state) {
+                                  'none' => FilledButton.icon(
+                                    onPressed: _full ? null : () => _after(_friends.request(person.username)),
+                                    icon: const Icon(Icons.person_add_alt_1, size: 18),
+                                    label: Text(context.t('social.action.add')),
+                                  ),
+                                  'received' => FilledButton(
+                                    onPressed: () => _after(_friends.answer(person.id, true)),
+                                    child: Text(context.t('social.accept')),
+                                  ),
+                                  'sent' => Text(
+                                    context.t('social.state.sent'),
+                                    style: TextStyle(color: palette.muted),
+                                  ),
+                                  _ => Text(context.t('social.state.friend'), style: TextStyle(color: palette.muted)),
+                                },
+                              ],
+                            ),
+                        ],
+                      ),
+              ],
+              const SizedBox(height: 8),
+              Text(context.t('social.search.hint'), style: TextStyle(color: palette.muted, fontSize: 12)),
+              if (_full) ...[
+                const SizedBox(height: 12),
+                PremiumLock(text: context.t('social.full'), feature: 'friends'),
+              ],
             ],
-            if (_found case final found?) ...[
-              const SizedBox(height: 12),
-              found.isEmpty
-                  ? Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Text(context.t('social.search.none'), style: TextStyle(color: palette.muted)),
-                    )
-                  : _Rows(
-                      children: [
-                        for (final (person, state) in found)
-                          Row(
-                            children: [
-                              FriendFace(person: person),
-                              const SizedBox(width: 12),
-                              _texts(context, person.displayName, '@${person.username}'),
-                              const SizedBox(width: 8),
-                              switch (state) {
-                                'none' => FilledButton.icon(
-                                  onPressed: _full ? null : () => _after(_friends.request(person.username)),
-                                  icon: const Icon(Icons.person_add_alt_1, size: 18),
-                                  label: Text(context.t('social.action.add')),
-                                ),
-                                'received' => FilledButton(
-                                  onPressed: () => _after(_friends.answer(person.id, true)),
-                                  child: Text(context.t('social.accept')),
-                                ),
-                                'sent' => Text(context.t('social.state.sent'), style: TextStyle(color: palette.muted)),
-                                _ => Text(context.t('social.state.friend'), style: TextStyle(color: palette.muted)),
-                              },
-                            ],
-                          ),
-                      ],
-                    ),
-            ],
-            const SizedBox(height: 8),
-            Text(context.t('social.search.hint'), style: TextStyle(color: palette.muted, fontSize: 12)),
-            if (_full) ...[const SizedBox(height: 12), PremiumLock(text: context.t('social.full'), feature: 'friends')],
-            if (_overview.incoming.isNotEmpty) ...[
+            if (requests && _overview.incoming.isNotEmpty) ...[
               _label(context, '${context.t('social.incoming')} · ${_overview.incoming.length}'),
               _Rows(
                 children: [
@@ -654,7 +686,7 @@ class _AddFriendsScreenState extends State<AddFriendsScreen> {
                 ],
               ),
             ],
-            if (_overview.sent.isNotEmpty) ...[
+            if (requests && _overview.sent.isNotEmpty) ...[
               _label(context, '${context.t('social.outgoing')} · ${_overview.sent.length}'),
               _Rows(
                 children: [
@@ -673,40 +705,42 @@ class _AddFriendsScreenState extends State<AddFriendsScreen> {
                 ],
               ),
             ],
-            const SizedBox(height: 18),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(context.t('social.your_name'), style: TextStyle(color: palette.muted, fontSize: 12)),
-                          Text(
-                            '@${widget.username}',
-                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-                          ),
-                          Text(
-                            context.t('social.your_name.hint'),
-                            style: TextStyle(color: palette.muted, fontSize: 12),
-                          ),
-                        ],
+            if (!requests) const SizedBox(height: 18),
+            if (!requests)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(context.t('social.your_name'), style: TextStyle(color: palette.muted, fontSize: 12)),
+                            Text(
+                              '@${widget.username}',
+                              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                            ),
+                            Text(
+                              context.t('social.your_name.hint'),
+                              style: TextStyle(color: palette.muted, fontSize: 12),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    IconButton(
-                      tooltip: context.t('social.copy'),
-                      icon: const Icon(Icons.copy),
-                      onPressed: () {
-                        Clipboard.setData(ClipboardData(text: '@${widget.username}'));
-                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t('social.copied'))));
-                      },
-                    ),
-                  ],
+                      IconButton(
+                        tooltip: context.t('social.copy'),
+                        icon: const Icon(Icons.copy),
+                        onPressed: () {
+                          Clipboard.setData(ClipboardData(text: '@${widget.username}'));
+                          ScaffoldMessenger.of(context)
+                              .showSnackBar(SnackBar(content: Text(context.t('social.copied'))));
+                        },
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),

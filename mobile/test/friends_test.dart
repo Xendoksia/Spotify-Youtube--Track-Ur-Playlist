@@ -69,7 +69,11 @@ class _FakeFriends extends Friends {
     person: const Person(id: 'a', username: 'ecee', displayName: 'Ece'),
     since: DateTime(2026, 11, 12),
     now: (name: 'Lacrymosa', artist: 'Evanescence', album: 'The Open Door'),
-    match: const {'score': 87, 'shared': 41, 'top_shared': ['Evanescence', 'Linkin Park']},
+    match: const {
+      'score': 87,
+      'shared': 41,
+      'top_shared': ['Evanescence', 'Linkin Park'],
+    },
     statsHidden: false,
     summary: {
       'ms': 461 * 60000,
@@ -144,8 +148,10 @@ Future<void> _pump(WidgetTester tester, String language, double scale, Widget ho
         locale: Locale(language),
         supportedLocales: const [Locale('en'), Locale('tr')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        builder: (context, child) =>
-            MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)), child: child!),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+          child: child!,
+        ),
         home: home,
       ),
     ),
@@ -163,16 +169,30 @@ Future<void> _scrollThrough(WidgetTester tester) async {
 
 void main() {
   test('a score reads high, good, some or low as on the desktop app', () {
-    expect([for (final score in [null, 12, 30, 50, 74, 75, 100]) matchBand(score)],
-        ['low', 'low', 'some', 'good', 'good', 'high', 'high']);
+    expect(
+      [
+        for (final score in [null, 12, 30, 50, 74, 75, 100]) matchBand(score),
+      ],
+      ['low', 'low', 'some', 'good', 'good', 'high', 'high'],
+    );
   });
 
   test('a song told in the last 10 minutes is live, else the last play shows', () {
     final now = DateTime.parse('2026-12-06T12:00:00Z');
     Map<String, dynamic> row(String? at) => {
-      'user_id': 'a', 'username': 'ece', 'display_name': 'Ece', 'score': 87, 'shared': 3,
-      'top_shared': ['Evanescence'], 'now_name': 'Snuff', 'now_artist': 'Slipknot', 'now_album': 'All Hope',
-      'now_at': at, 'last_name': 'Lacrymosa', 'last_artist': 'Evanescence', 'last_at': '2026-12-06T10:00:00Z',
+      'user_id': 'a',
+      'username': 'ece',
+      'display_name': 'Ece',
+      'score': 87,
+      'shared': 3,
+      'top_shared': ['Evanescence'],
+      'now_name': 'Snuff',
+      'now_artist': 'Slipknot',
+      'now_album': 'All Hope',
+      'now_at': at,
+      'last_name': 'Lacrymosa',
+      'last_artist': 'Evanescence',
+      'last_at': '2026-12-06T10:00:00Z',
     };
     final live = FriendRow.fromRow(row('2026-12-06T11:55:00+00:00'), now);
     expect([live.live, live.song?.name, live.playedAt], [true, 'Snuff', null]);
@@ -187,11 +207,18 @@ void main() {
       await _pump(tester, language, 1, const SizedBox());
       final context = tester.element(find.byType(SizedBox).first);
       final en = language == 'en';
-      expect(noticeText(context, ('request', 'Ece', '')),
-          en ? 'Ece wants to add you as a friend' : 'Ece seni arkadaş olarak eklemek istiyor');
-      expect(noticeText(context, ('fire', 'Ece', 'Snuff')), en ? 'Ece sent a fire for Snuff' : 'Ece, Snuff için ateş yolladı');
-      expect(noticeText(context, ('reactions', '4', '')),
-          en ? '4 new reactions from your friends' : 'Arkadaşlarından 4 yeni tepki var');
+      expect(
+        noticeText(context, ('request', 'Ece', '')),
+        en ? 'Ece wants to add you as a friend' : 'Ece seni arkadaş olarak eklemek istiyor',
+      );
+      expect(
+        noticeText(context, ('fire', 'Ece', 'Snuff')),
+        en ? 'Ece sent a fire for Snuff' : 'Ece, Snuff için ateş yolladı',
+      );
+      expect(
+        noticeText(context, ('reactions', '4', '')),
+        en ? '4 new reactions from your friends' : 'Arkadaşlarından 4 yeni tepki var',
+      );
       expect(noticeText(context, ('accepted', '', '')), contains(en ? 'Someone' : 'Biri'));
     }
   });
@@ -212,8 +239,16 @@ void main() {
       final tag = '$language, x$scale';
 
       testWidgets('the tab shows the best match and the friends on a 360 wide phone ($tag)', (tester) async {
-        await _pump(tester, language, scale,
-            Scaffold(body: ListView(children: [FriendsHome(profile: _me, overview: _overview, open: (_) {})])));
+        await _pump(
+          tester,
+          language,
+          scale,
+          Scaffold(
+            body: ListView(
+              children: [FriendsHome(profile: _me, overview: _overview, open: (_) {})],
+            ),
+          ),
+        );
         expect(tester.takeException(), isNull);
         expect(find.text('87'), findsWidgets);
         expect(find.text('Mertcan Yıldırım'), findsWidgets);
@@ -225,13 +260,55 @@ void main() {
         expect(find.byType(ReactionsCard), findsOneWidget);
       });
 
-      testWidgets('adding friends lists requests both ways ($tag)', (tester) async {
-        await _pump(tester, language, scale,
-            AddFriendsScreen(username: 'deniz', overview: _overview, full: false, friends: _FakeFriends()));
+      testWidgets('adding friends shows the search and the own username ($tag)', (tester) async {
+        await _pump(
+          tester,
+          language,
+          scale,
+          AddFriendsScreen(username: 'deniz', overview: _overview, full: false, friends: _FakeFriends()),
+        );
         expect(tester.takeException(), isNull);
-        expect(find.text('Selin Karaca'), findsOneWidget);
+        expect(find.byType(TextField), findsOneWidget);
+        expect(find.text('Selin Karaca'), findsNothing);
         await _scrollThrough(tester);
         expect(find.text('@deniz'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('the requests page lists requests both ways ($tag)', (tester) async {
+        await _pump(
+          tester,
+          language,
+          scale,
+          AddFriendsScreen(
+            username: 'deniz',
+            overview: _overview,
+            full: false,
+            friends: _FakeFriends(),
+            requests: true,
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        expect(find.byType(TextField), findsNothing);
+        expect(find.text('Selin Karaca'), findsOneWidget);
+        await _scrollThrough(tester);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('the requests page says when there are none ($tag)', (tester) async {
+        await _pump(
+          tester,
+          language,
+          scale,
+          AddFriendsScreen(
+            username: 'deniz',
+            overview: const FriendsOverview([], [], []),
+            full: false,
+            friends: _FakeFriends(),
+            requests: true,
+          ),
+        );
+        expect(find.textContaining(language == 'tr' ? 'Şu an istek yok' : 'No requests right now'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
 
