@@ -749,7 +749,11 @@ class _Periods extends StatelessWidget {
           ButtonSegment(
             value: period,
             icon: allowed.contains(period) ? null : const Icon(Icons.lock_outline, size: 14),
-            label: Text(context.t('period.$period'), maxLines: 1, softWrap: false),
+            // Shrunk rather than cut where the lock and the word do not fit, as Month on a phone
+            label: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(context.t('period.$period'), maxLines: 1, softWrap: false),
+            ),
           ),
       ],
       selected: {chosen},
