@@ -223,6 +223,27 @@ void main() {
     }
   });
 
+  test('the side list puts who plays now first, then who played last', () {
+    FriendRow friend(String id, {bool live = false, String? at}) => FriendRow(
+      id: id,
+      username: id,
+      displayName: id,
+      score: null,
+      shared: 0,
+      topShared: const [],
+      song: null,
+      live: live,
+      playedAt: at == null ? null : DateTime.parse(at),
+    );
+    final sorted = byLastPlayed([
+      friend('none'),
+      friend('old', at: '2026-12-01T10:00:00Z'),
+      friend('live', live: true),
+      friend('new', at: '2026-12-06T10:00:00Z'),
+    ]);
+    expect([for (final f in sorted) f.id], ['live', 'new', 'old', 'none']);
+  });
+
   test('a song key is the desktop app track key', () {
     expect(songKey((name: 'Numb  ', artist: 'Linkin Park', album: '')), 'linkin park|numb');
   });
@@ -258,6 +279,24 @@ void main() {
         expect(find.byType(Podium), findsOneWidget);
         expect(find.byType(WeekCards), findsOneWidget);
         expect(find.byType(ReactionsCard), findsOneWidget);
+      });
+
+      testWidgets('the side list shows every friend and opens one ($tag)', (tester) async {
+        FriendRow? opened;
+        await _pump(
+          tester,
+          language,
+          scale,
+          Scaffold(
+            body: FriendsPanel(friends: _overview.friends, open: (friend) => opened = friend),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        for (final friend in _overview.friends) {
+          expect(find.text(friend.displayName), findsWidgets);
+        }
+        await tester.tap(find.text(_overview.friends.first.displayName).last);
+        expect(opened?.id, _overview.friends.first.id);
       });
 
       testWidgets('last week\'s podium and top are named so ($tag)', (tester) async {

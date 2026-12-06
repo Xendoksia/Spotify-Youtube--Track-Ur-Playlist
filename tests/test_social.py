@@ -144,6 +144,9 @@ class FriendsTest(unittest.TestCase):
         old = social_page.friend_row(self.row(now_name="Snuff", now_at="2026-12-06T11:40:00+00:00"), now)
         self.assertFalse(old["live"])
         self.assertEqual(old["song"]["name"], "Lacrymosa")
+        # The side list orders by the last play, a live one has none
+        self.assertTrue(old["played_at"].startswith("2026-12-06"))
+        self.assertIsNone(live["played_at"])
         hidden = social_page.friend_row(self.row(last_name=None, last_at=None), now)
         self.assertIsNone(hidden["song"])
         self.assertEqual(hidden["when"], "")

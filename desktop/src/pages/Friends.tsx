@@ -174,6 +174,7 @@ interface Friend extends Person {
   song: { name: string; artist: string; album: string } | null;
   when: string;
   cover: string | null;
+  played_at?: string | null;
 }
 
 interface Best extends Friend {
@@ -274,6 +275,55 @@ function Ring({ score, size = 44 }: { score: number; size?: number }) {
     <span className="friend-ring" style={{ "--score": score, width: size, height: size } as CSSProperties}>
       <span>{score}</span>
     </span>
+  );
+}
+
+/** The friends who play now first, then the one who played last, as the phone's side list orders them */
+export function byLastPlayed<T extends Pick<Friend, "live" | "played_at">>(friends: T[]): T[] {
+  const at = (friend: T) => (friend.played_at ? Date.parse(friend.played_at) : -Infinity);
+  return [...friends].sort((a, b) => (a.live !== b.live ? (a.live ? -1 : 1) : at(b) - at(a)));
+}
+
+/** The friends list sliding in from the right of the Friends section, closed by a click beside it or Escape */
+function FriendsPanel({ friends, open, close }: { friends: Friend[]; open: (id: string) => void; close: () => void }) {
+  const { t } = useTexts();
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    // One frame later, so the panel slides in from its start
+    const frame = requestAnimationFrame(() => setShown(true));
+    const key = (event: KeyboardEvent) => event.key === "Escape" && close();
+    window.addEventListener("keydown", key);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("keydown", key);
+    };
+  }, [close]);
+  return (
+    <div className="friends-panel-layer" onClick={close}>
+      <aside className={`friends-panel${shown ? " shown" : ""}`} role="dialog" aria-label={t("social.list")}
+             onClick={(event) => event.stopPropagation()}>
+        <header className="friends-panel-head">
+          <h2>{t("social.friends_heading")} · {friends.length}</h2>
+          <button className="icon-button" onClick={close} aria-label={t("share.close")} title={t("share.close")}>
+            <Icon name="close" />
+          </button>
+        </header>
+        <div className="friends-panel-rows">
+          {byLastPlayed(friends).map((friend) => (
+            <button key={friend.id} className="friends-panel-row" onClick={() => open(friend.id)}>
+              <Face person={friend} size={40} live={friend.live} />
+              <span className="friend-row-text">
+                <strong>{friend.display_name}</strong>
+                <span className="muted">{friend.song ? `${friend.song.name} · ${friend.song.artist}` : `@${friend.username}`}</span>
+                {friend.when && <span className={`friends-panel-when${friend.live ? " live" : ""}`}>
+                  {friend.live ? "● " : ""}{friend.when}</span>}
+              </span>
+              {friend.score !== null && <Ring score={friend.score} size={38} />}
+            </button>
+          ))}
+        </div>
+      </aside>
+    </div>
   );
 }
 
@@ -896,6 +946,8 @@ export default function Friends({ hidden, editRequest }: { hidden: boolean; edit
   const { t } = useTexts();
   const [data, setData] = useState<SocialData | null>(null);
   const [editing, setEditing] = useState(false);
+  const [listOpen, setListOpen] = useState(false);
+  const closeList = useCallback(() => setListOpen(false), []);
   const [saved, setSaved] = useState(false);
   const [view, setView] = useState<View>({ kind: "home" });
   const [stack, setStack] = useState<View[]>([]);
@@ -944,6 +996,12 @@ export default function Friends({ hidden, editRequest }: { hidden: boolean; edit
         <h1 className="period-title">{t("social.title")}</h1>
         {profile && !editing && (
           <div className="toolbar-actions">
+            {(data.friends?.length ?? 0) > 0 && (
+              <button className="icon-button" title={t("social.list")} aria-label={t("social.list")}
+                      aria-expanded={listOpen} onClick={() => setListOpen(true)}>
+                <Icon name="list" />
+              </button>
+            )}
             <button className="icon-button friend-badge-button" title={t("social.requests")}
                     aria-label={requests ? t("social.requests.count", { count: requests }) : t("social.requests")}
                     onClick={() => open({ kind: "requests" })}>
@@ -988,6 +1046,12 @@ export default function Friends({ hidden, editRequest }: { hidden: boolean; edit
           </>
         )}
       </div>
+      {listOpen && data.friends && (
+        <FriendsPanel friends={data.friends} close={closeList} open={(id) => {
+          setListOpen(false);
+          open({ kind: "friend", id });
+        }} />
+      )}
     </div>
   );
 }

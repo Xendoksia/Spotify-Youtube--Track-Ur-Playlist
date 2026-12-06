@@ -73,6 +73,8 @@ def friend_row(row: dict, now: datetime | None = None) -> dict:
         "score": row.get("score"), "shared": row.get("shared") or 0, "top_shared": row.get("top_shared") or [],
         "live": live, "song": song,
         "when": t("social.live") if live else (_ago(last) if last and song else ""),
+        # For the side list's order: who plays now first, then who played last
+        "played_at": last.isoformat() if last and not live else None,
         "cover": _cover(song["artist"], song["album"], song["name"]) if song else None,
     }
 

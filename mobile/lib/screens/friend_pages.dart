@@ -91,6 +91,160 @@ class ScoreRing extends StatelessWidget {
   }
 }
 
+/// The friends who play now first, then the one who played last, as the side list shows them
+List<FriendRow> byLastPlayed(List<FriendRow> friends) => [...friends]
+  ..sort((a, b) {
+    if (a.live != b.live) return a.live ? -1 : 1;
+    final at = a.playedAt, bt = b.playedAt;
+    if (at == null || bt == null) return at == null ? (bt == null ? 0 : 1) : -1;
+    return bt.compareTo(at);
+  });
+
+/// The friends list sliding in from the side of the Friends tab, over it, closed by a tap beside it or a swipe
+Future<void> showFriendsPanel(BuildContext context, List<FriendRow> friends, ValueChanged<FriendRow> open) =>
+    showGeneralDialog(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      barrierColor: Colors.black54,
+      transitionDuration: const Duration(milliseconds: 220),
+      pageBuilder: (dialog, _, _) => FriendsPanel(
+        friends: friends,
+        open: (friend) {
+          Navigator.of(dialog).pop();
+          open(friend);
+        },
+      ),
+      transitionBuilder: (_, animation, _, child) => SlideTransition(
+        position: Tween(
+          begin: const Offset(1, 0),
+          end: Offset.zero,
+        ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
+        child: child,
+      ),
+    );
+
+/// The side list: every friend with what they play now or last and the match
+class FriendsPanel extends StatelessWidget {
+  final List<FriendRow> friends;
+  final ValueChanged<FriendRow> open;
+
+  const FriendsPanel({super.key, required this.friends, required this.open});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    final width = math.min(340.0, MediaQuery.sizeOf(context).width * 0.86);
+    final sorted = byLastPlayed(friends);
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Material(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        elevation: 12,
+        child: SizedBox(
+          width: width,
+          height: double.infinity,
+          child: SafeArea(
+            left: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 12, 6, 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${context.t('social.friends_heading')} · ${context.number(friends.length)}',
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(10, 4, 10, 16),
+                    itemCount: friends.length,
+                    separatorBuilder: (_, _) => Divider(height: 1, color: palette.border.withValues(alpha: 0.5)),
+                    itemBuilder: (context, index) {
+                      final friend = sorted[index];
+                      final song = friend.song;
+                      final when = friend.live
+                          ? '● ${context.t('social.live')}'
+                          : friend.playedAt == null
+                          ? ''
+                          : context.ago(friend.playedAt!);
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => open(friend),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                          child: Row(
+                            children: [
+                              FriendFace(person: friend, size: 42),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      friend.displayName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontWeight: FontWeight.w700),
+                                    ),
+                                    if (song != null)
+                                      Text(
+                                        '${song.name} · ${song.artist}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(color: palette.muted, fontSize: 13),
+                                      )
+                                    else
+                                      Text(
+                                        '@${friend.username}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(color: palette.muted, fontSize: 13),
+                                      ),
+                                    if (when.isNotEmpty)
+                                      Text(
+                                        when,
+                                        style: TextStyle(
+                                          color: friend.live ? palette.added : palette.muted,
+                                          fontSize: 11,
+                                          fontWeight: friend.live ? FontWeight.w700 : FontWeight.w400,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              if (friend.score != null) ...[
+                                const SizedBox(width: 8),
+                                ScoreRing(score: friend.score!, size: 38),
+                              ],
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 TextStyle _heading(BuildContext context) =>
     TextStyle(color: Palette.of(context).muted, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1);
 

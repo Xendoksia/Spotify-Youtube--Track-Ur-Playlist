@@ -150,13 +150,27 @@ class _FriendsScreenState extends State<FriendsScreen> {
         children: [
           Row(
             children: [
+              // Four buttons beside it on a 360 wide phone: the title shrinks rather than breaks
               Expanded(
-                child: Text(
-                  context.t('social.title'),
-                  style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    context.t('social.title'),
+                    maxLines: 1,
+                    style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+                  ),
                 ),
               ),
               if (profile != null) ...[
+                if (_overview?.friends case final friends? when friends.isNotEmpty) ...[
+                  IconButton.outlined(
+                    tooltip: context.t('social.list'),
+                    onPressed: () => showFriendsPanel(context, friends, _open),
+                    icon: const Icon(Icons.view_list_outlined),
+                  ),
+                  const SizedBox(width: 4),
+                ],
                 Badge(
                   isLabelVisible: requests > 0,
                   label: Text('$requests'),
