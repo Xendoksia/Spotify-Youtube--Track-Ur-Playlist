@@ -18,6 +18,7 @@ import '../theme/palette.dart';
 import '../widgets/cards.dart';
 import '../widgets/premium.dart';
 import '../widgets/format.dart';
+import 'friends_screen.dart';
 
 /// The profile, as the desktop app's account page (pages/Account.tsx, canvas "profil sayfası" B): who listens and how
 /// much, the membership with its days left and its stops, the devices with their share of the plays, and the
@@ -65,6 +66,11 @@ class AccountScreen extends StatelessWidget {
                   title: context.t('profile.appearance'),
                   value: '${languages[controller.language]}, ${context.t('theme.${controller.theme}').toLowerCase()}',
                   onTap: () => _sheet(context, const _AppearanceCard()),
+                ),
+                _Link(
+                  title: context.t('social.settings'),
+                  onTap: () => Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => const SocialSettingsScreen())),
                 ),
                 _Link(title: context.t('profile.check'), onTap: () => _sheet(context, SyncCard(store: store))),
                 _Link(

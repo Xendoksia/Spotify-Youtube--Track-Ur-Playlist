@@ -192,6 +192,8 @@ class SlidingNavigationBar extends StatelessWidget {
     final neutral = Color.lerp(surface, theme.colorScheme.onSurface, 0.07)!;
     final pill = color == null ? neutral : Color.lerp(neutral, color, 0.18)!;
     final edge = color == null ? palette.border : Color.lerp(palette.border, color, 0.45)!;
+    // Five tabs (with Friends) sit closer, so the chosen one's label still fits a 360 wide phone
+    final crowded = items.length > 4;
     return SafeArea(
       top: false,
       child: Padding(
@@ -220,7 +222,7 @@ class SlidingNavigationBar extends StatelessWidget {
                       duration: _slide,
                       curve: _slideCurve,
                       height: 48,
-                      padding: EdgeInsets.symmetric(horizontal: i == selected ? 16 : 13),
+                      padding: EdgeInsets.symmetric(horizontal: i == selected ? (crowded ? 12 : 16) : (crowded ? 8 : 13)),
                       decoration: BoxDecoration(
                         color: i == selected ? pill : pill.withValues(alpha: 0),
                         borderRadius: BorderRadius.circular(24),

@@ -8,6 +8,7 @@ import { NowPlayingContext, useNowPlayingPoll } from "./nowPlaying";
 import Listening, { OpenRequest } from "./pages/Listening";
 import Discover from "./pages/Discover";
 import Releases from "./pages/Releases";
+import Friends, { OpenFriendsSettingsContext } from "./pages/Friends";
 import Account, { AccountContext, LoginScreen, useAccountState } from "./pages/Account";
 import { DialogProvider } from "./components/Dialog";
 import { PlanContext, ShowPremiumContext, usePlanState } from "./components/Premium";
@@ -16,13 +17,14 @@ import Help from "./pages/Help";
 import Offer from "./pages/Offer";
 import Settings, { NarrowContext, OpenSettingsContext } from "./pages/Settings";
 
-type Section = "listening" | "releases" | "discover" | "account" | "settings" | "help" | "premium";
+type Section = "listening" | "releases" | "discover" | "friends" | "account" | "settings" | "help" | "premium";
 
 // The sections of the sidebar, as in the Tk window: the app's own at the top, the rest at the bottom
 const SECTIONS: { name: Section; label: string; icon: IconName; bottom?: boolean }[] = [
   { name: "listening", label: "nav.listening", icon: "stats" },
   { name: "releases", label: "nav.releases", icon: "disc" },
   { name: "discover", label: "nav.discover", icon: "discover" },
+  { name: "friends", label: "nav.friends", icon: "friends" },
   { name: "account", label: "nav.account", icon: "account", bottom: true },
   { name: "help", label: "nav.help", icon: "help", bottom: true },
   { name: "settings", label: "settings.title", icon: "settings", bottom: true },
@@ -47,6 +49,12 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [section, setSection] = useState<Section>(START_SECTION ?? "listening");
   const openSettings = useCallback(() => setSection("settings"), []);
+  // The account page's "Friends and privacy" opens the Friends section on its form
+  const [friendsEdit, setFriendsEdit] = useState(0);
+  const openFriendsSettings = useCallback(() => {
+    setSection("friends");
+    setFriendsEdit((count) => count + 1);
+  }, []);
   const [request, setRequest] = useState<OpenRequest | null>(null);
   const [narrow, setNarrowState] = useState(storedNarrow);
   // Chosen in the settings, applied at once
@@ -136,6 +144,7 @@ export default function App() {
       <DialogProvider>
       <AccountContext.Provider value={account}>
       <OpenSettingsContext.Provider value={openSettings}>
+      <OpenFriendsSettingsContext.Provider value={openFriendsSettings}>
       <NarrowContext.Provider value={sidebar}>
       {/* Moves the window, along the top where Windows' title bar was; its buttons sit on the right */}
       <div className="title-bar" />
@@ -168,6 +177,7 @@ export default function App() {
             <div hidden={section !== "listening"}><Listening request={request} /></div>
             <Releases hidden={section !== "releases"} openArtist={(key) => openPage("artist_key", key)} />
             <Discover hidden={section !== "discover"} openArtist={(key) => openPage("artist_key", key)} />
+            <Friends hidden={section !== "friends"} editRequest={friendsEdit} />
             <div hidden={section !== "account"}><Account onLoggedOut={() => setLoginScreen(true)} /></div>
             {section === "help" && <Help />}
             {section === "premium" && <Offer feature={offer?.feature ?? null} onClose={closeOffer} />}
@@ -178,6 +188,7 @@ export default function App() {
       </div>
       {loginScreen && <LoginScreen onDone={closeLogin} />}
       </NarrowContext.Provider>
+      </OpenFriendsSettingsContext.Provider>
       </OpenSettingsContext.Provider>
       </AccountContext.Provider>
       </DialogProvider>

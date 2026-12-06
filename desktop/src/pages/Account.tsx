@@ -9,6 +9,7 @@ import Icon from "../components/Icon";
 import Logo from "../components/Logo";
 import { PlanCard, PlanCardData, ShowPremiumContext } from "../components/Premium";
 import { useTexts } from "../i18n";
+import { useOpenFriendsSettings } from "./Friends";
 import { useOpenSettings } from "./Settings";
 
 export interface AccountData {
@@ -296,6 +297,7 @@ function MembershipCard({ membership }: { membership: Membership }) {
 function Profile({ data, page }: { data: AccountData; page: ProfilePage }) {
   const { t } = useTexts();
   const openSettings = useOpenSettings();
+  const openFriendsSettings = useOpenFriendsSettings();
   const [checking, setChecking] = useState(false);
   const profile = data.profile!;
   const sync = data.sync!;
@@ -357,6 +359,9 @@ function Profile({ data, page }: { data: AccountData; page: ProfilePage }) {
         <section className="card profile-links">
           <button className="profile-link" onClick={() => openSettings()}>
             <span>{t("profile.appearance")}</span><span className="muted">{page.appearance}</span><Icon name="chevron" />
+          </button>
+          <button className="profile-link" onClick={openFriendsSettings}>
+            <span>{t("social.settings")}</span><span /><Icon name="chevron" />
           </button>
           <button className={`profile-link${checking ? " open" : ""}`} onClick={() => setChecking(!checking)}>
             <span>{t("account.check")}</span>

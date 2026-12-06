@@ -15,7 +15,7 @@ from typing import Callable
 from urllib.parse import parse_qs, urlparse
 
 from playlist_tracker.api import (detail, listening, overview, premium, recommend, releases, search, sections, settings,
-                                  share, wrapped)
+                                  share, social, wrapped)
 from playlist_tracker.api.account import AVATAR_PATH, Account
 from playlist_tracker.core import i18n, plan
 from playlist_tracker.core.config import load_config
@@ -84,6 +84,9 @@ class Api:
             ("POST", "/api/account/logout"): lambda q, b: account.logout(),
             ("POST", "/api/account/sync"): lambda q, b: account.sync_now(),
             ("POST", "/api/account/check"): lambda q, b: account.check_now(),
+            ("GET", "/api/social"): lambda q, b: social.page(),
+            ("GET", "/api/social/username"): lambda q, b: social.check(q.get("name", "")),
+            ("POST", "/api/social/profile"): lambda q, b: social.save(b),
             ("GET", "/api/recent"): self.recent,
             ("GET", "/api/recording"): self.get_recording,
             ("POST", "/api/recording"): self.set_recording,

@@ -231,6 +231,8 @@ class AccountClient:
         config.pop("ACCOUNT", None)
         config.pop(PLAN_KEY, None)
         config.pop(MEMBERSHIP_KEY, None)
+        # The friends profile (core/social.py) goes with the account
+        config.pop("SOCIAL_PROFILE", None)
         save_config(config)
 
 

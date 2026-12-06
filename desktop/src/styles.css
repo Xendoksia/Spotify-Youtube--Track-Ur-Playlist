@@ -17679,3 +17679,206 @@ button.discover-song-artist:hover {
 .share-shot .sc-card {
   border-radius: 0;
 }
+
+/* Friends (pages/Friends.tsx): the setup and settings form, and the section before any friend */
+
+.friends .toolbar-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.friends-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 12px;
+}
+
+.friends-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 48px 16px;
+  text-align: center;
+}
+
+.social-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 520px;
+  padding-bottom: 32px;
+}
+
+.social-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+.social-intro h2,
+.friends-empty h2 {
+  margin: 4px 0 0;
+  font-size: 24px;
+  color: var(--text);
+}
+
+.social-intro p {
+  max-width: 380px;
+  margin: 0;
+}
+
+.social-faces {
+  display: flex;
+}
+
+.social-face {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 3px solid var(--bg);
+  border-radius: 50%;
+  color: white;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.social-face + .social-face {
+  margin-left: -14px;
+}
+
+.social-face.me {
+  background: var(--focus);
+}
+
+.social-face.one {
+  background: var(--series-5);
+}
+
+.social-face.two {
+  background: var(--series-2);
+}
+
+.social-label {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.social-username {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.social-username input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.social-username:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.social-username.free {
+  border-color: var(--added);
+}
+
+.social-username.broken {
+  border-color: var(--removed);
+}
+
+.social-username .icon {
+  color: var(--added);
+}
+
+.social-status {
+  font-size: 12px;
+}
+
+.social-status.free {
+  color: var(--added);
+}
+
+.social-status.broken {
+  color: var(--removed);
+}
+
+.social-heading {
+  margin: 18px 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.social-switches {
+  display: flex;
+  flex-direction: column;
+  padding: 2px 16px;
+}
+
+.social-switch {
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+}
+
+.social-switch + .social-switch {
+  border-top: 1px solid var(--border);
+}
+
+.social-switch-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.social-switch-text .muted {
+  font-size: 12px;
+}
+
+.social-note {
+  display: flex;
+  gap: 10px;
+  margin: 8px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.social-note .icon {
+  margin-top: 2px;
+  color: var(--added);
+}
+
+.social-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.friends-empty {
+  width: 100%;
+}

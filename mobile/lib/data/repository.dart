@@ -6,6 +6,7 @@ import 'history_import.dart';
 import 'models.dart';
 import 'now_playing.dart';
 import 'play_cache.dart';
+import 'social.dart';
 
 /// Reads what the desktop app synced to Supabase. Row level security gives every user only their own rows.
 /// Where the account's plan as last read is kept, so it holds offline
@@ -130,6 +131,7 @@ class Repository {
     await prefs.remove('ACCESS_ASKED');
     await prefs.remove(planSetting);
     await prefs.remove(membershipSetting);
+    await prefs.remove(socialSetting);
     await PlayCache.clear();
     await _db.auth.signOut();
   }
