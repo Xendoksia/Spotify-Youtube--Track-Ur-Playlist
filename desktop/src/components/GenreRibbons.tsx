@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Point, smooth } from "./DayCurve";
 import { seriesClass, StackedColumn } from "./StackedColumns";
 
@@ -10,18 +10,20 @@ const BOTTOM = 34;
 // As tall as this at least, else as tall as the card beside it lets it be
 const MIN_HEIGHT = 190;
 
-/** The size of an element, followed as it changes */
+/** The size of an element, followed as it changes. A callback ref, so an element that shows only later (the genres
+ * are looked up after the card first draws, empty) is still measured */
 function useSize<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
+  const observer = useRef<ResizeObserver | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
-  useEffect(() => {
-    const element = ref.current;
+  const ref = useCallback((element: T | null) => {
+    observer.current?.disconnect();
+    observer.current = null;
     if (!element) return;
-    const observer = new ResizeObserver(([entry]) =>
+    observer.current = new ResizeObserver(([entry]) =>
       setSize({ width: entry.contentRect.width, height: entry.contentRect.height }));
-    observer.observe(element);
-    return () => observer.disconnect();
+    observer.current.observe(element);
   }, []);
+  useEffect(() => () => observer.current?.disconnect(), []);
   return [ref, size] as const;
 }
 
