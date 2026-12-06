@@ -335,10 +335,32 @@ class WrappedNotice {
   /// Raised when a new release's notification (ReleaseNotice.kt) is tapped while the app is open, for the Feed
   static final feedTapped = ValueNotifier<int>(0);
 
+  /// Raised when a friend's notification (SocialNotice.kt) is tapped while the app is open, for Friends
+  static final friendsTapped = ValueNotifier<int>(0);
+
   static void listen() => _channel.setMethodCallHandler((call) async {
         if (call.method == 'tapped') tapped.value = range(call.arguments);
         if (call.method == 'feed') feedTapped.value++;
+        if (call.method == 'friends') friendsTapped.value++;
       });
+
+  /// Whether the app was opened from a friend's notification
+  static Future<bool> takeFriends() async {
+    try {
+      return await _channel.invokeMethod<bool>('takeFriends') ?? false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  /// Tell what is new with friends in a notification that opens Friends
+  static Future<void> notifyFriend(String title, String text, String channel) async {
+    try {
+      await _channel.invokeMethod('notifyFriend', {'title': title, 'text': text, 'channel': channel});
+    } on MissingPluginException {
+      // Not on a phone (tests)
+    }
+  }
 
   /// Whether the app was opened from a new release's notification
   static Future<bool> takeFeed() async {

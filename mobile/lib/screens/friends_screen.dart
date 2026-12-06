@@ -228,6 +228,7 @@ class FriendsHome extends StatelessWidget {
     final palette = Palette.of(context);
     final best = overview.best;
     final limit = AppScope.of(context).limits.friends;
+    final heading = TextStyle(color: palette.muted, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -262,6 +263,19 @@ class FriendsHome extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(color: palette.muted, fontSize: 12),
           ),
+        ],
+        if (overview.board.length > 1) ...[
+          const SizedBox(height: 18),
+          Text(context.t('social.board.title').toUpperCase(), style: heading),
+          const SizedBox(height: 10),
+          Podium(board: overview.board),
+        ],
+        if (overview.weekTop case final top?) ...[const SizedBox(height: 12), WeekCards(top: top)],
+        if (overview.reactions.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          Text(context.t('social.reactions.title').toUpperCase(), style: heading),
+          const SizedBox(height: 10),
+          ReactionsCard(reactions: overview.reactions, names: overview.names),
         ],
       ],
     );

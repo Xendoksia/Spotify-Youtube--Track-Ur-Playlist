@@ -96,6 +96,7 @@ class Api:
             ("GET", "/api/social/blocked"): lambda q, b: social.blocked(),
             ("GET", "/api/social/friend"): lambda q, b: social.friend(q["id"], q.get("period", "week")),
             ("GET", "/api/social/compare"): lambda q, b: social.compare(q["id"], q.get("period", "week")),
+            ("POST", "/api/social/react"): lambda q, b: social.react(b),
             ("GET", "/api/recent"): self.recent,
             ("GET", "/api/recording"): self.get_recording,
             ("POST", "/api/recording"): self.set_recording,

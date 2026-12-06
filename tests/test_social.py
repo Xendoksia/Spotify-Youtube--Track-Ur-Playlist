@@ -153,9 +153,19 @@ class FriendsTest(unittest.TestCase):
                    "since": "2026-12-06T10:00:00Z"},
                   {"user_id": "s-1", "username": "ecem", "display_name": "ecem", "state": "sent",
                    "since": "2026-12-06T10:00:00Z"}]
+        board = [{"user_id": "f-2", "display_name": "Mert", "ms": 12 * 3600000, "me": False},
+                 {"user_id": "u-1", "display_name": "Deniz", "ms": 593 * 60000, "me": True},
+                 {"user_id": "f-1", "display_name": "Ece", "ms": 0, "me": False}]
+        top = {"track": {"name": "Sad But True", "artist": "Metallica", "plays": 31, "people": 3},
+               "artist": {"name": "Linkin Park", "plays": 58, "people": 4}}
+        reactions = [{"id": 7, "from_user": "f-1", "kind": "heart", "name": "Numb", "artist": "Linkin Park",
+                      "created_at": "2026-12-06T10:00:00Z"}]
+        people.append({"user_id": "f-1", "username": "ece", "display_name": "Ece", "state": "friend",
+                       "since": "2026-12-01T10:00:00Z"})
         answers = {"rpc/friends_overview": [self.row(), self.row(user_id="f-2", display_name="Mert", score=None)],
-                   "rpc/social_list": people}
-        self.client.rest.side_effect = lambda method, path, *rest, **kw: answers[path]
+                   "rpc/social_list": people, "rpc/week_board": board, "rpc/friends_week_top": top}
+        self.client.rest.side_effect = lambda method, path, *rest, **kw: (
+            reactions if path.startswith("reactions?") else answers[path])
         found = social_page.page()
         self.assertEqual([f["display_name"] for f in found["friends"]], ["Ece", "Mert"])
         self.assertEqual(found["best"]["display_name"], "Ece")
@@ -165,6 +175,13 @@ class FriendsTest(unittest.TestCase):
         self.assertEqual([p["username"] for p in found["sent"]], ["ecem"])
         self.assertEqual(found["limit"], "3 of 10 friends on the free plan")
         self.assertFalse(found["full"])
+        # Ece played nothing this week, so the podium leaves her out but keeps the user
+        self.assertEqual([(row["display_name"], row["rank"], row["me"]) for row in found["board"]],
+                         [("Mert", 1, False), ("You", 2, True)])
+        self.assertEqual(found["board"][0]["time"], "12 h 0 min")
+        self.assertEqual(found["week_song"]["by"], "3 friends, 31 plays")
+        self.assertEqual(found["week_artist"]["name"], "Linkin Park")
+        self.assertEqual(found["reactions"][0]["text"], "Ece sent a heart for Numb")
 
     def test_requests_answer_with_a_message(self):
         self.client.rest.return_value = "limit"
@@ -200,6 +217,96 @@ class FriendsTest(unittest.TestCase):
         self.assertEqual(found["tracks"][0]["plays"], "you 7 · them 14")
         self.assertEqual(found["only_me_more"], "and 17 more")
         self.assertEqual([p["id"] for p in found["periods"] if p["locked"]], ["month", "year", "all"])
+
+
+class NoticeTest(unittest.TestCase):
+    """What is new with friends, each told once"""
+
+    def setUp(self):
+        self.config = {}
+        self.client = mock.Mock()
+        self.people = []
+        self.reactions = []
+        self.client.rest.side_effect = lambda method, path, *rest, **kw: (
+            self.reactions if path.startswith("reactions?") else self.people)
+        for patcher in (mock.patch.object(i18n, "_language", "en"),
+                        mock.patch.object(account, "profile", return_value=USER),
+                        mock.patch.object(account, "AccountClient", return_value=self.client),
+                        mock.patch.object(social, "cached", return_value=SAVED),
+                        mock.patch.object(social_page, "load_config", side_effect=lambda: dict(self.config)),
+                        mock.patch.object(social_page, "save_config", side_effect=self._save)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def _save(self, config):
+        self.config = dict(config)
+
+    def person(self, user_id, name, state):
+        return {"user_id": user_id, "username": name.lower(), "display_name": name, "state": state, "since": ""}
+
+    def test_the_first_look_only_remembers_then_news_are_told_once(self):
+        self.people = [self.person("s-1", "Ece", "sent"), self.person("r-1", "Mert", "received")]
+        self.reactions = [{"id": 3, "from_user": "f-1", "kind": "fire", "name": "Snuff"}]
+        self.assertEqual(social_page.notices(), [])
+        self.people = [self.person("s-1", "Ece", "friend"), self.person("r-1", "Mert", "received"),
+                       self.person("r-2", "Selin", "received"), self.person("f-1", "Can", "friend")]
+        self.reactions = [{"id": 4, "from_user": "f-1", "kind": "same", "name": "Numb"}] + self.reactions
+        self.assertEqual(social_page.notices(), ["Selin wants to add you as a friend",
+                                                 "Ece accepted your request, you are friends now",
+                                                 "Can loves Numb too"])
+        self.assertEqual(social_page.notices(), [])
+
+    def test_many_reactions_are_told_as_one(self):
+        social_page.notices()
+        self.reactions = [{"id": n, "from_user": "f-1", "kind": "heart", "name": "Numb"} for n in range(10, 6, -1)]
+        self.assertEqual(social_page.notices(), ["4 new reactions from your friends"])
+
+    def test_another_account_starts_over(self):
+        social_page.notices()
+        self.config[social_page.SEEN_KEY]["user"] = "someone-else"
+        self.people = [self.person("r-1", "Mert", "received")]
+        self.assertEqual(social_page.notices(), [])
+
+    def test_a_reaction_is_sent_or_taken_back(self):
+        answers = []
+        self.client.rest.side_effect = lambda method, path, *rest, **kw: answers.pop(0) if method == "GET" else None
+        answers.append([])
+        self.assertEqual(social_page.react({"id": "f-1", "kind": "fire", "key": "evanescence|lacrymosa",
+                                            "name": "Lacrymosa", "artist": "Evanescence"}), {"sent": ["fire"]})
+        self.assertEqual(self.client.rest.call_args.args[:2], ("POST", "reactions"))
+        answers.append([{"kind": "fire"}])
+        self.assertEqual(social_page.react({"id": "f-1", "kind": "fire", "key": "evanescence|lacrymosa"}), {"sent": []})
+        self.assertEqual(self.client.rest.call_args.args[0], "DELETE")
+        self.assertIn("error", social_page.react({"id": "f-1", "kind": "wow", "key": "x"}))
+
+
+class PlayingTest(unittest.TestCase):
+    """The song playing on this computer, told to friends"""
+
+    def setUp(self):
+        social._told.update(key=None, at=None)
+        self.client = mock.Mock()
+        self.now = datetime(2026, 12, 6, 12, tzinfo=timezone.utc)
+        self.play = {"name": "Snuff", "artist": "Slipknot", "album": "All Hope Is Gone"}
+
+    def test_a_new_song_goes_at_once_and_the_same_one_after_five_minutes(self):
+        with mock.patch.object(social, "cached", return_value=SAVED):
+            self.assertTrue(social.tell_playing(self.client, "u-1", self.play, self.now))
+            path, row = self.client.rest.call_args.args[1:3]
+            self.assertEqual(path, "now_playing?on_conflict=user_id")
+            self.assertEqual((row["user_id"], row["name"], row["artist"]), ("u-1", "Snuff", "Slipknot"))
+            self.assertFalse(social.tell_playing(self.client, "u-1", self.play, self.now.replace(minute=3)))
+            self.assertTrue(social.tell_playing(self.client, "u-1", {**self.play, "name": "Psychosocial"},
+                                                self.now.replace(minute=3)))
+            self.assertTrue(social.tell_playing(self.client, "u-1", {**self.play, "name": "Psychosocial"},
+                                                self.now.replace(minute=9)))
+
+    def test_nothing_goes_without_a_profile_that_shares_it(self):
+        with mock.patch.object(social, "cached", return_value=None):
+            self.assertFalse(social.tell_playing(self.client, "u-1", self.play, self.now))
+        with mock.patch.object(social, "cached", return_value={**SAVED, "share_now": False}):
+            self.assertFalse(social.tell_playing(self.client, "u-1", self.play, self.now))
+        self.client.rest.assert_not_called()
 
 
 class SnapshotTest(unittest.TestCase):

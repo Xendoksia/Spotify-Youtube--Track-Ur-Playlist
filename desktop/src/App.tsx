@@ -94,6 +94,8 @@ export default function App() {
     if (message.event === "open-summary") setSection("listening");
     // A new release's notification opens the Feed
     if (message.event === "open-releases") setSection("releases");
+    // A friend's request or reaction opens Friends
+    if (message.event === "open-friends") setSection("friends");
   }), [section]);
 
   // The mini player's song and Discover's artists open in the Listening section, from any section, and closing

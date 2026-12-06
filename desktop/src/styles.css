@@ -18631,3 +18631,140 @@ button.discover-song-artist:hover {
   max-width: 520px;
   padding-bottom: 32px;
 }
+
+/* Friends: the week's podium, the song and artist of the week, reactions */
+
+.friend-podium {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.friend-podium-steps {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
+}
+
+.friend-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 120px;
+  font-size: 13px;
+}
+
+.friend-step .muted {
+  font-size: 11px;
+}
+
+.friend-step.me .friend-face {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.friend-crown {
+  font-size: 18px;
+}
+
+.friend-step-block {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 56px;
+  border-radius: 10px 10px 4px 4px;
+  background: var(--raised);
+  color: var(--muted);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.friend-step.rank-1 .friend-step-block {
+  height: 96px;
+  background: color-mix(in srgb, #e3b341 22%, var(--surface));
+  color: #e3b341;
+  font-size: 28px;
+}
+
+.friend-step.rank-2 .friend-step-block {
+  height: 72px;
+}
+
+.friend-board-row {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.friend-board-row.me {
+  font-weight: 700;
+}
+
+.friend-week {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.friend-week-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.friend-week-card .picture {
+  width: 100%;
+  max-width: 220px;
+  aspect-ratio: 1;
+  border-radius: 10px;
+}
+
+.friend-week-card .picture.round {
+  border-radius: 50%;
+}
+
+.friend-week-card .muted {
+  font-size: 12px;
+}
+
+.friend-reaction-icon {
+  font-size: 18px;
+}
+
+.friend-react {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.friend-react .muted {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.friend-react-button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.friend-react-button.sent {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+}

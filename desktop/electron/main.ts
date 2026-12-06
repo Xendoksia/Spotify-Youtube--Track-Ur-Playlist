@@ -245,7 +245,8 @@ function onBackendEvent(message: BackendEvent): void {
         // A click shows the window and opens the summary that is ready, or the Feed of a new release, while its
         // day lasts
         const notification = new Notification({ title: t("app.title"), body: String(message.message), icon: ICON });
-        const opens = message.open === "releases" ? "open-releases" : "open-summary";
+        const opens = message.open === "releases" ? "open-releases"
+          : message.open === "friends" ? "open-friends" : "open-summary";
         summaryNotices.add(notification);
         notification.on("click", () => {
           showWindow();

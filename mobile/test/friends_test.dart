@@ -44,6 +44,22 @@ final _overview = FriendsOverview(
   [_friend('a', 'Ece', 87, live: true), _friend('b', 'Mertcan Yıldırım', 74), _friend('c', 'Zeynep', null)],
   [(const Person(id: 'r', username: 'selin.k', displayName: 'Selin Karaca'), DateTime.now())],
   const [Person(id: 's', username: 'ecemm', displayName: 'ecem')],
+  board: const [
+    BoardRow(id: 'b', displayName: 'Mertcan Yıldırım', ms: 12 * 3600000, me: false),
+    BoardRow(id: 'me', displayName: 'Deniz', ms: 593 * 60000, me: true),
+    BoardRow(id: 'a', displayName: 'Ece', ms: 461 * 60000, me: false),
+    BoardRow(id: 'z', displayName: 'Zeynep Karadeniz', ms: 150 * 60000, me: false),
+  ],
+  weekTop: (
+    song: (name: 'Sad But True (Remastered 2021)', artist: 'Metallica', album: ''),
+    songPlays: 31,
+    songPeople: 3,
+    artist: 'Motionless In White',
+    artistPlays: 58,
+    artistPeople: 4,
+  ),
+  reactions: [Reaction(id: 1, from: 'a', kind: 'same', song: 'Through Fire & Ashes', at: DateTime.now())],
+  names: const {'a': 'Ece'},
 );
 
 /// The database as the pages see it
@@ -98,6 +114,17 @@ class _FakeFriends extends Friends {
 
   @override
   Future<List<int?>> matchLine(String id, DateTime now) async => [null, 71, 68, 74, 76, 74, 82, 87];
+
+  final reacted = <String>[];
+
+  @override
+  Future<List<String>> sentTo(String id, String key) async => ['heart'];
+
+  @override
+  Future<List<String>> react(String id, String kind, FriendSong song) async {
+    reacted.add('$kind ${songKey(song)}');
+    return [kind];
+  }
 }
 
 Future<void> _pump(WidgetTester tester, String language, double scale, Widget home) async {
@@ -155,6 +182,24 @@ void main() {
     expect(_overview.taken, 4);
   });
 
+  testWidgets('notices read as sentences in both languages', (tester) async {
+    for (final language in ['en', 'tr']) {
+      await _pump(tester, language, 1, const SizedBox());
+      final context = tester.element(find.byType(SizedBox).first);
+      final en = language == 'en';
+      expect(noticeText(context, ('request', 'Ece', '')),
+          en ? 'Ece wants to add you as a friend' : 'Ece seni arkadaş olarak eklemek istiyor');
+      expect(noticeText(context, ('fire', 'Ece', 'Snuff')), en ? 'Ece sent a fire for Snuff' : 'Ece, Snuff için ateş yolladı');
+      expect(noticeText(context, ('reactions', '4', '')),
+          en ? '4 new reactions from your friends' : 'Arkadaşlarından 4 yeni tepki var');
+      expect(noticeText(context, ('accepted', '', '')), contains(en ? 'Someone' : 'Biri'));
+    }
+  });
+
+  test('a song key is the desktop app track key', () {
+    expect(songKey((name: 'Numb  ', artist: 'Linkin Park', album: '')), 'linkin park|numb');
+  });
+
   test('period keys name the current period as the summaries are sent', () {
     final now = DateTime(2026, 12, 9, 12);
     expect([for (final period in friendPeriods) periodKey(period, now)], ['2026-W50', '2026-12', '2026', 'all']);
@@ -171,9 +216,13 @@ void main() {
             Scaffold(body: ListView(children: [FriendsHome(profile: _me, overview: _overview, open: (_) {})])));
         expect(tester.takeException(), isNull);
         expect(find.text('87'), findsWidgets);
-        expect(find.text('Mertcan Yıldırım'), findsOneWidget);
+        expect(find.text('Mertcan Yıldırım'), findsWidgets);
         await _scrollThrough(tester);
         expect(tester.takeException(), isNull);
+        // The podium, the week's song and artist and the reactions are under the friends
+        expect(find.byType(Podium), findsOneWidget);
+        expect(find.byType(WeekCards), findsOneWidget);
+        expect(find.byType(ReactionsCard), findsOneWidget);
       });
 
       testWidgets('adding friends lists requests both ways ($tag)', (tester) async {
@@ -187,11 +236,15 @@ void main() {
       });
 
       testWidgets('a friend page draws every part ($tag)', (tester) async {
-        await _pump(tester, language, scale,
-            FriendScreen(id: 'a', store: DataStore(Repository()), friends: _FakeFriends()));
+        final friends = _FakeFriends();
+        await _pump(tester, language, scale, FriendScreen(id: 'a', store: DataStore(Repository()), friends: friends));
         await tester.pump(const Duration(milliseconds: 300));
         expect(tester.takeException(), isNull);
         expect(find.text('Ece'), findsWidgets);
+        // A reaction to the song playing now goes with its key
+        await tester.tap(find.text('\u{1F525}'));
+        await tester.pump();
+        expect(friends.reacted, ['fire evanescence|lacrymosa']);
         await _scrollThrough(tester);
         expect(tester.takeException(), isNull);
       });

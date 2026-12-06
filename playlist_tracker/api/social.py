@@ -12,8 +12,10 @@ from urllib.parse import quote, urlencode
 
 from playlist_tracker.api.profile import _ago
 from playlist_tracker.core import account, plan, social, sync
+from playlist_tracker.core.config import load_config, save_config
 from playlist_tracker.core.errors import TrackerError
 from playlist_tracker.core.i18n import number, t
+from playlist_tracker.music import listening
 from playlist_tracker.music.text import duration_text, month_name
 
 # What a friend plays shows as live this long after their phone last told it
@@ -116,6 +118,9 @@ def page() -> dict:
     try:
         friends = [friend_row(row) for row in client.rest("POST", "rpc/friends_overview", {}) or []]
         people = client.rest("POST", "rpc/social_list", {}) or []
+        names = {row["user_id"]: row["display_name"] for row in people}
+        week = _board(client, names) if friends else {"board": [], "week_song": None, "week_artist": None}
+        reactions = _reactions(client, names)
     except TrackerError:
         return {**result, "friends_offline": True}
     limit = plan.limits()["friends"]
@@ -129,6 +134,8 @@ def page() -> dict:
         "sent": sent,
         "limit": t("social.limit", count=number(len(friends) + len(sent)), limit=number(limit)) if limit else "",
         "full": bool(limit and len(friends) + len(sent) >= limit),
+        **week,
+        "reactions": reactions,
     }
 
 
@@ -247,11 +254,24 @@ def friend(user_id: str, period: str = "week") -> dict:
     since = next((_moment(row["since"]) for row in people if row["user_id"] == user_id), None)
     new = [track for track in (by.get("all") or {}).get("tracks", []) if track["k"] not in track_keys][:10]
     may_discover = plan.limits()["friend_discover"]
+    target = song or next(({"name": play["n"], "artist": play["a"]} for play in (by.get("recent") or {}).get("plays", [])),
+                          None)
+    react_to = None
+    if target:
+        key = f"{listening.key(target['artist'])}|{listening.key(target['name'])}"
+        try:
+            kinds = [row["kind"] for row in client.rest(
+                "GET", f"reactions?from_user=eq.{account.profile()['id']}&to_user=eq.{user_id}"
+                       f"&track_key=eq.{quote(key)}&select=kind") or []]
+        except TrackerError:
+            kinds = []
+        react_to = {"key": key, "name": target["name"], "artist": target["artist"], "sent": kinds}
     score = (match or {}).get("score")
     names = (match or {}).get("top_shared") or []
     shared = number((match or {}).get("shared") or 0)
     return {
         "id": user_id, "username": profile["username"], "display_name": profile["display_name"],
+        "react_to": react_to,
         "initial": _initial(profile["display_name"]),
         "since": t("social.since", date=f"{since.day} {month_name(since.month)}") if since else "",
         "now": song,
@@ -369,3 +389,108 @@ def save(body: dict) -> dict:
     if sync.syncer:
         sync.syncer.wake()
     return {"profile": saved}
+
+
+REACTIONS = ("fire", "heart", "same")
+# What was already told of, so each request, friendship and reaction is told once
+SEEN_KEY = "SOCIAL_SEEN"
+# More new reactions than this are told as one notice
+REACTIONS_TOLD = 3
+
+
+def _board(client, people: dict[str, str]) -> dict:
+    """The week's podium (public.week_board) and the song and artist the friends played most this week."""
+    week = social.period_key("week")
+    rows = client.rest("POST", "rpc/week_board", {"week": week}) or []
+    top = client.rest("POST", "rpc/friends_week_top", {"week": week}) or {}
+    board = [{"id": row["user_id"], "rank": index + 1, "me": bool(row.get("me")),
+              "display_name": t("social.board.you") if row.get("me") else row.get("display_name") or "",
+              "initial": _initial(row.get("display_name")), "time": duration_text((row.get("ms") or 0) // 60000),
+              "share": (row.get("ms") or 0) / max(1, board_top(rows))}
+             for index, row in enumerate(rows) if row.get("ms") or row.get("me")]
+    song, artist = top.get("track"), top.get("artist")
+    return {
+        "board": board if len(board) > 1 else [],
+        "week_song": {"name": song["name"], "artist": song["artist"], "cover": _cover(song["artist"], "", song["name"]),
+                      "by": t("social.week.by", people=number(song["people"]), plays=number(song["plays"]))}
+        if song else None,
+        "week_artist": {"name": artist["name"], "photo": _photo(artist["name"]),
+                        "by": t("social.week.by", people=number(artist["people"]), plays=number(artist["plays"]))}
+        if artist else None,
+    }
+
+
+def board_top(rows: list[dict]) -> int:
+    return max([row.get("ms") or 0 for row in rows], default=0)
+
+
+def _reaction_text(row: dict, people: dict[str, str]) -> str:
+    kind = row["kind"] if row.get("kind") in REACTIONS else "fire"
+    return t(f"social.notice.{kind}", name=people.get(row["from_user"]) or t("social.someone"),
+             song=row.get("name") or "")
+
+
+def _reactions(client, people: dict[str, str]) -> list[dict]:
+    """The last reactions friends sent to the user."""
+    rows = client.rest("GET", f"reactions?to_user=eq.{account.profile()['id']}&select=id,from_user,kind,name,"
+                              "artist,created_at&order=id.desc&limit=5") or []
+    return [{"id": row["id"], "person": {"id": row["from_user"], "initial": _initial(people.get(row["from_user"]))},
+             "text": _reaction_text(row, people), "kind": row["kind"],
+             "when": _ago(_moment(row["created_at"])) if _moment(row["created_at"]) else ""} for row in rows]
+
+
+def react(body: dict) -> dict:
+    """Send a reaction to a friend's song, or take it back when it was sent: {sent: the kinds sent now}."""
+    user = account.profile()
+    kind, other, key = body.get("kind"), body.get("id"), body.get("key") or ""
+    if not user or kind not in REACTIONS or not other or not key:
+        return {"error": t("social.failed", error="")}
+    client = account.AccountClient()
+    where = f"reactions?from_user=eq.{user['id']}&to_user=eq.{other}&track_key=eq.{quote(key)}"
+    try:
+        sent = {row["kind"] for row in client.rest("GET", where + "&select=kind") or []}
+        if kind in sent:
+            client.rest("DELETE", where + f"&kind=eq.{kind}")
+            sent.discard(kind)
+        else:
+            client.rest("POST", "reactions", {"to_user": other, "kind": kind, "track_key": key,
+                                              "name": body.get("name") or "", "artist": body.get("artist") or ""},
+                        "return=minimal")
+            sent.add(kind)
+    except TrackerError as error:
+        return {"error": t("social.failed", error=str(error))}
+    return {"sent": sorted(sent)}
+
+
+def notices() -> list[str]:
+    """What is new since the last look, each told once: requests to the user, requests of theirs accepted, and
+    reactions to them. The first look only remembers what is there."""
+    user = account.profile()
+    if not user or not social.cached():
+        return []
+    client = account.AccountClient()
+    people = client.rest("POST", "rpc/social_list", {}) or []
+    reactions = client.rest("GET", f"reactions?to_user=eq.{user['id']}&select=id,from_user,kind,name&order=id.desc"
+                                   "&limit=20") or []
+    names = {row["user_id"]: row["display_name"] for row in people}
+    received = {row["user_id"] for row in people if row["state"] == "received"}
+    sent = {row["user_id"] for row in people if row["state"] == "sent"}
+    friends = {row["user_id"] for row in people if row["state"] == "friend"}
+    config = load_config()
+    seen = config.get(SEEN_KEY)
+    if seen and seen.get("user") != user["id"]:
+        seen = None
+    newest = max([row["id"] for row in reactions] + [(seen or {}).get("reaction", 0)])
+    messages = []
+    if seen:
+        messages += [t("social.notice.request", name=names[who]) for who in received - set(seen["received"])]
+        messages += [t("social.notice.accepted", name=names[who]) for who in friends & set(seen["sent"])]
+        fresh = [row for row in reactions if row["id"] > seen["reaction"]]
+        if len(fresh) > REACTIONS_TOLD:
+            messages.append(t("social.notice.reactions", count=number(len(fresh))))
+        else:
+            messages += [_reaction_text(row, names) for row in fresh]
+    config = load_config()
+    config[SEEN_KEY] = {"user": user["id"], "received": sorted(received), "sent": sorted(sent), "reaction": newest}
+    save_config(config)
+    return messages

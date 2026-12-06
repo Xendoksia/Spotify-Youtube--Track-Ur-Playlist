@@ -199,3 +199,25 @@ def my_keys(db_path: Path = listening.DB_PATH) -> tuple[set[str], set[str]]:
     with listening.open_db(db_path) as db:
         tracks = {row[0] for row in db.execute("SELECT DISTINCT track_key FROM listens")}
     return artists, tracks
+
+
+# A song told again as playing at most this often; a new song goes at once (the phone's data/social.dart too)
+NOW_EVERY = timedelta(minutes=5)
+_told: dict = {"key": None, "at": None}
+
+
+def tell_playing(client: AccountClient, user_id: str, play: dict, now: datetime | None = None) -> bool:
+    """Tell friends the song playing on this computer, when the profile shares it; True when it was sent."""
+    profile = cached()
+    if not profile or not profile.get("share_now") or not play.get("name"):
+        return False
+    now = (now or datetime.now()).astimezone()
+    key = f"{play.get('artist')}|{play['name']}"
+    if _told["key"] == key and _told["at"] and now - _told["at"] < NOW_EVERY:
+        return False
+    client.rest("POST", "now_playing?on_conflict=user_id",
+                {"user_id": user_id, "name": play["name"], "artist": play.get("artist") or "",
+                 "album": play.get("album") or "", "started_at": now.isoformat()},
+                "resolution=merge-duplicates,return=minimal")
+    _told.update(key=key, at=now)
+    return True

@@ -17,11 +17,15 @@ class MainActivity : FlutterActivity() {
     /** Whether the app was opened from a new release's notification (ReleaseNotice), until Flutter takes it */
     private var feed = false
 
+    /** Whether the app was opened from a friend's notification (SocialNotice), until Flutter takes it */
+    private var friends = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Not again when the app is opened from the recent apps with the notification's intent
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
             tapped = intent.getStringExtra(WrappedNotice.EXTRA)
             feed = intent.getBooleanExtra(ReleaseNotice.EXTRA, false)
+            friends = intent.getBooleanExtra(SocialNotice.EXTRA, false)
         }
         super.onCreate(savedInstanceState)
     }
@@ -40,6 +44,17 @@ class MainActivity : FlutterActivity() {
                     "takeFeed" -> {
                         result.success(feed)
                         feed = false
+                    }
+                    "takeFriends" -> {
+                        result.success(friends)
+                        friends = false
+                    }
+                    "notifyFriend" -> {
+                        SocialNotice.notify(
+                            context, call.argument<String>("title") ?: "", call.argument<String>("text") ?: "",
+                            call.argument<String>("channel") ?: ""
+                        )
+                        result.success(null)
                     }
                     // For the summary notification; Android asks only while the user has not said no for good
                     "askPermission" -> {
@@ -67,6 +82,7 @@ class MainActivity : FlutterActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(ReleaseNotice.EXTRA, false)) wrapped?.invokeMethod("feed", null)
+        if (intent.getBooleanExtra(SocialNotice.EXTRA, false)) wrapped?.invokeMethod("friends", null)
         val month = intent.getStringExtra(WrappedNotice.EXTRA) ?: return
         wrapped?.invokeMethod("tapped", month)
     }

@@ -17,9 +17,9 @@ import threading
 import time
 
 from playlist_tracker import background, migrate
-from playlist_tracker.api import releases as api_releases, server, wrapped as api_wrapped
+from playlist_tracker.api import releases as api_releases, server, social as api_social, wrapped as api_wrapped
 from playlist_tracker.api.account import Account
-from playlist_tracker.core import account, i18n, sync
+from playlist_tracker.core import account, i18n, social, sync
 from playlist_tracker.core.config import BASE_DIR, load_config, save_config
 from playlist_tracker.music import artwork, nowplaying
 
@@ -30,6 +30,10 @@ SUMMARY_FIRST_SECONDS = 60
 SUMMARY_LOOK_SECONDS = 600
 RELEASES_FIRST_SECONDS = 120
 RELEASES_LOOK_SECONDS = 1800
+# Friends looked at for news: requests, accepted requests, reactions
+FRIENDS_FIRST_SECONDS = 60
+FRIENDS_LOOK_SECONDS = 180
+PLAYING_LOOK_SECONDS = 30
 
 
 def emit(event: str, **values) -> None:
@@ -112,6 +116,32 @@ def notify_releases() -> None:
         time.sleep(RELEASES_LOOK_SECONDS)
 
 
+def notify_friends() -> None:
+    """Say what is new with friends (api/social.py notices): a request, a request accepted, a reaction; looked at
+    every few minutes while the app runs, in the tray too."""
+    time.sleep(FRIENDS_FIRST_SECONDS)
+    while True:
+        try:
+            for message in api_social.notices():
+                emit("notify", message=message, open="friends")
+        except Exception:  # offline or logged out: looked at again later
+            pass
+        time.sleep(FRIENDS_LOOK_SECONDS)
+
+
+def tell_friends_playing(tracker) -> None:
+    """Tell friends what plays on this computer (core/social.py tell_playing), looked at every half minute."""
+    while True:
+        time.sleep(PLAYING_LOOK_SECONDS)
+        try:
+            user = account.profile()
+            status = tracker.status()
+            if user and status["state"] == "playing" and status["play"]:
+                social.tell_playing(account.AccountClient(), user["id"], status["play"])
+        except Exception:  # offline or logged out: told with the next song
+            pass
+
+
 def take_over_earlier_program() -> str | None:
     """In the installed desktop window: copy the earlier program's data the first time, and start this window
     with Windows in its place when the earlier one was. Returns what to tell about the copy."""
@@ -150,6 +180,8 @@ def main() -> None:
         threading.Thread(target=watch_plays, args=(tracker,), name="plays", daemon=True).start()
         threading.Thread(target=notify_summaries, name="summaries", daemon=True).start()
         threading.Thread(target=notify_releases, name="release-alerts", daemon=True).start()
+        threading.Thread(target=notify_friends, name="friend-notices", daemon=True).start()
+        threading.Thread(target=tell_friends_playing, args=(tracker,), name="friends-playing", daemon=True).start()
         # Plays stored without a listening time by an early version get their track's length
         threading.Thread(target=artwork.fill_missing_lengths, args=(lambda: emit("plays"),), name="lengths",
                          daemon=True).start()

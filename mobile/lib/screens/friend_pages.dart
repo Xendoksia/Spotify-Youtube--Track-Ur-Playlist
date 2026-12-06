@@ -154,6 +154,323 @@ Widget _texts(BuildContext context, String title, String detail) => Expanded(
 
 String _answerText(BuildContext context, String state) => context.t('social.answer.$state');
 
+/// A notice of data/friends.dart notices, or a reaction, as a sentence
+String noticeText(BuildContext context, (String, String, String) notice) {
+  final (kind, name, song) = notice;
+  final who = name.isEmpty ? context.t('social.someone') : name;
+  return switch (kind) {
+    'request' || 'accepted' => context.t('social.notice.$kind', {'name': who}),
+    'reactions' => context.t('social.notice.reactions', {'count': name}),
+    _ => context.t('social.notice.$kind', {'name': who, 'song': song}),
+  };
+}
+
+/// The week's podium: the first three on steps, the second on the left, the rest below
+class Podium extends StatelessWidget {
+  final List<BoardRow> board;
+
+  const Podium({super.key, required this.board});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    final theme = Theme.of(context);
+    const gold = Color(0xFFE3B341);
+    final places = [for (final (index, row) in board.indexed) (index + 1, row)];
+    final steps = [if (places.length > 1) places[1], places[0], if (places.length > 2) places[2]];
+    Widget step((int, BoardRow) place) {
+      final (rank, row) = place;
+      final face = Person(id: row.id, username: '', displayName: row.displayName);
+      return Expanded(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (rank == 1) const Text('\u{1F451}', style: TextStyle(fontSize: 18)),
+            Container(
+              padding: const EdgeInsets.all(2),
+              decoration: row.me
+                  ? BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: theme.colorScheme.primary, width: 2),
+                    )
+                  : null,
+              child: row.me
+                  ? CircleAvatar(
+                      radius: rank == 1 ? 26 : 22,
+                      backgroundColor: theme.colorScheme.primary,
+                      child: Text(
+                        face.initial,
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                      ),
+                    )
+                  : FriendFace(person: face, size: rank == 1 ? 52 : 44),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              row.me ? context.t('social.board.you') : row.displayName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+            ),
+            Text(context.minutes(row.ms ~/ 60000), style: TextStyle(color: palette.muted, fontSize: 11)),
+            const SizedBox(height: 6),
+            Container(
+              height: rank == 1
+                  ? 96
+                  : rank == 2
+                  ? 70
+                  : 52,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: rank == 1
+                    ? Color.lerp(theme.colorScheme.surface, gold, 0.22)
+                    : theme.colorScheme.surfaceContainerHighest,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(10), bottom: Radius.circular(4)),
+              ),
+              child: Text(
+                '$rank',
+                style: TextStyle(
+                  fontSize: rank == 1 ? 28 : 22,
+                  fontWeight: FontWeight.w800,
+                  color: rank == 1 ? gold : palette.muted,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
+        child: Column(
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (final (index, place) in steps.indexed) ...[if (index > 0) const SizedBox(width: 8), step(place)],
+              ],
+            ),
+            for (final (rank, row) in places.skip(3).take(5))
+              Container(
+                margin: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.only(top: 8),
+                decoration: BoxDecoration(
+                  border: Border(top: BorderSide(color: palette.border, width: 0.5)),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '$rank · ${row.me ? context.t('social.board.you') : row.displayName}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontWeight: row.me ? FontWeight.w700 : null),
+                      ),
+                    ),
+                    Text(context.minutes(row.ms ~/ 60000), style: TextStyle(color: palette.muted, fontSize: 13)),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The song and the artist the friends played most this week
+class WeekCards extends StatelessWidget {
+  final WeekTop top;
+
+  const WeekCards({super.key, required this.top});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    Widget card(String label, Widget picture, String title, String detail) => Expanded(
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label.toUpperCase(),
+                style: TextStyle(color: palette.chart, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8),
+              ),
+              const SizedBox(height: 8),
+              picture,
+              const SizedBox(height: 8),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              Text(
+                detail,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: palette.muted, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    String by(int people, int plays) =>
+        context.t('social.week.by', {'people': context.number(people), 'plays': context.number(plays)});
+    return LayoutBuilder(
+      builder: (context, box) {
+        final size = (box.maxWidth - 10) / 2 - 24;
+        final song = top.song;
+        final artist = top.artist;
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (song != null)
+                card(
+                  context.t('social.week.song'),
+                  ArtworkImage.cover(artist: song.artist, album: '', name: song.name, size: size, corner: 10),
+                  song.name,
+                  '${song.artist} · ${by(top.songPeople, top.songPlays)}',
+                ),
+              if (song != null && artist != null) const SizedBox(width: 10),
+              if (artist != null)
+                card(
+                  context.t('social.week.artist'),
+                  ArtworkImage.artist(artist: artist, size: size),
+                  artist,
+                  by(top.artistPeople, top.artistPlays),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The last reactions friends sent to the user
+class ReactionsCard extends StatelessWidget {
+  final List<Reaction> reactions;
+  final Map<String, String> names;
+
+  const ReactionsCard({super.key, required this.reactions, required this.names});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    return _Rows(
+      children: [
+        for (final reaction in reactions)
+          Row(
+            children: [
+              FriendFace(
+                person: Person(id: reaction.from, username: '', displayName: names[reaction.from] ?? ''),
+                size: 36,
+              ),
+              const SizedBox(width: 8),
+              Text(reactionIcons[reaction.kind] ?? '', style: const TextStyle(fontSize: 18)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  noticeText(context, (reaction.kind, names[reaction.from] ?? '', reaction.song)),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (reaction.at != null) ...[
+                const SizedBox(width: 8),
+                Text(context.ago(reaction.at!), style: TextStyle(color: palette.muted, fontSize: 12)),
+              ],
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+/// Ready made reactions to a friend's song, each sent once and taken back with a second tap
+class _ReactRow extends StatefulWidget {
+  final Friends friends;
+  final String id;
+  final FriendSong song;
+
+  const _ReactRow({super.key, required this.friends, required this.id, required this.song});
+
+  @override
+  State<_ReactRow> createState() => _ReactRowState();
+}
+
+class _ReactRowState extends State<_ReactRow> {
+  var _sent = <String>[];
+
+  @override
+  void initState() {
+    super.initState();
+    widget.friends.sentTo(widget.id, songKey(widget.song)).then((sent) {
+      if (mounted) setState(() => _sent = sent);
+    }, onError: (_) {});
+  }
+
+  Future<void> _toggle(String kind) async {
+    final sent = await widget.friends.react(widget.id, kind, widget.song).catchError((_) => _sent);
+    if (mounted) setState(() => _sent = sent);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            '${context.t('social.react')} · ${widget.song.name}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: palette.muted, fontSize: 13),
+          ),
+        ),
+        for (final kind in reactionKinds)
+          Padding(
+            padding: const EdgeInsets.only(left: 6),
+            child: Tooltip(
+              message: context.t('social.react.$kind'),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () => _toggle(kind),
+                child: Container(
+                  width: 48,
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: _sent.contains(kind) ? palette.chart : palette.border),
+                    color: _sent.contains(kind)
+                        ? Color.lerp(theme.colorScheme.surface, palette.chart, 0.18)
+                        : theme.colorScheme.surface,
+                  ),
+                  child: Semantics(
+                    button: true,
+                    selected: _sent.contains(kind),
+                    label: context.t('social.react.$kind'),
+                    child: Text(reactionIcons[kind]!, style: const TextStyle(fontSize: 18)),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 /// Finding people by username, the requests to and from the user, and the user's own username
 class AddFriendsScreen extends StatefulWidget {
   final String username;
@@ -521,6 +838,10 @@ class _FriendScreenState extends State<FriendScreen> {
     final names = [for (final name in match?['top_shared'] as List? ?? const []) '$name'];
     final shared = context.number(match?['shared'] as int? ?? 0);
     final discover = page.allTracks.where((track) => !myTracks.contains(track['k'])).take(10).toList();
+    final first = page.recent.isEmpty ? null : page.recent.first;
+    final target =
+        page.now ??
+        (first == null ? null : (name: '${first['n']}', artist: '${first['a']}', album: '${first['al'] ?? ''}'));
     final mayDiscover = AppScope.of(context).limits.friendDiscover;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -569,6 +890,10 @@ class _FriendScreenState extends State<FriendScreen> {
               ),
             ),
           ),
+        ],
+        if (target != null) ...[
+          const SizedBox(height: 10),
+          _ReactRow(key: ValueKey(songKey(target)), friends: _friends, id: widget.id, song: target),
         ],
         if (score != null) ...[
           const SizedBox(height: 12),

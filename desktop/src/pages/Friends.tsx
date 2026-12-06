@@ -38,6 +38,10 @@ interface SocialData {
   sent?: Person[];
   limit?: string;
   full?: boolean;
+  board?: { id: string; rank: number; me: boolean; display_name: string; initial: string; time: string; share: number }[];
+  week_song?: { name: string; artist: string; cover: string; by: string } | null;
+  week_artist?: { name: string; photo: string; by: string } | null;
+  reactions?: { id: number; person: { id: string; initial: string }; text: string; kind: string; when: string }[];
 }
 
 interface NameCheck {
@@ -185,6 +189,63 @@ interface Period {
   selected: boolean;
 }
 
+const REACTIONS = [
+  { kind: "fire", icon: "\u{1F525}" },
+  { kind: "heart", icon: "\u2764\uFE0F" },
+  { kind: "same", icon: "\u{1F3A7}" },
+] as const;
+
+/** The week's podium: the first three on steps, the second on the left, the rest below */
+function Podium({ board }: { board: NonNullable<SocialData["board"]> }) {
+  const steps = [board[1], board[0], board[2]].filter(Boolean);
+  return (
+    <section className="card friend-podium">
+      <div className="friend-podium-steps">
+        {steps.map((row) => (
+          <div key={row.id} className={`friend-step rank-${row.rank}${row.me ? " me" : ""}`}>
+            {row.rank === 1 && <span className="friend-crown" aria-hidden="true">{"\u{1F451}"}</span>}
+            <span className="friend-face" style={{ background: row.me ? "var(--focus)" : faceColor(row.id) }}>{row.initial}</span>
+            <strong>{row.display_name}</strong>
+            <span className="muted">{row.time}</span>
+            <span className="friend-step-block">{row.rank}</span>
+          </div>
+        ))}
+      </div>
+      {board.slice(3, 8).map((row) => (
+        <div key={row.id} className={`friend-board-row${row.me ? " me" : ""}`}>
+          <span>{row.rank} · {row.display_name}</span><span className="muted">{row.time}</span>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/** The song and the artist the friends played most this week */
+function WeekCards({ data }: { data: SocialData }) {
+  const { t } = useTexts();
+  if (!data.week_song && !data.week_artist) return null;
+  return (
+    <div className="friend-week">
+      {data.week_song && (
+        <div className="card friend-week-card">
+          <span className="friend-best-label">{t("social.week.song")}</span>
+          <Picture src={data.week_song.cover} alt={data.week_song.name} />
+          <strong>{data.week_song.name}</strong>
+          <span className="muted">{data.week_song.artist} · {data.week_song.by}</span>
+        </div>
+      )}
+      {data.week_artist && (
+        <div className="card friend-week-card">
+          <span className="friend-best-label">{t("social.week.artist")}</span>
+          <Picture src={data.week_artist.photo} alt={data.week_artist.name} round />
+          <strong>{data.week_artist.name}</strong>
+          <span className="muted">{data.week_artist.by}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 type View = { kind: "home" } | { kind: "add" } | { kind: "friend"; id: string } | { kind: "compare"; id: string; name: string };
 
 // A face's color, the same for a person every time (the phone picks it the same way)
@@ -306,6 +367,32 @@ function Home({ data, open, add }: { data: SocialData; open: (view: View) => voi
         ))}
       </div>
       {data.limit && <p className="muted friends-limit">{data.limit}</p>}
+      {(data.board?.length ?? 0) > 1 && (
+        <>
+          <h2 className="social-heading">{t("social.board.title")}</h2>
+          <Podium board={data.board!} />
+        </>
+      )}
+      <WeekCards data={data} />
+      {(data.reactions?.length ?? 0) > 0 && (
+        <>
+          <h2 className="social-heading">{t("social.reactions.title")}</h2>
+          <div className="card friend-rows">
+            {data.reactions!.map((reaction) => (
+              <div key={reaction.id} className="friend-row">
+                <span className="friend-face" style={{ background: faceColor(reaction.person.id), width: 36, height: 36 }}>
+                  {reaction.person.initial}
+                </span>
+                <span className="friend-reaction-icon" aria-hidden="true">
+                  {REACTIONS.find((item) => item.kind === reaction.kind)?.icon}
+                </span>
+                <span className="friend-row-text"><span>{reaction.text}</span></span>
+                <span className="muted">{reaction.when}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -450,6 +537,28 @@ interface FriendPage {
   discover_title: string;
   discover_locked: boolean;
   discover_covers: string[];
+  react_to: { key: string; name: string; artist: string; sent: string[] } | null;
+}
+
+/** Ready made reactions to a friend's song, each sent once and taken back with a second click */
+function Reactions({ id, target }: { id: string; target: NonNullable<FriendPage["react_to"]> }) {
+  const { t } = useTexts();
+  const [sent, setSent] = useState<string[]>(target.sent);
+  const toggle = (kind: string) =>
+    post<{ sent?: string[] }>("/api/social/react", { id, kind, key: target.key, name: target.name, artist: target.artist })
+      .then((answer) => answer.sent && setSent(answer.sent), () => {});
+  return (
+    <div className="friend-react">
+      <span className="muted">{t("social.react")} · {target.name}</span>
+      {REACTIONS.map((reaction) => (
+        <button key={reaction.kind} className={`friend-react-button${sent.includes(reaction.kind) ? " sent" : ""}`}
+                aria-pressed={sent.includes(reaction.kind)} title={t(`social.react.${reaction.kind}`)}
+                aria-label={t(`social.react.${reaction.kind}`)} onClick={() => toggle(reaction.kind)}>
+          <span aria-hidden="true">{reaction.icon}</span>
+        </button>
+      ))}
+    </div>
+  );
 }
 
 /** A friend: what they play now, the match with them, their numbers and lists of a period, and what to find
@@ -498,6 +607,7 @@ function FriendView({ id, back, compare, reload }: {
             </span>
           </div>
         )}
+        {page.react_to && <Reactions key={page.react_to.key} id={id} target={page.react_to} />}
         {page.match && (
           <button className="card friend-match" onClick={() => compare(page.display_name)}>
             <Ring score={page.match.score} size={72} />

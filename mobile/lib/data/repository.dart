@@ -133,6 +133,7 @@ class Repository {
     await prefs.remove(membershipSetting);
     await prefs.remove(socialSetting);
     await prefs.remove(socialPushedSetting);
+    await prefs.remove('SOCIAL_SEEN');
     await PlayCache.clear();
     await _db.auth.signOut();
   }

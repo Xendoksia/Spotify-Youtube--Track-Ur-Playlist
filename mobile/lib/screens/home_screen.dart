@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/billing.dart';
 import '../data/discover.dart';
+import '../data/friends.dart';
 import '../data/mood.dart';
 import '../l10n/strings.dart';
 import '../data/now_playing.dart';
@@ -16,6 +17,7 @@ import '../widgets/mini_player.dart';
 import '../widgets/sliding.dart';
 import 'account_screen.dart';
 import 'discover_screen.dart';
+import 'friend_pages.dart' show noticeText;
 import 'friends_screen.dart';
 import 'releases_screen.dart';
 import 'offer_screen.dart';
@@ -70,6 +72,30 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     WrappedNotice.takeFeed().then((tapped) {
       if (tapped) _openFeed();
     });
+    // A friend's notification opens Friends, and what is new with friends is looked at every few minutes
+    WrappedNotice.friendsTapped.addListener(_openFriends);
+    WrappedNotice.takeFriends().then((tapped) {
+      if (tapped) _openFriends();
+    });
+    _friendNews = Timer.periodic(const Duration(minutes: 3), (_) => _tellFriendNews());
+  }
+
+  Timer? _friendNews;
+
+  void _openFriends() {
+    if (!mounted || _page == 3) return;
+    setState(() => _page = 3);
+    _shown.forward(from: 0);
+  }
+
+  Future<void> _tellFriendNews() async {
+    if (await _social.cached() == null || !mounted) return;
+    final found = await Friends().notices().catchError((_) => <(String, String, String)>[]);
+    if (!mounted) return;
+    for (final notice in found) {
+      await WrappedNotice.notifyFriend(
+          context.t('social.notice.title'), noticeText(context, notice), context.t('social.notice.title'));
+    }
   }
 
   void _openFeed() {
@@ -132,6 +158,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     ]);
     // Friends read a summary of the plays, sent when the user has a friends profile
     if (_store.loaded) await _social.pushSnapshots(_store.plays).catchError((_) => 0);
+    await _tellFriendNews();
   }
 
   final _social = Social();
@@ -166,6 +193,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     WidgetsBinding.instance.removeObserver(this);
     showPremium.removeListener(_openOffer);
     WrappedNotice.feedTapped.removeListener(_openFeed);
+    WrappedNotice.friendsTapped.removeListener(_openFriends);
+    _friendNews?.cancel();
     _ahead?.cancel();
     _store.dispose();
     _sending?.cancel();
