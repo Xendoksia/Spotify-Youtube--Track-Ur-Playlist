@@ -322,7 +322,7 @@ class WeekCards extends StatelessWidget {
       ),
     );
     String by(int people, int plays) =>
-        context.t('social.week.by', {'people': context.number(people), 'plays': context.number(plays)});
+        context.t(people == 1 ? 'social.week.by_one' : 'social.week.by', {'people': context.number(people), 'plays': context.number(plays)});
     return LayoutBuilder(
       builder: (context, box) {
         final size = (box.maxWidth - 10) / 2 - 24;
@@ -749,7 +749,7 @@ class _Periods extends StatelessWidget {
           ButtonSegment(
             value: period,
             icon: allowed.contains(period) ? null : const Icon(Icons.lock_outline, size: 14),
-            label: Text(context.t('stats.period.$period'), maxLines: 1, softWrap: false),
+            label: Text(context.t('period.$period'), maxLines: 1, softWrap: false),
           ),
       ],
       selected: {chosen},
@@ -1423,6 +1423,8 @@ class _CompareScreenState extends State<CompareScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 6),
+                                // None of their own: a dash, so the card does not look unfinished
+                                if (more == 0) Text('—', style: TextStyle(color: palette.muted)),
                                 for (final name in names as List? ?? const [])
                                   Padding(
                                     padding: const EdgeInsets.only(bottom: 4),

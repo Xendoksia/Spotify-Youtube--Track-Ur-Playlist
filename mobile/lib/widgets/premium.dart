@@ -18,9 +18,32 @@ class PremiumLock extends StatelessWidget {
 
   const PremiumLock({super.key, required this.text, this.feature});
 
+  /// Narrower than this, as inside another card on a phone, the button goes under the text, which would otherwise
+  /// be left a word per line
+  static const narrow = 340.0;
+
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
+    final head = [
+      Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: palette.added.withValues(alpha: 0.18)),
+        child: Icon(Icons.lock_outline, color: palette.added, size: 20),
+      ),
+      const SizedBox(width: 14),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(context.t('premium.lock.title'), style: const TextStyle(fontWeight: FontWeight.w600)),
+            Text(text, style: TextStyle(color: palette.muted, fontSize: 13)),
+          ],
+        ),
+      ),
+    ];
+    final button = FilledButton(onPressed: () => openPremium(feature), child: Text(context.t('premium.lock.more')));
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
@@ -28,27 +51,13 @@ class PremiumLock extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: palette.muted.withValues(alpha: 0.35)),
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: palette.added.withValues(alpha: 0.18)),
-            child: Icon(Icons.lock_outline, color: palette.added, size: 20),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(context.t('premium.lock.title'), style: const TextStyle(fontWeight: FontWeight.w600)),
-                Text(text, style: TextStyle(color: palette.muted, fontSize: 13)),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          FilledButton(onPressed: () => openPremium(feature), child: Text(context.t('premium.lock.more'))),
-        ],
+      child: LayoutBuilder(
+        builder: (context, box) => box.maxWidth < narrow
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [Row(children: head), const SizedBox(height: 10), button],
+              )
+            : Row(children: [...head, const SizedBox(width: 8), button]),
       ),
     );
   }

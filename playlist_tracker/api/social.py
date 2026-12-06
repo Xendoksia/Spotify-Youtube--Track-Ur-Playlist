@@ -412,12 +412,16 @@ def _board(client, people: dict[str, str]) -> dict:
     return {
         "board": board if len(board) > 1 else [],
         "week_song": {"name": song["name"], "artist": song["artist"], "cover": _cover(song["artist"], "", song["name"]),
-                      "by": t("social.week.by", people=number(song["people"]), plays=number(song["plays"]))}
+                      "by": week_by(song["people"], song["plays"])}
         if song else None,
-        "week_artist": {"name": artist["name"], "photo": _photo(artist["name"]),
-                        "by": t("social.week.by", people=number(artist["people"]), plays=number(artist["plays"]))}
+        "week_artist": {"name": artist["name"], "photo": _photo(artist["name"]), "by": week_by(artist["people"], artist["plays"])}
         if artist else None,
     }
+
+
+def week_by(people: int, plays: int) -> str:
+    """Who played the week's song or artist and how often, one friend said as one."""
+    return t("social.week.by_one" if people == 1 else "social.week.by", people=number(people), plays=number(plays))
 
 
 def board_top(rows: list[dict]) -> int:

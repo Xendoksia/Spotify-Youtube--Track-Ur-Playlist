@@ -838,11 +838,13 @@ function CompareView({ id, name, back }: { id: string; name: string; back: () =>
           <section className="friend-only">
             <div className="card">
               <span className="friend-only-label me">{t("social.compare.only_me")}</span>
+              {page!.only_me!.length === 0 && <span className="muted">—</span>}
               {page!.only_me!.map((artist) => <span key={artist}>{artist}</span>)}
               {page!.only_me_more && <span className="muted">{page!.only_me_more}</span>}
             </div>
             <div className="card">
               <span className="friend-only-label them">{t("social.compare.only_them")}</span>
+              {page!.only_them!.length === 0 && <span className="muted">—</span>}
               {page!.only_them!.map((artist) => <span key={artist}>{artist}</span>)}
               {page!.only_them_more && <span className="muted">{page!.only_them_more}</span>}
             </div>
