@@ -683,6 +683,15 @@ class _SocialSettingsScreenState extends State<SocialSettingsScreen> {
 }
 
 /// The name friends see, the username, checked as it is typed, and the switches of what friends see
+/// Each privacy switch's icon, as the desktop app's SWITCH_ICONS
+const _switchIcons = {
+  'share_now': Icons.music_note_outlined,
+  'share_recent': Icons.history,
+  'share_stats': Icons.bar_chart,
+  'share_board': Icons.star_outline,
+  'discoverable': Icons.search,
+};
+
 class SocialForm extends StatefulWidget {
   final SocialProfile? saved;
   final bool first;
@@ -815,6 +824,7 @@ class _SocialFormState extends State<SocialForm> {
         ? palette.removed
         : palette.muted;
     final ready = !_busy && _free == true && _shown.text.trim().isNotEmpty && !empty;
+    final heading = TextStyle(color: palette.muted, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -834,6 +844,54 @@ class _SocialFormState extends State<SocialForm> {
           ),
           const SizedBox(height: 20),
         ],
+        Text(context.t('social.profile.title').toUpperCase(), style: heading),
+        const SizedBox(height: 8),
+        // As friends see the user, changing as it is typed (the desktop app's social-preview)
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: palette.border),
+            color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: theme.colorScheme.primary, shape: BoxShape.circle),
+                child: Text(
+                  _shown.text.trim().isEmpty ? '?' : _shown.text.trim().characters.first.toUpperCase(),
+                  style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _shown.text.trim().isEmpty ? context.t('social.display_name') : _shown.text.trim(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                    ),
+                    Text(
+                      '@${empty ? '…' : _name.text.trim()}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: palette.muted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(context.t('social.profile.preview'), style: TextStyle(color: palette.muted, fontSize: 12)),
+        const SizedBox(height: 16),
         TextField(
           controller: _shown,
           maxLength: displayNameLength,
@@ -860,10 +918,7 @@ class _SocialFormState extends State<SocialForm> {
           onChanged: _check,
         ),
         const SizedBox(height: 22),
-        Text(
-          context.t('social.sees').toUpperCase(),
-          style: TextStyle(color: palette.muted, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1),
-        ),
+        Text(context.t('social.sees').toUpperCase(), style: heading),
         const SizedBox(height: 8),
         Card(
           clipBehavior: Clip.antiAlias,
@@ -879,6 +934,22 @@ class _SocialFormState extends State<SocialForm> {
                   child: SwitchListTile(
                     value: _switches[key]!,
                     onChanged: (on) => setState(() => _switches[key] = on),
+                    // What each one shares at a glance, lit when it is on
+                    secondary: Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        color: _switches[key]!
+                            ? palette.added.withValues(alpha: 0.16)
+                            : theme.colorScheme.surfaceContainerHighest,
+                      ),
+                      child: Icon(
+                        _switchIcons[key] ?? Icons.tune,
+                        size: 18,
+                        color: _switches[key]! ? palette.added : palette.muted,
+                      ),
+                    ),
                     title: Text(context.t('social.$key'), style: const TextStyle(fontWeight: FontWeight.w600)),
                     subtitle: Text(
                       context.t('social.$key.detail'),

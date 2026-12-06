@@ -148,7 +148,9 @@ void main() {
         expect(find.text(tr ? 'Arkadaşlarınla dinle' : 'Listen with your friends'), findsOneWidget);
         // Made of the account's name, and free
         expect(find.text('sukru'), findsOneWidget);
-        expect(find.text('Şükrü'), findsOneWidget);
+        // In the field and in the preview of how friends see the user
+        expect(find.text('Şükrü'), findsNWidgets(2));
+        expect(find.text('@sukru'), findsOneWidget);
         expect(find.text(tr ? 'Bu ad boşta' : 'This name is free'), findsOneWidget);
         expect(_start(tester).onPressed, isNotNull);
 
@@ -167,7 +169,11 @@ void main() {
         await tester.scrollUntilVisible(find.byType(FilledButton), 200, scrollable: find.byType(Scrollable).first);
         final switches = find.byType(SwitchListTile);
         expect(switches, findsNWidgets(socialSwitches.length));
+        await tester.ensureVisible(switches.at(2));
+        await tester.pump();
         await tester.tap(switches.at(2));
+        await tester.pump();
+        await tester.ensureVisible(find.byType(FilledButton));
         await tester.pump();
         await tester.tap(find.byType(FilledButton));
         await tester.pump();
