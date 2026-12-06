@@ -7,7 +7,7 @@
 import { createContext, CSSProperties, ReactNode, useCallback, useContext, useEffect, useState } from "react";
 import { get, post } from "../api";
 import { useDialogs } from "../components/Dialog";
-import Icon from "../components/Icon";
+import Icon, { IconName } from "../components/Icon";
 import Picture from "../components/Picture";
 import { PremiumLock, ShowPremiumContext } from "../components/Premium";
 import { useTexts } from "../i18n";
@@ -84,8 +84,10 @@ function useNameCheck(name: string, own: string | undefined) {
 }
 
 /** The profile and what friends see: the setup the first time, the settings after */
-function SocialForm({ data, first, onSaved, onCancel }: {
+function SocialForm({ data, first, onSaved, onCancel, children }: {
   data: SocialData; first: boolean; onSaved: (profile: SocialProfile) => void; onCancel?: () => void;
+  /** Shown under the privacy switches, as the blocked people */
+  children?: ReactNode;
 }) {
   const { t } = useTexts();
   const saved = data.profile ?? null;
@@ -108,12 +110,13 @@ function SocialForm({ data, first, onSaved, onCancel }: {
       .finally(() => setBusy(false));
   };
 
+  const initial = (shown.trim() || "?").charAt(0).toUpperCase();
   return (
-    <form className="social-form" onSubmit={(event) => { event.preventDefault(); submit(); }}>
+    <form className={`social-form${first ? " first" : ""}`} onSubmit={(event) => { event.preventDefault(); submit(); }}>
       {first && (
         <div className="social-intro">
           <span className="social-faces" aria-hidden="true">
-            <span className="social-face me">{(shown || "?").charAt(0).toUpperCase()}</span>
+            <span className="social-face me">{initial}</span>
             <span className="social-face one" />
             <span className="social-face two" />
           </span>
@@ -121,36 +124,54 @@ function SocialForm({ data, first, onSaved, onCancel }: {
           <p className="muted">{t("social.intro.lead")}</p>
         </div>
       )}
-      <label className="social-label" htmlFor="social-display">{t("social.display_name")}</label>
-      <input id="social-display" className="field" maxLength={30} autoComplete="nickname" value={shown}
-             onChange={(event) => setShown(event.target.value)} />
-      <label className="social-label" htmlFor="social-username">{t("social.username")}</label>
-      <div className={`social-username field${check?.free ? " free" : ""}${broken ? " broken" : ""}`}>
-        <span className="muted" aria-hidden="true">@</span>
-        <input id="social-username" maxLength={21} autoComplete="username" spellCheck={false} value={name}
-               aria-describedby="social-username-status" aria-invalid={broken}
-               onChange={(event) => setName(event.target.value.replace(/\s/g, ""))} />
-        {check?.free && <Icon name="check" />}
-      </div>
-      <span id="social-username-status" className={`social-status${check?.free ? " free" : broken ? " broken" : " muted"}`}
-            aria-live="polite">{status}</span>
+      <div className="social-columns">
+        <section className="card social-profile">
+          <h3 className="social-heading">{t("social.profile.title")}</h3>
+          {/* As friends see the user, changing as it is typed */}
+          <div className="social-preview" aria-hidden="true">
+            <span className="social-preview-face">{initial}</span>
+            <span className="social-preview-text">
+              <strong>{shown.trim() || t("social.display_name")}</strong>
+              <span className="muted">@{name || "…"}</span>
+            </span>
+          </div>
+          <p className="social-preview-note muted">{t("social.profile.preview")}</p>
+          <label className="social-label" htmlFor="social-display">{t("social.display_name")}</label>
+          <input id="social-display" className="field" maxLength={30} autoComplete="nickname" value={shown}
+                 onChange={(event) => setShown(event.target.value)} />
+          <label className="social-label" htmlFor="social-username">{t("social.username")}</label>
+          <div className={`social-username field${check?.free ? " free" : ""}${broken ? " broken" : ""}`}>
+            <span className="muted" aria-hidden="true">@</span>
+            <input id="social-username" maxLength={21} autoComplete="username" spellCheck={false} value={name}
+                   aria-describedby="social-username-status" aria-invalid={broken}
+                   onChange={(event) => setName(event.target.value.replace(/\s/g, ""))} />
+            {check?.free && <Icon name="check" />}
+          </div>
+          <span id="social-username-status" className={`social-status${check?.free ? " free" : broken ? " broken" : " muted"}`}
+                aria-live="polite">{status}</span>
+        </section>
 
-      <h3 className="social-heading">{t("social.sees")}</h3>
-      <div className="card social-switches">
-        {data.switches?.map((item) => (
-          <label key={item.key} className="switch social-switch">
-            <span className="social-switch-text"><strong>{item.title}</strong><span className="muted">{item.detail}</span></span>
-            <input type="checkbox" checked={switches[item.key]}
-                   onChange={(event) => setSwitches({ ...switches, [item.key]: event.target.checked })} />
-            <span className="switch-track"><span className="switch-thumb" /></span>
-          </label>
-        ))}
+        <section className="social-privacy">
+          <div className="card social-switches">
+            <h3 className="social-heading">{t("social.sees")}</h3>
+            {data.switches?.map((item) => (
+              <label key={item.key} className={`switch social-switch${switches[item.key] ? " on" : ""}`}>
+                <span className="social-switch-icon"><Icon name={SWITCH_ICONS[item.key]} /></span>
+                <span className="social-switch-text"><strong>{item.title}</strong><span className="muted">{item.detail}</span></span>
+                <input type="checkbox" checked={switches[item.key]}
+                       onChange={(event) => setSwitches({ ...switches, [item.key]: event.target.checked })} />
+                <span className="switch-track"><span className="switch-thumb" /></span>
+              </label>
+            ))}
+          </div>
+          <p className="social-note"><Icon name="lock" /><span>{t("social.privacy_note")}</span></p>
+          {children}
+        </section>
       </div>
-      <p className="social-note"><Icon name="lock" /><span>{t("social.privacy_note")}</span></p>
       {error && <p className="account-message error">{error}</p>}
       <div className="social-actions">
         {onCancel && <button type="button" className="button" onClick={onCancel}>{t("social.cancel")}</button>}
-        <button type="submit" className="button primary large"
+        <button type="submit" className="button primary"
                 disabled={busy || !shown.trim() || !name.trim() || broken || check === null}>
           {t(first ? "social.start" : "social.save")}
         </button>
@@ -158,6 +179,11 @@ function SocialForm({ data, first, onSaved, onCancel }: {
     </form>
   );
 }
+
+/** Each privacy switch's icon, what it shares at a glance */
+const SWITCH_ICONS: Record<SwitchKey, IconName> = {
+  share_now: "music", share_recent: "history", share_stats: "stats", share_board: "star", discoverable: "search",
+};
 
 interface Person {
   id: string;
@@ -923,21 +949,21 @@ function Blocked() {
   }, []);
   if (!people) return null;
   return (
-    <section className="social-blocked">
+    <section className="card social-blocked">
       <h3 className="social-heading">{t("social.blocked")}</h3>
-      <div className="card friend-rows">
-        {people.length === 0 && <p className="muted">{t("social.blocked.none")}</p>}
-        {people.map((person) => (
-          <div key={person.id} className="friend-row">
-            <Face person={person} size={36} />
-            <span className="friend-row-text"><strong>{person.display_name}</strong>
-              {person.username && <span className="muted">@{person.username}</span>}</span>
-            <button className="button" onClick={() => post("/api/social/unblock", { id: person.id }).then(load, () => {})}>
-              {t("social.unblock")}
-            </button>
-          </div>
-        ))}
-      </div>
+      {people.length === 0 && <p className="muted">{t("social.blocked.none")}</p>}
+      {people.map((person) => (
+        <div key={person.id} className="friend-row">
+          <Face person={person} size={36} />
+          <span className="friend-row-text"><strong>{person.display_name}</strong>
+            {person.username && <span className="muted">@{person.username}</span>}</span>
+          {/* Inside the profile form: a plain button, not one that sends the form */}
+          <button type="button" className="button"
+                  onClick={() => post("/api/social/unblock", { id: person.id }).then(load, () => {})}>
+            {t("social.unblock")}
+          </button>
+        </div>
+      ))}
     </section>
   );
 }
@@ -993,7 +1019,12 @@ export default function Friends({ hidden, editRequest }: { hidden: boolean; edit
   return (
     <div className="page friends">
       <header className="toolbar">
-        <h1 className="period-title">{t("social.title")}</h1>
+        {profile && editing && (
+          <button className="icon-button" onClick={() => setEditing(false)} aria-label={t("offer.back")}>
+            <Icon name="back" />
+          </button>
+        )}
+        <h1 className="period-title">{t(profile && editing ? "social.profile.page" : "social.title")}</h1>
         {profile && !editing && (
           <div className="toolbar-actions">
             {(data.friends?.length ?? 0) > 0 && (
@@ -1035,8 +1066,9 @@ export default function Friends({ hidden, editRequest }: { hidden: boolean; edit
                           setEditing(false);
                           setSaved(Boolean(profile));
                           load();
-                        }} />
-            {profile && <Blocked />}
+                        }}>
+              {profile && <Blocked />}
+            </SocialForm>
           </>
         )}
         {profile && !editing && (

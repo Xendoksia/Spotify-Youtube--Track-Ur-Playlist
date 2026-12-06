@@ -17707,10 +17707,104 @@ button.discover-song-artist:hover {
 .social-form {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 16px;
   width: 100%;
-  max-width: 520px;
+  max-width: 1000px;
   padding-bottom: 32px;
+}
+
+/* The profile with its preview on the left, what friends see on the right, one under the other when narrow */
+.social-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .social-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.social-profile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 20px 20px;
+}
+
+.social-profile .social-heading,
+.social-switches .social-heading {
+  margin: 0 0 6px;
+}
+
+.social-preview {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--raised);
+}
+
+.social-preview-face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--focus);
+  color: white;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.social-preview-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.social-preview-text > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.social-preview-text strong {
+  font-size: 17px;
+}
+
+.social-preview-note {
+  margin: 0 0 4px;
+  font-size: 12px;
+}
+
+.social-privacy {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.social-switch-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--raised);
+  color: var(--muted);
+  transition: color 150ms, background 150ms;
+}
+
+.social-switch.on .social-switch-icon {
+  background: color-mix(in srgb, var(--added) 16%, transparent);
+  color: var(--added);
 }
 
 .social-intro {
@@ -17830,12 +17924,12 @@ button.discover-song-artist:hover {
 .social-switches {
   display: flex;
   flex-direction: column;
-  padding: 2px 16px;
+  padding: 18px 20px 8px;
 }
 
 .social-switch {
-  justify-content: space-between;
-  gap: 16px;
+  display: flex;
+  gap: 14px;
   padding: 12px 0;
 }
 
@@ -17845,6 +17939,7 @@ button.discover-song-artist:hover {
 
 .social-switch-text {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
@@ -17857,7 +17952,7 @@ button.discover-song-artist:hover {
 .social-note {
   display: flex;
   gap: 10px;
-  margin: 8px 0 0;
+  margin: 0;
   padding: 12px 14px;
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -17872,11 +17967,23 @@ button.discover-song-artist:hover {
   color: var(--added);
 }
 
+/* Both buttons the same height and at least as wide, on a line across the form's foot */
 .social-actions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
-  gap: 8px;
-  margin-top: 12px;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.social-actions .button {
+  min-width: 120px;
+  padding: 10px 22px;
+}
+
+.social-form.first .social-actions .button {
+  min-width: 200px;
 }
 
 .friends-empty {
@@ -18707,10 +18814,20 @@ button.discover-song-artist:hover {
   color: var(--series-5);
 }
 
+/* The blocked people, a card under the privacy switches */
 .social-blocked {
-  width: 100%;
-  max-width: 520px;
-  padding-bottom: 32px;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px 10px;
+}
+
+.social-blocked .social-heading {
+  margin: 0 0 6px;
+}
+
+.social-blocked > .muted {
+  margin: 0 0 8px;
+  font-size: 13px;
 }
 
 /* Friends: the week's podium, the song and artist of the week, reactions */
