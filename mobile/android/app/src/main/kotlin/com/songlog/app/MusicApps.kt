@@ -51,27 +51,47 @@ object MusicApps {
             ?: sessions.firstOrNull()
     }
 
-    private val topic = Regex("\\s+-\\s+Topic$", RegexOption.IGNORE_CASE)
-    private val note = Regex(
-        "\\s*[(\\[](official\\s+(music\\s+)?(video|audio|visualizer|lyric\\s+video)|lyrics?(\\s+video)?|" +
-            "audio|video|visualizer|hd|4k)[)\\]]\\s*$",
-        RegexOption.IGNORE_CASE
-    )
+    // The same rules as the desktop app's music/apps.py: words that mark a video's note rather than the song
+    private const val NOISE = "official|video|audio|lyrics?|visuali[sz]er|mash-?up|hd|hq|4k|8k|1080p|720p|" +
+        "m\\s*/?\\s*v|clip|klip|sözleri|sözler|letra|legendado|altyaz\\w*|subtitles?|subs?|cc|full\\s+song|music"
+    private val options = setOf(RegexOption.IGNORE_CASE)
+    private val topic = Regex("\\s+-\\s+Topic$", options)
+    private val vevo = Regex("(?<=\\w)VEVO$|\\s+(official|vevo)$", options)
+    private val brackets = Regex("\\s*[(\\[【「]([^()\\[\\]【】「」]*)[)\\]】」]", options)
+    private val noisy = Regex("(?U)\\b($NOISE)\\b", options)
+    private val dashTail = Regex("(?U)\\s+[-–—~]\\s+((?:$NOISE)(?:\\s+(?:$NOISE))*)\\s*$", options)
+    private val wordTail = Regex("\\s+(lyrics?|mash-?up|official\\s+video|music\\s+video)\\s*$", options)
+    private val pipe = Regex("\\s*[|｜]\\s*.*$")
 
     /**
-     * The artist and title as the plays keep them: "Artist - Topic" channels and "(Official Video)" notes of video
-     * apps left out, as the desktop app's apps.clean. Spotify's names are kept as they are, so its plays keep their
-     * keys.
+     * The artist and title as the plays keep them, as the desktop app's apps.clean. A video app plays any video as a
+     * song, so its names lose what only the video carries: "Artist - Topic", "ArtistVEVO" and "Artist Official"
+     * channels, everything after a "|", the artist written again at the start, notes in brackets such as
+     * "(Official Video)", "[Lyrics]", "(Mashup)" or "(Şarkı Sözleri)", and such words after a dash or at the end.
+     * Spotify's names are kept as they are, so its plays keep their keys.
      */
     fun clean(app: String?, artist: String, title: String): Pair<String, String> {
         if (app == null || app == "spotify") return artist to title
-        var name = title
+        var singer = vevo.replace(topic.replace(artist.trim(), ""), "").trim().ifEmpty { artist.trim() }
+        var name = pipe.replace(title, "").trim().ifEmpty { title.trim() }
+        for (separator in listOf(" - ", " – ", " — ")) {
+            val at = name.indexOf(separator)
+            // Compared without spaces, so "LinkinParkVEVO" finds "Linkin Park - Numb", whose artist is the better one
+            val head = name.substring(0, maxOf(at, 0)).trim()
+            if (at > 0 && head.replace(" ", "").equals(singer.replace(" ", ""), ignoreCase = true) &&
+                at + separator.length < name.length) {
+                singer = head
+                name = name.substring(at + separator.length).trim()
+                break
+            }
+        }
         while (true) {
-            val shorter = note.replace(name, "")
-            if (shorter == name) break
+            var shorter = brackets.replace(name) { if (noisy.containsMatchIn(it.groupValues[1])) "" else it.value }
+            shorter = wordTail.replace(dashTail.replace(shorter, ""), "").trim()
+            if (shorter == name || shorter.isEmpty()) break
             name = shorter
         }
-        return topic.replace(artist, "").trim() to name.trim()
+        return singer to name.split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ").ifEmpty { title.trim() }
     }
 
     /** The artist and title of a session's song, cleaned, or null without them */

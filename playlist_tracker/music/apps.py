@@ -40,9 +40,18 @@ WINDOWS_IDS = (
     ("brave", "browser"),
 )
 
+# Words that mark a video's note rather than the song: "(Official Video)", "[Lyrics]", "(Mashup)", "【MV】",
+# "(Şarkı Sözleri)", "(HD)". A note naming another version (Remix, Live, Acoustic, Remastered) is kept, as it is
+# another song in the statistics
+_NOISE = (r"official|video|audio|lyrics?|visuali[sz]er|mash-?up|hd|hq|4k|8k|1080p|720p|m\s*/?\s*v|clip|klip|"
+          r"sözleri|sözler|letra|legendado|altyaz\w*|subtitles?|subs?|cc|full\s+song|music")
 _TOPIC = re.compile(r"\s+-\s+Topic$", re.IGNORECASE)
-_NOTE = re.compile(r"\s*[(\[](official\s+(music\s+)?(video|audio|visualizer|lyric\s+video)|lyrics?(\s+video)?|"
-                   r"audio|video|visualizer|hd|4k)[)\]]\s*$", re.IGNORECASE)
+_VEVO = re.compile(r"(?<=\w)VEVO$|\s+(official|vevo)$", re.IGNORECASE)
+_BRACKETS = re.compile(r"\s*[(\[【「](?P<inside>[^()\[\]【】「」]*)[)\]】」]", re.IGNORECASE)
+_NOISY = re.compile(rf"\b({_NOISE})\b", re.IGNORECASE)
+_DASH_TAIL = re.compile(rf"\s+[-–—~]\s+((?:{_NOISE})(?:\s+(?:{_NOISE}))*)\s*$", re.IGNORECASE)
+_WORD_TAIL = re.compile(r"\s+(lyrics?|mash-?up|official\s+video|music\s+video)\s*$", re.IGNORECASE)
+_PIPE = re.compile(r"\s*[|｜]\s*.*$")
 
 
 def app_of(app_id: str | None) -> str | None:
@@ -60,13 +69,25 @@ def recorded(config: dict | None = None) -> set[str]:
 
 
 def clean(app: str | None, artist: str, title: str) -> tuple[str, str]:
-    """The artist and title as plays keep them: "Artist - Topic" channels and "(Official Video)" notes of video apps
-    left out. Spotify's names stay as they are, so its plays keep their keys."""
+    """The artist and title as plays keep them. A video app plays any video as a song, so its names lose what only
+    the video carries: the "Artist - Topic", "ArtistVEVO" and "Artist Official" channels, everything after a "|",
+    the artist written again at the start ("Linkin Park - Numb"), notes in brackets such as "(Official Video)",
+    "[Lyrics]", "(Mashup)" or "(Şarkı Sözleri)", and such words after a dash or at the end. Spotify's names stay as
+    they are, so its plays keep their keys. The phone's MusicApps.kt cleans by the same rules."""
     if not app or app == "spotify":
         return artist, title
-    while True:
-        shorter = _NOTE.sub("", title)
-        if shorter == title:
+    artist = _VEVO.sub("", _TOPIC.sub("", artist.strip())).strip() or artist.strip()
+    name = _PIPE.sub("", title).strip() or title.strip()
+    for separator in (" - ", " – ", " — "):
+        head, found, rest = name.partition(separator)
+        # Compared without spaces, so "LinkinParkVEVO" finds "Linkin Park - Numb", whose artist is the better one
+        if found and rest and "".join(head.split()).casefold() == "".join(artist.split()).casefold():
+            artist, name = head.strip(), rest.strip()
             break
-        title = shorter
-    return _TOPIC.sub("", artist).strip(), title.strip()
+    while True:
+        shorter = _BRACKETS.sub(lambda m: "" if _NOISY.search(m.group("inside")) else m.group(0), name)
+        shorter = _WORD_TAIL.sub("", _DASH_TAIL.sub("", shorter)).strip()
+        if shorter == name or not shorter:
+            break
+        name = shorter
+    return artist, " ".join(name.split()) or title.strip()
