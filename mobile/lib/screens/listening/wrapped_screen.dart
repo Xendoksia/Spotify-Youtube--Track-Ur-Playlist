@@ -338,10 +338,14 @@ class WrappedNotice {
   /// Raised when a friend's notification (SocialNotice.kt) is tapped while the app is open, for Friends
   static final friendsTapped = ValueNotifier<int>(0);
 
+  /// Raised when the week in review's notification (WeekNotice.kt) is tapped while the app is open, for Discover
+  static final discoverTapped = ValueNotifier<int>(0);
+
   static void listen() => _channel.setMethodCallHandler((call) async {
         if (call.method == 'tapped') tapped.value = range(call.arguments);
         if (call.method == 'feed') feedTapped.value++;
         if (call.method == 'friends') friendsTapped.value++;
+        if (call.method == 'discover') discoverTapped.value++;
       });
 
   /// Whether the app was opened from a friend's notification
@@ -359,6 +363,15 @@ class WrappedNotice {
       await _channel.invokeMethod('notifyFriend', {'title': title, 'text': text, 'channel': channel});
     } on MissingPluginException {
       // Not on a phone (tests)
+    }
+  }
+
+  /// Whether the app was opened from the week in review's notification
+  static Future<bool> takeDiscover() async {
+    try {
+      return await _channel.invokeMethod<bool>('takeDiscover') ?? false;
+    } on MissingPluginException {
+      return false;
     }
   }
 

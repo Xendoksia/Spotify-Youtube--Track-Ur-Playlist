@@ -9,6 +9,7 @@ import '../data/friends.dart';
 import '../data/mood.dart';
 import '../l10n/strings.dart';
 import '../data/now_playing.dart';
+import '../data/week_note.dart';
 import '../data/plan.dart';
 import '../data/social.dart';
 import '../state/app_controller.dart';
@@ -85,6 +86,17 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
       if (tapped) _openFriends();
     });
     _friendNews = Timer.periodic(const Duration(minutes: 3), (_) => _tellFriendNews());
+    // The week in review's notification opens Discover, where the week's note stands on top
+    WrappedNotice.discoverTapped.addListener(_openDiscover);
+    WrappedNotice.takeDiscover().then((tapped) {
+      if (tapped) _openDiscover();
+    });
+  }
+
+  void _openDiscover() {
+    if (!mounted || _page == 2) return;
+    setState(() => _page = 2);
+    _shown.forward(from: 0);
   }
 
   Timer? _friendNews;
@@ -165,6 +177,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     ]);
     // Friends read a summary of the plays, sent when the user has a friends profile
     if (_store.loaded) await _social.pushSnapshots(_store.plays).catchError((_) => 0);
+    // What the Monday notification tells of the week before (WeekNotice.kt)
+    if (_store.loaded) await rememberWeek(_store.plays, _store.allPlays, DateTime.now()).catchError((_) {});
     await _tellFriendNews();
   }
 
@@ -202,6 +216,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     showPremium.removeListener(_openOffer);
     WrappedNotice.feedTapped.removeListener(_openFeed);
     WrappedNotice.friendsTapped.removeListener(_openFriends);
+    WrappedNotice.discoverTapped.removeListener(_openDiscover);
     _friendNews?.cancel();
     _ahead?.cancel();
     _store.dispose();

@@ -58,6 +58,7 @@ class ListenerKeeper : JobService() {
         revive(this)
         WrappedNotice.check(this)
         ReleaseNotice.check(this)
+        WeekNotice.check(this)
         // Plays left unsent (the phone was offline, or a send failed) go when the network is there
         if (PlayStore(this).unsynced().isNotEmpty()) PlaySender.schedule(this)
         return false

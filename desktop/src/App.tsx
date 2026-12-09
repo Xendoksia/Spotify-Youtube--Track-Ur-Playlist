@@ -99,6 +99,8 @@ export default function App() {
     if (message.event === "open-releases") setSection("releases");
     // A friend's request or reaction opens Friends
     if (message.event === "open-friends") setSection("friends");
+    // The week in review's notification opens Discover, where the week's note stands on top
+    if (message.event === "open-discover") setSection("discover");
   }), [section]);
 
   // The mini player's song and Discover's artists open in the Listening section, from any section, and closing

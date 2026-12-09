@@ -20,12 +20,16 @@ class MainActivity : FlutterActivity() {
     /** Whether the app was opened from a friend's notification (SocialNotice), until Flutter takes it */
     private var friends = false
 
+    /** Whether the app was opened from the week in review's notification (WeekNotice), until Flutter takes it */
+    private var discover = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Not again when the app is opened from the recent apps with the notification's intent
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
             tapped = intent.getStringExtra(WrappedNotice.EXTRA)
             feed = intent.getBooleanExtra(ReleaseNotice.EXTRA, false)
             friends = intent.getBooleanExtra(SocialNotice.EXTRA, false)
+            discover = intent.getBooleanExtra(WeekNotice.EXTRA, false)
         }
         super.onCreate(savedInstanceState)
     }
@@ -48,6 +52,10 @@ class MainActivity : FlutterActivity() {
                     "takeFriends" -> {
                         result.success(friends)
                         friends = false
+                    }
+                    "takeDiscover" -> {
+                        result.success(discover)
+                        discover = false
                     }
                     "notifyFriend" -> {
                         SocialNotice.notify(
@@ -83,6 +91,7 @@ class MainActivity : FlutterActivity() {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(ReleaseNotice.EXTRA, false)) wrapped?.invokeMethod("feed", null)
         if (intent.getBooleanExtra(SocialNotice.EXTRA, false)) wrapped?.invokeMethod("friends", null)
+        if (intent.getBooleanExtra(WeekNotice.EXTRA, false)) wrapped?.invokeMethod("discover", null)
         val month = intent.getStringExtra(WrappedNotice.EXTRA) ?: return
         wrapped?.invokeMethod("tapped", month)
     }

@@ -21,7 +21,7 @@ from playlist_tracker.api import releases as api_releases, server, social as api
 from playlist_tracker.api.account import Account
 from playlist_tracker.core import account, i18n, social, sync
 from playlist_tracker.core.config import BASE_DIR, load_config, save_config
-from playlist_tracker.music import artwork, nowplaying
+from playlist_tracker.music import artwork, nowplaying, week_notice
 
 _emit_lock = threading.Lock()
 # How often the recorder is looked at for new plays
@@ -116,6 +116,21 @@ def notify_releases() -> None:
         time.sleep(RELEASES_LOOK_SECONDS)
 
 
+def notify_week() -> None:
+    """On Mondays from 10:00, once, say that the week before is in review (music/week_notice.py); looked at every
+    half hour, as the window may open later in the day."""
+    time.sleep(RELEASES_FIRST_SECONDS)
+    while True:
+        try:
+            message = week_notice.due()
+            if message:
+                emit("notify", message=message, open="discover")
+                week_notice.told()
+        except Exception:  # the plays unreadable for a moment: looked at again later
+            pass
+        time.sleep(RELEASES_LOOK_SECONDS)
+
+
 def notify_friends() -> None:
     """Say what is new with friends (api/social.py notices): a request, a request accepted, a reaction; looked at
     every few minutes while the app runs, in the tray too."""
@@ -180,6 +195,7 @@ def main() -> None:
         threading.Thread(target=watch_plays, args=(tracker,), name="plays", daemon=True).start()
         threading.Thread(target=notify_summaries, name="summaries", daemon=True).start()
         threading.Thread(target=notify_releases, name="release-alerts", daemon=True).start()
+        threading.Thread(target=notify_week, name="week-notice", daemon=True).start()
         threading.Thread(target=notify_friends, name="friend-notices", daemon=True).start()
         threading.Thread(target=tell_friends_playing, args=(tracker,), name="friends-playing", daemon=True).start()
         # Plays stored without a listening time by an early version get their track's length

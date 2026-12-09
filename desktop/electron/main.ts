@@ -246,7 +246,8 @@ function onBackendEvent(message: BackendEvent): void {
         // day lasts
         const notification = new Notification({ title: t("app.title"), body: String(message.message), icon: ICON });
         const opens = message.open === "releases" ? "open-releases"
-          : message.open === "friends" ? "open-friends" : "open-summary";
+          : message.open === "friends" ? "open-friends"
+          : message.open === "discover" ? "open-discover" : "open-summary";
         summaryNotices.add(notification);
         notification.on("click", () => {
           showWindow();
