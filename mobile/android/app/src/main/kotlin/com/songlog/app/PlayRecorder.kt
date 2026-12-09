@@ -114,7 +114,11 @@ class PlayRecorder(private val context: Context, private val listener: Component
 
     /** Follow the app playing now: another app starting ends the play of the one before */
     private fun pick() {
-        controller = MusicApps.choose(context, watched, controller)
+        val chosen = MusicApps.choose(context, watched, controller)
+        // Another app takes over: the play of the one before is first settled at its last position, so a song past
+        // 30 seconds is recorded even when the phone held back the ticks while it played (Honor does)
+        if (controller != null && chosen?.sessionToken != controller?.sessionToken) tick()
+        controller = chosen
         tick()
     }
 
