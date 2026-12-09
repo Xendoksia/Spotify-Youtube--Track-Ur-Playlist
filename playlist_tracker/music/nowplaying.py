@@ -137,6 +137,9 @@ async def _read_media_session() -> Snapshot | None:
             # The added time keeps growing when Windows misses an update, e.g. a song starting over on repeat
             position = min(position, duration)
         app = apps.app_of(session.source_app_user_model_id) or "spotify"
+        if apps.skipped(app, props.title or ""):
+            # A mashup or medley: shown as nothing playing, so it is never recorded
+            return Snapshot("", "", "", False, app=app)
         artist, title = apps.clean(app, props.artist or "", props.title or "")
         return Snapshot(artist, title, props.album_title or "", playing, int(position),
                         int(duration) if duration > 0 else None, app)

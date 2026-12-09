@@ -1,6 +1,6 @@
 import unittest
 
-from playlist_tracker.music.apps import clean
+from playlist_tracker.music.apps import clean, skipped
 
 # (artist, title) as YouTube Music gives them, and as a play keeps them
 CASES = [
@@ -27,6 +27,14 @@ class CleanTest(unittest.TestCase):
 
     def test_spotify_names_are_kept_as_they_are(self):
         self.assertEqual(clean("spotify", "A - Topic", "Song (Official Video)"), ("A - Topic", "Song (Official Video)"))
+
+    def test_mashups_and_medleys_are_not_songs(self):
+        for title in ("Numb x In The End Mashup", "Linkin Park Mash-Up (Official)", "90s Medley", "Summer MEGAMIX 2026",
+                      "Best Mashups"):
+            self.assertTrue(skipped("ytmusic", title), title)
+        for title in ("Numb", "Mashed Potatoes", "Starset x Breaking Benjamin - Monster"):
+            self.assertFalse(skipped("ytmusic", title), title)
+        self.assertFalse(skipped("spotify", "Numb x In The End Mashup"))
 
     def test_a_name_made_only_of_notes_stays(self):
         self.assertEqual(clean("ytmusic", "A", "(Official Video)"), ("A", "(Official Video)"))

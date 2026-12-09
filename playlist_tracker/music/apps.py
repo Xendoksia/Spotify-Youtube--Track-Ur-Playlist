@@ -52,6 +52,14 @@ _NOISY = re.compile(rf"\b({_NOISE})\b", re.IGNORECASE)
 _DASH_TAIL = re.compile(rf"\s+[-–—~]\s+((?:{_NOISE})(?:\s+(?:{_NOISE}))*)\s*$", re.IGNORECASE)
 _WORD_TAIL = re.compile(r"\s+(lyrics?|mash-?up|official\s+video|music\s+video)\s*$", re.IGNORECASE)
 _PIPE = re.compile(r"\s*[|｜]\s*.*$")
+# Not a song but songs stitched together: never recorded
+_STITCHED = re.compile(r"\b(mash-?ups?|medley|megamix)\b", re.IGNORECASE)
+
+
+def skipped(app: str | None, title: str) -> bool:
+    """Whether a video app plays a mashup, medley or megamix, which is not one song and is not recorded. Spotify's
+    tracks are real releases and always count."""
+    return bool(app) and app != "spotify" and bool(_STITCHED.search(title or ""))
 
 
 def app_of(app_id: str | None) -> str | None:
