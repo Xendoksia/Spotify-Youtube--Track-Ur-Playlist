@@ -1,0 +1,38 @@
+import unittest
+from unittest import mock
+
+from playlist_tracker.music import artwork
+
+
+def answers(*rows):
+    return [{"artist": {"name": artist}, "title": title} for artist, title in rows]
+
+
+class CatalogTest(unittest.TestCase):
+    def setUp(self):
+        artwork._catalog.clear()
+
+    def test_a_song_counts_when_deezer_has_its_artist_and_title(self):
+        with mock.patch.object(artwork, "_search", return_value=answers(("Starset", "Monster (Remastered)"))):
+            self.assertIs(artwork.in_catalog("Starset", "Monster"), True)
+
+    def test_the_plain_search_is_tried_when_the_exact_one_finds_nothing(self):
+        with mock.patch.object(artwork, "_search", side_effect=[[], answers(("Starset", "Monster"))]) as search:
+            self.assertIs(artwork.in_catalog("Starset", "Monster"), True)
+        self.assertEqual(search.call_count, 2)
+
+    def test_another_artist_or_title_does_not_count(self):
+        with mock.patch.object(artwork, "_search", return_value=answers(("Skillet", "Monster"), ("Starset", "Halo"))):
+            self.assertIs(artwork.in_catalog("Starset", "Monster"), False)
+
+    def test_offline_is_not_known_and_an_answer_is_kept(self):
+        with mock.patch.object(artwork, "_search", side_effect=OSError("offline")):
+            self.assertIsNone(artwork.in_catalog("A", "B"))
+        with mock.patch.object(artwork, "_search", return_value=answers(("A", "B"))):
+            self.assertIs(artwork.in_catalog("A", "B"), True)
+        with mock.patch.object(artwork, "_search", side_effect=AssertionError("asked again")):
+            self.assertIs(artwork.in_catalog("A", "B"), True)
+
+
+if __name__ == "__main__":
+    unittest.main()

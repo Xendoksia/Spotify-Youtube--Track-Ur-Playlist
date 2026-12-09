@@ -129,6 +129,36 @@ def _plain_title(name: str) -> str:
     return re.sub(r"\s*(\(.*?\)|\[.*?\])", "", name.split(" - ")[0]).strip() or name
 
 
+# What in_catalog found, by song key, while the app runs
+_catalog: dict[str, bool] = {}
+
+
+def in_catalog(artist: str, name: str) -> bool | None:
+    """Whether a song is a real release, found at Deezer under its artist and title (without version notes): what a
+    video app plays must be, or it is not recorded. None when Deezer could not be asked (offline), so the caller
+    decides; the phone's data/catalog.dart asks the same."""
+    song = key(artist) + "|" + key(_plain_title(name))
+    if song in _catalog:
+        return _catalog[song]
+    try:
+        found = False
+        # The exact search finds nothing now and then where a plain one does, as for the covers
+        for who in name_variants(artist):
+            for query in (f'artist:"{who}" track:"{_plain_title(name)}"', f"{who} {_plain_title(name)}"):
+                results = _search("/search", query)
+                if any(key((result.get("artist") or {}).get("name", "")) == key(who)
+                       and key(_plain_title(result.get("title") or "")) == key(_plain_title(name))
+                       for result in results):
+                    found = True
+                    break
+            if found:
+                break
+    except Exception:  # offline or Deezer's limit: not known
+        return None
+    _catalog[song] = found
+    return found
+
+
 def _find_cover(artist: str, name: str) -> str | None:
     # A collaboration such as "Pera, Işıl Ayman" is under its main artist at Deezer, so that is searched second
     for who in name_variants(artist):

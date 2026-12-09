@@ -1,0 +1,50 @@
+/// Whether a song a video app played is a real release, as the desktop app's artwork.in_catalog: found at Deezer
+/// under its artist and title, without version notes. YouTube Music plays any video as a song, so the phone sends
+/// such a play only when Deezer knows it (now_playing.dart).
+library;
+
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import 'models.dart' show textKey;
+
+final _known = <String, bool>{};
+
+/// A title without notes such as " - Remastered 2026" or " (Deluxe)", as the desktop app's _plain_title
+String plainTitle(String name) {
+  final head = name.split(' - ').first;
+  final plain = head.replaceAll(RegExp(r'\s*(\(.*?\)|\[.*?\])'), '').trim();
+  return plain.isEmpty ? name : plain;
+}
+
+/// Whether one of Deezer's answers is this song
+bool isThisSong(String artist, String name, List<Map<String, dynamic>> results) => results.any(
+  (result) =>
+      textKey(((result['artist'] as Map?)?['name'] as String?) ?? '') == textKey(artist) &&
+      textKey(plainTitle((result['title'] as String?) ?? '')) == textKey(plainTitle(name)),
+);
+
+/// True when Deezer knows the song, false when it does not, null when it could not be asked (offline)
+Future<bool?> inCatalog(String artist, String name) async {
+  final song = '${textKey(artist)}|${textKey(plainTitle(name))}';
+  final known = _known[song];
+  if (known != null) return known;
+  try {
+    var found = false;
+    // The exact search finds nothing now and then where a plain one does, as for the covers
+    for (final query in ['artist:"$artist" track:"${plainTitle(name)}"', '$artist ${plainTitle(name)}']) {
+      final url = Uri.https('api.deezer.com', '/search', {'q': query, 'limit': '5'});
+      final response = await http.get(url).timeout(const Duration(seconds: 15));
+      if (response.statusCode != 200) return null;
+      final answer = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+      if (answer.containsKey('error')) return null;
+      found = isThisSong(artist, name, [for (final row in answer['data'] as List? ?? []) row as Map<String, dynamic>]);
+      if (found) break;
+    }
+    _known[song] = found;
+    return found;
+  } catch (_) {
+    return null;
+  }
+}

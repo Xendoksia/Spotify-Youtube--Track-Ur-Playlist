@@ -300,6 +300,10 @@ class LocalTracker:
         self.state = "playing" if snapshot.playing else "paused"
 
         if play["ms"] >= listening.MIN_PLAY_MS and play["id"] is None:
+            # What a video app plays counts only when Deezer knows it as a song; offline it is recorded
+            if play.get("app") not in (None, "spotify") and artwork.in_catalog(play["artist"], play["name"]) is False:
+                play["id"] = 0  # 0: not stored, and not asked again for this play
+                return
             play["id"] = listening.record_local(play) or 0  # 0: already recorded
             play["saved_ms"] = play["ms"]
             save_cover(play)

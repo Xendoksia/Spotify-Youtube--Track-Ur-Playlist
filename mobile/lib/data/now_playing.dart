@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'catalog.dart';
 import 'models.dart';
 
 /// A song the Spotify app plays (or has paused) on the phone
@@ -107,12 +108,29 @@ class NowPlaying extends ChangeNotifier with WidgetsBindingObserver {
     final client = Supabase.instance.client;
     final user = client.auth.currentUser;
     if (user == null) return 0;
-    final List<Map<Object?, Object?>> plays;
+    List<Map<Object?, Object?>> plays;
     try {
       plays = [...?await _methods.invokeListMethod<Map<Object?, Object?>>('unsyncedPlays')];
     } on MissingPluginException {
       return 0;
     }
+    if (plays.isEmpty) return 0;
+    // What a video app played goes only when Deezer knows it as a song: the rest is marked sent and never goes, and
+    // what could not be checked (offline) waits for the next send
+    final real = <Map<Object?, Object?>>[];
+    final dropped = <Map<Object?, Object?>>[];
+    for (final play in plays) {
+      final app = play['app'] as String? ?? 'spotify';
+      if (app == 'spotify') {
+        real.add(play);
+        continue;
+      }
+      final known = await inCatalog('${play['artist']}', '${play['name']}');
+      if (known == true) real.add(play);
+      if (known == false) dropped.add(play);
+    }
+    if (dropped.isNotEmpty) await _methods.invokeMethod('markSynced', dropped);
+    plays = real;
     if (plays.isEmpty) return 0;
     final (deviceId, deviceName) = await device();
     await client.from('plays').upsert([
