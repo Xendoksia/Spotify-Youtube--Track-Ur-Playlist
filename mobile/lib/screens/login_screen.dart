@@ -4,11 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
+import '../data/legal.dart';
 import '../l10n/strings.dart';
 import '../state/app_controller.dart';
 import '../theme/palette.dart';
+import 'legal_screen.dart';
 
-/// Log in with Google in the browser, or with a code e-mailed to the address, with the same account as the desktop app
+/// Log in with Google in the browser, or with a code e-mailed to the address, with the same account as the desktop app,
+/// once the terms and the consent to keep data abroad are ticked: an account is made on its first login, so the
+/// consent comes before it (data/legal.dart sends it once logged in)
 class LoginScreen extends StatefulWidget {
   /// False when the app was built without the Supabase settings: it says how to add them instead
   final bool configured;
@@ -21,6 +25,18 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   String? _error;
+  var _terms = false;
+  var _transfer = false;
+
+  bool get _agreed => _terms && _transfer;
+
+  void _tick({bool? terms, bool? transfer}) {
+    setState(() {
+      _terms = terms ?? _terms;
+      _transfer = transfer ?? _transfer;
+    });
+    Consents.remember(agreed: _agreed, language: AppScope.read(context).language);
+  }
 
   Future<void> _logIn() async {
     setState(() => _error = null);
@@ -51,9 +67,19 @@ class _LoginScreenState extends State<LoginScreen> {
                   style: TextStyle(color: muted),
                 ),
                 if (widget.configured) ...[
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 24),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 360),
+                    child: ConsentChecks(
+                      terms: _terms,
+                      transfer: _transfer,
+                      onTerms: (value) => _tick(terms: value),
+                      onTransfer: (value) => _tick(transfer: value),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
                   FilledButton.icon(
-                    onPressed: _logIn,
+                    onPressed: _agreed ? _logIn : null,
                     icon: const Icon(Icons.login),
                     label: Text(context.t('login.google')),
                     style: FilledButton.styleFrom(minimumSize: const Size(260, 48)),
@@ -67,7 +93,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     style: TextStyle(color: Palette.of(context).removed),
                   ),
                 ],
-                if (widget.configured) ...[const SizedBox(height: 28), const EmailLogin()],
+                if (widget.configured && !_agreed) ...[
+                  const SizedBox(height: 10),
+                  Text(context.t('consent.needed'), textAlign: TextAlign.center, style: TextStyle(color: muted)),
+                ],
+                if (widget.configured) ...[const SizedBox(height: 28), EmailLogin(enabled: _agreed)],
               ],
             ),
           ),
@@ -86,7 +116,10 @@ const _resendSeconds = 60;
 /// Logging in with a code e-mailed to the address, as the desktop app's EmailLogin: first the address, then the code.
 /// The app opens the account once the code is right (app.dart's auth gate)
 class EmailLogin extends StatefulWidget {
-  const EmailLogin({super.key});
+  /// False until the login screen's boxes are ticked
+  final bool enabled;
+
+  const EmailLogin({super.key, this.enabled = true});
 
   @override
   State<EmailLogin> createState() => _EmailLoginState();
@@ -172,11 +205,11 @@ class _EmailLoginState extends State<EmailLogin> {
               textInputAction: TextInputAction.send,
               decoration: InputDecoration(labelText: context.t('login.email'), border: const OutlineInputBorder()),
               onChanged: (_) => setState(() {}),
-              onSubmitted: _busy ? null : _send,
+              onSubmitted: _busy || !widget.enabled ? null : _send,
             ),
             const SizedBox(height: 12),
             OutlinedButton(
-              onPressed: _busy || _email.text.trim().isEmpty ? null : () => _send(_email.text),
+              onPressed: _busy || !widget.enabled || _email.text.trim().isEmpty ? null : () => _send(_email.text),
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
               child: Text(context.t('login.send_code')),
             ),

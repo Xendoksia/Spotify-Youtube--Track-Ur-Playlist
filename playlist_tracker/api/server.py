@@ -14,8 +14,8 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import parse_qs, urlparse
 
-from playlist_tracker.api import (detail, listening, overview, premium, recommend, releases, search, sections, settings,
-                                  share, social, wrapped)
+from playlist_tracker.api import (detail, legal, listening, overview, premium, recommend, releases, search, sections,
+                                  settings, share, social, wrapped)
 from playlist_tracker.api.account import AVATAR_PATH, Account
 from playlist_tracker.core import i18n, plan
 from playlist_tracker.core.config import load_config
@@ -76,6 +76,10 @@ class Api:
             ("POST", "/api/premium/checkout"): lambda q, b: premium.checkout(b.get("period", "")),
             ("POST", "/api/premium/manage"): lambda q, b: premium.manage(),
             ("POST", "/api/premium/refresh"): lambda q, b: premium.refresh(),
+            ("GET", "/api/legal"): lambda q, b: legal.text(q.get("document", "")),
+            ("GET", "/api/legal/state"): lambda q, b: legal.state(),
+            ("POST", "/api/legal/remember"): lambda q, b: legal.remember(b.get("agreed")),
+            ("POST", "/api/legal/accept"): lambda q, b: legal.accept(),
             ("POST", "/api/account/skip"): lambda q, b: account.skip(),
             ("POST", "/api/account/login"): lambda q, b: account.login(b.get("remember")),
             ("POST", "/api/account/send-code"): lambda q, b: account.send_code(b.get("email", ""), b.get("remember")),

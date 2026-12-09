@@ -57,6 +57,16 @@ void main() {
       expect(tester.widget<OutlinedButton>(send).onPressed, isNull);
       await tester.enterText(find.byType(TextField), 'deniz@example');
       await tester.pump();
+      // Nothing is sent before the terms and the consent are ticked (legal_test.dart checks the boxes)
+      expect(tester.widget<OutlinedButton>(send).onPressed, isNull);
+      for (final box in [find.byType(Checkbox).first, find.byType(Checkbox).last]) {
+        await tester.ensureVisible(box);
+        await tester.tap(box);
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await tester.pump();
+      }
+      await tester.ensureVisible(send);
+      await tester.pump();
       await tester.tap(send);
       await tester.pump();
       // A wrong address is answered here, nothing is sent

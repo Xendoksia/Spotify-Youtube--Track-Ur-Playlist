@@ -2,7 +2,7 @@ import unittest
 from unittest import mock
 
 from playlist_tracker.api.account import Account
-from playlist_tracker.core import account, i18n
+from playlist_tracker.core import account, i18n, legal
 
 
 class EmailLoginTest(unittest.TestCase):
@@ -12,6 +12,10 @@ class EmailLoginTest(unittest.TestCase):
         self.addCleanup(patcher.stop)
         self.client = mock.Mock()
         patcher = mock.patch.object(account, "AccountClient", return_value=self.client)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        # The terms and the consent are ticked (test_legal.py checks a login without them)
+        patcher = mock.patch.object(legal, "agreed_before_login", return_value=True)
         patcher.start()
         self.addCleanup(patcher.stop)
         self.page = Account(emit=mock.Mock())

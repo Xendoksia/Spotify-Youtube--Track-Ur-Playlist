@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 from typing import Callable
 
 from playlist_tracker.api import profile as profile_page
-from playlist_tracker.core import account, plan, sync
+from playlist_tracker.core import account, legal, plan, sync
 from playlist_tracker.core.config import load_config
 from playlist_tracker.core.errors import TrackerError
 from playlist_tracker.core.i18n import number, t
@@ -100,7 +100,7 @@ class Account:
         if user:
             name = user.get("name") or user.get("email") or "?"
             result["profile"] = {
-                "name": name, "first_name": name.split()[0],
+                "id": user.get("id") or "", "name": name, "first_name": name.split()[0],
                 "email": user.get("email") if user.get("name") else "",
                 "detail": t("account.since", provider=(user.get("provider") or "").capitalize(),
                             date=day(user.get("created_at"))),
@@ -145,12 +145,20 @@ class Account:
 
     def _logged_in(self, user: dict) -> str:
         account.decided = True
+        # The boxes ticked before the login go to the server now, with the account the login made
+        try:
+            legal.check(account.AccountClient(), user["id"])
+        except Exception:  # offline: sent with the window's next look (api/legal.py state)
+            pass
         self.download_avatar(user)
         if sync.syncer:
             sync.syncer.wake()
         return t("account.welcome", name=user.get("name") or user.get("email"))
 
     def login(self, remember: bool | None = None) -> dict:
+        # An account is made on its first login, so the terms and the consent come before it
+        if not legal.agreed_before_login():
+            return {"started": False, "error": t("consent.needed")}
         if remember is not None:
             account.set_remembered(remember)
         return self._run(lambda: account.AccountClient().login(), self._logged_in, t("account.waiting"))
@@ -160,6 +168,8 @@ class Account:
         email = (email or "").strip()
         if not EMAIL.fullmatch(email):
             return {"error": t("login.bad_email")}
+        if not legal.agreed_before_login():
+            return {"error": t("consent.needed")}
         if remember is not None:
             account.set_remembered(remember)
         try:

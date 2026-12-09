@@ -6,6 +6,7 @@
 import { createContext, CSSProperties, useCallback, useContext, useEffect, useState } from "react";
 import { get, imageUrl, post } from "../api";
 import Icon from "../components/Icon";
+import { ConsentChecks } from "../components/Legal";
 import Logo from "../components/Logo";
 import { PlanCard, PlanCardData, ShowPremiumContext } from "../components/Premium";
 import { useTexts } from "../i18n";
@@ -18,6 +19,7 @@ export interface AccountData {
   remembered: boolean;
   busy: boolean;
   profile: {
+    id: string;
     name: string;
     first_name: string;
     email: string;
@@ -114,7 +116,7 @@ const RESEND_SECONDS = 60;
 
 /** Logging in with a code e-mailed to the address (api/account.py send_code, verify_code): first the address, then
  * the code. An address with no account gets one, the same account as a Google login with that address. */
-function EmailLogin({ remember }: { remember?: boolean }) {
+function EmailLogin({ remember, enabled }: { remember?: boolean; enabled: boolean }) {
   const { t } = useTexts();
   const { data } = useAccount();
   const [email, setEmail] = useState("");
@@ -144,11 +146,13 @@ function EmailLogin({ remember }: { remember?: boolean }) {
 
   if (!sentTo) {
     return (
-      <form className="email-login" onSubmit={(event) => { event.preventDefault(); send(email); }}>
+      <form className="email-login" onSubmit={(event) => { event.preventDefault(); if (enabled) send(email); }}>
         <span className="email-login-or muted">{t("login.or")}</span>
         <input className="field" type="email" autoComplete="email" placeholder={t("login.email")} aria-label={t("login.email")}
                value={email} onChange={(event) => setEmail(event.target.value)} />
-        <button className="button" type="submit" disabled={sending || data?.busy || !email.trim()}>{t("login.send_code")}</button>
+        <button className="button" type="submit" disabled={!enabled || sending || data?.busy || !email.trim()}>
+          {t("login.send_code")}
+        </button>
         {error && <p className="account-message error">{error}</p>}
       </form>
     );
@@ -181,6 +185,8 @@ export function LoginScreen({ onDone }: { onDone: () => void }) {
   const { t } = useTexts();
   const { data, reload } = useAccount();
   const [remember, setRemember] = useState(data?.remembered ?? true);
+  // An account is made on its first login, so the terms and the consent are ticked before it (api/legal.py)
+  const [agreed, setAgreed] = useState(false);
   useEffect(() => {
     if (data?.profile) onDone();
   }, [data?.profile, onDone]);
@@ -190,15 +196,17 @@ export function LoginScreen({ onDone }: { onDone: () => void }) {
         <Logo size={64} />
         <h1>{t("app.title")}</h1>
         <p className="muted">{t("login_screen.lead")}</p>
-        <button className="button primary large" disabled={data?.busy}
+        <ConsentChecks onChange={setAgreed} />
+        <button className="button primary large" disabled={!agreed || data?.busy}
                 onClick={() => post("/api/account/login", { remember })}>
           {t("account.login_google")}
         </button>
+        {!agreed && <p className="muted consent-needed">{t("consent.needed")}</p>}
         <label className="remember">
           <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
           {t("login_screen.remember")}
         </label>
-        <EmailLogin remember={remember} />
+        <EmailLogin remember={remember} enabled={agreed} />
         <Message />
         <hr />
         <button className="link-button" disabled={data?.busy} onClick={async () => {
@@ -217,6 +225,7 @@ export default function Account({ onLoggedOut }: { onLoggedOut: () => void }) {
   const { t } = useTexts();
   const { data } = useAccount();
   const [wasLoggedIn, setWasLoggedIn] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   // Logging out shows the login screen again, as in the Tk window
   useEffect(() => {
     if (data?.profile) setWasLoggedIn(true);
@@ -237,10 +246,12 @@ export default function Account({ onLoggedOut }: { onLoggedOut: () => void }) {
           <section className="card account-login">
             <h2>{t("account.login_title")}</h2>
             <p className="muted">{t("account.login_lead")}</p>
-            <button className="button primary" disabled={data.busy} onClick={() => post("/api/account/login", {})}>
+            <ConsentChecks onChange={setAgreed} style={{ maxWidth: 480 }} />
+            <button className="button primary" disabled={!agreed || data.busy} onClick={() => post("/api/account/login", {})}>
               {t("account.login_google")}
             </button>
-            <EmailLogin />
+            {!agreed && <p className="muted consent-needed">{t("consent.needed")}</p>}
+            <EmailLogin enabled={agreed} />
             <Message />
           </section>
         )}

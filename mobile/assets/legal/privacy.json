@@ -1,0 +1,193 @@
+{
+  "version": "2026-12-09",
+  "tr": {
+    "title": "Gizlilik Politikası ve KVKK Aydınlatma Metni",
+    "updated": "Son güncelleme: 9 Aralık 2026",
+    "sections": [
+      {
+        "h": "Veri sorumlusu",
+        "p": [
+          "Songlog'u geliştiren ve kişisel verilerini işleyen veri sorumlusu Deniz Kanlıcalıoğlu'dur. Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun (KVKK) 10. maddesi uyarınca seni bilgilendirmek için hazırlandı.",
+          "Bu metinle ilgili her soru ve başvuru için deniz200214@gmail.com adresine yazabilirsin."
+        ]
+      },
+      {
+        "h": "Hangi verileri işliyoruz",
+        "p": [
+          "Hesap bilgileri: e-posta adresin, adın ve Google ile girdiysen Google profil fotoğrafının adresi.",
+          "Dinleme kayıtları: dinlediğin şarkının adı, sanatçısı ve albümü, dinlediğin zaman ve süre, kaydın geldiği cihazın adı ve uygulamanın o cihaza verdiği kimlik. Spotify'dan indirip kendin yüklediğin dinleme geçmişi dosyaları da bu kapsama girer.",
+          "Ayarlar: dil, tema, bildirim tercihlerin, Keşfet'te gizlediğin öneriler ve şarkıların çıkış yılları gibi uygulama ayarların. Uygulamanın eski sürümlerinde çalma listesi takibi kullandıysan o kayıtlar da saklanır.",
+          "Arkadaşlar özelliği: kullanıcı adın, görünen adın, gizlilik seçimlerin, arkadaşlık isteklerin ve arkadaşların, engellediğin kişiler, arkadaşlarına gösterilen dinleme özetlerin, o an dinlediğin şarkı ve gönderdiğin ya da aldığın tepkiler. Bu veriler yalnızca bu özelliği kullanırsan oluşur.",
+          "Satın alma bilgileri: planın (ücretsiz ya da Premium), üyelik tarihlerin, mağazanın verdiği sipariş ve satın alma numaraları. Kart bilgilerin bize hiç ulaşmaz, çünkü ödemeyi Google Play ya da Paddle alır.",
+          "Teknik kayıtlar: sunucu sağlayıcımız güvenlik ve hata ayıklama için IP adresi gibi bağlantı kayıtlarını kısa bir süre tutar."
+        ]
+      },
+      {
+        "h": "Cihazındaki izinler",
+        "p": [
+          "Telefonda Songlog, çalan şarkıyı okuyabilmek için bildirim erişimi ister. Bu erişimle yalnızca Spotify'ın medya oturumundaki şarkı adı, sanatçı, albüm ve çalma süresi okunur. Başka uygulamaların bildirimleri okunmaz ve kaydedilmez.",
+          "Bilgisayarda aynı bilgi Windows'un medya oturumundan okunur. Bilgisayar uygulamasını hesap açmadan kullanırsan bütün verilerin yalnızca bilgisayarında kalır."
+        ]
+      },
+      {
+        "h": "Verilerini hangi amaçlarla işliyoruz",
+        "p": [
+          "Hesabını açmak ve girişini sağlamak için.",
+          "Dinlemelerini kaydetmek ve cihazların arasında eşitlemek için.",
+          "İstatistiklerini, aylık ve yıllık özetlerini ve müzik önerilerini hazırlamak için.",
+          "Arkadaşlar özelliğini, gizlilik ayarlarında seçtiğin ölçüde çalıştırmak için.",
+          "Premium üyeliğini doğrulamak, satın alma kayıtlarını tutmak ve sana bildirim göndermek için.",
+          "Hizmetin güvenliğini sağlamak ve kötüye kullanımı önlemek için."
+        ]
+      },
+      {
+        "h": "Toplama yöntemi ve hukuki sebepler",
+        "p": [
+          "Verilerin, uygulamayı kullandıkça telefon ve bilgisayar uygulamaları aracılığıyla elektronik ortamda ve otomatik yollarla toplanır.",
+          "Hesap, dinleme, ayar ve arkadaşlar verilerini, aramızdaki kullanım sözleşmesinin kurulması ve ifası için gerekli oldukları için işliyoruz (KVKK m. 5/2-c). Satın alma kayıtlarını hukuki yükümlülüklerimizi yerine getirmek için (m. 5/2-ç), güvenlik kayıtlarını ise meşru menfaatimiz için (m. 5/2-f) tutuyoruz.",
+          "Verilerin yurt dışındaki sunucularda saklandığı için bu aktarıma ayrıca açık rızanı alıyoruz (m. 9). Ayrıntısı Yurt Dışına Veri Aktarımı Açık Rıza Metni'nde yazıyor."
+        ]
+      },
+      {
+        "h": "Verilerin kimlere aktarılır",
+        "p": [
+          "Supabase Inc.: veritabanı ve giriş hizmetimizi sağlar. Sunucular Amazon Web Services'in İrlanda'daki (Avrupa Birliği) veri merkezinde bulunur.",
+          "Google: Google ile giriş yaparken ve telefonda Google Play üzerinden satın alırken.",
+          "Paddle: bilgisayarda yapılan Premium satın almalarında ödeme ve fatura işlemleri için.",
+          "Arkadaşların: yalnızca kabul ettiğin arkadaşlar, gizlilik ayarlarında açık bıraktığın bilgileri görür. Tüm dinleme geçmişin hiçbir zaman paylaşılmaz, arkadaşların yalnızca bir özet görür.",
+          "Müzik bilgi servisleri: kapak, fotoğraf, tür ve çıkış yılı bulmak için şarkı ve sanatçı adları Deezer, MusicBrainz ve ListenBrainz'e sorulur. Bu isteklere hesabınla ilgili hiçbir bilgi eklenmez.",
+          "Yetkili kurumlar: yalnızca hukuka uygun bir talep olduğunda ve yasanın gerektirdiği ölçüde.",
+          "Verilerin satılmaz."
+        ]
+      },
+      {
+        "h": "Ne kadar süre saklanır",
+        "p": [
+          "Verilerini hesabın açık olduğu sürece saklarız. Hesabını sildiğinde verilerin sunucudan kalıcı olarak silinir ve yedeklerdeki kopyalar yedekleme döngüsü içinde kendiliğinden kaybolur.",
+          "Yasaların saklamamızı zorunlu tuttuğu satın alma kayıtları, yasal süre boyunca ve hesabınla bağı kesilerek saklanır."
+        ]
+      },
+      {
+        "h": "Güvenlik",
+        "p": [
+          "Veriler aktarım sırasında şifrelenir (HTTPS). Veritabanında her kullanıcı yalnızca kendi verisine ve arkadaşlarının ona açtığı özetlere erişebilir. Uygulamalar yalnızca herkese açık bağlantı anahtarını taşır, yönetici anahtarı hiçbir cihaza girmez."
+        ]
+      },
+      {
+        "h": "Çocuklar",
+        "p": [
+          "Songlog 13 yaşından küçükler için değildir. 13 yaşından küçük bir çocuğun hesap açtığını öğrenirsek hesabı ve verilerini sileriz."
+        ]
+      },
+      {
+        "h": "Hakların",
+        "p": [
+          "KVKK'nın 11. maddesine göre kişisel verilerinin işlenip işlenmediğini öğrenme, işlendiyse bilgi isteme, işlenme amacını ve amaca uygun kullanılıp kullanılmadığını öğrenme, aktarıldığı üçüncü kişileri bilme, eksik ya da yanlışsa düzeltilmesini, şartlar oluşmuşsa silinmesini isteme, bu işlemlerin aktarılan kişilere bildirilmesini isteme, otomatik analiz sonucu aleyhine bir sonuca itiraz etme ve kanuna aykırı işleme yüzünden uğradığın zararın giderilmesini isteme hakların var.",
+          "Hesabını ve verilerini uygulamanın Hesap sayfasından silebilir, verilerinin bir kopyasını indirebilirsin.",
+          "Diğer başvurularını, uygulamada kayıtlı e-posta adresinden deniz200214@gmail.com adresine gönderebilirsin. Başvurular en geç 30 gün içinde ücretsiz yanıtlanır. Yanıttan memnun kalmazsan Kişisel Verileri Koruma Kurulu'na şikâyette bulunabilirsin."
+        ]
+      },
+      {
+        "h": "Değişiklikler",
+        "p": [
+          "Bu metni değiştirirsek sürüm tarihini güncelleriz ve uygulama seni bir sonraki açılışta yeniden bilgilendirir."
+        ]
+      }
+    ]
+  },
+  "en": {
+    "title": "Privacy Policy",
+    "updated": "Last updated: 9 December 2026",
+    "sections": [
+      {
+        "h": "Who is responsible",
+        "p": [
+          "Songlog is developed by Deniz Kanlıcalıoğlu, who is the data controller for your personal data. This notice is also the information notice required by Turkey's Personal Data Protection Law No. 6698 (KVKK).",
+          "For any question or request about this policy, write to deniz200214@gmail.com."
+        ]
+      },
+      {
+        "h": "What we collect",
+        "p": [
+          "Account details: your e-mail address, your name and, if you log in with Google, the address of your Google profile picture.",
+          "Plays: the title, artist and album of what you listen to, when and for how long, the name of the device it came from and the id the app gives that device. Spotify listening history files you download and import yourself are included.",
+          "Settings: your language, theme, notification choices, the suggestions you hid in Discover and similar app settings, along with the release years of your songs. If you used playlist tracking in earlier versions, those records are kept too.",
+          "Friends: your username, display name, privacy choices, friend requests and friends, the people you blocked, the listening summaries shown to your friends, the song you are playing now and the reactions you send or receive. These exist only if you use this feature.",
+          "Purchases: your plan (free or Premium), membership dates and the order and purchase numbers the store gives. Your card details never reach us, because Google Play or Paddle takes the payment.",
+          "Technical logs: our hosting provider keeps connection logs such as IP addresses for a short time for security and troubleshooting."
+        ]
+      },
+      {
+        "h": "Permissions on your device",
+        "p": [
+          "On the phone, Songlog asks for notification access to read the song that is playing. With it, only the title, artist, album and playing time in Spotify's media session are read. Other apps' notifications are neither read nor stored.",
+          "On the computer, the same details are read from Windows' media session. If you use the desktop app without an account, all your data stays on your computer."
+        ]
+      },
+      {
+        "h": "Why we use it",
+        "p": [
+          "To create your account and log you in.",
+          "To record your plays and keep your devices in sync.",
+          "To build your statistics, monthly and yearly summaries and music suggestions.",
+          "To run the Friends feature, as far as your privacy settings allow.",
+          "To check your Premium membership, keep purchase records and send you notifications.",
+          "To keep the service secure and prevent abuse."
+        ]
+      },
+      {
+        "h": "How it is collected and the legal grounds",
+        "p": [
+          "Your data is collected electronically and automatically by the phone and desktop apps as you use them.",
+          "We process account, play, settings and Friends data because it is needed to provide the service you signed up for. We keep purchase records to meet legal obligations and security logs for our legitimate interest in a safe service.",
+          "Because your data is stored on servers outside Turkey, we also ask for your explicit consent to this transfer. The details are in the Consent to Transfer Data Abroad."
+        ]
+      },
+      {
+        "h": "Who receives it",
+        "p": [
+          "Supabase Inc.: provides our database and login service. The servers are in Amazon Web Services' data center in Ireland (European Union).",
+          "Google: when you log in with Google and when you buy through Google Play on the phone.",
+          "Paddle: for payment and invoicing of Premium purchases made on the computer.",
+          "Your friends: only friends you accept see the details you left on in your privacy settings. Your full listening history is never shared, friends only see a summary.",
+          "Music information services: song and artist names are looked up on Deezer, MusicBrainz and ListenBrainz to find covers, photos, genres and release years. Nothing about your account is sent with these requests.",
+          "Authorities: only on a lawful request and as far as the law requires.",
+          "Your data is never sold."
+        ]
+      },
+      {
+        "h": "How long we keep it",
+        "p": [
+          "We keep your data while your account exists. When you delete your account your data is permanently removed from the server, and copies in backups disappear within the backup cycle.",
+          "Purchase records the law requires us to keep are kept for the legal period, unlinked from your account."
+        ]
+      },
+      {
+        "h": "Security",
+        "p": [
+          "Data is encrypted in transit (HTTPS). In the database every user can reach only their own data and the summaries their friends opened to them. The apps carry only the public connection key, and the admin key is never on any device."
+        ]
+      },
+      {
+        "h": "Children",
+        "p": [
+          "Songlog is not meant for children under 13. If we learn that a child under 13 created an account, we delete the account and its data."
+        ]
+      },
+      {
+        "h": "Your rights",
+        "p": [
+          "You have the right to learn whether your personal data is processed, to ask for information about it, to learn why it is processed and whether it is used for that purpose, to know who it is shared with, to have it corrected if it is incomplete or wrong, to have it deleted when the conditions are met, to have these steps passed on to those it was shared with, to object to an outcome against you from automated analysis and to claim compensation for damage from unlawful processing.",
+          "You can delete your account and data, and download a copy of your data, on the app's Account page.",
+          "Send other requests to deniz200214@gmail.com from the e-mail address of your account. Requests are answered free of charge within 30 days. If you are not satisfied with the answer, you can complain to Turkey's Personal Data Protection Board or to the data protection authority where you live."
+        ]
+      },
+      {
+        "h": "Changes",
+        "p": [
+          "If we change this policy we update its date, and the app tells you about it the next time it opens."
+        ]
+      }
+    ]
+  }
+}

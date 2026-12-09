@@ -1,0 +1,91 @@
+{
+  "version": "2026-12-09",
+  "tr": {
+    "title": "Yurt Dışına Veri Aktarımı Açık Rıza Metni",
+    "updated": "Son güncelleme: 9 Aralık 2026",
+    "sections": [
+      {
+        "h": "Neden rızanı istiyoruz",
+        "p": [
+          "Songlog'da hesap açtığında verilerin Türkiye dışındaki sunucularda saklanır ve işlenir. Bu yüzden 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun 9. maddesi uyarınca açık rızanı istiyoruz. Veri sorumlusu Deniz Kanlıcalıoğlu'dur (deniz200214@gmail.com)."
+        ]
+      },
+      {
+        "h": "Hangi veriler aktarılır",
+        "p": [
+          "Hesap bilgilerin (e-posta, ad, profil fotoğrafı adresi), dinleme kayıtların, uygulama ayarların, arkadaşlar özelliği verilerin ve satın alma kayıtların. Hangi verinin ne olduğu Gizlilik Politikası ve KVKK Aydınlatma Metni'nde ayrıntılı olarak yazıyor."
+        ]
+      },
+      {
+        "h": "Kimlere ve nereye aktarılır",
+        "p": [
+          "Supabase Inc. (Amerika Birleşik Devletleri merkezli): veritabanı ve giriş hizmeti. Verilerin Amazon Web Services'in İrlanda'daki (Avrupa Birliği) veri merkezinde saklanır.",
+          "Google LLC (Amerika Birleşik Devletleri): Google ile giriş ve telefonda Google Play ödemeleri.",
+          "Paddle.com Market Ltd (Birleşik Krallık): bilgisayarda yapılan Premium satın almaları."
+        ]
+      },
+      {
+        "h": "Hangi amaçla aktarılır",
+        "p": [
+          "Hesabının açılması, dinlemelerinin cihazların arasında eşitlenmesi, istatistiklerin ve arkadaşlar özelliğinin çalışması ve satın almalarının doğrulanması için."
+        ]
+      },
+      {
+        "h": "Rıza vermezsen",
+        "p": [
+          "Rıza vermezsen hesap açamazsın, çünkü hesabın ve verilerin bu sunucularda tutulur. Telefon uygulaması hesap olmadan çalışmaz. Bilgisayar uygulamasını hesapsız kullanabilirsin ve o durumda verilerin yalnızca bilgisayarında kalır."
+        ]
+      },
+      {
+        "h": "Rızanı geri almak",
+        "p": [
+          "Rızanı istediğin zaman geri alabilirsin. Bunun için uygulamanın Hesap sayfasından hesabını silmen ya da deniz200214@gmail.com adresine yazman yeterli. Hesabın silinince verilerin yurt dışındaki sunuculardan da silinir ve aktarım durur. Geri alma, o zamana kadar yapılmış aktarımları etkilemez."
+        ]
+      }
+    ]
+  },
+  "en": {
+    "title": "Consent to Transfer Data Abroad",
+    "updated": "Last updated: 9 December 2026",
+    "sections": [
+      {
+        "h": "Why we ask",
+        "p": [
+          "When you create a Songlog account, your data is stored and processed on servers outside Turkey. For this reason Article 9 of Turkey's Personal Data Protection Law No. 6698 requires your explicit consent. The data controller is Deniz Kanlıcalıoğlu (deniz200214@gmail.com)."
+        ]
+      },
+      {
+        "h": "What is transferred",
+        "p": [
+          "Your account details (e-mail, name, profile picture address), plays, app settings, Friends data and purchase records. The Privacy Policy explains each of these in detail."
+        ]
+      },
+      {
+        "h": "To whom and where",
+        "p": [
+          "Supabase Inc. (based in the United States): database and login service. Your data is stored in Amazon Web Services' data center in Ireland (European Union).",
+          "Google LLC (United States): logging in with Google and Google Play payments on the phone.",
+          "Paddle.com Market Ltd (United Kingdom): Premium purchases made on the computer."
+        ]
+      },
+      {
+        "h": "Why it is transferred",
+        "p": [
+          "To create your account, keep your plays in sync across devices, run your statistics and the Friends feature and check your purchases."
+        ]
+      },
+      {
+        "h": "If you do not consent",
+        "p": [
+          "Without consent you cannot create an account, because your account and data are kept on these servers. The phone app does not work without an account. You can use the desktop app without one, and then your data stays only on your computer."
+        ]
+      },
+      {
+        "h": "Withdrawing consent",
+        "p": [
+          "You can withdraw your consent at any time by deleting your account on the app's Account page or by writing to deniz200214@gmail.com. Once your account is deleted, your data is also removed from the servers abroad and the transfer stops. Withdrawing does not affect transfers made before."
+        ]
+      }
+    ]
+  }
+}

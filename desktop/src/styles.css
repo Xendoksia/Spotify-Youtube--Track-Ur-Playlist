@@ -18966,3 +18966,100 @@ button.discover-song-artist:hover {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 18%, var(--surface));
 }
+
+/* The terms and consent boxes on the login, the text they open and the page asking a signed in account again
+   (components/Legal.tsx) */
+.login-screen {
+  overflow-y: auto;
+}
+
+.consent-checks {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 10px;
+  margin-top: 22px;
+  text-align: left;
+}
+
+.consent-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.consent-check input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  accent-color: var(--focus);
+}
+
+.consent-privacy {
+  margin: 2px 0 0 26px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.link-button.legal-link {
+  display: inline;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.consent-needed {
+  margin-top: 8px !important;
+  font-size: 13px;
+}
+
+.account-login .consent-checks {
+  margin-bottom: 16px;
+}
+
+.consent-log-out {
+  margin-top: 14px;
+}
+
+.consent-screen {
+  z-index: 11;
+}
+
+.legal-backdrop {
+  z-index: 30;
+}
+
+.dialog.legal-view {
+  display: flex;
+  flex-direction: column;
+  width: min(640px, calc(100vw - 48px));
+  max-height: calc(100vh - 80px);
+}
+
+.legal-body {
+  overflow-y: auto;
+  margin: 0 -22px 14px;
+  padding: 0 22px;
+  text-align: left;
+  user-select: text;
+}
+
+.legal-body h3 {
+  margin: 18px 0 6px;
+  font-size: 14px;
+}
+
+.legal-body p {
+  margin: 0 0 8px;
+  line-height: 1.55;
+}
+
+.legal-body .legal-updated {
+  margin-bottom: 4px;
+  font-size: 13px;
+}

@@ -9,6 +9,7 @@ import Listening, { OpenRequest } from "./pages/Listening";
 import Discover from "./pages/Discover";
 import Releases from "./pages/Releases";
 import Friends, { OpenFriendsSettingsContext } from "./pages/Friends";
+import { ConsentScreen, useConsentState } from "./components/Legal";
 import Account, { AccountContext, LoginScreen, useAccountState } from "./pages/Account";
 import { DialogProvider } from "./components/Dialog";
 import { PlanContext, ShowPremiumContext, usePlanState } from "./components/Premium";
@@ -72,6 +73,8 @@ export default function App() {
   const now = useNowPlayingPoll();
   const account = useAccountState();
   const plan = usePlanState();
+  // A signed in account that has not agreed to the current terms and consent is asked before anything else
+  const consent = useConsentState(account.data?.profile?.id || null);
   // The login screen covers the window when it opens logged out, once the account is known (not in the tray)
   const [loginScreen, setLoginScreen] = useState<boolean | null>(null);
   useEffect(() => {
@@ -189,6 +192,9 @@ export default function App() {
         </main>
       </div>
       {loginScreen && <LoginScreen onDone={closeLogin} />}
+      {!loginScreen && account.data?.profile && (consent.state?.missing.length ?? 0) > 0 && (
+        <ConsentScreen again={consent.state!.before} onDone={consent.done} />
+      )}
       </NarrowContext.Provider>
       </OpenFriendsSettingsContext.Provider>
       </OpenSettingsContext.Provider>

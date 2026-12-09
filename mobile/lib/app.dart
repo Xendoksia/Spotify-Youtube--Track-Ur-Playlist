@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'config.dart';
 import 'l10n/strings.dart';
 import 'screens/home_screen.dart';
+import 'screens/legal_screen.dart';
 import 'screens/login_screen.dart';
 import 'state/app_controller.dart';
 import 'theme/palette.dart';
@@ -36,7 +37,8 @@ class PlaylistTrackerApp extends StatelessWidget {
   }
 }
 
-/// The login screen while logged out, the app once logged in (the login comes back from the browser)
+/// The login screen while logged out, the app once logged in (the login comes back from the browser) and once the
+/// account agreed to the current terms and consent (ConsentGate)
 class _AuthGate extends StatelessWidget {
   const _AuthGate();
 
@@ -47,7 +49,9 @@ class _AuthGate extends StatelessWidget {
       stream: auth.onAuthStateChange,
       builder: (context, _) {
         final user = auth.currentUser;
-        return user == null ? const LoginScreen() : HomeScreen(key: ValueKey(user.id));
+        return user == null
+            ? const LoginScreen()
+            : ConsentGate(key: ValueKey(user.id), child: HomeScreen(key: ValueKey(user.id)));
       },
     );
   }

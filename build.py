@@ -75,6 +75,8 @@ def build_backend() -> None:
         "--collect-submodules", "winrt",
         # The suggestion models (music/model.py), read from the backend's own folder
         "--add-data", f"{ROOT / 'models'}{os.pathsep}models",
+        # The terms, privacy notice and consent the window shows and the login asks for (core/legal.py)
+        "--add-data", f"{ROOT / 'legal'}{os.pathsep}legal",
     ], check=True, cwd=ROOT)
     # PyInstaller names the folder after the program; the installer looks for build/backend
     target = BUILD_DIR / "backend"
