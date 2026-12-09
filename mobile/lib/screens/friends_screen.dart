@@ -814,7 +814,7 @@ class _SocialFormState extends State<SocialForm> {
         : _problem != null
         ? context.t(_problem!)
         : _free == true
-        ? context.t('social.username.free')
+        ? context.t(cleanUsername(_name.text) == widget.saved?.username ? 'social.username.yours' : 'social.username.free')
         : _free == null
         ? context.t('social.username.checking')
         : context.t('social.username.rules');

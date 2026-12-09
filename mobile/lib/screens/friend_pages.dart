@@ -926,9 +926,16 @@ Future<bool> _confirm(BuildContext context, String title, String message) async 
       builder: (dialog) => AlertDialog(
         title: Text(title),
         content: Text(message),
+        // One above the other across the dialog, as the long action does not fit beside Cancel on a phone
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.t('social.cancel'))),
-          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(title)),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(title)),
+              const SizedBox(height: 4),
+              TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.t('social.cancel'))),
+            ],
+          ),
         ],
       ),
     ) ??

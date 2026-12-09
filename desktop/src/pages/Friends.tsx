@@ -100,7 +100,8 @@ function SocialForm({ data, first, onSaved, onCancel, children }: {
   const broken = check?.free === false;
   const status = !name.trim() ? t("social.username.rules")
     : !check ? t("social.username.checking")
-    : check.problem || (check.free ? t("social.username.free") : t("social.username.rules"));
+    : check.problem || (check.free ? t(check.name === saved?.username ? "social.username.yours" : "social.username.free")
+      : t("social.username.rules"));
 
   const submit = () => {
     setBusy(true);
