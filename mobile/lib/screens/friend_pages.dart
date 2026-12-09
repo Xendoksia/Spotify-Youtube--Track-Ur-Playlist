@@ -575,9 +575,23 @@ class _ReactRowState extends State<_ReactRow> {
     }, onError: (_) {});
   }
 
+  var _busy = false;
+
+  // Lit at once and set by the answer, taps while it is on its way are let go so one is not undone by the next
   Future<void> _toggle(String kind) async {
-    final sent = await widget.friends.react(widget.id, kind, widget.song).catchError((_) => _sent);
-    if (mounted) setState(() => _sent = sent);
+    if (_busy) return;
+    final before = _sent;
+    setState(() {
+      _busy = true;
+      _sent = before.contains(kind) ? before.where((item) => item != kind).toList() : [...before, kind];
+    });
+    final sent = await widget.friends.react(widget.id, kind, widget.song).catchError((_) => before);
+    if (mounted) {
+      setState(() {
+        _sent = sent;
+        _busy = false;
+      });
+    }
   }
 
   @override

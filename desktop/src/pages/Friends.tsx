@@ -627,9 +627,17 @@ interface FriendPage {
 function Reactions({ id, target }: { id: string; target: NonNullable<FriendPage["react_to"]> }) {
   const { t } = useTexts();
   const [sent, setSent] = useState<string[]>(target.sent);
-  const toggle = (kind: string) =>
+  const [busy, setBusy] = useState(false);
+  // Lit at once and set by the answer, clicks while it is on its way are let go so one is not undone by the next
+  const toggle = (kind: string) => {
+    if (busy) return;
+    const before = sent;
+    setBusy(true);
+    setSent(before.includes(kind) ? before.filter((item) => item !== kind) : [...before, kind]);
     post<{ sent?: string[] }>("/api/social/react", { id, kind, key: target.key, name: target.name, artist: target.artist })
-      .then((answer) => answer.sent && setSent(answer.sent), () => {});
+      .then((answer) => setSent(answer.sent ?? before), () => setSent(before))
+      .finally(() => setBusy(false));
+  };
   return (
     <div className="friend-react">
       <span className="muted">{t("social.react")} · {target.name}</span>
