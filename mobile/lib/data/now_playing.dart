@@ -128,6 +128,7 @@ class NowPlaying extends ChangeNotifier with WidgetsBindingObserver {
           'name': play['name'],
           'album': play['album'],
           'ms_played': play['ms_played'],
+          'app': play['app'] ?? 'spotify',
         },
     ], onConflict: 'user_id,uid');
     await _methods.invokeMethod('markSynced', plays);

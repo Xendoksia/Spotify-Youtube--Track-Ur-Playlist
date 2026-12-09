@@ -89,6 +89,9 @@ def open_db(db_path: Path = DB_PATH) -> Iterator[sqlite3.Connection]:
 def _migrate(db: sqlite3.Connection) -> None:
     _add_sync_columns(db)
     _move_spotify_plays(db)
+    # The music app of a play (music/apps.py), unknown for those before, which were all Spotify's
+    if "app" not in {row[1] for row in db.execute("PRAGMA table_info(listens)")}:
+        db.execute("ALTER TABLE listens ADD COLUMN app TEXT")
 
 
 def _add_sync_columns(db: sqlite3.Connection) -> None:
@@ -242,10 +245,10 @@ def _insert(db: sqlite3.Connection, play: dict, source: str) -> bool:
         return False
     cursor = db.execute(
         "INSERT OR IGNORE INTO listens (played_at, source, artist, name, album, artist_key, track_key, ms_played, "
-        "uid, device, synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "uid, device, synced, app) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (play["played_at"], source, play["artist"], play["name"], play["album"], artist_key, track_key,
          play.get("ms_played"), play.get("uid") or str(uuid.uuid4()), play.get("device"),
-         1 if play.get("device") else 0))
+         1 if play.get("device") else 0, play.get("app")))
     return cursor.rowcount > 0
 
 
@@ -268,7 +271,7 @@ def unsynced(limit: int, db_path: Path = DB_PATH) -> list[dict]:
     """Plays recorded or changed since they were last sent."""
     with open_db(db_path) as db:
         return [dict(r) for r in db.execute(
-            "SELECT uid, device, played_at, source, artist, name, album, ms_played FROM listens "
+            "SELECT uid, device, played_at, source, artist, name, album, ms_played, app FROM listens "
             "WHERE synced = 0 ORDER BY id LIMIT ?", (limit,))]
 
 

@@ -12,7 +12,7 @@ from playlist_tracker import background
 from playlist_tracker.core import i18n, plan, sync
 from playlist_tracker.core.config import load_config, save_config
 from playlist_tracker.core.i18n import number, t
-from playlist_tracker.music import history_import, listening
+from playlist_tracker.music import apps, history_import, listening
 
 THEMES = ("system", "light", "dark")
 # The help topics: (icon, key); the texts are help.<key>.title, .why and .todo (todo may be empty)
@@ -31,6 +31,9 @@ def settings() -> dict:
         # The window keeps running in the tray unless this is turned off
         "close_to_tray": config.get("CLOSE_TO_TRAY", True) is not False,
         "autostart": background.autostart_enabled(), "autostart_supported": background.autostart_supported(),
+        # The music apps recorded on this computer (music/apps.py), each with its name and whether it is on
+        "apps": [{"id": app, "label": t("apps.browser") if app == "browser" else name, "on": app in apps.recorded(config)}
+                 for app, name in apps.APPS.items()],
     }
 
 
@@ -45,6 +48,9 @@ def save(body: dict, emit: Callable[..., None]) -> dict:
     if appearance_changed:
         sync.settings_changed(updated)
     updated["CLOSE_TO_TRAY"] = bool(body.get("close_to_tray", True))
+    if isinstance(body.get("apps"), list):
+        updated[apps.RECORD_KEY] = [item["id"] for item in body["apps"]
+                                    if isinstance(item, dict) and item.get("on") and item.get("id") in apps.APPS]
     save_config(updated)
     message = t("status.saved")
     if bool(body.get("autostart")) != background.autostart_enabled():

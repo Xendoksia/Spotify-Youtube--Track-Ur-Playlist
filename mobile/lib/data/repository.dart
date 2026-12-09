@@ -87,7 +87,7 @@ class Repository {
         .from('plays')
         .select(
           'uid,device_id,device_name,played_at,source,artist,name,album,ms_played,'
-          'updated_at,deleted_at',
+          'updated_at,deleted_at,app',
         );
     if (since != null) query = query.gte('updated_at', since);
     return query.order('updated_at').order('uid').range(from, to);

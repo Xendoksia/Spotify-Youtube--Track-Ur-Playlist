@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 from playlist_tracker.api.overview import cover_url
 from playlist_tracker.core.i18n import number, t
 from playlist_tracker.core.text import format_length
-from playlist_tracker.music import artwork, listening, nowplaying
+from playlist_tracker.music import apps, artwork, listening, nowplaying
 from playlist_tracker.music.text import duration_text, month_name, plays_text
 
 RECENT_COUNT = 200
@@ -75,7 +75,10 @@ def recent() -> dict:
             "artist": play["artist"], "counted": play["track_key"] not in ignored_tracks
             and play["artist_key"] not in ignored_artists,
             "time": f"{moment:%H:%M}", "title": play["name"],
-            "subtitle": "  ·  ".join(part for part in (play["artist"], play["album"]) if part),
+            # The app is named unless it is Spotify, the usual one
+            "subtitle": "  ·  ".join(part for part in (play["artist"], play["album"],
+                                                        apps.APPS.get(play["app"]) if play["app"] not in (None, "spotify")
+                                                        else None) if part),
             "length": format_length(play["ms_played"]),
         })
     for day in days:

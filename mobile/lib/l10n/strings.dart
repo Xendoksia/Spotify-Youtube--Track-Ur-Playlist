@@ -41,6 +41,8 @@ const _strings = <String, Map<String, String>>{
     'consent.accept': 'Accept and go on',
     'consent.log_out': 'Log out',
     'consent.failed': 'Could not be saved: {error}',
+    'apps.title': 'Apps recorded',
+    'apps.lead': 'Songs played in these apps are recorded. Turn off the ones you do not want counted.',
     'trust.menu': 'More',
     'trust.delete_play': 'Delete this play',
     'trust.ignore_track': "Don't count this song",
@@ -1283,7 +1285,7 @@ const _strings = <String, Map<String, String>>{
     'mini.now': 'Now playing',
     'mini.open_page': "Open the song's page",
     'phone.title': 'Playing on this phone',
-    'phone.lead': 'The song Spotify plays on this phone shows above the bottom bar, and songs listened to for 30 '
+    'phone.lead': 'The song your music app plays on this phone shows above the bottom bar, and songs listened to for 30 '
         'seconds are recorded, also while the app is closed, and they are sent to your account when you open it. '
         'Android lets the app see them only with notification access.',
     'phone.battery': 'Some phones (Honor, Huawei, Xiaomi…) stop apps in the background: in the battery settings, '
@@ -1292,7 +1294,7 @@ const _strings = <String, Map<String, String>>{
     'phone.allowed': 'Access given',
     'phone.ask': 'Record the songs played on this phone?',
     'phone.ask_text': 'With notification access Songlog reads only the title, artist, album and playing time of '
-        'what Spotify plays, even while the app is closed. It reads no other app\'s notifications. The plays go to '
+        'what your music apps play, even while the app is closed. It reads no other app\'s notifications. The plays go to '
         'your account and your statistics are counted from them. On some phones also allow it to run in the '
         'background in the battery settings.',
     'phone.later': 'Later',
@@ -1329,6 +1331,8 @@ const _strings = <String, Map<String, String>>{
     'consent.accept': 'Onayla ve devam et',
     'consent.log_out': 'Çıkış yap',
     'consent.failed': 'Kaydedilemedi: {error}',
+    'apps.title': 'Kaydedilen uygulamalar',
+    'apps.lead': 'Bu uygulamalarda çalan şarkılar kaydedilir. Sayılmasını istemediklerini kapat.',
     'trust.menu': 'Daha fazla',
     'trust.delete_play': 'Bu dinlemeyi sil',
     'trust.ignore_track': 'Bu şarkıyı sayma',
@@ -2571,7 +2575,7 @@ const _strings = <String, Map<String, String>>{
     'mini.now': 'Şu an çalıyor',
     'mini.open_page': 'Şarkının sayfasını aç',
     'phone.title': 'Bu telefonda çalan',
-    'phone.lead': 'Spotify\'ın bu telefonda çaldığı şarkı alt çubuğun üstünde görünür ve 30 saniye dinlenen şarkılar '
+    'phone.lead': 'Müzik uygulamanın bu telefonda çaldığı şarkı alt çubuğun üstünde görünür ve 30 saniye dinlenen şarkılar '
         'uygulama kapalıyken de kaydedilir ve uygulamayı açınca hesabına gönderilir. Android bunları uygulamaya '
         'yalnızca bildirim erişimiyle gösterir.',
     'phone.battery': 'Bazı telefonlar (Honor, Huawei, Xiaomi…) arka plandaki uygulamaları durdurur: pil ayarlarında '
@@ -2579,7 +2583,7 @@ const _strings = <String, Map<String, String>>{
     'phone.allow': 'Erişim ver',
     'phone.allowed': 'Erişim verildi',
     'phone.ask': 'Bu telefonda çalınan şarkılar kaydedilsin mi?',
-    'phone.ask_text': 'Songlog bildirim erişimiyle, uygulama kapalıyken de yalnızca Spotify\'da çalanın adını, '
+    'phone.ask_text': 'Songlog bildirim erişimiyle, uygulama kapalıyken de yalnızca müzik uygulamalarında çalanın adını, '
         'sanatçısını, albümünü ve süresini okur. Başka uygulamaların bildirimlerini okumaz. Dinlemeler hesabına '
         'gönderilir ve istatistiklerin bunlardan hesaplanır. Bazı telefonlarda pil ayarlarından arka planda '
         'çalışmasına da izin vermen gerekir.',

@@ -57,7 +57,9 @@ def push(client: account.AccountClient, user_id: str) -> int:
             return sent
         rows = [{"user_id": user_id, "uid": p["uid"], "device_id": p["device"] or device_id,
                  "played_at": p["played_at"], "source": p["source"], "artist": p["artist"], "name": p["name"],
-                 "album": p["album"], "ms_played": p["ms_played"]} for p in plays]
+                 "album": p["album"], "ms_played": p["ms_played"],
+                 # Plays of this computer before apps were told apart were Spotify's
+                 "app": p.get("app") or (None if p["device"] else "spotify")} for p in plays]
         # Plays of this computer carry its name; a play recorded elsewhere keeps the name its own device sent.
         # Rows of one request must have the same fields, so the two go separately
         own = [{**row, "device_name": device_name} for row, p in zip(rows, plays) if not p["device"]]
@@ -86,7 +88,7 @@ def pull(client: account.AccountClient) -> int:
     device_id, _ = device()
     since, changed_since = _since_query("SYNC_PULLED")
     added, offset, newest = 0, 0, since
-    query = "select=uid,device_id,played_at,source,artist,name,album,ms_played,updated_at,deleted_at" \
+    query = "select=uid,device_id,played_at,source,artist,name,album,ms_played,updated_at,deleted_at,app" \
             f"&device_id=neq.{device_id}&order=updated_at,uid&limit={BATCH}{changed_since}"
     while True:
         rows = client.rest("GET", f"plays?{query}&offset={offset}") or []
@@ -137,7 +139,7 @@ def check(client: account.AccountClient, user_id: str) -> dict:
     fetched = 0
     for start in range(0, len(missing_here), CHECK_BATCH):
         ids = ",".join(missing_here[start:start + CHECK_BATCH])
-        rows = client.rest("GET", "plays?select=uid,device_id,played_at,source,artist,name,album,ms_played"
+        rows = client.rest("GET", "plays?select=uid,device_id,played_at,source,artist,name,album,ms_played,app"
                                   f"&deleted_at=is.null&uid=in.({ids})") or []
         fetched += listening.merge_remote([{**row, "device": row["device_id"]} for row in rows])
     result = {"at": datetime.now().astimezone().isoformat(), "cloud": len(cloud), "here": len(here) + fetched,

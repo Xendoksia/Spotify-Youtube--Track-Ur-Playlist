@@ -54,6 +54,9 @@ class Play {
   /// Where it was recorded: "android" on a phone, "local" or "spotify" by the desktop app
   final String source;
 
+  /// The music app it was played in (data/music_apps.dart), null for the plays before apps were told apart
+  final String? app;
+
   Play({
     required this.uid,
     required this.deviceId,
@@ -64,6 +67,7 @@ class Play {
     required this.album,
     required this.msPlayed,
     this.source = '',
+    this.app,
   });
 
   // Worked out once, as every statistic asks for them again and again
@@ -80,6 +84,7 @@ class Play {
     album: row['album'] as String? ?? '',
     msPlayed: row['ms_played'] as int? ?? 0,
     source: row['source'] as String? ?? '',
+    app: row['app'] as String?,
   );
 }
 

@@ -22,6 +22,8 @@ interface SettingsData {
   close_to_tray: boolean;
   autostart: boolean;
   autostart_supported: boolean;
+  /** The music apps recorded on this computer (music/apps.py) */
+  apps: { id: string; label: string; on: boolean }[];
 }
 
 /** Opens the settings */
@@ -169,6 +171,15 @@ export default function Settings({ hidden }: { hidden: boolean }) {
                   onChange={(checked) => setData({ ...data, close_to_tray: checked })} />
           <Switch label={t("settings.autostart")} checked={data.autostart} disabled={!data.autostart_supported}
                   onChange={(checked) => setData({ ...data, autostart: checked })} />
+        </Card>
+        <Card icon="music" title={t("apps.title")} className="settings-card">
+          <p className="import-note muted">{t("apps.lead")}</p>
+          {data.apps.map((app) => (
+            <Switch key={app.id} label={app.label} checked={app.on}
+                    onChange={(checked) => setData({ ...data, apps: data.apps.map((each) =>
+                      each.id === app.id ? { ...each, on: checked } : each) })} />
+          ))}
+          <p className="setting-note muted">{t("apps.browser_note")}</p>
         </Card>
         <ImportCard />
         <IgnoredCard hidden={hidden} />

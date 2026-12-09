@@ -23,6 +23,7 @@ import 'genre_cards.dart';
 import 'listening_chart.dart';
 import 'period_bar.dart';
 import '../../data/ignored.dart';
+import '../../data/music_apps.dart';
 import '../play_menu.dart';
 import 'search_screen.dart';
 import 'share_screen.dart';
@@ -686,7 +687,7 @@ class _RecentPlays extends StatelessWidget {
                         children: [
                           Text(play.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                           Text(
-                            play.artist,
+                            [play.artist, ?appName(play.app)].join('  ·  '),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(color: muted, fontSize: 13),

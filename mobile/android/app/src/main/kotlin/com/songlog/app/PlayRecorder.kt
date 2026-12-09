@@ -19,7 +19,8 @@ import java.util.TimeZone
 import java.util.UUID
 
 /**
- * Records what Spotify plays on the phone, by the desktop app's rules (music/nowplaying.py): a song counts as
+ * Records what the music apps play on the phone (MusicApps: Spotify, YouTube Music and others the user did not turn
+ * off), by the desktop app's rules (music/nowplaying.py): a song counts as
  * played once it has been listened to for 30 seconds, and the time actually listened is stored. Runs in
  * MediaListener, so it goes on while the app is closed; the app, or PlaySender while it is closed, sends the plays
  * to Supabase (PlayStore).
@@ -60,21 +61,25 @@ class PlayRecorder(private val context: Context, private val listener: Component
     private class Play(
         val key: String, val artist: String, val name: String, var album: String, val playedAt: String,
         var ms: Long = 0, var savedMs: Long = 0, var uid: String? = null, var position: Long? = null,
+        val app: String? = null,
     )
 
     private val store = PlayStore(context)
     private val sessions = context.getSystemService(MediaSessionManager::class.java)
     private val main = Handler(Looper.getMainLooper())
     private var controller: MediaController? = null
+
+    /** The sessions of the apps recorded, each told about its changes; the one playing is followed */
+    private var watched: List<MediaController> = emptyList()
     private var play: Play? = null
     private var ended: Pair<Play, Long>? = null
     private var lastTick = SystemClock.elapsedRealtime()
 
     private val sessionsChanged = MediaSessionManager.OnActiveSessionsChangedListener { follow(it) }
     private val callback = object : MediaController.Callback() {
-        override fun onMetadataChanged(metadata: MediaMetadata?) = tick()
-        override fun onPlaybackStateChanged(state: PlaybackState?) = tick()
-        override fun onSessionDestroyed() = follow(null)
+        override fun onMetadataChanged(metadata: MediaMetadata?) = pick()
+        override fun onPlaybackStateChanged(state: PlaybackState?) = pick()
+        override fun onSessionDestroyed() = refresh()
     }
     private val ticker = Runnable { tick() }
 
@@ -91,19 +96,34 @@ class PlayRecorder(private val context: Context, private val listener: Component
         tick()
         finish()
         sessions.removeOnActiveSessionsChangedListener(sessionsChanged)
-        controller?.unregisterCallback(callback)
+        watched.forEach { it.unregisterCallback(callback) }
+        watched = emptyList()
         controller = null
         main.removeCallbacks(ticker)
     }
 
     private fun follow(active: List<MediaController>?) {
-        val spotify = active?.firstOrNull { it.packageName == NowPlaying.SPOTIFY }
-        if (spotify?.sessionToken != controller?.sessionToken) {
-            controller?.unregisterCallback(callback)
-            controller = spotify
-            spotify?.registerCallback(callback, main)
-        }
+        val allowed = MusicApps.known(active)
+        watched.filter { old -> allowed.none { it.sessionToken == old.sessionToken } }
+            .forEach { it.unregisterCallback(callback) }
+        allowed.filter { new -> watched.none { it.sessionToken == new.sessionToken } }
+            .forEach { it.registerCallback(callback, main) }
+        watched = allowed
+        pick()
+    }
+
+    /** Follow the app playing now: another app starting ends the play of the one before */
+    private fun pick() {
+        controller = MusicApps.choose(context, watched, controller)
         tick()
+    }
+
+    private fun refresh() {
+        try {
+            follow(sessions.getActiveSessions(listener))
+        } catch (_: SecurityException) {
+            follow(null)
+        }
     }
 
     private fun tick() {
@@ -111,17 +131,18 @@ class PlayRecorder(private val context: Context, private val listener: Component
         val now = SystemClock.elapsedRealtime()
         val elapsed = now - lastTick
         lastTick = now
-        val spotify = controller
-        val metadata = spotify?.metadata
-        val state = spotify?.playbackState
-        val title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)
-        val artist = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST)
-        // Spotify Connect: the phone controls a song playing on another device, which records it itself
-        val remote = spotify?.playbackInfo?.playbackType == MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE
-        if (spotify == null || title.isNullOrBlank() || artist.isNullOrBlank() || remote) {
-            if (spotify == null || remote) finish()
+        val player = controller
+        val metadata = player?.metadata
+        val state = player?.playbackState
+        val song = MusicApps.song(player)
+        // Spotify Connect and casting: the phone controls a song playing on another device, which records it itself
+        val remote = player?.playbackInfo?.playbackType == MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE
+        if (player == null || metadata == null || song == null || remote) {
+            if (player == null || remote) finish()
             return
         }
+        val (artist, title) = song
+        val app = MusicApps.idOf(player)
         val playing = state?.state == PlaybackState.STATE_PLAYING
         val position = state?.takeIf { it.state != PlaybackState.STATE_NONE && it.position >= 0 }?.let {
             if (playing) it.position + ((now - it.lastPositionUpdateTime) * it.playbackSpeed).toLong() else it.position
@@ -140,7 +161,7 @@ class PlayRecorder(private val context: Context, private val listener: Component
         if (current == null) {
             val started = System.currentTimeMillis() - (position?.takeIf { it < 15 * 60_000 } ?: 0)
             current = resumed(key, position, now) ?: stored(artist, title, started) ?: Play(
-                key, artist, title, album, utc(started),
+                key, artist, title, album, utc(started), app = app,
             )
             play = current
         } else if (position != null && previous != null) {
@@ -154,7 +175,10 @@ class PlayRecorder(private val context: Context, private val listener: Component
 
         if (current.ms >= MIN_PLAY_MS && current.uid == null) {
             current.uid = UUID.randomUUID().toString()
-            store.add(current.uid!!, current.playedAt, current.artist, current.name, current.album, current.ms)
+            store.add(
+                current.uid!!, current.playedAt, current.artist, current.name, current.album, current.ms,
+                current.app ?: app,
+            )
             PlaySender.schedule(context)
             current.savedMs = current.ms
             recordedKey = current.key
@@ -207,19 +231,23 @@ class PlayRecorder(private val context: Context, private val listener: Component
 
 /** The plays recorded on the phone, kept until the app has sent them to Supabase (and after, marked sent) */
 class PlayStore(context: Context) :
-    SQLiteOpenHelper(context.applicationContext, "phone_plays.db", null, 1) {
+    SQLiteOpenHelper(context.applicationContext, "phone_plays.db", null, 2) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE plays (uid TEXT PRIMARY KEY, played_at TEXT NOT NULL, artist TEXT, name TEXT, " +
-                "album TEXT, ms_played INTEGER NOT NULL, synced INTEGER NOT NULL DEFAULT 0)"
+                "album TEXT, ms_played INTEGER NOT NULL, synced INTEGER NOT NULL DEFAULT 0, app TEXT)"
         )
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {}
+    /** Version 2: the app a play came from (MusicApps), unknown for the plays before it, which were all Spotify's */
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) db.execSQL("ALTER TABLE plays ADD COLUMN app TEXT")
+    }
 
-    fun add(uid: String, playedAt: String, artist: String, name: String, album: String, ms: Long) {
+    fun add(uid: String, playedAt: String, artist: String, name: String, album: String, ms: Long, app: String?) {
         writableDatabase.insert("plays", null, ContentValues().apply {
+            put("app", app)
             put("uid", uid)
             put("played_at", playedAt)
             put("artist", artist)
@@ -249,13 +277,15 @@ class PlayStore(context: Context) :
 
     fun unsynced(): List<Map<String, Any?>> =
         readableDatabase.rawQuery(
-            "SELECT uid, played_at, artist, name, album, ms_played FROM plays WHERE synced = 0 ORDER BY played_at", null
+            "SELECT uid, played_at, artist, name, album, ms_played, app FROM plays WHERE synced = 0 ORDER BY played_at",
+            null
         ).use { rows ->
             buildList {
                 while (rows.moveToNext()) add(
                     mapOf(
                         "uid" to rows.getString(0), "played_at" to rows.getString(1), "artist" to rows.getString(2),
                         "name" to rows.getString(3), "album" to rows.getString(4), "ms_played" to rows.getLong(5),
+                        "app" to (rows.getString(6) ?: "spotify"),
                     )
                 )
             }

@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/billing.dart';
 import '../data/history_import.dart';
 import '../data/membership.dart';
+import '../data/music_apps.dart';
 import '../data/now_playing.dart';
 import '../data/plan.dart';
 import '../data/stats.dart';
@@ -584,9 +585,55 @@ class _RecordingCard extends StatelessWidget {
                     icon: const Icon(Icons.notifications_active_outlined),
                     label: Text(context.t('phone.allow')),
                   ),
+            const SizedBox(height: 12),
+            Text(context.t('apps.title'), style: const TextStyle(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 2),
+            Text(context.t('apps.lead'), style: TextStyle(color: muted, fontSize: 13)),
+            const _RecordedApps(),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// A switch for each music app, on unless the user turned it off (data/music_apps.dart, read by MusicApps.kt)
+class _RecordedApps extends StatefulWidget {
+  const _RecordedApps();
+
+  @override
+  State<_RecordedApps> createState() => _RecordedAppsState();
+}
+
+class _RecordedAppsState extends State<_RecordedApps> {
+  Set<String>? _on;
+
+  @override
+  void initState() {
+    super.initState();
+    recordedApps().then((apps) {
+      if (mounted) setState(() => _on = apps);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final on = _on;
+    if (on == null) return const SizedBox(height: 8);
+    return Column(
+      children: [
+        for (final MapEntry(key: id, value: name) in musicApps.entries)
+          SwitchListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            title: Text(name),
+            value: on.contains(id),
+            onChanged: (value) async {
+              setState(() => value ? on.add(id) : on.remove(id));
+              await setRecorded(id, value);
+            },
+          ),
+      ],
     );
   }
 }

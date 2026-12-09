@@ -82,7 +82,7 @@ void main() {
   test('every text has both languages with the same sections and no semicolons in Turkish', () {
     for (final document in legalDocuments) {
       final json = jsonDecode(File('../legal/$document.json').readAsStringSync()) as Map<String, dynamic>;
-      expect(json['version'], matches(RegExp(r'^\d{4}-\d{2}-\d{2}$')));
+      expect(json['version'], matches(RegExp(r'^\d{4}-\d{2}-\d{2}(\.\d+)?$')));
       final tr = LegalText.fromJson(json, 'tr');
       final en = LegalText.fromJson(json, 'en');
       expect(tr.sections.length, en.sections.length, reason: document);

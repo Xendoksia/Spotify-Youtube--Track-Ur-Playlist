@@ -58,9 +58,9 @@ Songlog, telefonda ve bilgisayarda dinlediğin müziği kaydeder ve sana ait ist
 • Bilgisayar uygulamasıyla eşitleme: iki cihazdaki dinlemeler tek hesapta
 • Spotify'dan indirdiğin dinleme geçmişini içe aktarma (Premium)
 
-Spotify uygulamasıyla çalışır. Songlog, Spotify ile bağlantılı değildir ve Spotify tarafından onaylanmamıştır.
+Spotify, YouTube Music, Apple Music, Deezer ve diğer müzik uygulamalarıyla çalışır. Songlog bu servislerle bağlantılı değildir ve onlar tarafından onaylanmamıştır.
 Dinlemeler telefonun medya bilgisinden kaydedilir, bunun için bildirim erişimi istenir ve yalnızca çalan şarkının
-bilgisi okunur.
+bilgisi okunur. Hangi uygulamaların kaydedileceğini sen seçersin.
 ```
 
 **Uzun açıklama (EN)**
@@ -76,7 +76,7 @@ Songlog records the music you play on your phone and computer and turns it into 
 • Sync with the desktop app: plays from both devices in one account
 • Import the listening history you download from Spotify (Premium)
 
-Works with the Spotify app. Songlog is not affiliated with or endorsed by Spotify. Plays are recorded from the
+Works with Spotify, YouTube Music, Apple Music, Deezer and other music apps. Songlog is not affiliated with or endorsed by them. Plays are recorded from the
 phone's media information. For this the app asks for notification access and reads only the song that is playing.
 ```
 
@@ -97,11 +97,11 @@ phone's media information. For this the app asks for notification access and rea
 
 ```
 Giriş ekranında iki onay kutusunu işaretleyip herhangi bir Google hesabıyla giriş yapabilirsiniz. Yeni hesap
-ilk girişte açılır. Dinleme kaydı için telefonda Spotify ve bildirim erişimi gerekir. Kayıt olmadan da
+ilk girişte açılır. Dinleme kaydı için telefonda bir müzik uygulaması (Spotify, YouTube Music...) ve bildirim erişimi gerekir. Kayıt olmadan da
 istatistik ekranları boş olarak görülebilir.
 
 Tick the two boxes on the login screen and log in with any Google account. An account is created on the first
-login. Recording plays needs the Spotify app and notification access on the phone.
+login. Recording plays needs a music app (Spotify, YouTube Music...) and notification access on the phone.
 ```
 
 **Reklamlar**: Hayır (uygulamada reklam yok).

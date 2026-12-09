@@ -15,7 +15,7 @@ import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
-from playlist_tracker.music import artwork, listening
+from playlist_tracker.music import apps, artwork, listening
 
 POLL_SECONDS = 3
 # Spotify not seen for this long (closed, not between two songs): looked for less often, as nothing is
@@ -46,6 +46,8 @@ class Snapshot:
     playing: bool
     position_ms: int | None = None
     duration_ms: int | None = None
+    # The music app it plays in (music/apps.py)
+    app: str = "spotify"
 
     @property
     def key(self) -> str:
@@ -79,12 +81,17 @@ def _run_async(coroutine):
 
 
 async def _spotify_session():
+    """The session of the music app to follow (music/apps.py): among the apps recorded, the one playing, else the
+    first. Spotify keeps the name of the function, as it was the only app before."""
     if _local.manager is None:
         _local.manager = await SessionManager.request_async()
-    for session in _local.manager.get_sessions():
-        if "spotify" in (session.source_app_user_model_id or "").lower():
+    on = apps.recorded()
+    found = [session for session in _local.manager.get_sessions()
+             if apps.app_of(session.source_app_user_model_id) in on]
+    for session in found:
+        if session.get_playback_info().playback_status == Status.PLAYING:
             return session
-    return None
+    return found[0] if found else None
 
 
 async def _read_thumbnail() -> tuple[str, str, bytes] | None:
@@ -129,8 +136,10 @@ async def _read_media_session() -> Snapshot | None:
         if duration > 0:
             # The added time keeps growing when Windows misses an update, e.g. a song starting over on repeat
             position = min(position, duration)
-        return Snapshot(props.artist or "", props.title or "", props.album_title or "", playing, int(position),
-                        int(duration) if duration > 0 else None)
+        app = apps.app_of(session.source_app_user_model_id) or "spotify"
+        artist, title = apps.clean(app, props.artist or "", props.title or "")
+        return Snapshot(artist, title, props.album_title or "", playing, int(position),
+                        int(duration) if duration > 0 else None, app)
     return None
 
 
@@ -305,7 +314,7 @@ class LocalTracker:
             "key": snapshot.key, "artist": snapshot.artist, "name": snapshot.title,
             "album": snapshot.album, "played_at": listening.to_utc(started),
             "ms": listened_ms, "saved_ms": 0, "id": None, "position": snapshot.position_ms,
-            "duration": snapshot.duration_ms,
+            "duration": snapshot.duration_ms, "app": snapshot.app,
         }
 
     def _resumed(self, snapshot: Snapshot, now: float) -> dict | None:

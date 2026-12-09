@@ -39,7 +39,7 @@ class LegalTextsTest(unittest.TestCase):
     def test_every_text_has_both_languages_with_the_same_sections(self):
         for document in legal.DOCUMENTS:
             data = json.loads((ROOT / "legal" / f"{document}.json").read_text(encoding="utf-8"))
-            self.assertRegex(data["version"], r"^\d{4}-\d{2}-\d{2}$")
+            self.assertRegex(data["version"], r"^\d{4}-\d{2}-\d{2}(\.\d+)?$")
             self.assertEqual(len(data["tr"]["sections"]), len(data["en"]["sections"]), document)
             for section in data["tr"]["sections"]:
                 self.assertNotIn(";", " ".join(section["p"]), f"{document}: {section['h']}")

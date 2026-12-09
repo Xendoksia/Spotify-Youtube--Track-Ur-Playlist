@@ -17,8 +17,9 @@ import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 
 /**
- * What the Spotify app plays on the phone, read from its media session (the one its notification shows),
- * sent to Flutter as it changes. Needs notification access for MediaListener.
+ * What the music apps play on the phone (MusicApps), read from their media sessions (the ones their notifications
+ * show), sent to Flutter as it changes: the app playing now, else the one followed so far. Needs notification access
+ * for MediaListener.
  */
 class NowPlaying(private val context: Context, messenger: BinaryMessenger) : EventChannel.StreamHandler {
     companion object {
@@ -31,14 +32,15 @@ class NowPlaying(private val context: Context, messenger: BinaryMessenger) : Eve
     private val main = Handler(Looper.getMainLooper())
     private var events: EventChannel.EventSink? = null
     private var controller: MediaController? = null
+    private var watched: List<MediaController> = emptyList()
     private var listening = false
 
     private val sessionsChanged = MediaSessionManager.OnActiveSessionsChangedListener { follow(it) }
 
     private val callback = object : MediaController.Callback() {
-        override fun onMetadataChanged(metadata: MediaMetadata?) = send()
-        override fun onPlaybackStateChanged(state: PlaybackState?) = send()
-        override fun onSessionDestroyed() = follow(null)
+        override fun onMetadataChanged(metadata: MediaMetadata?) = pick()
+        override fun onPlaybackStateChanged(state: PlaybackState?) = pick()
+        override fun onSessionDestroyed() = refresh()
     }
 
     init {
@@ -112,19 +114,33 @@ class NowPlaying(private val context: Context, messenger: BinaryMessenger) : Eve
     private fun stop() {
         if (listening) sessions.removeOnActiveSessionsChangedListener(sessionsChanged)
         listening = false
-        controller?.unregisterCallback(callback)
+        watched.forEach { it.unregisterCallback(callback) }
+        watched = emptyList()
         controller = null
     }
 
-    /** Watch Spotify's session among the active ones, if it has one */
+    /** Watch the sessions of the apps recorded among the active ones */
     private fun follow(active: List<MediaController>?) {
-        val spotify = active?.firstOrNull { it.packageName == SPOTIFY }
-        if (spotify?.sessionToken != controller?.sessionToken) {
-            controller?.unregisterCallback(callback)
-            controller = spotify
-            spotify?.registerCallback(callback, main)
-        }
+        val allowed = MusicApps.known(active)
+        watched.filter { old -> allowed.none { it.sessionToken == old.sessionToken } }
+            .forEach { it.unregisterCallback(callback) }
+        allowed.filter { new -> watched.none { it.sessionToken == new.sessionToken } }
+            .forEach { it.registerCallback(callback, main) }
+        watched = allowed
+        pick()
+    }
+
+    private fun pick() {
+        controller = MusicApps.choose(context, watched, controller)
         send()
+    }
+
+    private fun refresh() {
+        try {
+            follow(if (listening) sessions.getActiveSessions(listener) else null)
+        } catch (_: SecurityException) {
+            follow(null)
+        }
     }
 
     private fun send() {
@@ -136,8 +152,11 @@ class NowPlaying(private val context: Context, messenger: BinaryMessenger) : Eve
         val playing = controller ?: return null
         val metadata = playing.metadata ?: return null
         val state = playing.playbackState
-        val title = metadata.getString(MediaMetadata.METADATA_KEY_TITLE) ?: return null
-        val artist = metadata.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: ""
+        val (artist, title) = MusicApps.clean(
+            MusicApps.idOf(playing),
+            metadata.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: "",
+            metadata.getString(MediaMetadata.METADATA_KEY_TITLE) ?: return null,
+        )
         val position = state?.position?.takeIf { it >= 0 && state.state != PlaybackState.STATE_NONE }
         // The position was read at lastPositionUpdateTime (time since boot); as wall clock time for Dart
         val positionAt = state?.lastPositionUpdateTime?.let {

@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-09",
+  "version": "2026-12-09.2",
   "tr": {
     "title": "Gizlilik Politikası ve KVKK Aydınlatma Metni",
     "updated": "Son güncelleme: 9 Aralık 2026",
@@ -15,7 +15,7 @@
         "h": "Hangi verileri işliyoruz",
         "p": [
           "Hesap bilgileri: e-posta adresin, adın ve Google ile girdiysen Google profil fotoğrafının adresi.",
-          "Dinleme kayıtları: dinlediğin şarkının adı, sanatçısı ve albümü, dinlediğin zaman ve süre, kaydın geldiği cihazın adı ve uygulamanın o cihaza verdiği kimlik. Spotify'dan indirip kendin yüklediğin dinleme geçmişi dosyaları da bu kapsama girer.",
+          "Dinleme kayıtları: dinlediğin şarkının adı, sanatçısı ve albümü, dinlediğin zaman ve süre, çaldığı müzik uygulaması, kaydın geldiği cihazın adı ve uygulamanın o cihaza verdiği kimlik. Spotify'dan indirip kendin yüklediğin dinleme geçmişi dosyaları da bu kapsama girer.",
           "Ayarlar: dil, tema, bildirim tercihlerin, Keşfet'te gizlediğin öneriler ve şarkıların çıkış yılları gibi uygulama ayarların. Uygulamanın eski sürümlerinde çalma listesi takibi kullandıysan o kayıtlar da saklanır.",
           "Arkadaşlar özelliği: kullanıcı adın, görünen adın, gizlilik seçimlerin, arkadaşlık isteklerin ve arkadaşların, engellediğin kişiler, arkadaşlarına gösterilen dinleme özetlerin, o an dinlediğin şarkı ve gönderdiğin ya da aldığın tepkiler. Bu veriler yalnızca bu özelliği kullanırsan oluşur.",
           "Satın alma bilgileri: planın (ücretsiz ya da Premium), üyelik tarihlerin, mağazanın verdiği sipariş ve satın alma numaraları. Kart bilgilerin bize hiç ulaşmaz, çünkü ödemeyi Google Play ya da Paddle alır.",
@@ -25,8 +25,8 @@
       {
         "h": "Cihazındaki izinler",
         "p": [
-          "Telefonda Songlog, çalan şarkıyı okuyabilmek için bildirim erişimi ister. Bu erişimle yalnızca Spotify'ın medya oturumundaki şarkı adı, sanatçı, albüm ve çalma süresi okunur. Başka uygulamaların bildirimleri okunmaz ve kaydedilmez.",
-          "Bilgisayarda aynı bilgi Windows'un medya oturumundan okunur. Bilgisayar uygulamasını hesap açmadan kullanırsan bütün verilerin yalnızca bilgisayarında kalır."
+          "Telefonda Songlog, çalan şarkıyı okuyabilmek için bildirim erişimi ister. Bu erişimle yalnızca müzik uygulamalarının (Spotify, YouTube Music, Apple Music, Deezer, SoundCloud, Amazon Music, Tidal ve Fizy) medya oturumundaki şarkı adı, sanatçı, albüm ve çalma süresi okunur. Başka uygulamaların bildirimleri okunmaz ve kaydedilmez. Hangi uygulamaların kaydedileceğini Hesap sayfasındaki kayıt ayarından seçebilirsin.",
+          "Bilgisayarda aynı bilgi Windows'un medya oturumundan okunur. Web tarayıcıları yalnızca ayarlardan açarsan kaydedilir. Bilgisayar uygulamasını hesap açmadan kullanırsan bütün verilerin yalnızca bilgisayarında kalır."
         ]
       },
       {
@@ -110,7 +110,7 @@
         "h": "What we collect",
         "p": [
           "Account details: your e-mail address, your name and, if you log in with Google, the address of your Google profile picture.",
-          "Plays: the title, artist and album of what you listen to, when and for how long, the name of the device it came from and the id the app gives that device. Spotify listening history files you download and import yourself are included.",
+          "Plays: the title, artist and album of what you listen to, when and for how long, the music app it played in, the name of the device it came from and the id the app gives that device. Spotify listening history files you download and import yourself are included.",
           "Settings: your language, theme, notification choices, the suggestions you hid in Discover and similar app settings, along with the release years of your songs. If you used playlist tracking in earlier versions, those records are kept too.",
           "Friends: your username, display name, privacy choices, friend requests and friends, the people you blocked, the listening summaries shown to your friends, the song you are playing now and the reactions you send or receive. These exist only if you use this feature.",
           "Purchases: your plan (free or Premium), membership dates and the order and purchase numbers the store gives. Your card details never reach us, because Google Play or Paddle takes the payment.",
@@ -120,8 +120,8 @@
       {
         "h": "Permissions on your device",
         "p": [
-          "On the phone, Songlog asks for notification access to read the song that is playing. With it, only the title, artist, album and playing time in Spotify's media session are read. Other apps' notifications are neither read nor stored.",
-          "On the computer, the same details are read from Windows' media session. If you use the desktop app without an account, all your data stays on your computer."
+          "On the phone, Songlog asks for notification access to read the song that is playing. With it, only the title, artist, album and playing time in the media session of music apps (Spotify, YouTube Music, Apple Music, Deezer, SoundCloud, Amazon Music, Tidal and Fizy) are read. Other apps' notifications are neither read nor stored. You choose which apps are recorded in the recording settings on the Account page.",
+          "On the computer, the same details are read from Windows' media session. Web browsers are recorded only if you turn them on in the settings. If you use the desktop app without an account, all your data stays on your computer."
         ]
       },
       {
