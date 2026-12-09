@@ -195,6 +195,21 @@ class Account:
             return ""
         return self._run(lambda: account.AccountClient().logout(), done, t("account.logging_out"))
 
+    def delete_account(self) -> dict:
+        """Delete the account and all its data on the server (public.delete_account), then end the session here as a
+        logout does. The plays recorded on this computer stay in its own database."""
+        def delete():
+            client = account.AccountClient()
+            client.rest("POST", "rpc/delete_account", {})
+            with account._session_lock:
+                client._forget()
+
+        def done(_):
+            AVATAR_PATH.unlink(missing_ok=True)
+            account.decided = False
+            return ""
+        return self._run(delete, done, t("data.deleting"))
+
     def check_now(self) -> dict:
         """Compare the plays here with the cloud's now and mend what differs."""
         def compare():

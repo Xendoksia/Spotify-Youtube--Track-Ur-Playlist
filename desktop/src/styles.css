@@ -19063,3 +19063,45 @@ button.discover-song-artist:hover {
   margin-bottom: 4px;
   font-size: 13px;
 }
+
+/* The account's data and its deletion, under its link on the account page (components/AccountData.tsx) */
+.account-data {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 2px 22px 18px;
+  font-size: 13px;
+}
+
+.account-data h3 {
+  margin: 10px 0 0;
+  font-size: 14px;
+}
+
+.account-data p {
+  margin: 0;
+  max-width: 620px;
+  line-height: 1.5;
+}
+
+.account-data-texts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+
+.account-data .danger-title {
+  margin-top: 16px;
+  color: var(--removed);
+}
+
+.button.danger {
+  border-color: var(--removed);
+  background: var(--removed);
+  color: #fff;
+}
+
+.button.danger:disabled {
+  opacity: 0.45;
+}

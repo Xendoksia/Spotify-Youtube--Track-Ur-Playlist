@@ -14,8 +14,8 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import parse_qs, urlparse
 
-from playlist_tracker.api import (detail, legal, listening, overview, premium, recommend, releases, search, sections,
-                                  settings, share, social, wrapped)
+from playlist_tracker.api import (data, detail, legal, listening, overview, premium, recommend, releases, search,
+                                  sections, settings, share, social, wrapped)
 from playlist_tracker.api.account import AVATAR_PATH, Account
 from playlist_tracker.core import i18n, plan
 from playlist_tracker.core.config import load_config
@@ -86,6 +86,9 @@ class Api:
             ("POST", "/api/account/verify-code"): lambda q, b: account.verify_code(b.get("email", ""), b.get("code", "")),
             ("POST", "/api/account/refresh"): lambda q, b: account.refresh(),
             ("POST", "/api/account/logout"): lambda q, b: account.logout(),
+            ("POST", "/api/account/delete"): lambda q, b: account.delete_account(),
+            ("GET", "/api/account/export-name"): lambda q, b: {"name": data.file_name()},
+            ("POST", "/api/account/export"): lambda q, b: data.export(b.get("path", "")),
             ("POST", "/api/account/sync"): lambda q, b: account.sync_now(),
             ("POST", "/api/account/check"): lambda q, b: account.check_now(),
             ("GET", "/api/social"): lambda q, b: social.page(),

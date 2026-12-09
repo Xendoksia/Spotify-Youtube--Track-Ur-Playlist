@@ -18,6 +18,7 @@ import '../theme/palette.dart';
 import '../widgets/cards.dart';
 import '../widgets/premium.dart';
 import '../widgets/format.dart';
+import 'account_data_screen.dart';
 import 'friends_screen.dart';
 
 /// The profile, as the desktop app's account page (pages/Account.tsx, canvas "profil sayfası" B): who listens and how
@@ -80,6 +81,11 @@ class AccountScreen extends StatelessWidget {
                   onTap: () => _sheet(context, _RecordingCard(nowPlaying: nowPlaying)),
                 ),
                 _Link(title: context.t('profile.import'), onTap: () => _sheet(context, _ImportCard(store: store))),
+                _Link(
+                  title: context.t('data.title'),
+                  onTap: () => Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => const AccountDataScreen())),
+                ),
                 _Link(
                   title: context.t('account.logout'),
                   color: palette.removed,

@@ -6,6 +6,7 @@
 import { createContext, CSSProperties, useCallback, useContext, useEffect, useState } from "react";
 import { get, imageUrl, post } from "../api";
 import Icon from "../components/Icon";
+import AccountDataPanel from "../components/AccountData";
 import { ConsentChecks } from "../components/Legal";
 import Logo from "../components/Logo";
 import { PlanCard, PlanCardData, ShowPremiumContext } from "../components/Premium";
@@ -310,6 +311,7 @@ function Profile({ data, page }: { data: AccountData; page: ProfilePage }) {
   const openSettings = useOpenSettings();
   const openFriendsSettings = useOpenFriendsSettings();
   const [checking, setChecking] = useState(false);
+  const [dataOpen, setDataOpen] = useState(false);
   const profile = data.profile!;
   const sync = data.sync!;
   return (
@@ -394,6 +396,10 @@ function Profile({ data, page }: { data: AccountData; page: ProfilePage }) {
           <button className="profile-link" disabled={data.busy} onClick={() => post("/api/account/refresh", {})}>
             <span>{t("account.refresh")}</span><span /><Icon name="sync" />
           </button>
+          <button className={`profile-link${dataOpen ? " open" : ""}`} onClick={() => setDataOpen(!dataOpen)}>
+            <span>{t("data.title")}</span><span /><Icon name="chevron" />
+          </button>
+          {dataOpen && <AccountDataPanel busy={data.busy} premium={Boolean(data.profile?.premium)} manage={manage} />}
           <button className="profile-link danger" disabled={data.busy} onClick={() => post("/api/account/logout", {})}>
             <span>{t("account.logout")}</span>
           </button>
