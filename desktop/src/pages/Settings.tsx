@@ -101,6 +101,33 @@ function ImportCard() {
   );
 }
 
+/** The artists and songs left out of the statistics (api/trust.py), each counted again with its button */
+function IgnoredCard({ hidden }: { hidden: boolean }) {
+  const { t } = useTexts();
+  const [items, setItems] = useState<{ kind: "artist" | "track"; key: string; name: string }[]>([]);
+  useEffect(() => {
+    if (!hidden) get<{ items: typeof items }>("/api/ignored").then((answer) => setItems(answer.items), () => {});
+  }, [hidden]);
+  const countAgain = (item: (typeof items)[number]) =>
+    post<{ items: typeof items }>("/api/ignored", { kind: item.kind, key: item.key, on: false })
+      .then((answer) => setItems(answer.items), () => {});
+  return (
+    <Card icon="hide" title={t("trust.ignored_title")} className="settings-card">
+      <p className="import-note muted">{t("trust.ignored_note")}</p>
+      {items.length === 0 && <p className="muted">{t("trust.ignored_empty")}</p>}
+      <ul className="ignored-list">
+        {items.map((item) => (
+          <li key={`${item.kind}:${item.key}`}>
+            <span className="ignored-kind muted">{t(item.kind === "artist" ? "trust.kind_artist" : "trust.kind_track")}</span>
+            <span className="ignored-name">{item.name}</span>
+            <button className="button" onClick={() => countAgain(item)}>{t("trust.count_again")}</button>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 export default function Settings({ hidden }: { hidden: boolean }) {
   const { t } = useTexts();
   const sidebar = useContext(NarrowContext);
@@ -144,6 +171,7 @@ export default function Settings({ hidden }: { hidden: boolean }) {
                   onChange={(checked) => setData({ ...data, autostart: checked })} />
         </Card>
         <ImportCard />
+        <IgnoredCard hidden={hidden} />
       </div>
       <div className="settings-footer">
         <span className="muted">{message}</span>

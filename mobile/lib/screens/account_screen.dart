@@ -20,6 +20,7 @@ import '../widgets/premium.dart';
 import '../widgets/format.dart';
 import 'account_data_screen.dart';
 import 'friends_screen.dart';
+import 'play_menu.dart';
 
 /// The profile, as the desktop app's account page (pages/Account.tsx, canvas "profil sayfası" B): who listens and how
 /// much, the membership with its days left and its stops, the devices with their share of the plays, and the
@@ -81,6 +82,12 @@ class AccountScreen extends StatelessWidget {
                   onTap: () => _sheet(context, _RecordingCard(nowPlaying: nowPlaying)),
                 ),
                 _Link(title: context.t('profile.import'), onTap: () => _sheet(context, _ImportCard(store: store))),
+                _Link(
+                  title: context.t('trust.ignored_title'),
+                  value: controller.ignored.isEmpty ? null : '${controller.ignored.length}',
+                  onTap: () => Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => const IgnoredScreen())),
+                ),
                 _Link(
                   title: context.t('data.title'),
                   onTap: () => Navigator.of(context)

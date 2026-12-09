@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/discover.dart';
+import '../data/ignored.dart';
 import '../data/plan.dart';
 import '../data/repository.dart';
 import '../data/releases.dart';
@@ -52,6 +53,13 @@ class AppController extends ChangeNotifier {
       await _prefs.setString(watchSetting, jsonEncode(watch));
       notifyListeners();
     }
+    if (data.containsKey(ignoredSetting)) {
+      final ignored = jsonEncode([for (final item in ignoredFrom(data[ignoredSetting])) item.toJson()]);
+      if (ignored != (_prefs.getString(ignoredSetting) ?? '[]')) {
+        await _prefs.setString(ignoredSetting, ignored);
+        notifyListeners();
+      }
+    }
     final fame = data[fameSetting];
     if (fame is String && fameBands.containsKey(fame) && fame != readFame(_prefs)) {
       await _prefs.setString(fameSetting, fame);
@@ -67,6 +75,27 @@ class AppController extends ChangeNotifier {
   }
 
   List<Hidden> get hidden => readHidden(_prefs);
+
+  /// The artists and songs not counted (data/ignored.dart), the same on every device
+  List<Ignored> get ignored {
+    try {
+      return ignoredFrom(jsonDecode(_prefs.getString(ignoredSetting) ?? '[]'));
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Leave an artist or a song out of the statistics, or count it again; kept with the other devices
+  Future<void> setIgnored(Ignored item, bool on) async {
+    final kept = [
+      for (final each in ignored)
+        if (each.kind != item.kind || each.key != item.key) each,
+      if (on) item,
+    ];
+    await _prefs.setString(ignoredSetting, jsonEncode([for (final each in kept) each.toJson()]));
+    notifyListeners();
+    await _save().catchError((_) {});
+  }
 
   String get fame => readFame(_prefs);
 
@@ -166,6 +195,7 @@ class AppController extends ChangeNotifier {
         hiddenSetting: hiddenJson(hidden),
         fameSetting: fame,
         watchSetting: watched,
+        ignoredSetting: [for (final item in ignored) item.toJson()],
       });
 
   Future<void> _apply(String? language, String? theme) async {

@@ -27,7 +27,12 @@ class PlayCache {
   /// Rows changed in the cloud: a new play is added and a changed one replaced
   void merge(Iterable<Map<String, dynamic>> changed) {
     for (final row in changed) {
-      rows[row['uid'] as String] = row;
+      // A play deleted on a device (deleted_at) leaves the cache
+      if (row['deleted_at'] != null) {
+        rows.remove(row['uid'] as String);
+      } else {
+        rows[row['uid'] as String] = row;
+      }
       final at = row['updated_at'] as String?;
       if (at != null && (newest == null || DateTime.parse(at).isAfter(DateTime.parse(newest!)))) newest = at;
     }

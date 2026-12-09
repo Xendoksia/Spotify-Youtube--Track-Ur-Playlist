@@ -42,7 +42,7 @@ def hours(start: datetime, end: datetime, db_path: Path = DB_PATH) -> list[int]:
     """The plays of each hour of the day (local time) in the period."""
     found = [0] * 24
     with listening.open_db(db_path) as db:
-        for (played_at,) in db.execute("SELECT played_at FROM listens WHERE played_at >= ? AND played_at < ?",
+        for (played_at,) in db.execute("SELECT played_at FROM counted WHERE played_at >= ? AND played_at < ?",
                                        listening._range(start, end)):
             found[listening.from_utc(played_at).astimezone().hour] += 1
     return found

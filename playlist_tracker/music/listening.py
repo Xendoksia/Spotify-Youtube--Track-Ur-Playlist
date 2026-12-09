@@ -13,7 +13,7 @@ from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from playlist_tracker.core.config import BASE_DIR
+from playlist_tracker.core.config import BASE_DIR, load_config
 
 DB_PATH = BASE_DIR / "listening.db"
 PERIODS = ("week", "month", "year", "all")
@@ -43,7 +43,31 @@ CREATE TABLE IF NOT EXISTS listens (
 CREATE INDEX IF NOT EXISTS listens_time ON listens (played_at);
 CREATE INDEX IF NOT EXISTS listens_track ON listens (track_key, played_at);
 CREATE INDEX IF NOT EXISTS listens_artist ON listens (artist_key);
+CREATE TABLE IF NOT EXISTS deleted_plays (
+    uid TEXT PRIMARY KEY,
+    synced INTEGER NOT NULL DEFAULT 0
+);
 """
+
+# The artists and songs the user asked not to count (a list of {kind: "artist" | "track", key, name}), kept with the
+# synced settings so every device leaves out the same. Statistics read the plays through the counted view, which
+# leaves them out. The plays stay recorded and listed, so taking one off the list counts it again.
+IGNORED_KEY = "IGNORED"
+
+
+def ignored() -> list[dict]:
+    return [item for item in load_config().get(IGNORED_KEY) or []
+            if isinstance(item, dict) and item.get("kind") in ("artist", "track") and item.get("key")]
+
+
+def _counted(db: sqlite3.Connection) -> None:
+    """The view statistics read: the plays without the artists and songs not counted."""
+    db.execute("CREATE TEMP TABLE IF NOT EXISTS ignored (kind TEXT NOT NULL, key TEXT NOT NULL)")
+    db.execute("DELETE FROM temp.ignored")
+    db.executemany("INSERT INTO temp.ignored VALUES (?, ?)", [(item["kind"], item["key"]) for item in ignored()])
+    db.execute("CREATE TEMP VIEW IF NOT EXISTS counted AS SELECT * FROM main.listens "
+               "WHERE artist_key NOT IN (SELECT key FROM temp.ignored WHERE kind = 'artist') "
+               "AND track_key NOT IN (SELECT key FROM temp.ignored WHERE kind = 'track')")
 
 
 @contextmanager
@@ -55,6 +79,7 @@ def open_db(db_path: Path = DB_PATH) -> Iterator[sqlite3.Connection]:
         db.row_factory = sqlite3.Row
         db.executescript(SCHEMA)
         _migrate(db)
+        _counted(db)
         with db:
             yield db
     finally:
@@ -128,7 +153,7 @@ def credited(artist: str, known: set[str]) -> list[str]:
 
 
 def _artist_names(db: sqlite3.Connection) -> list[tuple[str, str]]:
-    return [(r[0], r[1]) for r in db.execute("SELECT DISTINCT artist, artist_key FROM listens")]
+    return [(r[0], r[1]) for r in db.execute("SELECT DISTINCT artist, artist_key FROM counted")]
 
 
 def artist_keys(artist_key: str, db_path: Path = DB_PATH) -> list[str]:
@@ -176,7 +201,7 @@ def artist_name(artist_key: str, db_path: Path = DB_PATH) -> str | None:
 def credited_artists(db_path: Path = DB_PATH) -> list[dict]:
     """Every artist with their plays, collaborations counted for each artist they credit, most played first."""
     with open_db(db_path) as db:
-        rows = db.execute("SELECT artist, artist_key, track_key FROM listens").fetchall()
+        rows = db.execute("SELECT artist, artist_key, track_key FROM counted").fetchall()
     solo = known_artists(r[0] for r in rows)
     artists: dict[str, dict] = {}
     for artist, _, track in rows:
@@ -279,10 +304,17 @@ def mark_all_unsynced(db_path: Path = DB_PATH) -> None:
 
 def merge_remote(plays: list[dict], db_path: Path = DB_PATH) -> int:
     """Store plays recorded on other devices; return how many were new. A play already here keeps the longest
-    listening time."""
+    listening time. A play deleted on another device (deleted_at) is deleted here too, and one deleted here does
+    not come back."""
     added = 0
     with open_db(db_path) as db:
         for play in plays:
+            if play.get("deleted_at"):
+                db.execute("DELETE FROM listens WHERE uid = ?", (play["uid"],))
+                db.execute("INSERT OR IGNORE INTO deleted_plays (uid, synced) VALUES (?, 1)", (play["uid"],))
+                continue
+            if db.execute("SELECT 1 FROM deleted_plays WHERE uid = ?", (play["uid"],)).fetchone():
+                continue
             if db.execute("SELECT 1 FROM listens WHERE uid = ?", (play["uid"],)).fetchone():
                 db.execute("UPDATE listens SET ms_played = MAX(COALESCE(ms_played, 0), ?) WHERE uid = ?",
                            (play["ms_played"] or 0, play["uid"]))
@@ -291,9 +323,28 @@ def merge_remote(plays: list[dict], db_path: Path = DB_PATH) -> int:
     return added
 
 
+def delete_play(uid: str, db_path: Path = DB_PATH) -> bool:
+    """Delete a play here and note it, so the next sync deletes it on the other devices; True if it was here."""
+    with open_db(db_path) as db:
+        gone = db.execute("DELETE FROM listens WHERE uid = ?", (uid,)).rowcount > 0
+        if gone:
+            db.execute("INSERT OR REPLACE INTO deleted_plays (uid, synced) VALUES (?, 0)", (uid,))
+    return gone
+
+
+def unsent_deletions(limit: int, db_path: Path = DB_PATH) -> list[str]:
+    with open_db(db_path) as db:
+        return [row[0] for row in db.execute("SELECT uid FROM deleted_plays WHERE synced = 0 LIMIT ?", (limit,))]
+
+
+def mark_deletions_sent(uids: list[str], db_path: Path = DB_PATH) -> None:
+    with open_db(db_path) as db:
+        db.executemany("UPDATE deleted_plays SET synced = 1 WHERE uid = ?", [(uid,) for uid in uids])
+
+
 def first_play(db_path: Path = DB_PATH) -> datetime | None:
     with open_db(db_path) as db:
-        first = db.execute("SELECT MIN(played_at) FROM listens").fetchone()[0]
+        first = db.execute("SELECT MIN(played_at) FROM counted").fetchone()[0]
     return from_utc(first).astimezone() if first else None
 
 
@@ -388,9 +439,9 @@ def summary(start: datetime, end: datetime, db_path: Path = DB_PATH) -> dict:
         row = dict(db.execute(
             "SELECT COUNT(*) AS plays, COALESCE(SUM(ms_played), 0) / 60000 AS minutes, "
             "COUNT(DISTINCT track_key) AS tracks "
-            "FROM listens WHERE played_at >= ? AND played_at < ?", _range(start, end)).fetchone())
+            "FROM counted WHERE played_at >= ? AND played_at < ?", _range(start, end)).fetchone())
         known = known_artists(name for name, _ in _artist_names(db))
-        names = [r[0] for r in db.execute("SELECT DISTINCT artist FROM listens WHERE played_at >= ? AND played_at < ?",
+        names = [r[0] for r in db.execute("SELECT DISTINCT artist FROM counted WHERE played_at >= ? AND played_at < ?",
                                           _range(start, end))]
     row["artists"] = _credited_count(names, known)
     return row
@@ -404,11 +455,11 @@ def summary_by(start: datetime, end: datetime, bucket: str, db_path: Path = DB_P
                    for r in db.execute(
             "SELECT strftime(?, played_at, 'localtime') AS bucket, COUNT(*) AS plays, "
             "COALESCE(SUM(ms_played), 0) / 60000 AS minutes, COUNT(DISTINCT track_key) AS tracks "
-            "FROM listens WHERE played_at >= ? AND played_at < ? GROUP BY bucket", (pattern, *_range(start, end)))}
+            "FROM counted WHERE played_at >= ? AND played_at < ? GROUP BY bucket", (pattern, *_range(start, end)))}
         known = known_artists(name for name, _ in _artist_names(db))
         names: dict[str, set[str]] = {}
         for bucket, artist in db.execute(
-                "SELECT DISTINCT strftime(?, played_at, 'localtime'), artist FROM listens "
+                "SELECT DISTINCT strftime(?, played_at, 'localtime'), artist FROM counted "
                 "WHERE played_at >= ? AND played_at < ?", (pattern, *_range(start, end))):
             names.setdefault(bucket, set()).add(artist)
     for bucket, values in buckets.items():
@@ -424,7 +475,7 @@ def top_tracks(start: datetime, end: datetime, limit: int = 10, artist_key: str 
         return [dict(r) for r in db.execute(
             "SELECT track_key AS key, MAX(name) AS name, MAX(artist) AS artist, MAX(album) AS album, "
             "COUNT(*) AS plays, COALESCE(SUM(ms_played), 0) / 60000 AS minutes, MAX(played_at) AS last_played "
-            f"FROM listens WHERE played_at >= ? AND played_at < ? AND {where} "
+            f"FROM counted WHERE played_at >= ? AND played_at < ? AND {where} "
             "GROUP BY track_key ORDER BY plays DESC, SUM(ms_played) DESC, last_played DESC LIMIT ?",
             (*_range(start, end), *params, limit))]
 
@@ -433,7 +484,7 @@ def rank_history(key: str, ends: list[datetime], db_path: Path = DB_PATH) -> lis
     """The track's place among all tracks, how many tracks there were and its own plays, counting the plays before
     each of the moments in ends (in order), ranked as top_tracks ranks them; None before its first play."""
     with open_db(db_path) as db:
-        rows = db.execute("SELECT track_key, played_at, COALESCE(ms_played, 0) FROM listens ORDER BY played_at").fetchall()
+        rows = db.execute("SELECT track_key, played_at, COALESCE(ms_played, 0) FROM counted ORDER BY played_at").fetchall()
     # Per track: plays, milliseconds and last play so far, compared as top_tracks orders them
     tallies: dict[str, list] = {}
     places: list[tuple[int, int, int] | None] = []
@@ -465,7 +516,7 @@ def top_albums(start: datetime, end: datetime, limit: int = 10, artist_key: str 
             "SELECT artist_key, LOWER(album) AS album_lower, MAX(artist) AS artist, MAX(album) AS album, "
             "MAX(name) AS name, COUNT(*) AS plays, COALESCE(SUM(ms_played), 0) / 60000 AS minutes, "
             "MAX(played_at) AS last_played "
-            "FROM listens WHERE played_at >= ? AND played_at < ? AND COALESCE(album, '') != '' "
+            "FROM counted WHERE played_at >= ? AND played_at < ? AND COALESCE(album, '') != '' "
             f"AND {where} "
             "GROUP BY artist_key, LOWER(album) ORDER BY plays DESC, SUM(ms_played) DESC, last_played DESC LIMIT ?",
             (*_range(start, end), *params, limit))]
@@ -476,7 +527,7 @@ def top_artists(start: datetime, end: datetime, limit: int = 10, db_path: Path =
     it credits (credited), not as an artist of its own."""
     with open_db(db_path) as db:
         solo = known_artists(name for name, _ in _artist_names(db))
-        rows = db.execute("SELECT artist, track_key, COALESCE(ms_played, 0), played_at FROM listens "
+        rows = db.execute("SELECT artist, track_key, COALESCE(ms_played, 0), played_at FROM counted "
                           "WHERE played_at >= ? AND played_at < ?", _range(start, end)).fetchall()
     artists: dict[str, dict] = {}
     for artist, track, ms, played_at in rows:
@@ -496,7 +547,7 @@ def first_in(start: datetime, end: datetime, track_key: str | None = None, db_pa
     """The time of the period's first play, or of one track's first play in it."""
     where, params = ("track_key = ?", (track_key,)) if track_key else ("1", ())
     with open_db(db_path) as db:
-        row = db.execute(f"SELECT MIN(played_at) FROM listens WHERE played_at >= ? AND played_at < ? AND {where}",
+        row = db.execute(f"SELECT MIN(played_at) FROM counted WHERE played_at >= ? AND played_at < ? AND {where}",
                          (*_range(start, end), *params)).fetchone()
     return row[0] if row else None
 
@@ -508,7 +559,7 @@ def running_totals(start: datetime, end: datetime, keys: list[str], buckets: lis
     pattern = "%Y-%m-%d" if bucket == "day" else "%Y-%m"
     with open_db(db_path) as db:
         solo = known_artists(name for name, _ in _artist_names(db))
-        rows = db.execute("SELECT artist, played_at FROM listens WHERE played_at >= ? AND played_at < ?",
+        rows = db.execute("SELECT artist, played_at FROM counted WHERE played_at >= ? AND played_at < ?",
                           _range(start, end)).fetchall()
     per = {k: dict.fromkeys(buckets, 0) for k in keys}
     for artist, played_at in rows:
@@ -528,10 +579,10 @@ def _first_heard(start: datetime, end: datetime, column: str, fields: str, db_pa
     """Tracks or artists whose very first recorded play falls in the period, most played first."""
     with open_db(db_path) as db:
         return [dict(r) for r in db.execute(
-            f"WITH firsts AS (SELECT {column} AS key, MIN(played_at) AS first_played FROM listens GROUP BY {column}) "
+            f"WITH firsts AS (SELECT {column} AS key, MIN(played_at) AS first_played FROM counted GROUP BY {column}) "
             f"SELECT l.{column} AS key, {fields}, COUNT(*) AS plays, "
             "COALESCE(SUM(l.ms_played), 0) / 60000 AS minutes, MIN(f.first_played) AS first_played "
-            f"FROM listens l JOIN firsts f ON f.key = l.{column} "
+            f"FROM counted l JOIN firsts f ON f.key = l.{column} "
             "WHERE f.first_played >= ? AND f.first_played < ? AND l.played_at >= ? AND l.played_at < ? "
             f"GROUP BY l.{column} ORDER BY plays DESC, SUM(l.ms_played) DESC, first_played DESC", _range(start, end) * 2)]
 
@@ -545,7 +596,7 @@ def new_artists(start: datetime, end: datetime, db_path: Path = DB_PATH) -> list
     """Artists whose very first recorded play falls in the period, most played in it first; a collaboration counts
     for the artists it credits (credited), not as an artist of its own."""
     with open_db(db_path) as db:
-        rows = db.execute("SELECT artist, track_key, COALESCE(ms_played, 0), played_at FROM listens").fetchall()
+        rows = db.execute("SELECT artist, track_key, COALESCE(ms_played, 0), played_at FROM counted").fetchall()
     known = known_artists(r[0] for r in rows)
     since, until = _range(start, end)
     firsts: dict[str, str] = {}
@@ -578,7 +629,7 @@ def forgotten(days: int = 30, min_plays: int = 3, limit: int = 10, now: datetime
         return [dict(r) for r in db.execute(
             "SELECT track_key AS key, MAX(name) AS name, MAX(artist) AS artist, MAX(album) AS album, "
             "COUNT(*) AS plays, COALESCE(SUM(ms_played), 0) / 60000 AS minutes, MAX(played_at) AS last_played "
-            "FROM listens WHERE played_at >= ? GROUP BY track_key HAVING plays >= ? AND last_played < ? "
+            "FROM counted WHERE played_at >= ? GROUP BY track_key HAVING plays >= ? AND last_played < ? "
             "ORDER BY plays DESC, SUM(ms_played) DESC, last_played DESC LIMIT ?", (first, min_plays, lately, limit))]
 
 
@@ -589,10 +640,10 @@ def diversity(start: datetime, end: datetime, db_path: Path = DB_PATH) -> dict:
     with open_db(db_path) as db:
         row = dict(db.execute(
             "SELECT COUNT(*) AS plays, COUNT(DISTINCT track_key) AS tracks "
-            "FROM listens WHERE played_at >= ? AND played_at < ?", period).fetchone())
+            "FROM counted WHERE played_at >= ? AND played_at < ?", period).fetchone())
         row["new"] = db.execute(
-            "WITH firsts AS (SELECT track_key, MIN(played_at) AS first_played FROM listens GROUP BY track_key) "
-            "SELECT COUNT(*) FROM listens l JOIN firsts f USING (track_key) "
+            "WITH firsts AS (SELECT track_key, MIN(played_at) AS first_played FROM counted GROUP BY track_key) "
+            "SELECT COUNT(*) FROM counted l JOIN firsts f USING (track_key) "
             "WHERE l.played_at >= ? AND l.played_at < ? AND f.first_played >= ? AND f.first_played < ?",
             period * 2).fetchone()[0]
     # Artists as the rankings count them, a collaboration for the artists it credits
@@ -605,7 +656,7 @@ def artist_days(start: datetime, end: datetime, db_path: Path = DB_PATH) -> list
     """Plays per local day ('%Y-%m-%d') and artist in the period: (day, artist_key, plays)."""
     with open_db(db_path) as db:
         return [tuple(r) for r in db.execute(
-            "SELECT strftime('%Y-%m-%d', played_at, 'localtime') AS day, artist_key, COUNT(*) FROM listens "
+            "SELECT strftime('%Y-%m-%d', played_at, 'localtime') AS day, artist_key, COUNT(*) FROM counted "
             "WHERE played_at >= ? AND played_at < ? GROUP BY day, artist_key ORDER BY day", _range(start, end))]
 
 
@@ -623,12 +674,12 @@ def milestones(db_path: Path = DB_PATH) -> list[dict]:
     an artist who now has MET_PLAYS plays was first heard, and the start of recording. Each has kind ("total",
     "artist", "track", "met", "start"), at (UTC text), count, and for artists and tracks name, artist, key."""
     with open_db(db_path) as db:
-        signature = (str(db_path), *db.execute("SELECT COUNT(*), MAX(id) FROM listens").fetchone())
+        signature = (str(db_path), *db.execute("SELECT COUNT(*), MAX(id) FROM counted").fetchone())
         cached = _milestones.get(str(db_path))
         # Worked out again only when plays were added or changed
         if cached and cached[0] == signature:
             return cached[1]
-        rows = db.execute("SELECT played_at, artist_key, artist, track_key, name FROM listens ORDER BY played_at").fetchall()
+        rows = db.execute("SELECT played_at, artist_key, artist, track_key, name FROM counted ORDER BY played_at").fetchall()
     found: list[dict] = []
     if rows:
         found.append({"kind": "start", "at": rows[0]["played_at"], "count": 0})
@@ -686,7 +737,7 @@ def heard_before(moment: datetime, column: str, db_path: Path = DB_PATH) -> set[
     """Tracks or artists ("track_key" / "artist_key") with a play before the moment."""
     _check_column(column)
     with open_db(db_path) as db:
-        return {row[0] for row in db.execute(f"SELECT DISTINCT {column} FROM listens WHERE played_at < ?",
+        return {row[0] for row in db.execute(f"SELECT DISTINCT {column} FROM counted WHERE played_at < ?",
                                              (to_utc(moment),))}
 
 
@@ -698,7 +749,7 @@ def ranks(start: datetime, end: datetime, column: str, db_path: Path = DB_PATH) 
     _check_column(column)
     with open_db(db_path) as db:
         rows = db.execute(
-            f"SELECT {column} FROM listens WHERE played_at >= ? AND played_at < ? "
+            f"SELECT {column} FROM counted WHERE played_at >= ? AND played_at < ? "
             f"GROUP BY {column} ORDER BY COUNT(*) DESC, SUM(ms_played) DESC, MAX(played_at) DESC", _range(start, end))
         return {row[0]: index for index, row in enumerate(rows, start=1)}
 
@@ -710,7 +761,7 @@ def timeline(start: datetime, end: datetime, bucket: str, column: str | None = N
     where, params = _filter(column, key, db_path) if column else ("1", ())
     with open_db(db_path) as db:
         return {r[0]: r[1] for r in db.execute(
-            "SELECT strftime(?, played_at, 'localtime') AS bucket, COUNT(*) FROM listens "
+            "SELECT strftime(?, played_at, 'localtime') AS bucket, COUNT(*) FROM counted "
             f"WHERE played_at >= ? AND played_at < ? AND {where} GROUP BY bucket",
             (pattern, *_range(start, end), *params))}
 
@@ -750,7 +801,7 @@ def detail(column: str, key: str, db_path: Path = DB_PATH) -> dict | None:
             "LOWER(MAX(album)) AS album_lower, "
             "COUNT(*) AS plays, COALESCE(SUM(ms_played), 0) / 60000 AS minutes, COUNT(DISTINCT track_key) AS tracks, "
             "MIN(played_at) AS first_played, MAX(played_at) AS last_played "
-            f"FROM listens WHERE {where}", params).fetchone()
+            f"FROM counted WHERE {where}", params).fetchone()
     return dict(row) if row and row["plays"] else None
 
 
@@ -758,7 +809,7 @@ def artist_titles(artist_key: str, db_path: Path = DB_PATH) -> set[str]:
     """The album and track names heard from one artist."""
     with open_db(db_path) as db:
         where, params = _artist_where(artist_key, db_path)
-        rows = db.execute(f"SELECT DISTINCT album, name FROM listens WHERE {where}", params).fetchall()
+        rows = db.execute(f"SELECT DISTINCT album, name FROM counted WHERE {where}", params).fetchall()
     return {title for row in rows for title in row if title}
 
 
@@ -769,7 +820,7 @@ def hours(start: datetime, end: datetime, column: str | None = None, key: str | 
     counts_by_hour = [0] * 24
     with open_db(db_path) as db:
         for hour, count in db.execute(
-                "SELECT CAST(strftime('%H', played_at, 'localtime') AS INTEGER), COUNT(*) FROM listens "
+                "SELECT CAST(strftime('%H', played_at, 'localtime') AS INTEGER), COUNT(*) FROM counted "
                 f"WHERE played_at >= ? AND played_at < ? AND {where} GROUP BY 1", (*_range(start, end), *params)):
             counts_by_hour[hour] = count
     return counts_by_hour
@@ -816,7 +867,7 @@ def days_with_artists(db_path: Path = DB_PATH) -> list[tuple[date, str]]:
     """Each local day with each artist played on it, for runs of one genre."""
     with open_db(db_path) as db:
         return [(date.fromisoformat(r[0]), r[1]) for r in db.execute(
-            "SELECT DISTINCT date(played_at, 'localtime'), artist_key FROM listens") if r[0]]
+            "SELECT DISTINCT date(played_at, 'localtime'), artist_key FROM counted") if r[0]]
 
 
 def streak(today: date | None = None, db_path: Path = DB_PATH) -> dict:
@@ -826,7 +877,7 @@ def streak(today: date | None = None, db_path: Path = DB_PATH) -> dict:
     today = today or datetime.now().date()
     with open_db(db_path) as db:
         days = {date.fromisoformat(r[0]) for r in db.execute(
-            "SELECT DISTINCT date(played_at, 'localtime') FROM listens") if r[0]}
+            "SELECT DISTINCT date(played_at, 'localtime') FROM counted") if r[0]}
     current, played, start = current_run(days, today)
     longest = before = run = 0
     last = None

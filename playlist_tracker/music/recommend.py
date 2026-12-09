@@ -126,7 +126,8 @@ def seeds(now: datetime | None = None, limit: int = SEEDS, db_path: Path = DB_PA
     days, and a collaboration counts for the artists it credits."""
     now = now or datetime.now(timezone.utc)
     with listening.open_db(db_path) as db:
-        rows = db.execute("SELECT artist, played_at FROM listens").fetchall()
+        # Artists and songs not counted (listening.IGNORED_KEY) are no seeds, but still count as heard
+        rows = db.execute("SELECT artist, played_at FROM counted").fetchall()
     solo = listening.known_artists(row[0] for row in rows)
     artists: dict[str, dict] = {}
     for artist, played_at in rows:
@@ -414,7 +415,7 @@ def song_seeds(now: datetime | None = None, limit: int = SONG_SEEDS, db_path: Pa
     """The songs played most lately that the song model knows, {key, name, weight}, weighed as seeds() does."""
     now = now or datetime.now(timezone.utc)
     with listening.open_db(db_path) as db:
-        rows = db.execute("SELECT artist, name, played_at FROM listens").fetchall()
+        rows = db.execute("SELECT artist, name, played_at FROM counted").fetchall()
     found: dict[str, dict] = {}
     for artist, name, played_at in rows:
         age = max(0.0, (now - listening.from_utc(played_at)).total_seconds() / 86400)

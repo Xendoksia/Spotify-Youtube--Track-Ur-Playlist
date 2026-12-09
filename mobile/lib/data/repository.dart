@@ -32,7 +32,8 @@ class Repository {
     final user = _db.auth.currentUser!.id;
     var cache = await PlayCache.load(user);
     cache.merge(await _changedPlays(cache.since));
-    final count = await _db.from('plays').count(CountOption.exact);
+    // Plays deleted on a device stay as rows marked deleted: the cache drops them and the count leaves them out
+    final count = await _db.from('plays').count(CountOption.exact).isFilter('deleted_at', null);
     if (count != cache.rows.length) {
       cache = PlayCache(user)..merge(await _changedPlays(null));
     }
@@ -68,6 +69,15 @@ class Repository {
     }
   }
 
+  /// Mark a play deleted in the cloud, so every device drops it with its next load (as the desktop app's
+  /// sync.push_deletions); the row stays, so a device sending the play again does not bring it back
+  Future<void> deletePlay(String uid) async {
+    await _db.from('plays').update({'deleted_at': DateTime.now().toUtc().toIso8601String()}).eq('uid', uid);
+    final cache = await PlayCache.load(_db.auth.currentUser!.id);
+    cache.rows.remove(uid);
+    await cache.save();
+  }
+
   /// Plays sent in one request, as the desktop app's sync.BATCH
   static const importBatch = 500;
 
@@ -77,7 +87,7 @@ class Repository {
         .from('plays')
         .select(
           'uid,device_id,device_name,played_at,source,artist,name,album,ms_played,'
-          'updated_at',
+          'updated_at,deleted_at',
         );
     if (since != null) query = query.gte('updated_at', since);
     return query.order('updated_at').order('uid').range(from, to);

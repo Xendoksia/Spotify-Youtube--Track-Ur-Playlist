@@ -1,8 +1,10 @@
 /** The Recently played tab: recording on or off, the song Spotify plays now, and the last plays grouped by day,
  * each opening its song's page (api/listening.py). The list has no covers, as in the Tk window. */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { get, post } from "../api";
+import { useDialogs } from "../components/Dialog";
+import Icon from "../components/Icon";
 import Picture from "../components/Picture";
 import { ListSkeleton } from "../components/Skeleton";
 import { useTexts } from "../i18n";
@@ -16,8 +18,66 @@ interface RecentData {
     date: string;
     title: string;
     summary: string;
-    plays: { id: number; key: string; time: string; title: string; subtitle: string; length: string }[];
+    plays: Play[];
   }[];
+}
+
+interface Play {
+  id: number;
+  uid: string;
+  key: string;
+  artist_key: string;
+  artist: string;
+  /** False when its artist or song is on the list not counted (api/trust.py) */
+  counted: boolean;
+  time: string;
+  title: string;
+  subtitle: string;
+  length: string;
+}
+
+/** What can be done with a play: delete it, or leave its song or artist out of the statistics (or count it again) */
+function PlayMenu({ play, ignoredTracks, ignoredArtists, onClose }: {
+  play: Play; ignoredTracks: Set<string>; ignoredArtists: Set<string>; onClose: () => void;
+}) {
+  const { t } = useTexts();
+  const dialogs = useDialogs();
+  const menu = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const away = (event: MouseEvent) => !menu.current?.contains(event.target as Node) && onClose();
+    const key = (event: KeyboardEvent) => event.key === "Escape" && onClose();
+    window.addEventListener("mousedown", away);
+    window.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("mousedown", away);
+      window.removeEventListener("keydown", key);
+    };
+  }, [onClose]);
+  const trackOff = ignoredTracks.has(play.key);
+  const artistOff = ignoredArtists.has(play.artist_key);
+  const ignore = (kind: "track" | "artist", key: string, name: string, on: boolean) => {
+    onClose();
+    post("/api/ignored", { kind, key, name, on }).catch(() => {});
+  };
+  const remove = async () => {
+    onClose();
+    if (await dialogs.confirm(t("trust.confirm_title"), t("trust.confirm_text", { title: play.title }))) {
+      post("/api/plays/delete", { uid: play.uid }).catch(() => {});
+    }
+  };
+  return (
+    <div className="play-menu" role="menu" ref={menu} onClick={(event) => event.stopPropagation()}>
+      <button role="menuitem" onClick={() => ignore("track", play.key, `${play.artist} – ${play.title}`, !trackOff)}>
+        <Icon name="hide" />{t(trackOff ? "trust.count_track" : "trust.ignore_track")}
+      </button>
+      <button role="menuitem" onClick={() => ignore("artist", play.artist_key, play.artist, !artistOff)}>
+        <Icon name="artists" />{t(artistOff ? "trust.count_artist" : "trust.ignore_artist")}
+      </button>
+      <button role="menuitem" className="danger" onClick={remove}>
+        <Icon name="delete" />{t("trust.delete_play")}
+      </button>
+    </div>
+  );
 }
 
 function NowCard() {
@@ -52,12 +112,17 @@ export default function Recent({ hidden }: { hidden: boolean }) {
   const open = useOpenDetail()!;
   const now = useNowPlaying();
   const [data, setData] = useState<RecentData | null>(null);
+  const [menu, setMenu] = useState<number | null>(null);
+  const [ignored, setIgnored] = useState<{ kind: string; key: string }[]>([]);
   // Set at once on a click, before the next ask for what plays tells the backend's answer
   const [recording, setRecording] = useState<boolean | null>(null);
 
   const load = useCallback(() => {
     get<RecentData>("/api/recent").then(setData, () => {});
+    get<{ items: { kind: string; key: string }[] }>("/api/ignored").then((answer) => setIgnored(answer.items), () => {});
   }, []);
+  const ignoredTracks = new Set(ignored.filter((item) => item.kind === "track").map((item) => item.key));
+  const ignoredArtists = new Set(ignored.filter((item) => item.kind === "artist").map((item) => item.key));
   useEffect(load, [load]);
   useEffect(() => window.tracker.onEvent((message) => {
     if (message.event === "plays" || message.event === "synced") load();
@@ -97,14 +162,24 @@ export default function Recent({ hidden }: { hidden: boolean }) {
             </header>
             <ol className="recent-list">
               {day.plays.map((play) => (
-                <li key={play.id} className="recent-row clickable" title={`${play.title}\n${play.subtitle}`}
-                    onClick={() => open("track_key", play.key)}>
+                <li key={play.id} className={`recent-row clickable${play.counted ? "" : " not-counted"}`}
+                    title={`${play.title}\n${play.subtitle}`} onClick={() => open("track_key", play.key)}>
                   <span className="recent-time">{play.time}</span>
                   <div className="recent-text">
                     <span className="recent-title">{play.title}</span>
                     <span className="muted">{play.subtitle}</span>
                   </div>
+                  {play.counted ? <span /> : <span className="recent-tag">{t("trust.not_counted")}</span>}
                   <span className="recent-length">{play.length}</span>
+                  <button className={`icon-button recent-more${menu === play.id ? " open" : ""}`}
+                          aria-label={t("trust.menu")} title={t("trust.menu")}
+                          onClick={(event) => { event.stopPropagation(); setMenu(menu === play.id ? null : play.id); }}>
+                    <Icon name="more" />
+                  </button>
+                  {menu === play.id && (
+                    <PlayMenu play={play} ignoredTracks={ignoredTracks} ignoredArtists={ignoredArtists}
+                              onClose={() => setMenu(null)} />
+                  )}
                 </li>
               ))}
             </ol>

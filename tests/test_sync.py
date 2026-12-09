@@ -73,16 +73,26 @@ class FakeClient:
     def __init__(self, rows=None):
         self.rows = rows or []
         self.sent = []
+        self.patched = []
 
     def rest(self, method, path, payload=None, prefer=None):
         if method == "POST":
             self.sent.extend(payload)
             return None
+        if method == "PATCH":
+            self.patched.append((path, payload))
+            return None
+        rows = self.rows
+        # deleted_at=is.null / not.is.null, as PostgREST filters them
+        if "deleted_at=is.null" in path:
+            rows = [row for row in rows if not row.get("deleted_at")]
+        elif "deleted_at=not.is.null" in path:
+            rows = [row for row in rows if row.get("deleted_at")]
         offset = re.search(r"offset=(\d+)", path)
         if not offset:
-            return self.rows
+            return rows
         offset = int(offset.group(1))
-        return self.rows[offset:offset + sync.BATCH]
+        return rows[offset:offset + sync.BATCH]
 
 
 class SyncTest(ListeningTestCase):

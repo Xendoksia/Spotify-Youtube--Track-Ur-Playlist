@@ -31,7 +31,8 @@ BATCH = 500
 OVERLAP = timedelta(minutes=2)
 
 # Settings that follow the user to every device; the others (tray, autostart, credentials) belong to a computer
-SYNCED_SETTINGS = ("LANGUAGE", "THEME", "DISCOVER_HIDDEN", "DISCOVER_FAME", "RELEASES_WATCH")
+# IGNORED: the artists and songs not counted (listening.IGNORED_KEY), the same on every device
+SYNCED_SETTINGS = ("LANGUAGE", "THEME", "DISCOVER_HIDDEN", "DISCOVER_FAME", "RELEASES_WATCH", "IGNORED")
 
 # The outcome of the last sync, for the account page: at (local time), sent, received, error
 last: dict = {}
@@ -69,12 +70,23 @@ def push(client: account.AccountClient, user_id: str) -> int:
         sent += len(plays)
 
 
+def push_deletions(client: account.AccountClient) -> int:
+    """Mark the plays deleted here as deleted in the cloud, so the other devices drop them; return how many."""
+    sent = 0
+    while uids := listening.unsent_deletions(CHECK_BATCH):
+        stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+        client.rest("PATCH", f"plays?uid=in.({','.join(uids)})", {"deleted_at": stamp}, "return=minimal")
+        listening.mark_deletions_sent(uids)
+        sent += len(uids)
+    return sent
+
+
 def pull(client: account.AccountClient) -> int:
     """Fetch plays of other devices changed since the last fetch; return how many were new here."""
     device_id, _ = device()
     since, changed_since = _since_query("SYNC_PULLED")
     added, offset, newest = 0, 0, since
-    query = "select=uid,device_id,played_at,source,artist,name,album,ms_played,updated_at" \
+    query = "select=uid,device_id,played_at,source,artist,name,album,ms_played,updated_at,deleted_at" \
             f"&device_id=neq.{device_id}&order=updated_at,uid&limit={BATCH}{changed_since}"
     while True:
         rows = client.rest("GET", f"plays?{query}&offset={offset}") or []
@@ -93,11 +105,13 @@ CHECK_EVERY = timedelta(days=1)
 CHECK_BATCH = 100
 
 
-def cloud_uids(client: account.AccountClient) -> set[str]:
-    """The ids of every play of the account in the cloud."""
+def cloud_uids(client: account.AccountClient, deleted: bool = False) -> set[str]:
+    """The ids of every play of the account in the cloud, or of every play deleted there."""
     uids, offset = set(), 0
+    alive = "not.is.null" if deleted else "is.null"
     while True:
-        rows = client.rest("GET", f"plays?select=uid&order=uid&limit={BATCH}&offset={offset}") or []
+        rows = client.rest("GET", f"plays?select=uid&deleted_at={alive}&order=uid&limit={BATCH}"
+                                  f"&offset={offset}") or []
         uids.update(row["uid"] for row in rows)
         if len(rows) < BATCH:
             return uids
@@ -110,6 +124,11 @@ def check(client: account.AccountClient, user_id: str) -> dict:
     kept here once (listening._insert), so it stays only in the cloud: counted as "twice". The outcome is kept in
     config.json (SYNC_CHECK) for the account page."""
     here, cloud = listening.all_uids(), cloud_uids(client)
+    # Plays deleted on another device while this one missed the change go here too
+    gone = here & cloud_uids(client, deleted=True)
+    if gone:
+        listening.merge_remote([{"uid": uid, "deleted_at": True} for uid in gone])
+        here -= gone
     missing_there = here - cloud
     if missing_there:
         listening.mark_unsynced(missing_there)
@@ -119,7 +138,7 @@ def check(client: account.AccountClient, user_id: str) -> dict:
     for start in range(0, len(missing_here), CHECK_BATCH):
         ids = ",".join(missing_here[start:start + CHECK_BATCH])
         rows = client.rest("GET", "plays?select=uid,device_id,played_at,source,artist,name,album,ms_played"
-                                  f"&uid=in.({ids})") or []
+                                  f"&deleted_at=is.null&uid=in.({ids})") or []
         fetched += listening.merge_remote([{**row, "device": row["device_id"]} for row in rows])
     result = {"at": datetime.now().astimezone().isoformat(), "cloud": len(cloud), "here": len(here) + fetched,
               "sent": len(missing_there), "fetched": fetched, "twice": len(missing_here) - fetched}
@@ -250,6 +269,10 @@ def sync_now() -> dict:
         save_config(config)
     client = account.AccountClient()
     sent = push(client, user["id"])
+    try:
+        push_deletions(client)
+    except Exception:  # the deleted_at column missing (before its migration): the deletions wait for the next sync
+        pass
     received = pull(client)
     push_settings(client, user["id"])
     settings = pull_settings(client)

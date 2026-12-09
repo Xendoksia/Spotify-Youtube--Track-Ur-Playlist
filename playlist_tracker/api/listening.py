@@ -57,6 +57,9 @@ def recent() -> dict:
     """The last plays, newest first, under day headings with the whole day's totals."""
     today = datetime.now().astimezone().date()
     days: list[dict] = []
+    ignored = listening.ignored()
+    ignored_tracks = {item["key"] for item in ignored if item["kind"] == "track"}
+    ignored_artists = {item["key"] for item in ignored if item["kind"] == "artist"}
     for play in listening.recent_plays(RECENT_COUNT):
         moment = listening.from_utc(play["played_at"]).astimezone()
         if not days or days[-1]["date"] != moment.date():
@@ -68,7 +71,10 @@ def recent() -> dict:
                                    + ([duration_text(totals["minutes"])] if totals["minutes"] else []))
             days.append({"date": day, "title": day_title(day, today), "summary": summary, "plays": []})
         days[-1]["plays"].append({
-            "id": play["id"], "key": play["track_key"], "time": f"{moment:%H:%M}", "title": play["name"],
+            "id": play["id"], "uid": play["uid"], "key": play["track_key"], "artist_key": play["artist_key"],
+            "artist": play["artist"], "counted": play["track_key"] not in ignored_tracks
+            and play["artist_key"] not in ignored_artists,
+            "time": f"{moment:%H:%M}", "title": play["name"],
             "subtitle": "  ·  ".join(part for part in (play["artist"], play["album"]) if part),
             "length": format_length(play["ms_played"]),
         })

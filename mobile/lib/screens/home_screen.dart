@@ -34,6 +34,9 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final DataStore _store;
+  late final AppController _controller;
+
+  void _ignoredChanged() => _store.ignore(_controller.ignored);
   final _nowPlaying = NowPlaying();
 
   /// The statistics page's color, which the bottom bar takes while that page is shown
@@ -57,6 +60,10 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     super.initState();
     final controller = AppScope.read(context);
     _store = DataStore(controller.repository);
+    // What is not counted, from here or another device's settings, reaches the statistics at once
+    _controller = controller;
+    _store.ignore(controller.ignored);
+    controller.addListener(_ignoredChanged);
     _sending = Timer.periodic(const Duration(minutes: 1), (_) => _sendPlays());
     _nowPlaying.addListener(_songChanged);
     WidgetsBinding.instance.addObserver(this);
@@ -190,6 +197,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
 
   @override
   void dispose() {
+    _controller.removeListener(_ignoredChanged);
     WidgetsBinding.instance.removeObserver(this);
     showPremium.removeListener(_openOffer);
     WrappedNotice.feedTapped.removeListener(_openFeed);

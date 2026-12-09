@@ -22,6 +22,8 @@ import 'discoveries.dart';
 import 'genre_cards.dart';
 import 'listening_chart.dart';
 import 'period_bar.dart';
+import '../../data/ignored.dart';
+import '../play_menu.dart';
 import 'search_screen.dart';
 import 'share_screen.dart';
 import 'top_list_screen.dart';
@@ -482,11 +484,14 @@ class _ListeningScreenState extends State<ListeningScreen> {
       gap,
       SectionCard(
         title: context.t('stats.recent'),
+        // Every play, also those not counted, each with its menu when held (play_menu.dart)
         child: _RecentPlays(
-          plays: all,
+          plays: withinReach(widget.store.allPlays, floor),
+          ignored: widget.store.ignored,
           shown: _recentShown,
           onMore: () => setState(() => _recentShown += recentStep),
           onTap: (play) => openDetail(context, widget.store, DetailTarget.track(play)),
+          onHold: (play) => showPlayMenu(context, widget.store, play),
         ),
       ),
     ];
@@ -633,8 +638,19 @@ class _RecentPlays extends StatelessWidget {
   final int shown;
   final VoidCallback onMore;
   final void Function(Play play) onTap;
+  final void Function(Play play) onHold;
 
-  const _RecentPlays({required this.plays, required this.shown, required this.onMore, required this.onTap});
+  /// What is not counted: those plays are drawn faint with a word saying so
+  final List<Ignored> ignored;
+
+  const _RecentPlays({
+    required this.plays,
+    required this.ignored,
+    required this.shown,
+    required this.onMore,
+    required this.onTap,
+    required this.onHold,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -653,9 +669,12 @@ class _RecentPlays extends StatelessWidget {
           for (final play in dayPlays)
             InkWell(
               onTap: () => onTap(play),
+              onLongPress: () => onHold(play),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
+                child: Opacity(
+                  opacity: isIgnored(play, ignored) ? 0.5 : 1,
+                  child: Row(
                   children: [
                     SizedBox(
                       width: 48,
@@ -675,7 +694,13 @@ class _RecentPlays extends StatelessWidget {
                         ],
                       ),
                     ),
+                    if (isIgnored(play, ignored))
+                      Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: Text(context.t('trust.not_counted'), style: TextStyle(color: muted, fontSize: 12)),
+                      ),
                   ],
+                  ),
                 ),
               ),
             ),
