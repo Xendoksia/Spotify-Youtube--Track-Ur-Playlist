@@ -45,6 +45,17 @@ class PlayRecorder(private val context: Context, private val listener: Component
         @Volatile
         var recordedKey: String? = null
 
+        /** The recorder running in MediaListener, asked to look at the sessions again (poke) */
+        @Volatile
+        var running: PlayRecorder? = null
+
+        /** Look at the active sessions again: Honor holds back session events in the background and a new session
+         * (YouTube Music opens one per song) can go unnoticed. Called by the mini player while the app is open and by
+         * ListenerKeeper's job */
+        fun poke() {
+            running?.let { recorder -> recorder.main.post { recorder.refresh() } }
+        }
+
         /** Told when a play is stored (NowPlaying sends the mini player the change) */
         @Volatile
         var onRecorded: (() -> Unit)? = null
@@ -84,6 +95,7 @@ class PlayRecorder(private val context: Context, private val listener: Component
     private val ticker = Runnable { tick() }
 
     fun start() {
+        running = this
         try {
             sessions.addOnActiveSessionsChangedListener(sessionsChanged, listener, main)
             follow(sessions.getActiveSessions(listener))
@@ -93,6 +105,7 @@ class PlayRecorder(private val context: Context, private val listener: Component
     }
 
     fun stop() {
+        if (running === this) running = null
         tick()
         finish()
         sessions.removeOnActiveSessionsChangedListener(sessionsChanged)

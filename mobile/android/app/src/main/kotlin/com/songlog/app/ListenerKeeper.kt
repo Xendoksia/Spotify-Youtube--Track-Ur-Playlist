@@ -56,6 +56,7 @@ class ListenerKeeper : JobService() {
 
     override fun onStartJob(params: JobParameters?): Boolean {
         revive(this)
+        PlayRecorder.poke()
         WrappedNotice.check(this)
         ReleaseNotice.check(this)
         WeekNotice.check(this)

@@ -90,7 +90,8 @@ class NowPlaying(private val context: Context, messenger: BinaryMessenger) : Eve
     private val poll = object : Runnable {
         override fun run() {
             if (events == null) return
-            pick()
+            refresh()
+            PlayRecorder.poke()
             main.postDelayed(this, POLL_MS)
         }
     }
