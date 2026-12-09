@@ -32,12 +32,29 @@ def save_icon(path: Path) -> None:
     images[-1].save(path, sizes=[(size, size) for size in ICON_SIZES], append_images=images[:-1])
 
 
+def same_icon(one: Path, other: Path) -> bool:
+    """Whether two icon files draw the same pixels at every size, as each save packs them a little differently."""
+    from PIL import Image, ImageChops
+    try:
+        first, second = Image.open(one), Image.open(other)
+        for size in ICON_SIZES:
+            first.size = second.size = (size, size)
+            if ImageChops.difference(first.convert("RGBA"), second.convert("RGBA")).getbbox():
+                return False
+        return True
+    except (OSError, KeyError, ValueError):  # missing, or a size it does not have
+        return False
+
+
 def make_icon():
     BUILD_DIR.mkdir(exist_ok=True)
     icon = BUILD_DIR / "icon.ico"
     save_icon(icon)
-    # The window's icon (desktop/package.json, desktop/electron/main.ts): the same file
-    save_icon(ROOT / "desktop" / "assets" / "icon.ico")
+    # The window's icon (desktop/package.json, desktop/electron/main.ts): the same file, written only when the
+    # drawing changed, so a build does not leave it changed in git
+    window_icon = ROOT / "desktop" / "assets" / "icon.ico"
+    if not same_icon(icon, window_icon):
+        shutil.copyfile(icon, window_icon)
     return icon
 
 
