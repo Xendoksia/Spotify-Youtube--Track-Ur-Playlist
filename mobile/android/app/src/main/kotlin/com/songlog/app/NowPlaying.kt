@@ -24,6 +24,7 @@ import io.flutter.plugin.common.MethodChannel
 class NowPlaying(private val context: Context, messenger: BinaryMessenger) : EventChannel.StreamHandler {
     companion object {
         const val SPOTIFY = "com.spotify.music"
+        private const val POLL_MS = 2_000L
     }
 
     private val store = PlayStore(context)
@@ -84,13 +85,26 @@ class NowPlaying(private val context: Context, messenger: BinaryMessenger) : Eve
 
     private fun hasAccess() = ListenerKeeper.hasAccess(context)
 
+    /** Read again every 2 seconds while the app listens: Honor holds back the sessions' events while the app is in the
+     * background, so the last one told can be stale (a song paused at its start while it plays on) */
+    private val poll = object : Runnable {
+        override fun run() {
+            if (events == null) return
+            pick()
+            main.postDelayed(this, POLL_MS)
+        }
+    }
+
     override fun onListen(arguments: Any?, sink: EventChannel.EventSink?) {
         events = sink
         PlayRecorder.onRecorded = { main.post { send() } }
         start()
+        main.removeCallbacks(poll)
+        main.postDelayed(poll, POLL_MS)
     }
 
     override fun onCancel(arguments: Any?) {
+        main.removeCallbacks(poll)
         stop()
         PlayRecorder.onRecorded = null
         events = null
