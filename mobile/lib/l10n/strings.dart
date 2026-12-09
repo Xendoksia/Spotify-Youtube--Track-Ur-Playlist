@@ -1291,8 +1291,10 @@ const _strings = <String, Map<String, String>>{
     'phone.allow': 'Give access',
     'phone.allowed': 'Access given',
     'phone.ask': 'Record the songs played on this phone?',
-    'phone.ask_text': 'To record your songs even while the app is closed, give it notification access. On some '
-        'phones also allow it to run in the background in the battery settings.',
+    'phone.ask_text': 'With notification access Songlog reads only the title, artist, album and playing time of '
+        'what Spotify plays, even while the app is closed. It reads no other app\'s notifications. The plays go to '
+        'your account and your statistics are counted from them. On some phones also allow it to run in the '
+        'background in the battery settings.',
     'phone.later': 'Later',
   },
   'tr': {
@@ -2577,8 +2579,10 @@ const _strings = <String, Map<String, String>>{
     'phone.allow': 'Erişim ver',
     'phone.allowed': 'Erişim verildi',
     'phone.ask': 'Bu telefonda çalınan şarkılar kaydedilsin mi?',
-    'phone.ask_text': 'Şarkıların uygulama kapalıyken de kaydedilmesi için bildirim erişimi ver. Bazı telefonlarda '
-        'pil ayarlarından arka planda çalışmasına da izin vermen gerekir.',
+    'phone.ask_text': 'Songlog bildirim erişimiyle, uygulama kapalıyken de yalnızca Spotify\'da çalanın adını, '
+        'sanatçısını, albümünü ve süresini okur. Başka uygulamaların bildirimlerini okumaz. Dinlemeler hesabına '
+        'gönderilir ve istatistiklerin bunlardan hesaplanır. Bazı telefonlarda pil ayarlarından arka planda '
+        'çalışmasına da izin vermen gerekir.',
     'phone.later': 'Sonra',
   },
 };
