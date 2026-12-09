@@ -30,9 +30,9 @@ class CleanTest(unittest.TestCase):
 
     def test_mashups_and_medleys_are_not_songs(self):
         for title in ("Numb x In The End Mashup", "Linkin Park Mash-Up (Official)", "90s Medley", "Summer MEGAMIX 2026",
-                      "Best Mashups"):
+                      "Best Mashups", "Starset x Breaking Benjamin - Monster", "Numb × Faint", "Numb vs. Faint"):
             self.assertTrue(skipped("ytmusic", title), title)
-        for title in ("Numb", "Mashed Potatoes", "Starset x Breaking Benjamin - Monster"):
+        for title in ("Numb", "Mashed Potatoes", "Xenia", "Remix (Extended)", "Lux Aeterna", "Versus"):
             self.assertFalse(skipped("ytmusic", title), title)
         self.assertFalse(skipped("spotify", "Numb x In The End Mashup"))
 

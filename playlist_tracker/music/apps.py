@@ -53,7 +53,9 @@ _DASH_TAIL = re.compile(rf"\s+[-–—~]\s+((?:{_NOISE})(?:\s+(?:{_NOISE}))*)\s*
 _WORD_TAIL = re.compile(r"\s+(lyrics?|mash-?up|official\s+video|music\s+video)\s*$", re.IGNORECASE)
 _PIPE = re.compile(r"\s*[|｜]\s*.*$")
 # Not a song but songs stitched together: never recorded
-_STITCHED = re.compile(r"\b(mash-?ups?|medley|megamix)\b", re.IGNORECASE)
+# also two songs or bands joined with "x" or "vs" ("Starset x Breaking Benjamin - Monster"), which in a video app
+# is a mashup far more often than a real duet
+_STITCHED = re.compile(r"\b(mash-?ups?|medley|megamix|vs\.?)(?!\w)|\s[x×]\s", re.IGNORECASE)
 
 
 def skipped(app: str | None, title: str) -> bool:

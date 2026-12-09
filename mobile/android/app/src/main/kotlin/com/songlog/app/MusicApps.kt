@@ -62,7 +62,7 @@ object MusicApps {
     private val dashTail = Regex("(?U)\\s+[-–—~]\\s+((?:$NOISE)(?:\\s+(?:$NOISE))*)\\s*$", options)
     private val wordTail = Regex("\\s+(lyrics?|mash-?up|official\\s+video|music\\s+video)\\s*$", options)
     private val pipe = Regex("\\s*[|｜]\\s*.*$")
-    private val stitched = Regex("\\b(mash-?ups?|medley|megamix)\\b", options)
+    private val stitched = Regex("\\b(mash-?ups?|medley|megamix|vs\\.?)(?!\\w)|\\s[x×]\\s", options)
 
     /** Whether a video app plays a mashup, medley or megamix, which is not one song and is not recorded, as the
      * desktop app's apps.skipped. Spotify's tracks are real releases and always count. */
