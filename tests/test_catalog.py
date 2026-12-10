@@ -29,6 +29,11 @@ class CatalogTest(unittest.TestCase):
         with mock.patch.object(artwork, "_search", return_value=answers(("Supercell", "Yoru to Ao"))):
             self.assertIs(artwork.in_catalog("supercell", "夜と青 - Yoru to Ao"), True)
 
+    def test_a_dash_left_in_front_of_the_second_name_is_dropped(self):
+        with mock.patch.object(artwork, "_search", return_value=answers(("EGOIST", "All Alone with You (TV Edit)"))):
+            self.assertIs(artwork.in_catalog("EGOIST", "All Alone With You -TV Edit - - All Alone With You (TV Edit)"),
+                          True)
+
     def test_offline_is_not_known_and_an_answer_is_kept(self):
         with mock.patch.object(artwork, "_search", side_effect=OSError("offline")):
             self.assertIsNone(artwork.in_catalog("A", "B"))

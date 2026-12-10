@@ -21,6 +21,10 @@ void main() {
   test('a romanized title after the dash counts too', () {
     expect(titleForms('夜と青 - Yoru to Ao'), ['夜と青', 'Yoru to Ao']);
     expect(titleForms('Numb (Live)'), ['Numb']);
+    expect(titleForms('All Alone With You -TV Edit - - All Alone With You (TV Edit)'), [
+      'All Alone With You -TV Edit',
+      'All Alone With You',
+    ]);
     expect(isThisSong('supercell', '夜と青 - Yoru to Ao', [
       {'artist': {'name': 'Supercell'}, 'title': 'Yoru to Ao'},
     ]), isTrue);

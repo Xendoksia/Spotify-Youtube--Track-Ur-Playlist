@@ -22,7 +22,8 @@ String plainTitle(String name) {
 /// part after the dash too, as Deezer may know the song by either (the desktop app's _title_forms)
 List<String> titleForms(String name) {
   final dash = name.indexOf(' - ');
-  final rest = dash < 0 ? '' : plainTitle(name.substring(dash + 3));
+  // "-TV Edit - - All Alone With You (TV Edit)" leaves a dash in front of the second name
+  final rest = dash < 0 ? '' : plainTitle(name.substring(dash + 3).replaceFirst(RegExp(r'^[\s\-–—]+'), ''));
   return {plainTitle(name), if (rest.isNotEmpty) rest}.toList();
 }
 

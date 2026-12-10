@@ -132,7 +132,8 @@ def _plain_title(name: str) -> str:
 def _title_forms(name: str) -> list[str]:
     """The plain title and, for a title such as "夜と青 - Yoru to Ao" (a video app's original and romanized names), the
     part after the dash too, as the catalog may know the song by either."""
-    rest = name.split(" - ", 1)[1:]
+    # "-TV Edit - - All Alone With You (TV Edit)" leaves a dash in front of the second name
+    rest = [re.sub(r"^[\s\-–—]+", "", part) for part in name.split(" - ", 1)[1:]]
     return list(dict.fromkeys([_plain_title(name)] + [_plain_title(part) for part in rest if _plain_title(part)]))
 
 
