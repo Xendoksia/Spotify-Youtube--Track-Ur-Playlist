@@ -303,9 +303,11 @@ class LocalTracker:
             # What a video app plays counts only when Deezer knows it as a song; offline it is recorded
             if play.get("app") not in (None, "spotify") and artwork.in_catalog(play["artist"], play["name"]) is False:
                 play["id"] = 0  # 0: not stored, and not asked again for this play
+                play["not_song"] = True  # the mini player says it is not counted
+                self.version += 1
                 return
             if play.get("app") not in (None, "spotify"):
-                play["artist"] = artwork.catalog_artist(play["artist"], play["name"])
+                play["artist"], play["name"] = artwork.catalog_names(play["artist"], play["name"])
             play["id"] = listening.record_local(play) or 0  # 0: already recorded
             play["saved_ms"] = play["ms"]
             save_cover(play)

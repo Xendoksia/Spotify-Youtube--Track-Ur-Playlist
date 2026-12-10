@@ -54,6 +54,9 @@ class Song {
   /// The same key as the plays', so the song's page can be found
   String get trackKey => '${textKey(artist)}|${textKey(title)}';
 
+  /// Recorded but left out when sent, as Deezer does not know it as a song (a video app's)
+  bool get notSong => NowPlaying.notSongs.contains(trackKey);
+
   /// Where the song is now: between two updates from Android it keeps going
   int? positionAtTime(DateTime now) {
     var at = position;
@@ -72,6 +75,11 @@ class NowPlaying extends ChangeNotifier with WidgetsBindingObserver {
   bool hasAccess = false;
   Song? song;
 
+  /// The songs recorded this time the app runs and left out when sent, as Deezer does not know them as songs, so the
+  /// mini player says they are not counted instead of recorded
+  static final notSongs = <String>{};
+  static final _notSongsChanged = ValueNotifier(0);
+
   /// Done once the first look at the access is over, so hasAccess can be trusted
   late final Future<void> checked;
   StreamSubscription<dynamic>? _subscription;
@@ -82,6 +90,7 @@ class NowPlaying extends ChangeNotifier with WidgetsBindingObserver {
       song = event == null ? null : Song.fromMap(event as Map<Object?, Object?>);
       notifyListeners();
     }, onError: (_) {});
+    _notSongsChanged.addListener(notifyListeners);
     checked = _checkAccess();
   }
 
@@ -129,12 +138,22 @@ class NowPlaying extends ChangeNotifier with WidgetsBindingObserver {
       if (known == true) real.add(play);
       if (known == false) dropped.add(play);
     }
-    if (dropped.isNotEmpty) await _methods.invokeMethod('markSynced', dropped);
+    if (dropped.isNotEmpty) {
+      await _methods.invokeMethod('markSynced', dropped);
+      notSongs.addAll([for (final play in dropped) '${textKey('${play['artist']}')}|${textKey('${play['name']}')}']);
+      _notSongsChanged.value++;
+    }
     plays = real;
     if (plays.isEmpty) return 0;
     final (deviceId, deviceName) = await device();
     await client.from('plays').upsert([
       for (final play in plays)
+        // A song found under the names in a fan upload's title goes with Deezer's names, and a collaboration Deezer
+        // knows under its main artist with commas, as Spotify lists it
+        if ((play['app'] as String? ?? 'spotify') == 'spotify'
+            ? (play['artist'], play['name'])
+            : catalogNames('${play['artist']}', '${play['name']}')
+          case (final artist, final name))
         {
           'user_id': user.id,
           'uid': play['uid'],
@@ -142,11 +161,8 @@ class NowPlaying extends ChangeNotifier with WidgetsBindingObserver {
           'device_name': deviceName,
           'played_at': play['played_at'],
           'source': source,
-          // A collaboration Deezer knows under its main artist goes with commas, as Spotify lists it
-          'artist': (play['app'] as String? ?? 'spotify') == 'spotify'
-              ? play['artist']
-              : catalogArtist('${play['artist']}', '${play['name']}'),
-          'name': play['name'],
+          'artist': artist,
+          'name': name,
           'album': play['album'],
           'ms_played': play['ms_played'],
           'app': play['app'] ?? 'spotify',
@@ -194,6 +210,7 @@ class NowPlaying extends ChangeNotifier with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _notSongsChanged.removeListener(notifyListeners);
     _subscription?.cancel();
     super.dispose();
   }

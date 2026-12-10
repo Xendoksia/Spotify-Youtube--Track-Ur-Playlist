@@ -16,6 +16,7 @@ export interface NowPlaying {
     artist: string;
     album: string;
     recorded: boolean;
+    not_song?: boolean;
     position: number | null;
     duration: number | null;
     listened: string;

@@ -137,35 +137,62 @@ def _title_forms(name: str) -> list[str]:
     return list(dict.fromkeys([_plain_title(name)] + [_plain_title(part) for part in rest if _plain_title(part)]))
 
 
-# What in_catalog found, by song key, while the app runs, and the songs found only under their main artist
+# What in_catalog found, by song key, while the app runs, the songs found only under their main artist and the songs
+# found under the artist and title written in the video's title, with Deezer's names for them
 _catalog: dict[str, bool] = {}
 _under_main: set[str] = set()
+_renamed: dict[str, tuple[str, str]] = {}
 
 # How video apps list several artists in one name: "supercell & Hideyuki Fukasawa", "A, B & C", "A x B", "A feat. B"
 _VIDEO_SEPARATORS = re.compile(r",|&| x | feat\.? | ft\.? ", flags=re.IGNORECASE)
 
+# Someone else singing or playing the song: its title names the real song, which must not be counted for it
+_NOT_THE_SONG = re.compile(r"\b(cover|karaoke|reaction|tutorial)\b", flags=re.IGNORECASE)
+
+
+def _title_songs(name: str) -> list[tuple[str, str]]:
+    """The artist and title a video's title names when a fan channel uploaded it: "LiSA - Homura (Lyrics)" or
+    "「Homura (炎) - LiSA」KAN/ENG LYRICS" under the channel's name, read both ways round."""
+    if _NOT_THE_SONG.search(name):
+        return []
+    quoted = re.search(r"[「『](.+?)[」』]", name)
+    parts = [part.strip() for part in (quoted.group(1) if quoted else name).split(" - ", 1)]
+    if len(parts) < 2 or not all(parts):
+        return []
+    return [(parts[0], parts[1]), (parts[1], parts[0])]
+
+
+def _song_key(artist: str, name: str) -> str:
+    return key(artist) + "|" + key(_plain_title(name))
+
 
 def in_catalog(artist: str, name: str) -> bool | None:
     """Whether a song is a real release, found at Deezer under its artist and title (without version notes): what a
-    video app plays must be, or it is not recorded. None when Deezer could not be asked (offline), so the caller
-    decides; the phone's data/catalog.dart asks the same."""
-    song = key(artist) + "|" + key(_plain_title(name))
+    video app plays must be, or it is not recorded. When the artist is a fan channel, the artist and title written
+    in the video's title are tried too. None when Deezer could not be asked (offline), so the caller decides; the
+    phone's data/catalog.dart asks the same."""
+    song = _song_key(artist, name)
     if song in _catalog:
         return _catalog[song]
+    # (who to search, the titles to search, whether it comes from the video's title)
+    tries = [(who, _title_forms(name), False) for who in name_variants(artist)]
+    tries += [(who, _title_forms(title), True) for found_artist, title in _title_songs(name)
+              for who in name_variants(found_artist)]
     try:
         found = False
-        titles = _title_forms(name)
-        wanted = {key(title) for title in titles}
         # The exact search finds nothing now and then where a plain one does, as for the covers
-        for who in name_variants(artist):
+        for who, titles, from_title in tries:
+            wanted = {key(title) for title in titles}
             for title in titles:
                 for query in (f'artist:"{who}" track:"{title}"', f"{who} {title}"):
-                    results = _search("/search", query)
-                    if any(key((result.get("artist") or {}).get("name", "")) == key(who)
-                           and wanted & {key(form) for form in _title_forms(result.get("title") or "")}
-                           for result in results):
+                    match = next((result for result in _search("/search", query)
+                                  if key((result.get("artist") or {}).get("name", "")) == key(who)
+                                  and wanted & {key(form) for form in _title_forms(result.get("title") or "")}), None)
+                    if match:
                         found = True
-                        if who != artist:
+                        if from_title:
+                            _renamed[song] = (match["artist"]["name"], match.get("title") or title)
+                        elif who != artist:
                             _under_main.add(song)
                         break
                 if found:
@@ -178,13 +205,17 @@ def in_catalog(artist: str, name: str) -> bool | None:
     return found
 
 
-def catalog_artist(artist: str, name: str) -> str:
-    """The artist name to store for a video app's song in_catalog found: one Deezer knows only under its main artist
-    is a collaboration and gets commas as Spotify lists it ("supercell, Hideyuki Fukasawa"), so it is credited the
-    same way, while a band found by its whole name such as "Simon & Garfunkel" keeps it."""
-    if key(artist) + "|" + key(_plain_title(name)) not in _under_main:
-        return artist
-    return ", ".join(part.strip() for part in _VIDEO_SEPARATORS.split(artist) if part.strip()) or artist
+def catalog_names(artist: str, name: str) -> tuple[str, str]:
+    """The artist and title to store for a video app's song in_catalog found: one found under the names in the
+    video's title gets Deezer's ("LiSA", "homura") rather than the fan channel's, and one Deezer knows only under its
+    main artist is a collaboration and gets commas as Spotify lists it ("supercell, Hideyuki Fukasawa"), so it is
+    credited the same way, while a band found by its whole name such as "Simon & Garfunkel" keeps it."""
+    song = _song_key(artist, name)
+    if song in _renamed:
+        return _renamed[song]
+    if song not in _under_main:
+        return artist, name
+    return ", ".join(part.strip() for part in _VIDEO_SEPARATORS.split(artist) if part.strip()) or artist, name
 
 
 def _find_cover(artist: str, name: str) -> str | None:

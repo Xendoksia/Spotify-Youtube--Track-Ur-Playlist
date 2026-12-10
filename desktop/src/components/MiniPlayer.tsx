@@ -143,7 +143,7 @@ function NowPlayingView({ now, from, close, openTrack }: {
         </div>
         <span className="now-view-state">
           {stateText(t, playing)}  ·  {t("mini.heard", { listened: play.listened })}
-          {play.recorded ? t("mini.recorded") : ""}
+          {play.recorded ? t("mini.recorded") : play.not_song ? t("mini.not_song") : ""}
         </span>
         {play.recorded && (
           <button className="button accent" onClick={() => {
@@ -196,7 +196,7 @@ export default function MiniPlayer({ openTrack }: { openTrack: (key: string) => 
           <span className="mini-time">{time}</span>
           <span className={playing ? "mini-state playing" : "mini-state"}>
             <Equalizer playing={playing} />
-            {stateText(t, playing)}{play.recorded ? t("mini.recorded") : ""}
+            {stateText(t, playing)}{play.recorded ? t("mini.recorded") : play.not_song ? t("mini.not_counted") : ""}
           </span>
         </div>
       </footer>

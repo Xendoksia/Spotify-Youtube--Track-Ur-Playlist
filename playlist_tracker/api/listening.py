@@ -35,7 +35,9 @@ def now_playing(tracker: nowplaying.LocalTracker | None) -> dict:
         if position is not None and duration:
             position = min(position, duration)
         shown = {"key": play["key"], "name": play["name"], "artist": play["artist"], "album": play["album"] or "",
-                 "recorded": play["id"] is not None, "position": position, "duration": duration,
+                 "recorded": play["id"] is not None and not play.get("not_song"),
+                 # A video app's play Deezer does not know as a song: not counted
+                 "not_song": bool(play.get("not_song")), "position": position, "duration": duration,
                  "listened": format_length(play["ms"]) or "0:00",
                  "image": cover_url(play["artist"], play["album"], play["name"]),
                  # Only from a cover already saved: the window asks every half second, the cover route fetches it

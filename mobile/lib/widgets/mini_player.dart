@@ -218,7 +218,8 @@ class _State extends StatelessWidget {
         Equalizer(playing: song.playing, color: color),
         const SizedBox(width: 6),
         Text(
-          context.t(song.playing ? 'mini.playing' : 'mini.paused') + (song.recorded ? context.t('mini.recorded') : ''),
+          context.t(song.playing ? 'mini.playing' : 'mini.paused') +
+              (song.notSong ? context.t('mini.not_counted') : song.recorded ? context.t('mini.recorded') : ''),
           style: TextStyle(color: color, fontSize: 13),
         ),
       ],
@@ -585,7 +586,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                             part(
                               Text(
                                 context.t(song.playing ? 'mini.playing' : 'mini.paused') +
-                                    (song.recorded ? context.t('mini.recorded') : ''),
+                                    (song.notSong ? context.t('mini.not_song') : song.recorded ? context.t('mini.recorded') : ''),
                                 style: TextStyle(color: soft),
                               ),
                             ),

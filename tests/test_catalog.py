@@ -12,6 +12,7 @@ class CatalogTest(unittest.TestCase):
     def setUp(self):
         artwork._catalog.clear()
         artwork._under_main.clear()
+        artwork._renamed.clear()
 
     def test_a_song_counts_when_deezer_has_its_artist_and_title(self):
         with mock.patch.object(artwork, "_search", return_value=answers(("Starset", "Monster (Remastered)"))):
@@ -38,13 +39,26 @@ class CatalogTest(unittest.TestCase):
     def test_a_collaboration_found_under_its_main_artist_gets_commas(self):
         with mock.patch.object(artwork, "_search", side_effect=lambda path, query: answers(("Supercell", "Yoru to Ao"))):
             self.assertIs(artwork.in_catalog("supercell & Hideyuki Fukasawa", "Yoru to Ao"), True)
-        self.assertEqual(artwork.catalog_artist("supercell & Hideyuki Fukasawa", "Yoru to Ao"),
-                         "supercell, Hideyuki Fukasawa")
+        self.assertEqual(artwork.catalog_names("supercell & Hideyuki Fukasawa", "Yoru to Ao"),
+                         ("supercell, Hideyuki Fukasawa", "Yoru to Ao"))
 
     def test_a_band_found_by_its_whole_name_keeps_it(self):
         with mock.patch.object(artwork, "_search", return_value=answers(("Simon & Garfunkel", "The Boxer"))):
             self.assertIs(artwork.in_catalog("Simon & Garfunkel", "The Boxer"), True)
-        self.assertEqual(artwork.catalog_artist("Simon & Garfunkel", "The Boxer"), "Simon & Garfunkel")
+        self.assertEqual(artwork.catalog_names("Simon & Garfunkel", "The Boxer"), ("Simon & Garfunkel", "The Boxer"))
+
+    def test_a_fan_upload_counts_under_the_song_in_its_title(self):
+        def search(path, query):
+            return answers(("LiSA", "homura")) if "LiSA" in query else []
+        title = "「Homura (炎 ) - LiSA」KAN/ENG/ROMAJI LYRICS (Demon Slayer the movie: Mugen Train theme)"
+        with mock.patch.object(artwork, "_search", side_effect=search):
+            self.assertIs(artwork.in_catalog("uyuutea", title), True)
+        self.assertEqual(artwork.catalog_names("uyuutea", title), ("LiSA", "homura"))
+
+    def test_a_cover_is_not_counted_as_the_song_in_its_title(self):
+        with mock.patch.object(artwork, "_search", side_effect=lambda path, query: answers(("Linkin Park", "Numb"))
+                               if "Linkin" in query else []):
+            self.assertIs(artwork.in_catalog("Some Singer", "Linkin Park - Numb (Cover)"), False)
 
     def test_offline_is_not_known_and_an_answer_is_kept(self):
         with mock.patch.object(artwork, "_search", side_effect=OSError("offline")):
