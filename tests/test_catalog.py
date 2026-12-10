@@ -55,6 +55,12 @@ class CatalogTest(unittest.TestCase):
             self.assertIs(artwork.in_catalog("uyuutea", title), True)
         self.assertEqual(artwork.catalog_names("uyuutea", title), ("LiSA", "homura"))
 
+    def test_the_names_in_a_fan_upload_title_are_cleaned(self):
+        self.assertEqual(artwork._title_songs('Lisa - "HOMURA (炎)" Lyrics _ [ Kan/Rom/Eng ]')[0], ("Lisa", "HOMURA"))
+        self.assertEqual(artwork._title_songs("Linkin Park - Numb (Lyrics)")[0], ("Linkin Park", "Numb"))
+        self.assertEqual(artwork._title_songs("Evanescence - Bring Me To Life Lyrics")[0],
+                         ("Evanescence", "Bring Me To Life"))
+
     def test_a_cover_is_not_counted_as_the_song_in_its_title(self):
         with mock.patch.object(artwork, "_search", side_effect=lambda path, query: answers(("Linkin Park", "Numb"))
                                if "Linkin" in query else []):

@@ -156,10 +156,25 @@ def _title_songs(name: str) -> list[tuple[str, str]]:
     if _NOT_THE_SONG.search(name):
         return []
     quoted = re.search(r"[「『](.+?)[」』]", name)
-    parts = [part.strip() for part in (quoted.group(1) if quoted else name).split(" - ", 1)]
+    parts = [_title_part(part) for part in (quoted.group(1) if quoted else name).split(" - ", 1)]
     if len(parts) < 2 or not all(parts):
         return []
     return [(parts[0], parts[1]), (parts[1], parts[0])]
+
+
+# Where a fan upload's title goes on past the song: 'Lisa - "HOMURA (炎)" Lyrics _ [ Kan/Rom/Eng ]'
+_TITLE_TAIL = re.compile(r"\b(lyrics?|official|video|audio|m/?v|sub(title)?s?|romaji|kan|rom|eng|letra|sözleri|"
+                         r"altyaz\w*|hd|4k)\b.*", flags=re.IGNORECASE)
+
+
+def _title_part(part: str) -> str:
+    """One side of a fan upload's title as a plain name: what is in quotes, else what comes before notes such as
+    Lyrics, without brackets and the marks left at its ends."""
+    quoted = re.search(r"[\"“](.+?)[\"”]", part)
+    text = re.sub(r"\s*(\(.*?\)|\[.*?\])", "", quoted.group(1) if quoted else part)
+    if not quoted:
+        text = _TITLE_TAIL.sub("", text)
+    return text.strip(" _|:~-–—\"'“”")
 
 
 def _song_key(artist: str, name: str) -> str:

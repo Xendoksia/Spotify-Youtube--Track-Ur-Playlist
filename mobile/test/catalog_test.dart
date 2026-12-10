@@ -36,10 +36,15 @@ void main() {
 
   test('a fan upload names its song in the title, both ways round, but a cover does not', () {
     expect(titleSongs('「Homura (炎 ) - LiSA」KAN/ENG/ROMAJI LYRICS (Demon Slayer the movie: Mugen Train theme)'), [
-      ('Homura (炎 )', 'LiSA'),
-      ('LiSA', 'Homura (炎 )'),
+      ('Homura', 'LiSA'),
+      ('LiSA', 'Homura'),
     ]);
-    expect(titleSongs('Linkin Park - Numb (Lyrics)'), [('Linkin Park', 'Numb (Lyrics)'), ('Numb (Lyrics)', 'Linkin Park')]);
+    expect(titleSongs('Linkin Park - Numb (Lyrics)'), [('Linkin Park', 'Numb'), ('Numb', 'Linkin Park')]);
+    expect(titleSongs('Lisa - "HOMURA (炎)" Lyrics _ [ Kan/Rom/Eng ]'), [('Lisa', 'HOMURA'), ('HOMURA', 'Lisa')]);
+    expect(titleSongs('Evanescence - Bring Me To Life Lyrics'), [
+      ('Evanescence', 'Bring Me To Life'),
+      ('Bring Me To Life', 'Evanescence'),
+    ]);
     expect(titleSongs('Linkin Park - Numb (Cover)'), isEmpty);
     expect(titleSongs('VLOG'), isEmpty);
     expect(isThisSong('LiSA', 'Homura (炎 )', [

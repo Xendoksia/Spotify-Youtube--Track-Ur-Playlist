@@ -46,10 +46,34 @@ List<(String, String)> titleSongs(String name) {
   final text = quoted ?? name;
   final dash = text.indexOf(' - ');
   if (dash < 0) return const [];
-  final first = text.substring(0, dash).trim();
-  final second = text.substring(dash + 3).trim();
+  final first = _titlePart(text.substring(0, dash));
+  final second = _titlePart(text.substring(dash + 3));
   if (first.isEmpty || second.isEmpty) return const [];
   return [(first, second), (second, first)];
+}
+
+/// Where a fan upload's title goes on past the song: 'Lisa - "HOMURA (炎)" Lyrics _ [ Kan/Rom/Eng ]'
+final _titleTail = RegExp(
+  r'\b(lyrics?|official|video|audio|m/?v|sub(title)?s?|romaji|kan|rom|eng|letra|sözleri|altyaz\w*|hd|4k)\b.*',
+  caseSensitive: false,
+);
+
+/// One side of a fan upload's title as a plain name: what is in quotes, else what comes before notes such as
+/// Lyrics, without brackets and the marks left at its ends (the desktop app's _title_part)
+String _titlePart(String part) {
+  final quoted = RegExp(r'["“](.+?)["”]').firstMatch(part)?.group(1);
+  final plain = (quoted ?? part).replaceAll(RegExp(r'\s*(\(.*?\)|\[.*?\])'), '');
+  final text = quoted == null ? plain.replaceFirst(_titleTail, '') : plain;
+  const ends = ' _|:~-–—"\'“”';
+  var start = 0;
+  var end = text.length;
+  while (start < end && ends.contains(text[start])) {
+    start++;
+  }
+  while (end > start && ends.contains(text[end - 1])) {
+    end--;
+  }
+  return text.substring(start, end);
 }
 
 /// A title without notes such as " - Remastered 2026" or " (Deluxe)", as the desktop app's _plain_title
