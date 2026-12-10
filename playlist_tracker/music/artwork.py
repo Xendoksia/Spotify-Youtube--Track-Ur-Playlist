@@ -129,6 +129,13 @@ def _plain_title(name: str) -> str:
     return re.sub(r"\s*(\(.*?\)|\[.*?\])", "", name.split(" - ")[0]).strip() or name
 
 
+def _title_forms(name: str) -> list[str]:
+    """The plain title and, for a title such as "夜と青 - Yoru to Ao" (a video app's original and romanized names), the
+    part after the dash too, as the catalog may know the song by either."""
+    rest = name.split(" - ", 1)[1:]
+    return list(dict.fromkeys([_plain_title(name)] + [_plain_title(part) for part in rest if _plain_title(part)]))
+
+
 # What in_catalog found, by song key, while the app runs
 _catalog: dict[str, bool] = {}
 
@@ -142,14 +149,19 @@ def in_catalog(artist: str, name: str) -> bool | None:
         return _catalog[song]
     try:
         found = False
+        titles = _title_forms(name)
+        wanted = {key(title) for title in titles}
         # The exact search finds nothing now and then where a plain one does, as for the covers
         for who in name_variants(artist):
-            for query in (f'artist:"{who}" track:"{_plain_title(name)}"', f"{who} {_plain_title(name)}"):
-                results = _search("/search", query)
-                if any(key((result.get("artist") or {}).get("name", "")) == key(who)
-                       and key(_plain_title(result.get("title") or "")) == key(_plain_title(name))
-                       for result in results):
-                    found = True
+            for title in titles:
+                for query in (f'artist:"{who}" track:"{title}"', f"{who} {title}"):
+                    results = _search("/search", query)
+                    if any(key((result.get("artist") or {}).get("name", "")) == key(who)
+                           and wanted & {key(form) for form in _title_forms(result.get("title") or "")}
+                           for result in results):
+                        found = True
+                        break
+                if found:
                     break
             if found:
                 break

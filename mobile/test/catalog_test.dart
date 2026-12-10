@@ -17,4 +17,12 @@ void main() {
     expect(isThisSong('Starset', 'Halo', results), isFalse);
     expect(isThisSong('Random Guy', 'Monster', results), isFalse);
   });
+
+  test('a romanized title after the dash counts too', () {
+    expect(titleForms('夜と青 - Yoru to Ao'), ['夜と青', 'Yoru to Ao']);
+    expect(titleForms('Numb (Live)'), ['Numb']);
+    expect(isThisSong('supercell', '夜と青 - Yoru to Ao', [
+      {'artist': {'name': 'Supercell'}, 'title': 'Yoru to Ao'},
+    ]), isTrue);
+  });
 }

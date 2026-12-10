@@ -25,6 +25,10 @@ class CatalogTest(unittest.TestCase):
         with mock.patch.object(artwork, "_search", return_value=answers(("Skillet", "Monster"), ("Starset", "Halo"))):
             self.assertIs(artwork.in_catalog("Starset", "Monster"), False)
 
+    def test_a_romanized_title_after_the_dash_counts(self):
+        with mock.patch.object(artwork, "_search", return_value=answers(("Supercell", "Yoru to Ao"))):
+            self.assertIs(artwork.in_catalog("supercell", "夜と青 - Yoru to Ao"), True)
+
     def test_offline_is_not_known_and_an_answer_is_kept(self):
         with mock.patch.object(artwork, "_search", side_effect=OSError("offline")):
             self.assertIsNone(artwork.in_catalog("A", "B"))

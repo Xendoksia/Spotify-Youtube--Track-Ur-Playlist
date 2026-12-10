@@ -18,12 +18,23 @@ String plainTitle(String name) {
   return plain.isEmpty ? name : plain;
 }
 
+/// The plain title and, for a title such as "夜と青 - Yoru to Ao" (a video app's original and romanized names), the
+/// part after the dash too, as Deezer may know the song by either (the desktop app's _title_forms)
+List<String> titleForms(String name) {
+  final dash = name.indexOf(' - ');
+  final rest = dash < 0 ? '' : plainTitle(name.substring(dash + 3));
+  return {plainTitle(name), if (rest.isNotEmpty) rest}.toList();
+}
+
 /// Whether one of Deezer's answers is this song
-bool isThisSong(String artist, String name, List<Map<String, dynamic>> results) => results.any(
-  (result) =>
-      textKey(((result['artist'] as Map?)?['name'] as String?) ?? '') == textKey(artist) &&
-      textKey(plainTitle((result['title'] as String?) ?? '')) == textKey(plainTitle(name)),
-);
+bool isThisSong(String artist, String name, List<Map<String, dynamic>> results) {
+  final wanted = {for (final title in titleForms(name)) textKey(title)};
+  return results.any(
+    (result) =>
+        textKey(((result['artist'] as Map?)?['name'] as String?) ?? '') == textKey(artist) &&
+        titleForms((result['title'] as String?) ?? '').any((title) => wanted.contains(textKey(title))),
+  );
+}
 
 /// True when Deezer knows the song, false when it does not, null when it could not be asked (offline)
 Future<bool?> inCatalog(String artist, String name) async {
@@ -33,7 +44,9 @@ Future<bool?> inCatalog(String artist, String name) async {
   try {
     var found = false;
     // The exact search finds nothing now and then where a plain one does, as for the covers
-    for (final query in ['artist:"$artist" track:"${plainTitle(name)}"', '$artist ${plainTitle(name)}']) {
+    for (final query in [
+      for (final title in titleForms(name)) ...['artist:"$artist" track:"$title"', '$artist $title'],
+    ]) {
       final url = Uri.https('api.deezer.com', '/search', {'q': query, 'limit': '5'});
       final response = await http.get(url).timeout(const Duration(seconds: 15));
       if (response.statusCode != 200) return null;
