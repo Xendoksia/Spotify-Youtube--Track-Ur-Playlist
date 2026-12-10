@@ -307,7 +307,8 @@ def mark_all_unsynced(db_path: Path = DB_PATH) -> None:
 
 def merge_remote(plays: list[dict], db_path: Path = DB_PATH) -> int:
     """Store plays recorded on other devices; return how many were new. A play already here keeps the longest
-    listening time. A play deleted on another device (deleted_at) is deleted here too, and one deleted here does
+    listening time and takes the names the cloud has now, as a name mended there (a collaboration written with
+    commas) must reach this computer too. A play deleted on another device (deleted_at) is deleted here too, and one deleted here does
     not come back."""
     added = 0
     with open_db(db_path) as db:
@@ -321,6 +322,13 @@ def merge_remote(plays: list[dict], db_path: Path = DB_PATH) -> int:
             if db.execute("SELECT 1 FROM listens WHERE uid = ?", (play["uid"],)).fetchone():
                 db.execute("UPDATE listens SET ms_played = MAX(COALESCE(ms_played, 0), ?) WHERE uid = ?",
                            (play["ms_played"] or 0, play["uid"]))
+                if play.get("artist") and play.get("name"):
+                    # OR IGNORE: a play of the new names at the same moment is already here, this one stays as it is
+                    db.execute("UPDATE OR IGNORE listens SET artist = ?, name = ?, album = COALESCE(NULLIF(?, ''), album), "
+                               "artist_key = ?, track_key = ? WHERE uid = ? AND (artist IS NOT ? OR name IS NOT ?)",
+                               (play["artist"], play["name"], play.get("album") or "", key(play["artist"]),
+                                key(play["artist"]) + "|" + key(play["name"]), play["uid"], play["artist"],
+                                play["name"]))
             elif _insert(db, play, play["source"]):
                 added += 1
     return added

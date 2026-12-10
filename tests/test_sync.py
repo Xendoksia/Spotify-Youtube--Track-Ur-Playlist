@@ -47,6 +47,19 @@ class SyncStorageTest(ListeningTestCase):
         [stored] = listening.recent_plays(db_path=self.db)
         self.assertEqual(stored["ms_played"], 180_000)
 
+    def test_a_fetched_play_takes_the_names_mended_in_the_cloud(self):
+        listening.merge_remote([remote("u1", "2026-11-02 10:00", name="Yoru to Ao")], self.db)
+        listening.merge_remote([{**remote("u1", "2026-11-02 10:00", name="Yoru to Ao"),
+                                 "artist": "supercell, Hideyuki Fukasawa"}], self.db)
+        [stored] = listening.recent_plays(db_path=self.db)
+        self.assertEqual(stored["artist"], "supercell, Hideyuki Fukasawa")
+        db = sqlite3.connect(self.db)
+        try:
+            self.assertEqual(db.execute("SELECT artist_key, track_key FROM listens").fetchone(),
+                             ("supercell, hideyuki fukasawa", "supercell, hideyuki fukasawa|yoru to ao"))
+        finally:
+            db.close()
+
     def test_plays_stored_before_syncing_get_an_id(self):
         with sqlite3.connect(self.db) as db:
             db.execute("CREATE TABLE listens (id INTEGER PRIMARY KEY AUTOINCREMENT, played_at TEXT NOT NULL, "
