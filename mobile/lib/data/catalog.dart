@@ -7,7 +7,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import 'models.dart' show textKey;
+import 'models.dart' show nameVariants, textKey;
 
 final _known = <String, bool>{};
 
@@ -43,16 +43,18 @@ Future<bool?> inCatalog(String artist, String name) async {
   if (known != null) return known;
   try {
     var found = false;
-    // The exact search finds nothing now and then where a plain one does, as for the covers
-    for (final query in [
-      for (final title in titleForms(name)) ...['artist:"$artist" track:"$title"', '$artist $title'],
+    // The exact search finds nothing now and then where a plain one does, as for the covers. A collaboration such
+    // as "supercell & Hideyuki Fukasawa" is under its main artist at Deezer, so that is searched second
+    for (final (who, query) in [
+      for (final who in nameVariants(artist))
+        for (final title in titleForms(name)) ...[(who, 'artist:"$who" track:"$title"'), (who, '$who $title')],
     ]) {
       final url = Uri.https('api.deezer.com', '/search', {'q': query, 'limit': '5'});
       final response = await http.get(url).timeout(const Duration(seconds: 15));
       if (response.statusCode != 200) return null;
       final answer = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
       if (answer.containsKey('error')) return null;
-      found = isThisSong(artist, name, [for (final row in answer['data'] as List? ?? []) row as Map<String, dynamic>]);
+      found = isThisSong(who, name, [for (final row in answer['data'] as List? ?? []) row as Map<String, dynamic>]);
       if (found) break;
     }
     _known[song] = found;
