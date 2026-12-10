@@ -137,8 +137,12 @@ def _title_forms(name: str) -> list[str]:
     return list(dict.fromkeys([_plain_title(name)] + [_plain_title(part) for part in rest if _plain_title(part)]))
 
 
-# What in_catalog found, by song key, while the app runs
+# What in_catalog found, by song key, while the app runs, and the songs found only under their main artist
 _catalog: dict[str, bool] = {}
+_under_main: set[str] = set()
+
+# How video apps list several artists in one name: "supercell & Hideyuki Fukasawa", "A, B & C", "A x B", "A feat. B"
+_VIDEO_SEPARATORS = re.compile(r",|&| x | feat\.? | ft\.? ", flags=re.IGNORECASE)
 
 
 def in_catalog(artist: str, name: str) -> bool | None:
@@ -161,6 +165,8 @@ def in_catalog(artist: str, name: str) -> bool | None:
                            and wanted & {key(form) for form in _title_forms(result.get("title") or "")}
                            for result in results):
                         found = True
+                        if who != artist:
+                            _under_main.add(song)
                         break
                 if found:
                     break
@@ -170,6 +176,15 @@ def in_catalog(artist: str, name: str) -> bool | None:
         return None
     _catalog[song] = found
     return found
+
+
+def catalog_artist(artist: str, name: str) -> str:
+    """The artist name to store for a video app's song in_catalog found: one Deezer knows only under its main artist
+    is a collaboration and gets commas as Spotify lists it ("supercell, Hideyuki Fukasawa"), so it is credited the
+    same way, while a band found by its whole name such as "Simon & Garfunkel" keeps it."""
+    if key(artist) + "|" + key(_plain_title(name)) not in _under_main:
+        return artist
+    return ", ".join(part.strip() for part in _VIDEO_SEPARATORS.split(artist) if part.strip()) or artist
 
 
 def _find_cover(artist: str, name: str) -> str | None:

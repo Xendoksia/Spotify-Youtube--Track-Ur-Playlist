@@ -304,6 +304,8 @@ class LocalTracker:
             if play.get("app") not in (None, "spotify") and artwork.in_catalog(play["artist"], play["name"]) is False:
                 play["id"] = 0  # 0: not stored, and not asked again for this play
                 return
+            if play.get("app") not in (None, "spotify"):
+                play["artist"] = artwork.catalog_artist(play["artist"], play["name"])
             play["id"] = listening.record_local(play) or 0  # 0: already recorded
             play["saved_ms"] = play["ms"]
             save_cover(play)

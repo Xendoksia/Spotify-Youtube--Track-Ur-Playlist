@@ -142,7 +142,10 @@ class NowPlaying extends ChangeNotifier with WidgetsBindingObserver {
           'device_name': deviceName,
           'played_at': play['played_at'],
           'source': source,
-          'artist': play['artist'],
+          // A collaboration Deezer knows under its main artist goes with commas, as Spotify lists it
+          'artist': (play['app'] as String? ?? 'spotify') == 'spotify'
+              ? play['artist']
+              : catalogArtist('${play['artist']}', '${play['name']}'),
           'name': play['name'],
           'album': play['album'],
           'ms_played': play['ms_played'],

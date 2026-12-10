@@ -29,4 +29,8 @@ void main() {
       {'artist': {'name': 'Supercell'}, 'title': 'Yoru to Ao'},
     ]), isTrue);
   });
+
+  test('an artist not found under its main artist keeps its name', () {
+    expect(catalogArtist('Simon & Garfunkel', 'The Boxer'), 'Simon & Garfunkel');
+  });
 }

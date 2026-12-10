@@ -11,6 +11,21 @@ import 'models.dart' show nameVariants, textKey;
 
 final _known = <String, bool>{};
 
+/// The songs found only under their main artist (catalogArtist)
+final _underMain = <String>{};
+
+/// How video apps list several artists in one name: "supercell & Hideyuki Fukasawa", "A, B & C", "A x B", "A feat. B"
+final _videoSeparators = RegExp(r',|&| x | feat\.? | ft\.? ', caseSensitive: false);
+
+/// The artist name to send for a video app's song inCatalog found: one Deezer knows only under its main artist is a
+/// collaboration and gets commas as Spotify lists it ("supercell, Hideyuki Fukasawa"), so it is credited the same
+/// way, while a band found by its whole name such as "Simon & Garfunkel" keeps it (the desktop app's catalog_artist)
+String catalogArtist(String artist, String name) {
+  if (!_underMain.contains('${textKey(artist)}|${textKey(plainTitle(name))}')) return artist;
+  final parts = artist.split(_videoSeparators).map((part) => part.trim()).where((part) => part.isNotEmpty);
+  return parts.isEmpty ? artist : parts.join(', ');
+}
+
 /// A title without notes such as " - Remastered 2026" or " (Deluxe)", as the desktop app's _plain_title
 String plainTitle(String name) {
   final head = name.split(' - ').first;
@@ -56,7 +71,10 @@ Future<bool?> inCatalog(String artist, String name) async {
       final answer = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
       if (answer.containsKey('error')) return null;
       found = isThisSong(who, name, [for (final row in answer['data'] as List? ?? []) row as Map<String, dynamic>]);
-      if (found) break;
+      if (found) {
+        if (who != artist) _underMain.add(song);
+        break;
+      }
     }
     _known[song] = found;
     return found;
