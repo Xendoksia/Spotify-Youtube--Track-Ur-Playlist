@@ -179,6 +179,10 @@ class PlayRecorder(private val context: Context, private val listener: Component
             val started = System.currentTimeMillis() - (position?.takeIf { it < 15 * 60_000 } ?: 0)
             current = resumed(key, position, now) ?: stored(artist, title, started) ?: Play(
                 key, artist, title, album, utc(started), app = app,
+                // Started while the recorder was not looking (Honor holds back events and ticks, YouTube Music's new
+                // session per song goes unnoticed): what it played until now counts. A song seen jumping ahead while
+                // watched (a seek or a resume) gets nothing
+                ms = if (playing && position != null && position <= elapsed + 2_000) position else 0,
             )
             play = current
         } else if (position != null && previous != null) {
