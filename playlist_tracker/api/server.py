@@ -68,6 +68,8 @@ class Api:
             ("GET", "/api/now"): self.now,
             ("GET", "/api/settings"): lambda q, b: settings.settings(),
             ("POST", "/api/settings"): lambda q, b: settings.save(b, emit),
+            ("GET", "/api/settings/browser"): lambda q, b: settings.browser_question(),
+            ("POST", "/api/settings/browser"): lambda q, b: settings.answer_browser(b, emit),
             ("POST", "/api/import-history"): lambda q, b: settings.import_history(list(b["paths"]), emit),
             ("GET", "/api/help"): lambda q, b: settings.help_page(),
             ("GET", "/api/account"): lambda q, b: account.page(),

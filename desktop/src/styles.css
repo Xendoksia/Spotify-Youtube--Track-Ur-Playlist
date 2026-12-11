@@ -19030,6 +19030,11 @@ button.discover-song-artist:hover {
   z-index: 11;
 }
 
+.browser-ask-note {
+  margin-top: 18px;
+  font-size: 12px;
+}
+
 .legal-backdrop {
   z-index: 30;
 }

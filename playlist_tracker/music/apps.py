@@ -21,6 +21,8 @@ APPS = {
 }
 RECORD_KEY = "RECORD_APPS"
 OFF_UNLESS_ASKED = {"browser"}
+# Set once the user answered, after signing in, whether a browser is recorded (asked once on this computer)
+BROWSER_ASKED_KEY = "BROWSER_ASKED"
 
 # Parts of the Windows app id (lower case) by the app they belong to; checked in this order
 WINDOWS_IDS = (

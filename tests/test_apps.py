@@ -1,5 +1,7 @@
 import unittest
+from unittest import mock
 
+from playlist_tracker.api import settings
 from playlist_tracker.music import apps
 
 
@@ -15,6 +17,17 @@ class AppsTest(unittest.TestCase):
     def test_browsers_are_off_until_chosen(self):
         self.assertEqual(apps.recorded({}), set(apps.APPS) - {"browser"})
         self.assertEqual(apps.recorded({apps.RECORD_KEY: ["spotify", "browser", "nothing"]}), {"spotify", "browser"})
+
+    def test_browser_is_asked_once_and_answer_kept(self):
+        config = {apps.RECORD_KEY: ["spotify", "apple"]}
+        with mock.patch.object(settings, "load_config", lambda: dict(config)),                 mock.patch.object(settings, "save_config", config.update):
+            self.assertTrue(settings.browser_question()["ask"])
+            settings.answer_browser({"on": True}, lambda *a: None)
+            self.assertEqual(config[apps.RECORD_KEY], ["spotify", "apple", "browser"])
+            self.assertFalse(settings.browser_question()["ask"])
+            settings.answer_browser({"on": False}, lambda *a: None)
+            self.assertEqual(config[apps.RECORD_KEY], ["spotify", "apple"])
+            self.assertFalse(settings.browser_question()["ask"])
 
     def test_video_names_are_made_plain_but_spotify_keeps_its_own(self):
         self.assertEqual(apps.clean("ytmusic", "Linkin Park - Topic", "Numb (Official Music Video) [HD]"),

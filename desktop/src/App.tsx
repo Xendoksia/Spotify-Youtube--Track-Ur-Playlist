@@ -10,6 +10,7 @@ import Discover from "./pages/Discover";
 import Releases from "./pages/Releases";
 import Friends, { OpenFriendsSettingsContext } from "./pages/Friends";
 import { ConsentScreen, useConsentState } from "./components/Legal";
+import { BrowserQuestion, useBrowserQuestion } from "./components/BrowserQuestion";
 import Account, { AccountContext, LoginScreen, useAccountState } from "./pages/Account";
 import { DialogProvider } from "./components/Dialog";
 import { PlanContext, ShowPremiumContext, usePlanState } from "./components/Premium";
@@ -75,6 +76,8 @@ export default function App() {
   const plan = usePlanState();
   // A signed in account that has not agreed to the current terms and consent is asked before anything else
   const consent = useConsentState(account.data?.profile?.id || null);
+  // Then, once on this computer, whether music played in a web browser is recorded too
+  const browser = useBrowserQuestion(account.data?.profile?.id || null);
   // The login screen covers the window when it opens logged out, once the account is known (not in the tray)
   const [loginScreen, setLoginScreen] = useState<boolean | null>(null);
   useEffect(() => {
@@ -196,6 +199,9 @@ export default function App() {
       {loginScreen && <LoginScreen onDone={closeLogin} />}
       {!loginScreen && account.data?.profile && (consent.state?.missing.length ?? 0) > 0 && (
         <ConsentScreen again={consent.state!.before} onDone={consent.done} />
+      )}
+      {!loginScreen && account.data?.profile && consent.state && consent.state.missing.length === 0 && browser.ask && (
+        <BrowserQuestion onDone={browser.done} />
       )}
       </NarrowContext.Provider>
       </OpenFriendsSettingsContext.Provider>

@@ -68,6 +68,24 @@ def save(body: dict, emit: Callable[..., None]) -> dict:
     return {"ok": True, "message": message, "appearance_changed": appearance_changed}
 
 
+def browser_question() -> dict:
+    """Whether to ask once, after signing in, if songs played in a web browser are recorded: not asked yet and the
+    browser not turned on in the settings already."""
+    config = load_config()
+    return {"ask": not config.get(apps.BROWSER_ASKED_KEY) and "browser" not in apps.recorded(config)}
+
+
+def answer_browser(body: dict, emit: Callable[..., None]) -> dict:
+    """Turn the browser on or off as answered, and do not ask again."""
+    config = load_config()
+    on = apps.recorded(config) - {"browser"} | ({"browser"} if body.get("on") else set())
+    config[apps.RECORD_KEY] = [app for app in apps.APPS if app in on]
+    config[apps.BROWSER_ASKED_KEY] = True
+    save_config(config)
+    emit("settings")
+    return {"ok": True}
+
+
 def import_history(paths: list[str], emit: Callable[..., None]) -> dict:
     """Bring in Spotify's history files chosen in the window (Premium); {ok, message, detail}."""
     if not plan.limits()["import_history"]:
