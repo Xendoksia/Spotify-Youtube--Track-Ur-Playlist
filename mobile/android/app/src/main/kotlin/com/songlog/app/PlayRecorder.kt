@@ -32,8 +32,6 @@ import java.util.UUID
 class PlayRecorder(private val context: Context, private val listener: ComponentName) {
     companion object {
         const val MIN_PLAY_MS = 30_000L
-        // A session found paused counts what its song played when it stopped no longer ago than this
-        const val PAUSED_LOOK_MS = 5 * 60_000L
         // A tick while playing, so a play is stored at 30 seconds and its time saved now and then
         const val TICK_MS = 5_000L
         const val SAVE_EVERY_MS = 30_000L
@@ -197,13 +195,14 @@ class PlayRecorder(private val context: Context, private val listener: Component
             current = resumed(key, position, now) ?: stored(artist, title, started) ?: Play(
                 key, artist, title, album, utc(started), app = app,
                 // Started while the recorder was not looking (Honor holds back events and ticks, and a session opened
-                // while Songlog was in the background, as YouTube's, is found only later, even paused): what it
-                // played until now counts. A song seen jumping ahead in a session already watched (a seek or a
-                // resume) gets nothing
+                // while Songlog was in the background, as YouTube's, is found only later): what it played until now
+                // counts while it plays. A session found paused gets nothing, as a music app opening puts back its
+                // last song paused where it stopped, which looks just paused (Apple Music's Fly On the Wall at 89
+                // seconds was recorded without playing), and a song seen jumping ahead in a session already watched
+                // (a seek or a resume) gets nothing
                 ms = when {
                     played == null -> 0
                     playing && (firstLook || played <= elapsed + 2_000) -> played
-                    !playing && firstLook && sincePause < PAUSED_LOOK_MS -> played
                     else -> 0
                 },
             )
