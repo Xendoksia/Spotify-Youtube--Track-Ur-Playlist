@@ -80,6 +80,9 @@ class NowPlaying extends ChangeNotifier with WidgetsBindingObserver {
   static final notSongs = <String>{};
   static final _notSongsChanged = ValueNotifier(0);
 
+  /// The recorded songs of video apps already checked at Deezer for the mini player
+  static final _checked = <String>{};
+
   /// Done once the first look at the access is over, so hasAccess can be trusted
   late final Future<void> checked;
   StreamSubscription<dynamic>? _subscription;
@@ -89,6 +92,17 @@ class NowPlaying extends ChangeNotifier with WidgetsBindingObserver {
     _subscription = _events.receiveBroadcastStream().listen((event) {
       song = event == null ? null : Song.fromMap(event as Map<Object?, Object?>);
       notifyListeners();
+      // Sent while the app was closed (PlaySender), a play Deezer left out is not in notSongs: a video app's song
+      // marked recorded is checked again, from the answers already kept
+      final app = event is Map ? event['app'] : null;
+      final now = song;
+      if (now != null && now.recorded && app != null && app != 'com.spotify.music' && !now.notSong &&
+          _checked.add(now.trackKey)) {
+        inCatalog(now.artist, now.title).then((known) {
+          if (known == null) _checked.remove(now.trackKey);
+          if (known == false && notSongs.add(now.trackKey)) _notSongsChanged.value++;
+        });
+      }
     }, onError: (_) {});
     _notSongsChanged.addListener(notifyListeners);
     checked = _checkAccess();
