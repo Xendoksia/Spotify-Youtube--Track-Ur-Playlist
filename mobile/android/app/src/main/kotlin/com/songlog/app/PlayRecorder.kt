@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.media.MediaMetadata
 import android.media.session.MediaController
+import android.media.session.MediaSession
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Handler
@@ -31,6 +32,8 @@ import java.util.UUID
 class PlayRecorder(private val context: Context, private val listener: ComponentName) {
     companion object {
         const val MIN_PLAY_MS = 30_000L
+        // A session found paused counts what its song played when it stopped no longer ago than this
+        const val PAUSED_LOOK_MS = 5 * 60_000L
         // A tick while playing, so a play is stored at 30 seconds and its time saved now and then
         const val TICK_MS = 5_000L
         const val SAVE_EVERY_MS = 30_000L
@@ -82,6 +85,8 @@ class PlayRecorder(private val context: Context, private val listener: Component
 
     /** The sessions of the apps recorded, each told about its changes; the one playing is followed */
     private var watched: List<MediaController> = emptyList()
+    /** The sessions just found and not yet read: their song may have played for a while before it was seen */
+    private val unseen = mutableSetOf<MediaSession.Token>()
     private var play: Play? = null
     private var ended: Pair<Play, Long>? = null
     private var lastTick = SystemClock.elapsedRealtime()
@@ -120,7 +125,11 @@ class PlayRecorder(private val context: Context, private val listener: Component
         watched.filter { old -> allowed.none { it.sessionToken == old.sessionToken } }
             .forEach { it.unregisterCallback(callback) }
         allowed.filter { new -> watched.none { it.sessionToken == new.sessionToken } }
-            .forEach { it.registerCallback(callback, main) }
+            .forEach {
+                it.registerCallback(callback, main)
+                unseen.add(it.sessionToken)
+            }
+        unseen.retainAll(allowed.map { it.sessionToken }.toSet())
         watched = allowed
         pick()
     }
@@ -161,14 +170,20 @@ class PlayRecorder(private val context: Context, private val listener: Component
         val (artist, title) = song
         val app = MusicApps.idOf(player)
         val playing = state?.state == PlaybackState.STATE_PLAYING
-        val position = state?.takeIf { it.state != PlaybackState.STATE_NONE && it.position >= 0 }?.let {
+        // YouTube says stopped or buffering at 0 for a moment between an ad and the video: not where the song is
+        val position = state?.takeIf {
+            it.state != PlaybackState.STATE_NONE && it.position >= 0 && (playing || it.position > 0)
+        }?.let {
             if (playing) it.position + ((now - it.lastPositionUpdateTime) * it.playbackSpeed).toLong() else it.position
         }
         val key = key(artist, title)
+        val firstLook = unseen.remove(player.sessionToken)
+        // How long ago a paused song stopped
+        val sincePause = if (!playing && state != null) now - state.lastPositionUpdateTime else 0L
         var current = play
         val previous = current?.position
-        val restarted = current != null && current.key == key && current.ms >= MIN_PLAY_MS && position != null &&
-            previous != null && position + 5_000 < previous && position < RESTART_POSITION_MS
+        val restarted = current != null && current.key == key && current.ms >= MIN_PLAY_MS && playing &&
+            position != null && previous != null && position + 5_000 < previous && position < RESTART_POSITION_MS
         if (current != null && (current.key != key || restarted)) {
             finish()
             if (restarted) ended = null
@@ -176,22 +191,35 @@ class PlayRecorder(private val context: Context, private val listener: Component
         }
         val album = metadata.getString(MediaMetadata.METADATA_KEY_ALBUM) ?: ""
         if (current == null) {
-            val started = System.currentTimeMillis() - (position?.takeIf { it < 15 * 60_000 } ?: 0)
+            val played = position?.takeIf { it < 15 * 60_000 }
+            // A paused song began before it stopped, so the play stored before an update is still found by its start
+            val started = System.currentTimeMillis() - sincePause - (played ?: 0)
             current = resumed(key, position, now) ?: stored(artist, title, started) ?: Play(
                 key, artist, title, album, utc(started), app = app,
-                // Started while the recorder was not looking (Honor holds back events and ticks, YouTube Music's new
-                // session per song goes unnoticed): what it played until now counts. A song seen jumping ahead while
-                // watched (a seek or a resume) gets nothing
-                ms = if (playing && position != null && position <= elapsed + 2_000) position else 0,
+                // Started while the recorder was not looking (Honor holds back events and ticks, and a session opened
+                // while Songlog was in the background, as YouTube's, is found only later, even paused): what it
+                // played until now counts. A song seen jumping ahead in a session already watched (a seek or a
+                // resume) gets nothing
+                ms = when {
+                    played == null -> 0
+                    playing && (firstLook || played <= elapsed + 2_000) -> played
+                    !playing && firstLook && sincePause < PAUSED_LOOK_MS -> played
+                    else -> 0
+                },
             )
             play = current
+        } else if (playing && position != null && previous != null && current.uid == null &&
+            position + 5_000 < previous && position < RESTART_POSITION_MS) {
+            // Started over before it was stored: YouTube plays an ad under the video's name first, then the video from
+            // its start, so only the time since counts
+            current.ms = position
         } else if (position != null && previous != null) {
             // Also when it has just paused: the song moved on until then
             current.ms += (position - previous).coerceIn(0, elapsed + 1_000)
         } else if (playing) {
             current.ms += elapsed.coerceAtMost(MAX_TICK_MS)
         }
-        current.position = position
+        if (position != null) current.position = position
         if (current.album.isEmpty()) current.album = album
 
         if (current.ms >= MIN_PLAY_MS && current.uid == null) {
