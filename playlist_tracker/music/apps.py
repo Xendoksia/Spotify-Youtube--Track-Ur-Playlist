@@ -21,24 +21,22 @@ APPS = {
 }
 RECORD_KEY = "RECORD_APPS"
 OFF_UNLESS_ASKED = {"browser"}
-# Plays from a site in the browser keep the site's app id (below), so they count with the app's own plays. A site
-# with no app of its own is named here
-SITE_NAMES = {"youtube": "YouTube"}
 # The sites told from a browser window's title, which names the open tab: "Points of Authority | YouTube Music",
 # "Apple Music - Web Player", "Top Music Charts - Apple Music", "Numb (Official Video) - YouTube". A browser adds its
-# own name after it ("- Opera"), so a site's name ends the title or comes before " - ". Checked in this order
+# own name after it ("- Opera"), so a site's name ends the title or comes before " - ". A play from a site keeps the
+# app id it counts as, so it counts with that app's plays, plain YouTube with YouTube Music's. Checked in this order,
+# each with whether its name alone tells it: Apple Music names the page open rather than the song, while plain
+# YouTube must name the song, as it may be open on another video while the song plays in a tab behind it
 _SITE_END = r"(?=\s+[-–—]\s+|$)"
 SITES = (
-    ("ytmusic", re.compile(r"(^|\s[-–—|]\s)YouTube Music" + _SITE_END)),
-    ("apple", re.compile(r"(^|\s[-–—|]\s|\son\s)Apple Music" + _SITE_END)),
-    ("soundcloud", re.compile(r"(^|\s[-–—|]\s|\son\s)SoundCloud" + _SITE_END)),
-    ("deezer", re.compile(r"(^|\s[-–—|]\s)Deezer" + _SITE_END)),
-    ("youtube", re.compile(r"(^|\s[-–—|]\s)YouTube" + _SITE_END)),
+    ("ytmusic", re.compile(r"(^|\s[-–—|]\s)YouTube Music" + _SITE_END), True),
+    ("apple", re.compile(r"(^|\s[-–—|]\s|\son\s)Apple Music" + _SITE_END), True),
+    ("soundcloud", re.compile(r"(^|\s[-–—|]\s|\son\s)SoundCloud" + _SITE_END), True),
+    ("deezer", re.compile(r"(^|\s[-–—|]\s)Deezer" + _SITE_END), True),
+    ("ytmusic", re.compile(r"(^|\s[-–—|]\s)YouTube" + _SITE_END), False),
 )
 # Marks some sites put in their titles to set the writing direction
 _MARKS = re.compile("[‎‏‪-‮⁦-⁩]")
-# Sites whose title may not name the song playing (Apple Music names the page open): told by their name alone
-_NAME_ALONE = {"ytmusic", "apple", "soundcloud", "deezer"}
 
 # Set once the user answered, after signing in, whether a browser is recorded (asked once on this computer)
 BROWSER_ASKED_KEY = "BROWSER_ASKED"
@@ -91,27 +89,22 @@ def app_of(app_id: str | None) -> str | None:
     return next((app for part, app in WINDOWS_IDS if part in text), None)
 
 
-def name(app: str | None) -> str | None:
-    """The name a play's app is shown with."""
-    return APPS.get(app) or SITE_NAMES.get(app)
-
-
 def site_of(title: str, window_titles: list[str]) -> str | None:
     """The site a browser plays a song from, told by its windows' titles (each names its open tab): the window that
     names the song comes first, else a music site open in any of them when they all name the same one. None when
     the tab playing is not open in front, as Windows does not say which page plays."""
     song = " ".join((title or "").split()).casefold()
-    found = []
+    named, alone = set(), set()
     for text in window_titles:
         text = " ".join(_MARKS.sub("", text).split())
-        site = next((app for app, pattern in SITES if pattern.search(text)), None)
-        if site:
-            found.append((bool(song) and song in text.casefold(), site))
-    named = {site for names, site in found if names}
-    if len(named) == 1:
-        return named.pop()
-    alone = {site for _, site in found if site in _NAME_ALONE}
-    return alone.pop() if len(alone) == 1 and not named else None
+        site = next(((app, by_name) for app, pattern, by_name in SITES if pattern.search(text)), None)
+        if site and song and song in text.casefold():
+            named.add(site[0])
+        elif site and site[1]:
+            alone.add(site[0])
+    if named or len(alone) != 1:
+        return named.pop() if len(named) == 1 else None
+    return alone.pop()
 
 
 def recorded(config: dict | None = None) -> set[str]:

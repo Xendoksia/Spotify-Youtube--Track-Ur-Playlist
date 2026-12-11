@@ -9,7 +9,6 @@ void main() {
     expect(appName(null), isNull);
     expect(appName('nothing'), isNull);
     // Played in the computer's browser
-    expect(appName('youtube'), 'YouTube');
     expect(appName('browser'), 'Web browser');
   });
 

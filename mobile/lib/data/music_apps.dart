@@ -20,9 +20,8 @@ const musicApps = {
   'fizy': 'Fizy',
 };
 
-/// Apps a play may name that are not recorded on the phone: a site the computer's browser played it from with no
-/// app of its own, or a browser whose site was not told (the desktop app's music/apps.py)
-const _otherApps = {'youtube': 'YouTube', 'browser': 'Web browser'};
+/// The computer's browser, for a play whose site was not told (the desktop app's music/apps.py)
+const _otherApps = {'browser': 'Web browser'};
 
 /// The name of a play's app, null for Spotify (the usual one, not named) or an unknown one
 String? appName(String? app) => app == null || app == 'spotify' ? null : musicApps[app] ?? _otherApps[app];
