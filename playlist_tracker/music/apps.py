@@ -21,6 +21,25 @@ APPS = {
 }
 RECORD_KEY = "RECORD_APPS"
 OFF_UNLESS_ASKED = {"browser"}
+# Plays from a site in the browser keep the site's app id (below), so they count with the app's own plays. A site
+# with no app of its own is named here
+SITE_NAMES = {"youtube": "YouTube"}
+# The sites told from a browser window's title, which names the open tab: "Points of Authority | YouTube Music",
+# "Apple Music - Web Player", "Top Music Charts - Apple Music", "Numb (Official Video) - YouTube". A browser adds its
+# own name after it ("- Opera"), so a site's name ends the title or comes before " - ". Checked in this order
+_SITE_END = r"(?=\s+[-–—]\s+|$)"
+SITES = (
+    ("ytmusic", re.compile(r"(^|\s[-–—|]\s)YouTube Music" + _SITE_END)),
+    ("apple", re.compile(r"(^|\s[-–—|]\s|\son\s)Apple Music" + _SITE_END)),
+    ("soundcloud", re.compile(r"(^|\s[-–—|]\s|\son\s)SoundCloud" + _SITE_END)),
+    ("deezer", re.compile(r"(^|\s[-–—|]\s)Deezer" + _SITE_END)),
+    ("youtube", re.compile(r"(^|\s[-–—|]\s)YouTube" + _SITE_END)),
+)
+# Marks some sites put in their titles to set the writing direction
+_MARKS = re.compile("[‎‏‪-‮⁦-⁩]")
+# Sites whose title may not name the song playing (Apple Music names the page open): told by their name alone
+_NAME_ALONE = {"ytmusic", "apple", "soundcloud", "deezer"}
+
 # Set once the user answered, after signing in, whether a browser is recorded (asked once on this computer)
 BROWSER_ASKED_KEY = "BROWSER_ASKED"
 
@@ -72,6 +91,29 @@ def app_of(app_id: str | None) -> str | None:
     return next((app for part, app in WINDOWS_IDS if part in text), None)
 
 
+def name(app: str | None) -> str | None:
+    """The name a play's app is shown with."""
+    return APPS.get(app) or SITE_NAMES.get(app)
+
+
+def site_of(title: str, window_titles: list[str]) -> str | None:
+    """The site a browser plays a song from, told by its windows' titles (each names its open tab): the window that
+    names the song comes first, else a music site open in any of them when they all name the same one. None when
+    the tab playing is not open in front, as Windows does not say which page plays."""
+    song = " ".join((title or "").split()).casefold()
+    found = []
+    for text in window_titles:
+        text = " ".join(_MARKS.sub("", text).split())
+        site = next((app for app, pattern in SITES if pattern.search(text)), None)
+        if site:
+            found.append((bool(song) and song in text.casefold(), site))
+    named = {site for names, site in found if names}
+    if len(named) == 1:
+        return named.pop()
+    alone = {site for _, site in found if site in _NAME_ALONE}
+    return alone.pop() if len(alone) == 1 and not named else None
+
+
 def recorded(config: dict | None = None) -> set[str]:
     """The ids of the apps recorded: every app but the browsers, unless the user chose."""
     saved = (load_config() if config is None else config).get(RECORD_KEY)
@@ -83,14 +125,15 @@ def recorded(config: dict | None = None) -> set[str]:
 def clean(app: str | None, artist: str, title: str) -> tuple[str, str]:
     """The artist and title as plays keep them. A video app plays any video as a song, so its names lose what only
     the video carries: the "Artist - Topic", "ArtistVEVO" and "Artist Official" channels, everything after a "|",
-    the artist written again at the start ("Linkin Park - Numb"), notes in brackets such as "(Official Video)",
-    "[Lyrics]", "(Mashup)" or "(Şarkı Sözleri)", and such words after a dash or at the end. Spotify's names stay as
+    the artist written again at the start ("Linkin Park - Numb", "Thousand Foot Krutch: Fly On The Wall"), notes in
+    brackets such as "(Official Video)", "[Lyrics]", "(Mashup)" or "(Şarkı Sözleri)", and such words after a dash or
+    at the end. Spotify's names stay as
     they are, so its plays keep their keys. The phone's MusicApps.kt cleans by the same rules."""
     if not app or app == "spotify":
         return artist, title
     artist = _VEVO.sub("", _TOPIC.sub("", artist.strip())).strip() or artist.strip()
     name = _PIPE.sub("", title).strip() or title.strip()
-    for separator in (" - ", " – ", " — "):
+    for separator in (" - ", " – ", " — ", ": "):
         head, found, rest = name.partition(separator)
         # Compared without spaces, so "LinkinParkVEVO" finds "Linkin Park - Numb", whose artist is the better one
         if found and rest and "".join(head.split()).casefold() == "".join(artist.split()).casefold():

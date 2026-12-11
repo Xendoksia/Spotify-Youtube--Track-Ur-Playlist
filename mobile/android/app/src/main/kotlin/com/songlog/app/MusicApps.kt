@@ -71,15 +71,16 @@ object MusicApps {
     /**
      * The artist and title as the plays keep them, as the desktop app's apps.clean. A video app plays any video as a
      * song, so its names lose what only the video carries: "Artist - Topic", "ArtistVEVO" and "Artist Official"
-     * channels, everything after a "|", the artist written again at the start, notes in brackets such as
-     * "(Official Video)", "[Lyrics]", "(Mashup)" or "(Şarkı Sözleri)", and such words after a dash or at the end.
+     * channels, everything after a "|", the artist written again at the start ("Thousand Foot Krutch: Fly On The
+     * Wall"), notes in brackets such as "(Official Video)", "[Lyrics]", "(Mashup)" or "(Şarkı Sözleri)", and such
+     * words after a dash or at the end.
      * Spotify's names are kept as they are, so its plays keep their keys.
      */
     fun clean(app: String?, artist: String, title: String): Pair<String, String> {
         if (app == null || app == "spotify") return artist to title
         var singer = vevo.replace(topic.replace(artist.trim(), ""), "").trim().ifEmpty { artist.trim() }
         var name = pipe.replace(title, "").trim().ifEmpty { title.trim() }
-        for (separator in listOf(" - ", " – ", " — ")) {
+        for (separator in listOf(" - ", " – ", " — ", ": ")) {
             val at = name.indexOf(separator)
             // Compared without spaces, so "LinkinParkVEVO" finds "Linkin Park - Numb", whose artist is the better one
             val head = name.substring(0, maxOf(at, 0)).trim()

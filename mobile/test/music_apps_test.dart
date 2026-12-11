@@ -8,6 +8,9 @@ void main() {
     expect(appName('spotify'), isNull);
     expect(appName(null), isNull);
     expect(appName('nothing'), isNull);
+    // Played in the computer's browser
+    expect(appName('youtube'), 'YouTube');
+    expect(appName('browser'), 'Web browser');
   });
 
   test('every app is recorded until one is turned off, and the list keeps their order', () async {

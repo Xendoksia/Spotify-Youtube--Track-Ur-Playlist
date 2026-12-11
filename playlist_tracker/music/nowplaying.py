@@ -10,6 +10,7 @@ been listening for 30 seconds, like on Spotify, and the time actually listened i
 from __future__ import annotations
 
 import sys
+from typing import Callable
 import threading
 import time
 from dataclasses import dataclass
@@ -137,6 +138,9 @@ async def _read_media_session() -> Snapshot | None:
             # The added time keeps growing when Windows misses an update, e.g. a song starting over on repeat
             position = min(position, duration)
         app = apps.app_of(session.source_app_user_model_id) or "spotify"
+        if app == "browser":
+            # The site playing, as its tab's title tells it, so the play counts with that app's own plays
+            app = apps.site_of(props.title or "", _browser_titles()) or "browser"
         if apps.skipped(app, props.title or ""):
             # A mashup or medley: shown as nothing playing, so it is never recorded
             return Snapshot("", "", "", False, app=app)
@@ -146,7 +150,8 @@ async def _read_media_session() -> Snapshot | None:
     return None
 
 
-def _read_window_title() -> Snapshot | None:
+def _window_titles(wanted: Callable[[str], bool]) -> list[str]:
+    """The titles of the visible windows whose program's path (lower case) is wanted."""
     import ctypes
     from ctypes import wintypes
 
@@ -164,8 +169,7 @@ def _read_window_title() -> Snapshot | None:
         if process:
             path = ctypes.create_unicode_buffer(1024)
             size = wintypes.DWORD(len(path))
-            if kernel32.QueryFullProcessImageNameW(process, 0, path, ctypes.byref(size)) \
-                    and path.value.lower().endswith("spotify.exe"):
+            if kernel32.QueryFullProcessImageNameW(process, 0, path, ctypes.byref(size)) and wanted(path.value.lower()):
                 text = ctypes.create_unicode_buffer(length + 1)
                 user32.GetWindowTextW(hwnd, text, length + 1)
                 titles.append(text.value)
@@ -173,6 +177,20 @@ def _read_window_title() -> Snapshot | None:
         return True
 
     user32.EnumWindows(visit, 0)
+    return titles
+
+
+def _browser_titles() -> list[str]:
+    """The titles of the web browsers' windows, each naming its open tab."""
+    names = ("chrome.exe", "msedge.exe", "firefox.exe", "opera.exe", "brave.exe", "vivaldi.exe")
+    try:
+        return _window_titles(lambda path: path.endswith(names))
+    except Exception:
+        return []
+
+
+def _read_window_title() -> Snapshot | None:
+    titles = _window_titles(lambda path: path.endswith("spotify.exe"))
     for text in titles:
         artist, separator, title = text.partition(" - ")
         if separator and text.lower() not in IDLE_TITLES:
@@ -297,6 +315,9 @@ class LocalTracker:
             play["duration"] = snapshot.duration_ms
         if not play["album"] and snapshot.album:
             play["album"] = snapshot.album
+        if play.get("app") == "browser" and snapshot.app != "browser" and play["id"] is None:
+            # The site was not in front when the song began, and is now
+            play["app"] = snapshot.app
         self.state = "playing" if snapshot.playing else "paused"
 
         if play["ms"] >= listening.MIN_PLAY_MS and play["id"] is None:
