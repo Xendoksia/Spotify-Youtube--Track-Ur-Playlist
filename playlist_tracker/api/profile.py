@@ -50,7 +50,18 @@ def stats() -> dict:
 def devices() -> list[dict]:
     """Each device with its plays, most first: this computer's state of syncing, another's last play."""
     names = sync.device_names()
-    rows = listening.device_plays()
+    # A phone with the same name is the same phone: the app installed again (or renamed) makes a new device id
+    merged: dict = {}
+    for row in listening.device_plays():
+        same = ("phone", names[row["device"]]) if row["phone"] and names.get(row["device"]) else row["device"]
+        before = merged.get(same)
+        if before is None:
+            merged[same] = dict(row)
+            continue
+        if (row["last"] or "") > (before["last"] or ""):
+            before["device"], before["last"] = row["device"], row["last"]
+        before["plays"] += row["plays"]
+    rows = sorted(merged.values(), key=lambda row: row["plays"], reverse=True)
     total = sum(row["plays"] for row in rows) or 1
     last_ok = _moment(load_config().get("SYNC_LAST_OK"))
     found = []

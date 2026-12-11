@@ -432,10 +432,22 @@ class _DevicesCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
     final found = <String, _Device>{};
+    final names = <String, String>{};
     for (final play in store.plays) {
-      final before = found[play.deviceId];
-      found[play.deviceId] = (
-        id: play.deviceId,
+      if (play.source == NowPlaying.source && (play.deviceName?.isNotEmpty ?? false)) {
+        names[play.deviceId] = play.deviceName!;
+      }
+    }
+    // A phone with the same name is the same phone: the app installed again (or renamed) makes a new device id
+    final ownName = names[ownId];
+    String sameAs(String id) =>
+        names[id] != null && names[id] == ownName ? ownId! : names.entries.firstWhere(
+          (entry) => entry.value == names[id], orElse: () => MapEntry(id, '')).key;
+    for (final play in store.plays) {
+      final id = sameAs(play.deviceId);
+      final before = found[id];
+      found[id] = (
+        id: id,
         name: (play.deviceName?.isNotEmpty ?? false) ? play.deviceName! : (before?.name ?? ''),
         phone: (before?.phone ?? false) || play.source == NowPlaying.source,
         plays: (before?.plays ?? 0) + 1,
