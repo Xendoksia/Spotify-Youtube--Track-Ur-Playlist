@@ -12,10 +12,13 @@ import org.json.JSONArray
  * keeps as RECORD_APPS (the ids of those on); without it every app here is recorded.
  */
 object MusicApps {
-    /** The package of each app, by the id plays keep */
+    /** The package of each app, by the id plays keep. A song played in YouTube counts as YouTube Music's, as the
+     * desktop app counts one played on YouTube in a browser, and Deezer's catalog check leaves out the videos that are
+     * not songs */
     val packages = mapOf(
         "com.spotify.music" to "spotify",
         "com.google.android.apps.youtube.music" to "ytmusic",
+        "com.google.android.youtube" to "ytmusic",
         "com.apple.android.music" to "apple",
         "deezer.android.app" to "deezer",
         "com.soundcloud.android" to "soundcloud",
@@ -72,7 +75,7 @@ object MusicApps {
      * The artist and title as the plays keep them, as the desktop app's apps.clean. A video app plays any video as a
      * song, so its names lose what only the video carries: "Artist - Topic", "ArtistVEVO" and "Artist Official"
      * channels, everything after a "|", the artist written again at the start ("Thousand Foot Krutch: Fly On The
-     * Wall"), notes in brackets such as "(Official Video)", "[Lyrics]", "(Mashup)" or "(Şarkı Sözleri)", and such
+     * Wall") or end, notes in brackets such as "(Official Video)", "[Lyrics]", "(Mashup)" or "(Şarkı Sözleri)", and such
      * words after a dash or at the end.
      * Spotify's names are kept as they are, so its plays keep their keys.
      */
@@ -88,6 +91,15 @@ object MusicApps {
                 at + separator.length < name.length) {
                 singer = head
                 name = name.substring(at + separator.length).trim()
+                break
+            }
+        }
+        for (separator in listOf(" - ", " – ", " — ")) {
+            val at = name.lastIndexOf(separator)
+            // The artist written at the end instead, as YouTube's "Numb (Official Music Video) – Linkin Park"
+            val tail = name.substring(maxOf(at, 0) + separator.length)
+            if (at > 0 && tail.replace(" ", "").equals(singer.replace(" ", ""), ignoreCase = true)) {
+                name = name.substring(0, at).trim()
                 break
             }
         }

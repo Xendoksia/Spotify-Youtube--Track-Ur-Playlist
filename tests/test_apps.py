@@ -54,6 +54,8 @@ class AppsTest(unittest.TestCase):
         self.assertEqual(apps.clean("ytmusic", "Metallica", "One (Remastered)"), ("Metallica", "One (Remastered)"))
         self.assertEqual(apps.clean("ytmusic", "Thousand Foot Krutch", "Thousand Foot Krutch: Fly On The Wall (Official Audio)"),
                          ("Thousand Foot Krutch", "Fly On The Wall"))
+        self.assertEqual(apps.clean("ytmusic", "Linkin Park", "Numb (Official Music Video) [4K UPGRADE] – Linkin Park"),
+                         ("Linkin Park", "Numb"))
         self.assertEqual(apps.clean("ytmusic", "gokalaf", "ÖĞRENCİ İŞİ: HARBİYE"), ("gokalaf", "ÖĞRENCİ İŞİ: HARBİYE"))
 
 

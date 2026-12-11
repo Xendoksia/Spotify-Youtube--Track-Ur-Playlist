@@ -118,7 +118,7 @@ def recorded(config: dict | None = None) -> set[str]:
 def clean(app: str | None, artist: str, title: str) -> tuple[str, str]:
     """The artist and title as plays keep them. A video app plays any video as a song, so its names lose what only
     the video carries: the "Artist - Topic", "ArtistVEVO" and "Artist Official" channels, everything after a "|",
-    the artist written again at the start ("Linkin Park - Numb", "Thousand Foot Krutch: Fly On The Wall"), notes in
+    the artist written again at the start ("Linkin Park - Numb", "Thousand Foot Krutch: Fly On The Wall") or end, notes in
     brackets such as "(Official Video)", "[Lyrics]", "(Mashup)" or "(Şarkı Sözleri)", and such words after a dash or
     at the end. Spotify's names stay as
     they are, so its plays keep their keys. The phone's MusicApps.kt cleans by the same rules."""
@@ -131,6 +131,12 @@ def clean(app: str | None, artist: str, title: str) -> tuple[str, str]:
         # Compared without spaces, so "LinkinParkVEVO" finds "Linkin Park - Numb", whose artist is the better one
         if found and rest and "".join(head.split()).casefold() == "".join(artist.split()).casefold():
             artist, name = head.strip(), rest.strip()
+            break
+    for separator in (" - ", " – ", " — "):
+        rest, found, tail = name.rpartition(separator)
+        # The artist written at the end instead, as YouTube's "Numb (Official Music Video) – Linkin Park"
+        if found and rest and "".join(tail.split()).casefold() == "".join(artist.split()).casefold():
+            name = rest.strip()
             break
     while True:
         shorter = _BRACKETS.sub(lambda m: "" if _NOISY.search(m.group("inside")) else m.group(0), name)
