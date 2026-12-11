@@ -3,10 +3,10 @@ import 'package:playlist_tracker/data/music_apps.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  test('apps are named unless Spotify, the usual one', () {
+  test('every app is named, Spotify also for the plays recorded before apps were kept', () {
     expect(appName('ytmusic'), 'YouTube Music');
-    expect(appName('spotify'), isNull);
-    expect(appName(null), isNull);
+    expect(appName('spotify'), 'Spotify');
+    expect(appName(null), 'Spotify');
     expect(appName('nothing'), isNull);
     // Played in the computer's browser
     expect(appName('browser'), 'Web browser');

@@ -23,8 +23,8 @@ const musicApps = {
 /// The computer's browser, for a play whose site was not told (the desktop app's music/apps.py)
 const _otherApps = {'browser': 'Web browser'};
 
-/// The name of a play's app, null for Spotify (the usual one, not named) or an unknown one
-String? appName(String? app) => app == null || app == 'spotify' ? null : musicApps[app] ?? _otherApps[app];
+/// The name of a play's app, Spotify for the plays recorded before apps were kept, null for an unknown one
+String? appName(String? app) => musicApps[app ?? 'spotify'] ?? _otherApps[app];
 
 Future<Set<String>> recordedApps() async {
   final saved = (await SharedPreferences.getInstance()).getString(recordAppsSetting);

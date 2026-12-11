@@ -77,10 +77,9 @@ def recent() -> dict:
             "artist": play["artist"], "counted": play["track_key"] not in ignored_tracks
             and play["artist_key"] not in ignored_artists,
             "time": f"{moment:%H:%M}", "title": play["name"],
-            # The app is named unless it is Spotify, the usual one
+            # The app it was played in, Spotify for the plays recorded before apps were kept
             "subtitle": "  ·  ".join(part for part in (play["artist"], play["album"],
-                                                        apps.APPS.get(play["app"]) if play["app"] not in (None, "spotify")
-                                                        else None) if part),
+                                                        apps.APPS.get(play["app"] or "spotify")) if part),
             "length": format_length(play["ms_played"]),
         })
     for day in days:
