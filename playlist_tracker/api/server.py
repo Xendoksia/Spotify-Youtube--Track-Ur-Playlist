@@ -122,6 +122,7 @@ class Api:
         theme = config.get("THEME")
         return {"language": language, "theme": theme if theme in ("light", "dark") else "system",
                 "close_to_tray": config.get("CLOSE_TO_TRAY", True) is not False,
+                "backdrop": settings.current_backdrop(config),
                 "strings": {**i18n.STRINGS[i18n.DEFAULT_LANGUAGE], **i18n.STRINGS[language]}}
 
     def overview(self, query, body):

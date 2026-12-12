@@ -15,6 +15,8 @@ from playlist_tracker.core.i18n import number, t
 from playlist_tracker.music import apps, history_import, listening
 
 THEMES = ("system", "light", "dark")
+# The statistics' backdrops in the cover's color (styles.css data-backdrop), the first the default
+BACKDROPS = ("a", "b", "c", "d")
 # The help topics: (icon, key); the texts are help.<key>.title, .why and .todo (todo may be empty)
 HELP_TOPICS = (("tracks", "listening"), ("history", "import"))
 
@@ -23,11 +25,17 @@ def current_theme(config: dict) -> str:
     return config.get("THEME") if config.get("THEME") in THEMES else "system"
 
 
+def current_backdrop(config: dict) -> str:
+    return config.get("BACKDROP") if config.get("BACKDROP") in BACKDROPS else BACKDROPS[0]
+
+
 def settings() -> dict:
     config = load_config()
     return {
         "language": i18n.current(), "languages": [{"id": k, "label": v} for k, v in i18n.LANGUAGES.items()],
         "theme": current_theme(config), "themes": [{"id": k, "label": t(f"theme.{k}")} for k in THEMES],
+        "backdrop": current_backdrop(config),
+        "backdrops": [{"id": k, "label": t(f"backdrop.{k}")} for k in BACKDROPS],
         # The window keeps running in the tray unless this is turned off
         "close_to_tray": config.get("CLOSE_TO_TRAY", True) is not False,
         "autostart": background.autostart_enabled(), "autostart_supported": background.autostart_supported(),
@@ -47,6 +55,7 @@ def save(body: dict, emit: Callable[..., None]) -> dict:
     updated["LANGUAGE"], updated["THEME"] = language, theme
     if appearance_changed:
         sync.settings_changed(updated)
+    updated["BACKDROP"] = body.get("backdrop") if body.get("backdrop") in BACKDROPS else current_backdrop(config)
     updated["CLOSE_TO_TRAY"] = bool(body.get("close_to_tray", True))
     if isinstance(body.get("apps"), list):
         updated[apps.RECORD_KEY] = [item["id"] for item in body["apps"]

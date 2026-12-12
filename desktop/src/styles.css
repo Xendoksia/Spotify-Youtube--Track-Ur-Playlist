@@ -343,10 +343,62 @@ button {
 
 .stats-page {
   --mood: var(--focus);
-  /* Mixed as the phone's MoodWash mixes it (Color.lerp, in sRGB) and reaching as far down, so both look alike */
+  /* Mixed as the phone's MoodWash mixes it (Color.lerp, in sRGB) */
   --tint: color-mix(in srgb, var(--mood) var(--mood-tint), var(--bg));
-  --wash-reach: max(520px, 60vh);
-  background: linear-gradient(var(--tint), var(--bg) var(--wash-reach));
+  /* The page's background (the backdrop chosen in the settings, BACKDROP): --wash over --wash-h, then --wash-end */
+  --wash-h: max(1400px, 140vh);
+  --wash-end: var(--bg);
+  --wash: linear-gradient(var(--bg), var(--bg));
+  background: var(--wash) 0 0 / 100% var(--wash-h) no-repeat var(--wash-end);
+}
+
+/* With a cover's color the charts' lines, columns and bars take it instead of the green (a ranked row's bar keeps
+ * its own picture's colors) */
+.stats-page.has-mood {
+  --chart: var(--mood);
+  --chart-hover: color-mix(in oklch, var(--mood) 78%, var(--text));
+}
+
+/* A: long wash, strong at the top and faintly there to the end of the page (the default) */
+.stats-page.has-mood {
+  --wash-end: color-mix(in srgb, var(--mood) 6%, var(--bg));
+  --wash: linear-gradient(color-mix(in srgb, var(--mood) calc(var(--mood-tint) + 12%), var(--bg)),
+    color-mix(in srgb, var(--mood) calc(var(--mood-tint) - 2%), var(--bg)) 45%, var(--wash-end));
+}
+
+/* B: the cover's two colors from the two top corners */
+:root[data-backdrop="b"] .stats-page.has-mood {
+  --wash-end: color-mix(in srgb, var(--mood) 7%, var(--bg));
+  --wash: radial-gradient(120% 50% at 0% 0%, color-mix(in srgb, var(--mood) 30%, transparent), transparent 70%),
+    radial-gradient(90% 40% at 100% 0%, color-mix(in srgb, var(--mood-2) 24%, transparent), transparent 70%),
+    linear-gradient(var(--bg), var(--wash-end));
+}
+
+/* C: long streaks of the two colors across the page, fading downwards. Still, so nothing repaints */
+:root[data-backdrop="c"] .stats-page.has-mood {
+  --wash-end: color-mix(in srgb, var(--mood) 5%, var(--bg));
+  --wash: linear-gradient(transparent 30%, var(--wash-end)),
+    linear-gradient(112deg, transparent 8%, color-mix(in srgb, var(--mood) 34%, transparent) 8.4%, transparent 9.2%),
+    linear-gradient(112deg, transparent 22%, color-mix(in srgb, var(--mood-2) 26%, transparent) 22.3%, transparent 22.9%),
+    linear-gradient(112deg, transparent 47%, color-mix(in srgb, var(--mood) 22%, transparent) 47.5%, transparent 48.6%),
+    linear-gradient(112deg, transparent 71%, color-mix(in srgb, var(--mood-2) 28%, transparent) 71.3%, transparent 71.8%),
+    linear-gradient(112deg, transparent 88%, color-mix(in srgb, var(--mood) 26%, transparent) 88.4%, transparent 89.4%),
+    linear-gradient(color-mix(in srgb, var(--mood) calc(var(--mood-tint) + 6%), var(--bg)), var(--wash-end) 85%);
+}
+
+/* D: the color from the left side, around the cards and glowing in the heroes' corners */
+:root[data-backdrop="d"] .stats-page.has-mood {
+  --wash-end: color-mix(in srgb, var(--mood) 6%, var(--bg));
+  --wash: radial-gradient(60% 70% at 0% 25%, color-mix(in srgb, var(--mood) 22%, transparent), transparent 75%),
+    linear-gradient(var(--tint), var(--wash-end) 90%);
+}
+
+:root[data-backdrop="d"] .stats-page.has-mood .card {
+  border-color: color-mix(in oklch, var(--mood) 40%, var(--border));
+}
+
+:root[data-backdrop="d"] .stats-page.has-mood .hero {
+  background-image: radial-gradient(180px 180px at 100% 0%, color-mix(in srgb, var(--mood) 30%, transparent), transparent);
 }
 
 /* Any element given a picture's hue and chroma (mood.ts) takes it as its accent */
@@ -356,11 +408,10 @@ button {
   --mood-2: oklch(calc(var(--mood-l) + var(--mood-lift, 0) + 0.1) var(--mood-c2, var(--mood-c)) var(--mood-h2, calc(var(--mood-h) + 55)));
 }
 
-/* The same wash, moved up by how far down the page the toolbar is (Overview.tsx useWashUnder), so the toolbar
- * stuck at the top shows the part of the wash under it and no edge shows between them */
+/* The same backdrop, moved up by how far down the page the toolbar is (Overview.tsx useWashUnder), so the toolbar
+ * stuck at the top shows the part of it under it and no edge shows between them */
 .stats-page .toolbar {
-  background: linear-gradient(var(--tint), var(--bg)) 0 calc(-1 * var(--wash-y, 0px)) / 100% var(--wash-reach) no-repeat
-    var(--bg);
+  background: var(--wash) 0 calc(-1 * var(--wash-y, 0px)) / 100% var(--wash-h) no-repeat var(--wash-end);
 }
 
 .stats-page .segmented button.selected {

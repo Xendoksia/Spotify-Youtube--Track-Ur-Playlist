@@ -19,11 +19,20 @@ interface SettingsData {
   languages: Option[];
   theme: string;
   themes: Option[];
+  /** The statistics' backdrop in the cover's color (styles.css data-backdrop) */
+  backdrop: string;
+  backdrops: Option[];
   close_to_tray: boolean;
   autostart: boolean;
   autostart_supported: boolean;
   /** The music apps recorded on this computer (music/apps.py) */
   apps: { id: string; label: string; on: boolean }[];
+}
+
+/** Show the statistics in a backdrop at once (the first, "a", is the stylesheet's default) */
+export function showBackdrop(backdrop: string | undefined) {
+  if (backdrop && backdrop !== "a") document.documentElement.dataset.backdrop = backdrop;
+  else delete document.documentElement.dataset.backdrop;
 }
 
 /** Opens the settings */
@@ -177,7 +186,10 @@ export default function Settings({ hidden }: { hidden: boolean }) {
   useEffect(() => {
     if (hidden) return;
     setMessage("");
-    get<SettingsData>("/api/settings").then(setData, () => {});
+    get<SettingsData>("/api/settings").then((answer) => {
+      setData(answer);
+      showBackdrop(answer.backdrop);
+    }, () => {});
   }, [hidden]);
 
   if (!data) return null;
@@ -200,6 +212,11 @@ export default function Settings({ hidden }: { hidden: boolean }) {
                   onChange={(language) => setData({ ...data, language })} />
           <Choice label={t("settings.theme")} options={data.themes} value={data.theme}
                   onChange={(theme) => setData({ ...data, theme })} />
+          <Choice label={t("settings.backdrop")} options={data.backdrops} value={data.backdrop}
+                  onChange={(backdrop) => {
+                    setData({ ...data, backdrop });
+                    showBackdrop(backdrop);
+                  }} />
           <p className="setting-note muted">{t("settings.restart_note")}</p>
           <Switch label={t("settings.narrow_sidebar")} checked={sidebar.narrow} onChange={sidebar.setNarrow} />
         </Card>

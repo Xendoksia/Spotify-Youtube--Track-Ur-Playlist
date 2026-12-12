@@ -17,7 +17,7 @@ import { PlanContext, ShowPremiumContext, usePlanState } from "./components/Prem
 import Marker from "./components/Marker";
 import Help from "./pages/Help";
 import Offer from "./pages/Offer";
-import Settings, { NarrowContext, OpenSettingsContext } from "./pages/Settings";
+import Settings, { NarrowContext, OpenSettingsContext, showBackdrop } from "./pages/Settings";
 
 type Section = "listening" | "releases" | "discover" | "friends" | "account" | "settings" | "help" | "premium";
 
@@ -139,6 +139,7 @@ export default function App() {
     if (info && info.theme !== "system") document.documentElement.dataset.theme = info.theme;
     else delete document.documentElement.dataset.theme;
     if (info) document.documentElement.lang = info.language;
+    if (info) showBackdrop(info.backdrop);
   }, [info]);
 
   const texts = useMemo(() => (info ? makeTexts(info) : null), [info]);
