@@ -9,7 +9,8 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import Callable
 
-from playlist_tracker.api.overview import artist_url, bounds, cover_url, history_floor, previous_range, shape
+from playlist_tracker.api.overview import (artist_url, bounds, cover_url, history_floor, picture_colors, previous_range,
+                                           shape)
 from playlist_tracker.core.i18n import number, t
 from playlist_tracker.core.text import format_date
 from playlist_tracker.music import artist_info, artwork, collage, listening, years
@@ -70,7 +71,9 @@ def track_row(r: dict, extra: str) -> dict:
     return {"key": r["key"], "title": r["name"], "subtitle": r["artist"], "value": r["plays"],
             "value_text": number(r["plays"]),
             "detail": summary_text(plays_text(r["plays"]), minutes=r["minutes"]) + "\n" + extra,
-            "image": cover_url(r["artist"], r["album"], r["name"])}
+            "image": cover_url(r["artist"], r["album"], r["name"]),
+            # Its bar in its own cover's colors, as the top lists' rows
+            "colors": picture_colors(artwork.cover_path(r["artist"], r["album"], r["name"]))}
 
 
 def discoveries(start: datetime, end: datetime) -> dict:
@@ -98,7 +101,7 @@ def discoveries(start: datetime, end: datetime) -> dict:
             "value_text": number(r["plays"]),
             "detail": summary_text(plays_text(r["plays"]), tracks_text(r["tracks"]), minutes=r["minutes"])
                       + "\n" + t("stats.discoveries.first_heard", date=format_date(r["first_played"])),
-            "image": artist_url(r["name"]),
+            "image": artist_url(r["name"]), "colors": picture_colors(artwork.artist_path(r["name"])),
         } for r in artists[:DISCOVERY_COUNT]],
     }
 
@@ -152,6 +155,7 @@ def diversity(period: str, offset: int, start: datetime, end: datetime) -> dict:
     result["artists"] = [{
         "key": a["key"], "title": a["name"], "subtitle": tracks_text(a["tracks"]), "value": a["plays"],
         "value_text": percent(share(a["plays"], now["plays"])), "detail": plays_text(a["plays"]),
+        "image": artist_url(a["name"]), "colors": picture_colors(artwork.artist_path(a["name"])),
     } for a in listening.top_artists(start, end, DIVERSITY_TOP)]
     return result
 

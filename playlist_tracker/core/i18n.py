@@ -1382,8 +1382,6 @@ STRINGS: dict[str, dict[str, str]] = {
         "settings.backdrop": "Statistics background:",
         "backdrop.a": "Long wash",
         "backdrop.b": "Two tones",
-        "backdrop.c": "Light streaks",
-        "backdrop.d": "Side light",
 
         "redirect.success": "You're logged in",
         "redirect.success_hint": "You can close this tab and go back to Songlog.",
@@ -2835,8 +2833,6 @@ STRINGS: dict[str, dict[str, str]] = {
         "settings.backdrop": "İstatistik arka planı:",
         "backdrop.a": "Uzun yıkama",
         "backdrop.b": "İki ton",
-        "backdrop.c": "Işık çizgileri",
-        "backdrop.d": "Kenardan ışık",
 
         "redirect.success": "Giriş yapıldı",
         "redirect.success_hint": "Bu sekmeyi kapatıp Songlog'a dönebilirsin.",

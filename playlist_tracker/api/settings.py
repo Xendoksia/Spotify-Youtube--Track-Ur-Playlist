@@ -16,7 +16,7 @@ from playlist_tracker.music import apps, history_import, listening
 
 THEMES = ("system", "light", "dark")
 # The statistics' backdrops in the cover's color (styles.css data-backdrop), the first the default
-BACKDROPS = ("a", "b", "c", "d")
+BACKDROPS = ("a", "b")
 # The help topics: (icon, key); the texts are help.<key>.title, .why and .todo (todo may be empty)
 HELP_TOPICS = (("tracks", "listening"), ("history", "import"))
 

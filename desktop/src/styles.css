@@ -391,31 +391,6 @@ button {
     linear-gradient(var(--bg), var(--wash-end));
 }
 
-/* C: long streaks of the two colors across the page, fading downwards. Still, so nothing repaints */
-:root[data-backdrop="c"] .stats-page.has-mood {
-  --wash-end: color-mix(in srgb, var(--mood) 5%, var(--bg));
-  --wash: linear-gradient(transparent 30%, var(--wash-end)),
-    linear-gradient(112deg, transparent 8%, color-mix(in srgb, var(--mood) 34%, transparent) 8.4%, transparent 9.2%),
-    linear-gradient(112deg, transparent 22%, color-mix(in srgb, var(--mood-2) 26%, transparent) 22.3%, transparent 22.9%),
-    linear-gradient(112deg, transparent 47%, color-mix(in srgb, var(--mood) 22%, transparent) 47.5%, transparent 48.6%),
-    linear-gradient(112deg, transparent 71%, color-mix(in srgb, var(--mood-2) 28%, transparent) 71.3%, transparent 71.8%),
-    linear-gradient(112deg, transparent 88%, color-mix(in srgb, var(--mood) 26%, transparent) 88.4%, transparent 89.4%),
-    linear-gradient(color-mix(in srgb, var(--mood) calc(var(--mood-tint) + 6%), var(--bg)), var(--wash-end) 85%);
-}
-
-/* D: light from the left side down the page, falling on the cards' left edges */
-:root[data-backdrop="d"] .stats-page.has-mood {
-  --wash-end: color-mix(in srgb, var(--mood) 6%, var(--bg));
-  --wash: linear-gradient(90deg, color-mix(in srgb, var(--mood) 34%, transparent),
-      color-mix(in srgb, var(--mood) 12%, transparent) 30%, transparent 60%),
-    linear-gradient(var(--tint), var(--wash-end) 90%);
-}
-
-:root[data-backdrop="d"] .stats-page.has-mood :is(.card, .hero, .tile) {
-  border-color: color-mix(in oklch, var(--mood) 45%, var(--border));
-  box-shadow: var(--shadow), -14px 0 32px -20px var(--mood);
-}
-
 /* Any element given a picture's hue and chroma (mood.ts) takes it as its accent */
 .has-mood.has-mood {
   --mood: oklch(calc(var(--mood-l) + var(--mood-lift, 0)) var(--mood-c) var(--mood-h));

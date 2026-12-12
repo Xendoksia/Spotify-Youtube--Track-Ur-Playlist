@@ -117,7 +117,7 @@ export function Diversity({ data }: { data: SectionsData["diversity"] }) {
       {data.artists.length > 0 && (
         <>
           <h3 className="column-title">{data.top_title}</h3>
-          <BarList rows={data.artists} empty="" column="artist_key" />
+          <BarList rows={data.artists} empty="" round column="artist_key" />
         </>
       )}
     </Card>
