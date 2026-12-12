@@ -133,7 +133,7 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
   const mood = data?.mood;
   const toolbar = useWashUnder();
   useEffect(refreshTitleColor, [mood, hidden]);
-  // The number one cover, for the backdrops that show it (styles.css: E blurred, H on a record)
+  // The number one cover, for the record backdrop's middle (styles.css H)
   const cover = data?.track_hero?.image;
   const coverStyle = cover ? { backgroundImage: `url("${cover}")` } : undefined;
   return (
@@ -143,7 +143,7 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
       style={moodStyle(mood)}
       hidden={hidden}
     >
-      <div className="backdrop-cover" style={coverStyle} aria-hidden />
+      <div className="backdrop-cover" aria-hidden />
       <div className="backdrop-vinyl" aria-hidden><div className="label" style={coverStyle} /></div>
       <header className="toolbar" ref={toolbar}>
         <div className="segmented" role="tablist">

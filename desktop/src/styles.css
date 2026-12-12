@@ -434,10 +434,16 @@ button {
     linear-gradient(var(--bg), var(--wash-end));
 }
 
-/* E: the number one cover itself, blurred into the top of the page. H: a record turning out of the top right corner,
+/* E: the cover's colors as a blurred light over the top of the page. H: a record turning out of the top right corner,
  * grooves in the cover's second color round its picture. Both clear of the title bar and fading out downwards.
  * Drawn once in their own layer, so scrolling does not repaint them */
-:root[data-backdrop="e"] .stats-page.has-mood,
+:root[data-backdrop="e"] .stats-page.has-mood {
+  --wash-end: color-mix(in srgb, var(--mood) 6%, var(--bg));
+  --wash: linear-gradient(color-mix(in srgb, var(--mood) calc(var(--mood-tint) + 4%), var(--bg)), var(--wash-end) 60%);
+  /* The light reaches the top right under the window's buttons */
+  --wash-corner: color-mix(in srgb, var(--mood) 26%, var(--bg));
+}
+
 :root[data-backdrop="h"] .stats-page.has-mood {
   --wash-end: color-mix(in srgb, var(--mood) 6%, var(--bg));
   --wash: linear-gradient(color-mix(in srgb, var(--mood) calc(var(--mood-tint) + 4%), var(--bg)), var(--wash-end) 60%);
@@ -458,16 +464,20 @@ button {
   display: block;
 }
 
+/* The cover's two colors as one blurred light over the top of the page, from the window's top (as the canvas drew it) */
 .backdrop-cover {
-  top: calc(var(--title-bar) - 140px);
-  left: 6%;
-  width: 88%;
-  height: 640px;
+  top: -120px;
+  left: 8%;
+  width: 84%;
+  height: 620px;
   border-radius: 40%;
-  background: center / cover no-repeat;
-  filter: blur(80px) saturate(1.25);
-  opacity: 0.55;
-  mask-image: linear-gradient(transparent 120px, #000 230px, #000 45%, transparent 100%);
+  background:
+    radial-gradient(circle at 30% 35%, var(--mood-2), transparent 45%),
+    radial-gradient(circle at 70% 60%, var(--mood), transparent 55%),
+    conic-gradient(from 40deg, var(--mood), color-mix(in srgb, var(--mood) 40%, black), var(--mood-2), var(--mood));
+  filter: blur(70px) saturate(1.2);
+  opacity: 0.5;
+  mask-image: linear-gradient(#000 30%, transparent 100%);
 }
 
 .backdrop-vinyl {
