@@ -145,6 +145,10 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
     >
       <div className="backdrop-vinyl" aria-hidden><div className="label" style={coverStyle} /></div>
       <header className="toolbar" ref={toolbar}>
+        {/* The record again, shown in the stuck toolbar where the page's own is under it */}
+        <div className="backdrop-clip" aria-hidden>
+          <div className="backdrop-vinyl"><div className="label" style={coverStyle} /></div>
+        </div>
         <div className="segmented" role="tablist">
           {PERIODS.map((name) => (
             <button

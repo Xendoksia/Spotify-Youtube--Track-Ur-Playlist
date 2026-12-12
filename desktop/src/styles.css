@@ -483,6 +483,26 @@ button {
   mask-composite: intersect;
 }
 
+/* The record's copy in the toolbar: once it sticks and covers the page's, it shows the part of the record under it,
+ * moved up by how far down the page it is (transform, so the record is not drawn again on a scroll) */
+.backdrop-clip {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+:root[data-backdrop="h"] .stats-page.has-mood .toolbar.stuck .backdrop-clip {
+  display: block;
+}
+
+.backdrop-clip .backdrop-vinyl {
+  display: block;
+  transform: translateY(calc(-1 * var(--wash-y, 0px)));
+}
+
 .backdrop-vinyl .label {
   position: absolute;
   inset: calc(50% - 96px);
