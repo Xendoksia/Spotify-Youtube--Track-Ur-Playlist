@@ -63,10 +63,11 @@ def ignored() -> list[dict]:
 
 # The edition note some apps add to the same album, "Meteora (Deluxe Edition)" on Apple Music and "(Bonus Edition)"
 # on Spotify, the clean and explicit, expanded, extended, special and fan editions, and " - Single", left out so each
-# app's edition counts as one album (as plainAlbum in the phone app). Other notes such as "20th Anniversary Edition",
-# "Remastered" or "Live" stay.
-_EDITION_NAME = (r"(?:(?:super|extended)\s+)?(?:deluxe|bonus(?:\s+track)?|expanded|fan|clean|explicit|extended|special)"
-                 r"(?:\s+(?:edition|version|tracks?|track\s+version))?")
+# app's edition counts as one album (as plainAlbum in the phone app). A remaster too, "Metallica (Remastered 2021)"
+# and its "(Remastered Deluxe Box Set)". Other notes such as "20th Anniversary Edition" or "Live" stay.
+_EDITION_NAME = (r"(?:(?:(?:super|extended)\s+)?(?:deluxe|bonus(?:\s+track)?|expanded|fan|clean|explicit|extended|special)"
+                 r"(?:\s+(?:edition|version|tracks?|track\s+version))?"
+                 r"|(?:\d{4}\s+)?remaster(?:ed)?(?:\s+(?:\d{4}|deluxe|super|box\s+set|edition|version))*)")
 EDITION = re.compile(rf"\s*[(\[]\s*{_EDITION_NAME}\s*[)\]]\s*$|\s+-\s+(?:{_EDITION_NAME}|single|ep)\s*$",
                      re.IGNORECASE)
 

@@ -516,7 +516,10 @@ void main() {
     expect(plainAlbum('VINDICATE (Bonus Track Edition)'), 'VINDICATE');
     expect(plainAlbum('IN2 MINDS (Deluxe Version)'), 'IN2 MINDS');
     expect(plainAlbum('Leave It All Behind - Single'), 'Leave It All Behind');
-    expect(plainAlbum('Metallica (Remastered 2021)'), 'Metallica (Remastered 2021)');
+    expect(plainAlbum('Metallica (Remastered 2021)'), 'Metallica');
+    expect(plainAlbum('Metallica (Remastered Deluxe Box Set)'), 'Metallica');
+    expect(plainAlbum('Master of Puppets (2017 Remaster)'), 'Master of Puppets');
+    expect(plainAlbum('Rumours - Remastered 2004'), 'Rumours');
     expect(plainAlbum('Nevermind (30th Anniversary Super Deluxe)'), 'Nevermind (30th Anniversary Super Deluxe)');
     expect(plainAlbum('Meteora 20th Anniversary Edition'), 'Meteora 20th Anniversary Edition');
   });

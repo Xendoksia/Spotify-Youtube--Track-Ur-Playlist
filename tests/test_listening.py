@@ -74,7 +74,11 @@ class NamesTest(unittest.TestCase):
                              ("Resist (Extended Deluxe)", "Resist"), ("Disconnected (Special Edition)", "Disconnected"),
                              ("VINDICATE (Bonus Track Edition)", "VINDICATE"),
                              ("Leave It All Behind - Single", "Leave It All Behind"),
-                             ("Metallica (Remastered 2021)", "Metallica (Remastered 2021)"),
+                             ("Metallica (Remastered 2021)", "Metallica"),
+                             ("Metallica (Remastered Deluxe Box Set)", "Metallica"),
+                             ("A Natural Disaster (Remastered)", "A Natural Disaster"),
+                             ("Master of Puppets (2017 Remaster)", "Master of Puppets"),
+                             ("Rumours - Remastered 2004", "Rumours"),
                              ("Nevermind (30th Anniversary Super Deluxe)", "Nevermind (30th Anniversary Super Deluxe)"),
                              ("Kış Yağmuru (Live)", "Kış Yağmuru (Live)")]:
             self.assertEqual(listening.plain_album(album), plain)

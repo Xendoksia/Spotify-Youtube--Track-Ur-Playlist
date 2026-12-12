@@ -108,9 +108,11 @@ class Play {
 
 /// The edition note some apps add to the same album, "Meteora (Deluxe Edition)" on Apple Music and "(Bonus Edition)"
 /// on Spotify, the clean and explicit, expanded, extended, special and fan editions, and " - Single", as
-/// listening.EDITION. Other notes such as "20th Anniversary Edition", "Remastered" or "Live" stay
-const _editionName = r'(?:(?:super|extended)\s+)?(?:deluxe|bonus(?:\s+track)?|expanded|fan|clean|explicit|extended|special)'
-    r'(?:\s+(?:edition|version|tracks?|track\s+version))?';
+/// listening.EDITION. A remaster too, "Metallica (Remastered 2021)" and its "(Remastered Deluxe Box Set)". Other
+/// notes such as "20th Anniversary Edition" or "Live" stay
+const _editionName = r'(?:(?:(?:super|extended)\s+)?(?:deluxe|bonus(?:\s+track)?|expanded|fan|clean|explicit|extended|special)'
+    r'(?:\s+(?:edition|version|tracks?|track\s+version))?'
+    r'|(?:\d{4}\s+)?remaster(?:ed)?(?:\s+(?:\d{4}|deluxe|super|box\s+set|edition|version))*)';
 final _edition = RegExp(r'\s*[(\[]\s*' + _editionName + r'\s*[)\]]\s*$|\s+-\s+(?:' + _editionName + r'|single|ep)\s*$',
     caseSensitive: false);
 
