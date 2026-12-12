@@ -90,7 +90,6 @@ interface DiscoverData {
   locked_fames: Fame[];
   lesser_lock: string;
   premium_note: string | null;
-  hidden: Hidden[];
   artists: Artist[];
   new_songs: Song[];
   known_songs: Song[];
@@ -441,19 +440,6 @@ export default function Discover({ hidden, openArtist }: { hidden: boolean; open
           </div>
           {data.premium_note && <PremiumLock text={data.premium_note} feature="discover" />}
           {data.report && <DiscoveryReport report={data.report} openArtist={openArtist} />}
-          {data.hidden.length > 0 && (
-            <Card icon="hide" title={t("discover.hidden_title")} summary={t("discover.hidden_summary")}>
-              <ul className="discover-hidden">
-                {data.hidden.map((hidden) => (
-                  <li key={`${hidden.kind}|${hidden.key}`}>
-                    <button className="discover-hidden-chip" onClick={() => show(hidden)}>
-                      <Icon name={hidden.kind === "artist" ? "artists" : "music"} />{hidden.name}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
         </div>
       )}
     </div>

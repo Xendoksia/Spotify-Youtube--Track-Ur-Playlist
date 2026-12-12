@@ -19203,6 +19203,14 @@ button.discover-song-artist:hover {
   font-size: 12px;
 }
 
+.hidden-list li {
+  grid-template-columns: 1fr auto auto;
+}
+
+.hidden-more {
+  margin-top: 10px;
+}
+
 .ignored-name {
   overflow: hidden;
   text-overflow: ellipsis;

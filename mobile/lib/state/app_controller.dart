@@ -34,6 +34,9 @@ class AppController extends ChangeNotifier {
     final phone = PlatformDispatcher.instance.locale.languageCode;
     language = _prefs.getString('LANGUAGE') ?? (languages.containsKey(phone) ? phone : 'en');
     theme = _prefs.getString('THEME') ?? 'system';
+    // The hidden suggestions whose month is over come back, the ones hidden before the days were kept get today
+    final hidden = jsonEncode(hiddenJson(this.hidden));
+    if (hidden != (_prefs.getString(hiddenSetting) ?? '[]')) await _prefs.setString(hiddenSetting, hidden);
   }
 
   /// Take the settings synced from the account (after logging in and on every refresh)
@@ -139,9 +142,11 @@ class AppController extends ChangeNotifier {
     if (changed) notifyListeners();
   }
 
-  /// Leave a suggestion out for good, or suggest it again
-  Future<void> hide(Hidden hidden) =>
-      _setHidden([...this.hidden.where((h) => h.kind != hidden.kind || h.key != hidden.key), hidden]);
+  /// Leave a suggestion out for hiddenDays days, or suggest it again
+  Future<void> hide(Hidden hidden) => _setHidden([
+        ...this.hidden.where((h) => h.kind != hidden.kind || h.key != hidden.key),
+        (kind: hidden.kind, key: hidden.key, name: hidden.name, at: hiddenDay(DateTime.now())),
+      ]);
 
   Future<void> show(Hidden hidden) =>
       _setHidden(this.hidden.where((h) => h.kind != hidden.kind || h.key != hidden.key).toList());

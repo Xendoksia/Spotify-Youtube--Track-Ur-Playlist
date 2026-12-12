@@ -286,9 +286,22 @@ def pick_songs(songs: list[dict], limit: int, hidden: set[str] = frozenset(), re
     return ([s for s in left if loose(s["key"]) not in recent] + [s for s in left if loose(s["key"]) in recent])[:limit]
 
 
+# The days a hidden suggestion stays left out before it is suggested again (as hiddenDays in the phone app)
+HIDDEN_DAYS = 30
+
+
+def live_hidden(hidden: list[dict], today: date | None = None) -> list[dict]:
+    """The hidden suggestions still left out today: each comes back HIDDEN_DAYS days after the day it was hidden
+    ("at"), one hidden before the days were kept counting from today."""
+    today = today or date.today()
+    oldest = (today - timedelta(days=HIDDEN_DAYS)).isoformat()
+    stamped = [{**h, "at": h.get("at") or today.isoformat()} for h in hidden]
+    return [h for h in stamped if h["at"] > oldest]
+
+
 def hidden_keys(kind: str) -> set[str]:
-    """The keys of the artists or songs hidden from the suggestions (DISCOVER_HIDDEN)."""
-    return {h["key"] for h in load_config().get("DISCOVER_HIDDEN") or [] if h.get("kind") == kind}
+    """The keys of the artists or songs hidden from the suggestions now (DISCOVER_HIDDEN)."""
+    return {h["key"] for h in live_hidden(load_config().get("DISCOVER_HIDDEN") or []) if h.get("kind") == kind}
 
 
 def top_tracks(artist_id: int, get: Callable = _get, fetch: bool = True) -> list[dict] | None:

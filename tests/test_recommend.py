@@ -1,7 +1,7 @@
 import gzip
 import json
 from array import array
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 from unittest import mock
 
@@ -194,6 +194,15 @@ class ModelTest(RecommendTestCase):
         self.assertEqual([name for name, _ in ranked[0]["shares"]], ["A", "B"])
         for item in ranked:
             self.assertAlmostEqual(sum(share for _, share in item["shares"]), item["score"], places=2)
+
+    def test_a_hidden_suggestion_comes_back_after_its_days_and_an_old_one_counts_from_today(self):
+        today = date(2026, 12, 12)
+        hidden = [{"kind": "artist", "key": "duman", "name": "Duman", "at": "2026-11-12"},
+                  {"kind": "artist", "key": "mor", "name": "Mor", "at": "2026-11-13"},
+                  {"kind": "song", "key": "a|b", "name": "A · B"}]
+        live = recommend.live_hidden(hidden, today)
+        self.assertEqual([h["key"] for h in live], ["mor", "a|b"])
+        self.assertEqual(live[1]["at"], "2026-12-12")
 
     def test_hidden_artists_are_left_out_and_each_fame_setting_shows_its_own_third(self):
         artists = [{"name": "Duman", "score": 3.0, "listeners": 300, "deezer_fans": 900_000},

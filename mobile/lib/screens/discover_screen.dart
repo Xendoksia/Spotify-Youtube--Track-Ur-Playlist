@@ -372,31 +372,6 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 onArtist: (artist) => openDetail(context, widget.store, DetailTarget.artist(artist)),
               ),
             ],
-            if (AppScope.of(context).hidden case final hidden when hidden.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              SectionCard(
-                title: context.t('discover.hidden_title'),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(context.t('discover.hidden_summary'), style: TextStyle(color: palette.muted, fontSize: 13)),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final item in hidden)
-                          ActionChip(
-                            avatar: Icon(item.kind == 'artist' ? Icons.person_outline : Icons.music_note_outlined, size: 16),
-                            label: Text(item.name),
-                            onPressed: () => AppScope.read(context).show(item),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
           ],
         ],
       ),
@@ -434,7 +409,7 @@ class _TopPick extends StatelessWidget {
           Positioned(
             top: 4,
             right: 4,
-            child: _HideMenu(hidden: (kind: 'artist', key: artistMatch(name), name: name)),
+            child: _HideMenu(hidden: (kind: 'artist', key: artistMatch(name), name: name, at: '')),
           ),
           Padding(
             padding: const EdgeInsets.all(16),
@@ -653,7 +628,7 @@ class _ArtistCard extends StatelessWidget {
             Positioned(
               top: 0,
               right: 0,
-              child: _HideMenu(hidden: (kind: 'artist', key: artistMatch(name), name: name), size: 18),
+              child: _HideMenu(hidden: (kind: 'artist', key: artistMatch(name), name: name, at: ''), size: 18),
             ),
           ],
         ),
@@ -733,6 +708,7 @@ class _SongList extends StatelessWidget {
                         kind: 'song',
                         key: loose(song['key'] as String),
                         name: '${song['artist']} · ${song['name']}',
+                        at: '',
                       ),
                     ),
                   ],
@@ -956,6 +932,48 @@ class _NoteCard extends StatelessWidget {
             Text(context.t('note.next', {'day': day.format(note.next)}),
                 style: TextStyle(color: palette.muted, fontSize: 12)),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The suggestions hidden for a while, opened from the account page: each says when it comes back by itself and
+/// can be suggested again at once, the latest hidden first
+class HiddenScreen extends StatelessWidget {
+  const HiddenScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = AppScope.of(context);
+    final muted = Palette.of(context).muted;
+    final items = controller.hidden.reversed.toList();
+    final today = DateTime.now();
+    int daysLeft(Hidden item) {
+      final back = DateTime.parse(item.at).add(const Duration(days: hiddenDays));
+      return back.difference(DateTime(today.year, today.month, today.day)).inDays.clamp(1, hiddenDays);
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: Text(context.t('discover.hidden_title'))),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+        children: [
+          Text(context.t('discover.hidden_summary', {'days': hiddenDays}), style: TextStyle(color: muted, height: 1.4)),
+          const SizedBox(height: 16),
+          if (items.isEmpty) Text(context.t('discover.hidden_empty'), style: TextStyle(color: muted, height: 1.4)),
+          for (final item in items)
+            Card(
+              child: ListTile(
+                leading: Icon(item.kind == 'artist' ? Icons.person_outline : Icons.music_note_outlined),
+                title: Text(item.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+                subtitle: Text(context.t('discover.hidden_back', {'days': daysLeft(item)})),
+                trailing: TextButton(
+                  onPressed: () => controller.show(item),
+                  child: Text(context.t('discover.suggest_again')),
+                ),
+              ),
+            ),
         ],
       ),
     );

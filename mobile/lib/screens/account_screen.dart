@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../data/errors.dart';
 import '../data/billing.dart';
 import '../data/history_import.dart';
 import '../data/membership.dart';
@@ -16,6 +17,7 @@ import '../l10n/strings.dart';
 import '../state/app_controller.dart';
 import '../state/data_store.dart';
 import '../theme/palette.dart';
+import 'discover_screen.dart' show HiddenScreen;
 import '../widgets/cards.dart';
 import '../widgets/premium.dart';
 import '../widgets/format.dart';
@@ -88,6 +90,12 @@ class AccountScreen extends StatelessWidget {
                   value: controller.ignored.isEmpty ? null : '${controller.ignored.length}',
                   onTap: () => Navigator.of(context)
                       .push(MaterialPageRoute<void>(builder: (_) => const IgnoredScreen())),
+                ),
+                _Link(
+                  title: context.t('discover.hidden_title'),
+                  value: controller.hidden.isEmpty ? null : '${controller.hidden.length}',
+                  onTap: () => Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => const HiddenScreen())),
                 ),
                 _Link(
                   title: context.t('data.title'),
@@ -705,7 +713,7 @@ class _ImportCardState extends State<_ImportCard> {
             : null;
       });
     } catch (error) {
-      if (mounted) setState(() => _message = context.t('import.failed', {'error': error}));
+      if (mounted) setState(() => _message = context.t('import.failed', {'error': context.reason(error)}));
     } finally {
       if (mounted) setState(() => _working = null);
     }

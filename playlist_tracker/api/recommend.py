@@ -169,18 +169,34 @@ def _set(key: str, value) -> None:
     save_config(config)
 
 
+def _hidden() -> list[dict]:
+    """The hidden suggestions still left out, kept so when some came back or got their day."""
+    stored = load_config().get("DISCOVER_HIDDEN") or []
+    live = recommend.live_hidden(stored)
+    if live != stored:
+        _set("DISCOVER_HIDDEN", live)
+    return live
+
+
 def hide(kind: str, key: str, name: str) -> dict:
-    """Leave an artist or a song out of the suggestions for good, the next one taking its place."""
-    hidden = [h for h in load_config().get("DISCOVER_HIDDEN") or [] if (h["kind"], h["key"]) != (kind, key)]
-    _set("DISCOVER_HIDDEN", [*hidden, {"kind": kind, "key": key, "name": name}])
+    """Leave an artist or a song out of the suggestions for HIDDEN_DAYS days, the next one taking its place."""
+    hidden = [h for h in _hidden() if (h["kind"], h["key"]) != (kind, key)]
+    _set("DISCOVER_HIDDEN", [*hidden, {"kind": kind, "key": key, "name": name, "at": date.today().isoformat()}])
     return {"ok": True}
 
 
 def show(kind: str, key: str) -> dict:
-    """Suggest a hidden artist or song again."""
-    _set("DISCOVER_HIDDEN", [h for h in load_config().get("DISCOVER_HIDDEN") or []
-                             if (h["kind"], h["key"]) != (kind, key)])
-    return {"ok": True}
+    """Suggest a hidden artist or song again at once."""
+    _set("DISCOVER_HIDDEN", [h for h in _hidden() if (h["kind"], h["key"]) != (kind, key)])
+    return hidden_list()
+
+
+def hidden_list() -> dict:
+    """The hidden suggestions for the settings, the latest hidden first, each with the days until it comes back."""
+    today = date.today()
+    return {"days": recommend.HIDDEN_DAYS, "items": [
+        {**h, "back_in": max(1, (date.fromisoformat(h["at"]) - today).days + recommend.HIDDEN_DAYS)}
+        for h in reversed(_hidden())]}
 
 
 def set_fame(setting: str) -> dict:
@@ -225,6 +241,7 @@ def recommendations(arrived: Callable[[], None]) -> dict:
     top tracks, and the suggested songs by new artists and by artists played."""
     global _lookup, _looked_up_at
     limits = plan.limits()
+    _hidden()
     found = recommend.discover(limits["discover_artists"], limits["discover_songs"])
     looking = False
     if not found["complete"]:
@@ -234,7 +251,6 @@ def recommendations(arrived: Callable[[], None]) -> dict:
                 _lookup = threading.Thread(target=_look_up, args=(arrived,), name="recommend", daemon=True)
                 _lookup.start()
             looking = _lookup is not None
-    config = load_config()
     fame = recommend.fame_setting(limits)
     hidden_songs = recommend.hidden_keys("song")
     worked_out = datetime.fromtimestamp(found["at"], timezone.utc)
@@ -244,7 +260,7 @@ def recommendations(arrived: Callable[[], None]) -> dict:
     next_day = worked_out.astimezone().date() + timedelta(days=limits["discover_days"])
     return {
         "title": t("recommend.title"), "empty": t("recommend.none"), "loading": looking, "why": t("discover.why"),
-        "fame": fame, "hidden": config.get("DISCOVER_HIDDEN") or [],
+        "fame": fame,
         "locked_fames": [f for f in recommend.FAME_BANDS if f not in limits["fame"]],
         "lesser_lock": t("discover.lesser_locked"),
         "premium_note": None if plan.current() == plan.PREMIUM

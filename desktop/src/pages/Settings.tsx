@@ -130,6 +130,43 @@ function IgnoredCard({ hidden }: { hidden: boolean }) {
   );
 }
 
+// The hidden suggestions shown before the rest open with their button
+const HIDDEN_SHOWN = 8;
+
+/** The suggestions hidden in Discover (api/recommend.py hidden_list), each coming back by itself after a month or
+ * at once with its button, the latest hidden first */
+function HiddenCard({ hidden }: { hidden: boolean }) {
+  const { t, number } = useTexts();
+  type Item = { kind: "artist" | "song"; key: string; name: string; back_in: number };
+  const [list, setList] = useState<{ days: number; items: Item[] }>({ days: 30, items: [] });
+  const [all, setAll] = useState(false);
+  useEffect(() => {
+    if (!hidden) get<typeof list>("/api/recommend/hidden").then(setList, () => {});
+  }, [hidden]);
+  const suggestAgain = (item: Item) =>
+    post<typeof list>("/api/recommend/show", { kind: item.kind, key: item.key }).then(setList, () => {});
+  return (
+    <Card icon="hide" title={t("discover.hidden_title")} className="settings-card">
+      <p className="import-note muted">{t("discover.hidden_summary", { days: list.days })}</p>
+      {list.items.length === 0 && <p className="muted">{t("discover.hidden_empty")}</p>}
+      <ul className="ignored-list hidden-list">
+        {list.items.slice(0, all ? undefined : HIDDEN_SHOWN).map((item) => (
+          <li key={`${item.kind}:${item.key}`}>
+            <span className="ignored-name">{item.name}</span>
+            <span className="ignored-kind muted">{t("discover.hidden_back", { days: item.back_in })}</span>
+            <button className="button" onClick={() => suggestAgain(item)}>{t("discover.suggest_again")}</button>
+          </li>
+        ))}
+      </ul>
+      {list.items.length > HIDDEN_SHOWN && (
+        <button className="button hidden-more" onClick={() => setAll(!all)}>
+          {all ? t("discover.hidden_less") : t("discover.hidden_all", { count: number(list.items.length) })}
+        </button>
+      )}
+    </Card>
+  );
+}
+
 export default function Settings({ hidden }: { hidden: boolean }) {
   const { t } = useTexts();
   const sidebar = useContext(NarrowContext);
@@ -183,6 +220,7 @@ export default function Settings({ hidden }: { hidden: boolean }) {
         </Card>
         <ImportCard />
         <IgnoredCard hidden={hidden} />
+        <HiddenCard hidden={hidden} />
       </div>
       <div className="settings-footer">
         <span className="muted">{message}</span>

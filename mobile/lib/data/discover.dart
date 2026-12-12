@@ -695,21 +695,35 @@ class Suggestions {
   }
 }
 
-/// A suggestion left out for good, as the desktop app's DISCOVER_HIDDEN: an artist by its artistMatch key or a
-/// song by its loose model key, with the name shown in the list of hidden ones
-typedef Hidden = ({String kind, String key, String name});
+/// A suggestion left out for a while, as the desktop app's DISCOVER_HIDDEN: an artist by its artistMatch key or a
+/// song by its loose model key, with the name shown in the list of hidden ones and the day it was hidden (at, empty
+/// until it is kept)
+typedef Hidden = ({String kind, String key, String name, String at});
+
+/// The days a hidden suggestion stays left out before it is suggested again, as recommend.HIDDEN_DAYS
+const hiddenDays = 30;
 
 const hiddenSetting = 'DISCOVER_HIDDEN';
 const fameSetting = 'DISCOVER_FAME';
 
-List<Hidden> hiddenFrom(Object? list) => [
-      if (list is List)
-        for (final item in list.whereType<Map>())
-          (kind: '${item['kind']}', key: '${item['key']}', name: '${item['name']}'),
-    ];
+/// The hidden suggestions still left out on [now]'s day: each comes back hiddenDays days after it was hidden, one
+/// hidden before the days were kept counting from today
+List<Hidden> hiddenFrom(Object? list, [DateTime? now]) {
+  now ??= DateTime.now();
+  final today = hiddenDay(now);
+  final oldest = hiddenDay(now.subtract(const Duration(days: hiddenDays)));
+  return [
+    if (list is List)
+      for (final item in list.whereType<Map>())
+        if ('${item['at'] ?? ''}' case final at when at.isEmpty || at.compareTo(oldest) > 0)
+          (kind: '${item['kind']}', key: '${item['key']}', name: '${item['name']}', at: at.isEmpty ? today : at),
+  ];
+}
+
+String hiddenDay(DateTime day) => day.toIso8601String().substring(0, 10);
 
 List<Map<String, String>> hiddenJson(List<Hidden> hidden) =>
-    [for (final h in hidden) {'kind': h.kind, 'key': h.key, 'name': h.name}];
+    [for (final h in hidden) {'kind': h.kind, 'key': h.key, 'name': h.name, 'at': h.at}];
 
 /// The hidden suggestions and the fame setting kept on the phone
 List<Hidden> readHidden(SharedPreferences prefs) {
