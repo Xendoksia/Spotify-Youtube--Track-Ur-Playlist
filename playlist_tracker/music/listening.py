@@ -60,12 +60,50 @@ def ignored() -> list[dict]:
             if isinstance(item, dict) and item.get("kind") in ("artist", "track") and item.get("key")]
 
 
+# The edition note some apps add to the same album, "Meteora (Deluxe Edition)" on Apple Music and "(Bonus Edition)"
+# on Spotify, left out so each app's edition counts as one album (as plainAlbum in the phone app). Other notes such
+# as "20th Anniversary Edition" stay.
+EDITION = re.compile(r"\s*[(\[]\s*(deluxe|bonus)(\s+(edition|version|tracks?|track version))?\s*[)\]]\s*$"
+                     r"|\s+-\s+(deluxe|bonus)(\s+(edition|version))?\s*$", re.IGNORECASE)
+
+
+def plain_album(album: str | None) -> str | None:
+    """The album without its deluxe or bonus edition note."""
+    if not album:
+        return album
+    return EDITION.sub("", album).strip() or album
+
+
+def _capitals(name: str) -> bool:
+    return name == name.upper() and name != name.lower()
+
+
+def artist_names(spellings: list[tuple[str, str, int]]) -> dict[str, str]:
+    """The one spelling of each artist written more than one way ([(artist_key, artist, plays)]): the most played
+    one not all in capitals, so "LINKIN PARK" from Apple Music shows as the "Linkin Park" of its other plays."""
+    found: dict[str, list[tuple[str, int]]] = {}
+    for artist_key, artist, plays in spellings:
+        found.setdefault(artist_key, []).append((artist, plays))
+    return {artist_key: min(each, key=lambda s: (_capitals(s[0]), -s[1], s[0]))[0]
+            for artist_key, each in found.items() if len(each) > 1}
+
+
 def _counted(db: sqlite3.Connection) -> None:
-    """The view statistics read: the plays without the artists and songs not counted."""
+    """The views the window reads: shown, the plays with one spelling for each artist and albums without their edition
+    note, and counted, the statistics', without the artists and songs not counted too."""
+    db.create_function("plain_album", 1, plain_album, deterministic=True)
+    db.execute("CREATE TEMP TABLE IF NOT EXISTS names (artist_key TEXT PRIMARY KEY, artist TEXT NOT NULL)")
+    db.execute("DELETE FROM temp.names")
+    db.executemany("INSERT INTO temp.names VALUES (?, ?)", artist_names(
+        db.execute("SELECT artist_key, artist, COUNT(*) FROM main.listens GROUP BY artist_key, artist").fetchall()).items())
     db.execute("CREATE TEMP TABLE IF NOT EXISTS ignored (kind TEXT NOT NULL, key TEXT NOT NULL)")
     db.execute("DELETE FROM temp.ignored")
     db.executemany("INSERT INTO temp.ignored VALUES (?, ?)", [(item["kind"], item["key"]) for item in ignored()])
-    db.execute("CREATE TEMP VIEW IF NOT EXISTS counted AS SELECT * FROM main.listens "
+    db.execute("CREATE TEMP VIEW IF NOT EXISTS shown AS SELECT l.id, l.played_at, l.source, "
+               "COALESCE(n.artist, l.artist) AS artist, l.name, plain_album(l.album) AS album, l.artist_key, "
+               "l.track_key, l.ms_played, l.uid, l.device, l.synced, l.app "
+               "FROM main.listens l LEFT JOIN temp.names n ON n.artist_key = l.artist_key")
+    db.execute("CREATE TEMP VIEW IF NOT EXISTS counted AS SELECT * FROM temp.shown "
                "WHERE artist_key NOT IN (SELECT key FROM temp.ignored WHERE kind = 'artist') "
                "AND track_key NOT IN (SELECT key FROM temp.ignored WHERE kind = 'track')")
 
@@ -381,7 +419,7 @@ def counts(db_path: Path = DB_PATH) -> dict[str, int]:
 
 def recent_plays(limit: int = 200, db_path: Path = DB_PATH) -> list[dict]:
     with open_db(db_path) as db:
-        return [dict(r) for r in db.execute("SELECT * FROM listens ORDER BY played_at DESC LIMIT ?", (limit,))]
+        return [dict(r) for r in db.execute("SELECT * FROM shown ORDER BY played_at DESC LIMIT ?", (limit,))]
 
 
 RANGE = "range"

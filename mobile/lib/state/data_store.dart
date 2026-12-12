@@ -32,7 +32,7 @@ class DataStore extends ChangeNotifier {
     error = null;
     notifyListeners();
     try {
-      allPlays = await repository.plays();
+      allPlays = sameNames(await repository.plays());
       plays = counted(allPlays, _ignored);
       rememberSoloArtists(plays);
       songYears = await _years();

@@ -57,6 +57,22 @@ class StorageTest(ListeningTestCase):
         self.assertEqual(listening.from_utc(listening.to_utc(moment)), moment)
 
 
+class NamesTest(unittest.TestCase):
+    def test_an_artist_in_capitals_takes_the_spelling_of_its_other_plays(self):
+        names = listening.artist_names([("linkin park", "LINKIN PARK", 9), ("linkin park", "Linkin Park", 152),
+                                        ("ac/dc", "AC/DC", 4), ("bts", "BTS", 2), ("bts", "Bts", 1)])
+        self.assertEqual(names, {"linkin park": "Linkin Park", "bts": "Bts"})
+
+    def test_deluxe_and_bonus_editions_count_as_the_album_and_other_editions_stay(self):
+        self.assertEqual(listening.plain_album("Meteora (Deluxe Edition)"), "Meteora")
+        self.assertEqual(listening.plain_album("Hybrid Theory (Bonus Edition)"), "Hybrid Theory")
+        self.assertEqual(listening.plain_album("Starboy [Deluxe]"), "Starboy")
+        self.assertEqual(listening.plain_album("1989 - Deluxe Version"), "1989")
+        self.assertEqual(listening.plain_album("Meteora 20th Anniversary Edition"), "Meteora 20th Anniversary Edition")
+        self.assertEqual(listening.plain_album("Deluxe"), "Deluxe")
+        self.assertEqual(listening.plain_album(""), "")
+
+
 class PeriodTest(unittest.TestCase):
     def test_week_starts_on_monday(self):
         start, end = listening.period_range("week", now=datetime(2026, 11, 5, 15, 0))  # a Thursday

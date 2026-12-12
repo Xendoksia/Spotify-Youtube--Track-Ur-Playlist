@@ -74,6 +74,20 @@ class Play {
   late final String artistKey = textKey(artist);
   late final String trackKey = '$artistKey|${textKey(name)}';
 
+  /// The same play shown under another spelling of its artist or album (sameNames)
+  Play named(String artist, String album) => Play(
+        uid: uid,
+        deviceId: deviceId,
+        deviceName: deviceName,
+        playedAt: playedAt,
+        artist: artist,
+        name: name,
+        album: album,
+        msPlayed: msPlayed,
+        source: source,
+        app: app,
+      );
+
   factory Play.fromRow(Map<String, dynamic> row) => Play(
     uid: row['uid'] as String,
     deviceId: row['device_id'] as String,
@@ -86,6 +100,50 @@ class Play {
     source: row['source'] as String? ?? '',
     app: row['app'] as String?,
   );
+}
+
+/// The edition note some apps add to the same album, "Meteora (Deluxe Edition)" on Apple Music and "(Bonus Edition)"
+/// on Spotify, as listening.EDITION. Other notes such as "20th Anniversary Edition" stay
+final _edition = RegExp(
+    r'\s*[(\[]\s*(deluxe|bonus)(\s+(edition|version|tracks?|track version))?\s*[)\]]\s*$|\s+-\s+(deluxe|bonus)(\s+(edition|version))?\s*$',
+    caseSensitive: false);
+
+/// The album without its deluxe or bonus edition note, so each app's edition counts as one album
+String plainAlbum(String album) {
+  final plain = album.replaceFirst(_edition, '').trim();
+  return plain.isEmpty ? album : plain;
+}
+
+/// The plays with one spelling for each artist and albums without their edition note, as the desktop app's counted
+/// view: an artist one app writes in capitals ("LINKIN PARK" from Apple Music) takes the spelling of its other
+/// plays, the most played one not all in capitals
+List<Play> sameNames(List<Play> plays) {
+  final spellings = <String, Map<String, int>>{};
+  for (final play in plays) {
+    final counts = spellings.putIfAbsent(play.artistKey, () => {});
+    counts[play.artist] = (counts[play.artist] ?? 0) + 1;
+  }
+  bool capitals(String name) => name == name.toUpperCase() && name != name.toLowerCase();
+  final names = {
+    for (final MapEntry(:key, :value) in spellings.entries)
+      if (value.length > 1)
+        key: (value.entries.toList()
+              ..sort((a, b) => capitals(a.key) != capitals(b.key)
+                  ? (capitals(a.key) ? 1 : -1)
+                  : b.value != a.value
+                      ? b.value.compareTo(a.value)
+                      : a.key.compareTo(b.key)))
+            .first
+            .key,
+  };
+  return [
+    for (final play in plays)
+      if ((names[play.artistKey] ?? play.artist, plainAlbum(play.album)) case (final artist, final album)
+          when artist != play.artist || album != play.album)
+        play.named(artist, album)
+      else
+        play,
+  ];
 }
 
 /// Plays of a track closer than its length plus this are one play recorded by two sources, as the desktop app's

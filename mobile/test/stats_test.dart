@@ -440,4 +440,20 @@ void main() {
       expect(years.values.first.plays, 1);
     });
   });
+
+  test('an artist in capitals takes the spelling of its other plays and deluxe editions count as the album', () {
+    final at = DateTime(2026, 12, 12);
+    final shown = sameNames([
+      play('Linkin Park', 'Faint', at, album: 'Meteora (Bonus Edition)'),
+      play('Linkin Park', 'Numb', at, album: 'Meteora 20th Anniversary Edition'),
+      play('LINKIN PARK', 'Faint', at, album: 'Meteora (Deluxe Edition)'),
+      play('AC/DC', 'Thunderstruck', at, album: 'The Razors Edge'),
+    ]);
+    expect(shown.map((p) => '${p.artist}|${p.album}'), [
+      'Linkin Park|Meteora',
+      'Linkin Park|Meteora 20th Anniversary Edition',
+      'Linkin Park|Meteora',
+      'AC/DC|The Razors Edge',
+    ]);
+  });
 }
