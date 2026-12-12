@@ -205,7 +205,13 @@ export default function Settings({ hidden }: { hidden: boolean }) {
 
   return (
     <div className="page" hidden={hidden}>
-      <header className="toolbar"><h1 className="period-title">{t("settings.title")}</h1></header>
+      {/* Save in the title row over the cards' right edge, stuck at the top while the cards scroll */}
+      <header className="toolbar settings-toolbar">
+        <h1 className="period-title">{t("settings.title")}</h1>
+        <span className="spacer" />
+        <span className="muted settings-message" aria-live="polite">{message}</span>
+        <button className="button primary" onClick={save}><Icon name="check" />{t("settings.save")}</button>
+      </header>
       <div className="settings-cards">
         <Card icon="star" title={t("settings.appearance")} className="settings-card">
           <Choice label={t("settings.language")} options={data.languages} value={data.language}
@@ -238,10 +244,6 @@ export default function Settings({ hidden }: { hidden: boolean }) {
         <ImportCard />
         <IgnoredCard hidden={hidden} />
         <HiddenCard hidden={hidden} />
-      </div>
-      <div className="settings-footer">
-        <span className="muted">{message}</span>
-        <button className="button primary" onClick={save}><Icon name="check" />{t("settings.save")}</button>
       </div>
     </div>
   );
