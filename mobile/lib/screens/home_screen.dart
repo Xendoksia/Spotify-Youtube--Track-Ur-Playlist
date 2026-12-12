@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/artwork.dart';
 import '../data/billing.dart';
 import '../data/discover.dart';
 import '../data/friends.dart';
@@ -60,7 +61,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   void initState() {
     super.initState();
     final controller = AppScope.read(context);
-    _store = DataStore(controller.repository);
+    _store = DataStore(controller.repository,
+        tracklists: (artist, album, {required fetch}) => Artwork.instance.titles(artist, album, fetch: fetch));
     // What is not counted, from here or another device's settings, reaches the statistics at once
     _controller = controller;
     _store.ignore(controller.ignored);

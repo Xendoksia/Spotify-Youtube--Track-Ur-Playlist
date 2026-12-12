@@ -72,6 +72,10 @@ class Play {
 
   // Worked out once, as every statistic asks for them again and again
   late final String artistKey = textKey(artist);
+
+  /// The artist an album belongs to: its first, so a collaboration's plays of it count with the artist's own
+  late final String albumArtist = creditParts(artist).first;
+  late final String albumArtistKey = textKey(albumArtist);
   late final String trackKey = '$artistKey|${textKey(name)}';
 
   /// The same play shown under another spelling of its artist or album (sameNames)
@@ -144,6 +148,96 @@ List<Play> sameNames(List<Play> plays) {
       else
         play,
   ];
+}
+
+/// A track or album title without version notes, to compare, as listening._title
+String _title(String name) {
+  final plain = name.split(' - ').first.replaceAll(RegExp(r'\s*(\(.*?\)|\[.*?\])'), '').trim();
+  return textKey(plain.isEmpty ? name : plain);
+}
+
+/// An album a song is on again, as listening.REISSUE: a single counts under the original album before one of these
+final _reissue = RegExp(
+    r'anniversary|live|edition|remaster|greatest|hits|best of|collection|essentials|anthology|deluxe|version|'
+    r'soundtrack|the album',
+    caseSensitive: false);
+
+/// A single may bring a few songs: an album named after one of the artist's songs is taken for a single while no
+/// more of its songs than this were played, as listening.SINGLE_SONGS
+const singleSongs = 3;
+
+/// The plays with each single's counted under its album, as the desktop app's album_moves. A single is an album
+/// named after the song ("The Emptiness Machine"), or after another of the artist's songs with at most singleSongs
+/// songs played, or no album at all (a video app). Its play counts under the album the same song was played under
+/// most, else under one of the artist's albums whose [tracklist] (titles, null when not looked up) has it
+/// ("From Zero"), the originals before reissues. Returns the plays and the (artist, album) whose tracklist is
+/// not known yet.
+(List<Play>, Set<(String, String)>) singlesInAlbums(List<Play> plays, List<String>? Function(String artist, String album) tracklist) {
+  final songs = <String, Set<String>>{};
+  final albumSongs = <String, Set<String>>{};
+  for (final play in plays) {
+    songs.putIfAbsent(play.albumArtistKey, () => {}).add(_title(play.name));
+    albumSongs.putIfAbsent('${play.albumArtistKey}|${play.album}', () => {}).add(_title(play.name));
+  }
+  bool single(Play play) {
+    if (play.album.isEmpty) return true;
+    final title = _title(play.album);
+    return title == _title(play.name) ||
+        (songs[play.albumArtistKey]!.contains(title) && albumSongs['${play.albumArtistKey}|${play.album}']!.length <= singleSongs);
+  }
+
+  final trackAlbums = <String, Map<String, int>>{};
+  final artistAlbums = <String, Map<String, int>>{};
+  final singles = <Play>[];
+  for (final play in plays) {
+    if (single(play)) {
+      singles.add(play);
+      continue;
+    }
+    final track = trackAlbums.putIfAbsent(play.trackKey, () => {});
+    track[play.album] = (track[play.album] ?? 0) + 1;
+    final artist = artistAlbums.putIfAbsent(play.albumArtistKey, () => {});
+    artist[play.album] = (artist[play.album] ?? 0) + 1;
+  }
+  final found = <String, String?>{};
+  final moves = <String, String>{};
+  final unknown = <(String, String)>{};
+  String? albumOf(Play play) {
+    final albums = artistAlbums[play.albumArtistKey] ?? const <String, int>{};
+    // A title track ("Disguise" on Disguise) is on an album other songs were played from
+    if (albums.containsKey(play.album)) return null;
+    if (trackAlbums[play.trackKey] case final found?) {
+      return (found.entries.toList()
+            ..sort((a, b) => b.value != a.value ? b.value.compareTo(a.value) : b.key.compareTo(a.key)))
+          .first
+          .key;
+    }
+    // The original albums before a reissue, live album or collection that has the song too
+    final ordered = albums.entries.toList()
+      ..sort((a, b) {
+        final reissue = (_reissue.hasMatch(a.key) ? 1 : 0) - (_reissue.hasMatch(b.key) ? 1 : 0);
+        if (reissue != 0) return reissue;
+        return b.value != a.value ? b.value.compareTo(a.value) : a.key.compareTo(b.key);
+      });
+    for (final MapEntry(key: other) in ordered) {
+      final titles = tracklist(play.albumArtist, other);
+      if (titles == null) {
+        unknown.add((play.albumArtist, other));
+      } else if (titles.any((title) => _title(title) == _title(play.name))) {
+        return other;
+      }
+    }
+    return null;
+  }
+
+  for (final play in singles) {
+    final moved = found.putIfAbsent('${play.trackKey}|${play.album}', () => albumOf(play));
+    if (moved != null) moves[play.uid] = moved;
+  }
+  return (
+    [for (final play in plays) if (moves[play.uid] case final album?) play.named(play.artist, album) else play],
+    unknown,
+  );
 }
 
 /// Plays of a track closer than its length plus this are one play recorded by two sources, as the desktop app's

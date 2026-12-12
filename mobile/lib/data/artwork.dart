@@ -96,6 +96,20 @@ class Artwork {
     ];
   }
 
+  /// The titles of an album's tracks for counting a single under it (singlesInAlbums): looked up when [fetch], else
+  /// only what was looked up before, null when not yet
+  Future<List<String>?> titles(String artist, String album, {required bool fetch}) async {
+    if (fetch) return (await tracklist(artist, album))?.map((track) => track.$1).toList() ?? [];
+    try {
+      final known = _known(await _load(), 'tracks:${textKey(artist)}|${textKey(album)}');
+      if (known == null) return null;
+      if (known.isEmpty) return [];
+      return [for (final track in (jsonDecode(known) as List).cast<Map<String, dynamic>>()) track['title'] as String];
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// What the cache knows: the address, "" for nothing found lately, null when not looked up yet
   String? _known(Map<String, Object?> cache, String key) {
     final entry = cache[key];

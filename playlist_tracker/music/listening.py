@@ -7,8 +7,9 @@ from __future__ import annotations
 
 import re
 import sqlite3
+import threading
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -67,6 +68,11 @@ EDITION = re.compile(r"\s*[(\[]\s*(deluxe|bonus)(\s+(edition|version|tracks?|tra
                      r"|\s+-\s+(deluxe|bonus)(\s+(edition|version))?\s*$", re.IGNORECASE)
 
 
+# An album a song is on again: a single counts under the original album before one of these
+REISSUE = re.compile(r"anniversary|live|edition|remaster|greatest|hits|best of|collection|essentials|"
+                     r"anthology|deluxe|version|soundtrack|the album", re.IGNORECASE)
+
+
 def plain_album(album: str | None) -> str | None:
     """The album without its deluxe or bonus edition note."""
     if not album:
@@ -88,7 +94,104 @@ def artist_names(spellings: list[tuple[str, str, int]]) -> dict[str, str]:
             for artist_key, each in found.items() if len(each) > 1}
 
 
-def _counted(db: sqlite3.Connection) -> None:
+def _title(name: str) -> str:
+    """A track or album title without version notes, to compare (as artwork.same_title)."""
+    return key(re.sub(r"\s*(\(.*?\)|\[.*?\])", "", name.split(" - ")[0]).strip() or name)
+
+
+# A single may bring a few songs ("Lithium (Remastered 2026)" with Like You too): an album named after one of the
+# artist's songs is taken for a single while no more of its songs than this were played
+SINGLE_SONGS = 3
+
+
+def album_moves(rows: list[tuple[str, str, str, str, str | None, int]],
+                tracklist: Callable[[str, str], list[dict] | None]) -> tuple[dict[tuple[str, str], str], set[tuple[str, str]]]:
+    """The album a single's plays count under ([(track_key, artist_key, artist, name, album, plays)] for each track
+    and album it was played under), as the phone app's singlesInAlbums. A single is an album named after the song
+    ("The Emptiness Machine"), or after another of the artist's songs with at most SINGLE_SONGS songs played, or no
+    album at all (a video app). Its play counts under the album the same song was played under most, else under one
+    of the artist's albums whose Deezer tracklist has it ("From Zero"), the originals before reissues. An album is
+    its first artist's, so a collaboration's single finds the artist's album too. Returns {(track_key, album as
+    stored): album} and the (artist, album) whose tracklist is not looked up yet."""
+    def main(artist: str) -> str:
+        return _credit_parts(artist)[0]
+
+    songs: dict[str, set[str]] = {}
+    album_songs: dict[tuple[str, str], set[str]] = {}
+    for track_key, _, artist, name, album, _ in rows:
+        songs.setdefault(key(main(artist)), set()).add(_title(name))
+        album_songs.setdefault((key(main(artist)), plain_album(album or "") or ""), set()).add(_title(name))
+
+    def single(artist: str, name: str, album: str) -> bool:
+        if not album:
+            return True
+        title = _title(album)
+        return title == _title(name) or (title in songs[key(main(artist))]
+                                         and len(album_songs[(key(main(artist)), album)]) <= SINGLE_SONGS)
+
+    track_albums: dict[str, dict[str, int]] = {}
+    artist_albums: dict[str, dict[str, int]] = {}
+    for track_key, _, artist, name, album, plays in rows:
+        plain = plain_album(album or "") or ""
+        if not single(artist, name, plain):
+            each = track_albums.setdefault(track_key, {})
+            each[plain] = each.get(plain, 0) + plays
+            each = artist_albums.setdefault(key(main(artist)), {})
+            each[plain] = each.get(plain, 0) + plays
+    moves: dict[tuple[str, str], str] = {}
+    unknown: set[tuple[str, str]] = set()
+    for track_key, _, artist, name, album, _ in rows:
+        plain = plain_album(album or "") or ""
+        # A title track ("Disguise" on Disguise) is on an album other songs were played from
+        if not single(artist, name, plain) or plain in artist_albums.get(key(main(artist)), {}):
+            continue
+        if track_key in track_albums:
+            moves[(track_key, album or "")] = max(track_albums[track_key].items(), key=lambda a: (a[1], a[0]))[0]
+            continue
+        # The original albums before a reissue, live album or collection that has the song too
+        for other, _ in sorted(artist_albums.get(key(main(artist)), {}).items(),
+                               key=lambda a: (bool(REISSUE.search(a[0])), -a[1], a[0])):
+            tracks = tracklist(main(artist), other)
+            if tracks is None:
+                unknown.add((main(artist), other))
+            elif any(_title(t["title"]) == _title(name) for t in tracks):
+                moves[(track_key, album or "")] = other
+                break
+    return moves, unknown
+
+
+# The tracklists asked for once while this runs, so a single finds its album
+_asked: set[tuple[str, str]] = set()
+_asked_lock = threading.Lock()
+
+
+def _look_up_tracklists(albums: set[tuple[str, str]]) -> None:
+    from playlist_tracker.music import artwork
+    with _asked_lock:
+        albums = albums - _asked
+        _asked.update(albums)
+    if albums:
+        threading.Thread(target=lambda: [artwork.fetch_tracklist(*each) for each in sorted(albums)],
+                         name="tracklists", daemon=True).start()
+
+
+def _albums(db: sqlite3.Connection, look_up: bool) -> None:
+    """The album each single's plays count under (album_moves), from the tracklists known, the rest looked up
+    (look_up: for the real plays only, not a test's)."""
+    from playlist_tracker.music import artwork
+    rows = db.execute("SELECT track_key, artist_key, MAX(artist), MAX(name), album, COUNT(*) FROM main.listens "
+                      "GROUP BY track_key, album").fetchall()
+    moves, unknown = album_moves([tuple(r) for r in rows], artwork.cached_tracklist)
+    db.execute("CREATE TEMP TABLE IF NOT EXISTS moves (track_key TEXT NOT NULL, album TEXT NOT NULL, "
+               "moved TEXT NOT NULL, PRIMARY KEY (track_key, album))")
+    db.execute("DELETE FROM temp.moves")
+    db.executemany("INSERT INTO temp.moves VALUES (?, ?, ?)",
+                   [(track_key, album, moved) for (track_key, album), moved in moves.items()])
+    if look_up:
+        _look_up_tracklists(unknown)
+
+
+def _counted(db: sqlite3.Connection, look_up: bool = False) -> None:
     """The views the window reads: shown, the plays with one spelling for each artist and albums without their edition
     note, and counted, the statistics', without the artists and songs not counted too."""
     db.create_function("plain_album", 1, plain_album, deterministic=True)
@@ -96,13 +199,28 @@ def _counted(db: sqlite3.Connection) -> None:
     db.execute("DELETE FROM temp.names")
     db.executemany("INSERT INTO temp.names VALUES (?, ?)", artist_names(
         db.execute("SELECT artist_key, artist, COUNT(*) FROM main.listens GROUP BY artist_key, artist").fetchall()).items())
+    _albums(db, look_up)
+    # An album belongs to its first artist, so a collaboration's plays of it ("Motionless In White, Skylar Grey")
+    # count with the artist's own
+    canonical = dict(db.execute("SELECT artist_key, artist FROM temp.names").fetchall())
+    db.execute("CREATE TEMP TABLE IF NOT EXISTS album_artists (artist_key TEXT PRIMARY KEY, album_artist TEXT NOT NULL, "
+               "album_artist_key TEXT NOT NULL)")
+    db.execute("DELETE FROM temp.album_artists")
+    rows = db.execute("SELECT artist_key, MAX(artist) FROM main.listens GROUP BY artist_key").fetchall()
+    firsts = {artist_key: _credit_parts(canonical.get(artist_key, artist))[0] for artist_key, artist in rows}
+    db.executemany("INSERT INTO temp.album_artists VALUES (?, ?, ?)",
+                   [(artist_key, canonical.get(key(first), first), key(first)) for artist_key, first in firsts.items()])
     db.execute("CREATE TEMP TABLE IF NOT EXISTS ignored (kind TEXT NOT NULL, key TEXT NOT NULL)")
     db.execute("DELETE FROM temp.ignored")
     db.executemany("INSERT INTO temp.ignored VALUES (?, ?)", [(item["kind"], item["key"]) for item in ignored()])
     db.execute("CREATE TEMP VIEW IF NOT EXISTS shown AS SELECT l.id, l.played_at, l.source, "
-               "COALESCE(n.artist, l.artist) AS artist, l.name, plain_album(l.album) AS album, l.artist_key, "
-               "l.track_key, l.ms_played, l.uid, l.device, l.synced, l.app "
-               "FROM main.listens l LEFT JOIN temp.names n ON n.artist_key = l.artist_key")
+               "COALESCE(n.artist, l.artist) AS artist, l.name, COALESCE(m.moved, plain_album(l.album)) AS album, "
+               "l.artist_key, l.track_key, l.ms_played, l.uid, l.device, l.synced, l.app, "
+               "COALESCE(a.album_artist, l.artist) AS album_artist, "
+               "COALESCE(a.album_artist_key, l.artist_key) AS album_artist_key "
+               "FROM main.listens l LEFT JOIN temp.names n ON n.artist_key = l.artist_key "
+               "LEFT JOIN temp.album_artists a ON a.artist_key = l.artist_key "
+               "LEFT JOIN temp.moves m ON m.track_key = l.track_key AND m.album = COALESCE(l.album, '')")
     db.execute("CREATE TEMP VIEW IF NOT EXISTS counted AS SELECT * FROM temp.shown "
                "WHERE artist_key NOT IN (SELECT key FROM temp.ignored WHERE kind = 'artist') "
                "AND track_key NOT IN (SELECT key FROM temp.ignored WHERE kind = 'track')")
@@ -117,7 +235,7 @@ def open_db(db_path: Path = DB_PATH) -> Iterator[sqlite3.Connection]:
         db.row_factory = sqlite3.Row
         db.executescript(SCHEMA)
         _migrate(db)
-        _counted(db)
+        _counted(db, look_up=Path(db_path) == DB_PATH)
         with db:
             yield db
     finally:
@@ -562,12 +680,13 @@ def top_albums(start: datetime, end: datetime, limit: int = 10, artist_key: str 
     where, params = _artist_where(artist_key, db_path)
     with open_db(db_path) as db:
         return [dict(r) for r in db.execute(
-            "SELECT artist_key, LOWER(album) AS album_lower, MAX(artist) AS artist, MAX(album) AS album, "
+            "SELECT album_artist_key AS artist_key, LOWER(album) AS album_lower, MAX(album_artist) AS artist, "
+            "MAX(album) AS album, "
             "MAX(name) AS name, COUNT(*) AS plays, COALESCE(SUM(ms_played), 0) / 60000 AS minutes, "
             "MAX(played_at) AS last_played "
             "FROM counted WHERE played_at >= ? AND played_at < ? AND COALESCE(album, '') != '' "
             f"AND {where} "
-            "GROUP BY artist_key, LOWER(album) ORDER BY plays DESC, SUM(ms_played) DESC, last_played DESC LIMIT ?",
+            "GROUP BY album_artist_key, LOWER(album) ORDER BY plays DESC, SUM(ms_played) DESC, last_played DESC LIMIT ?",
             (*_range(start, end), *params, limit))]
 
 
@@ -834,7 +953,7 @@ def _filter(column: str, key: str, db_path: Path = DB_PATH) -> tuple[str, tuple]
     """The WHERE condition picking the plays of one track, artist or album."""
     if column == ALBUM:
         artist_key, album = key.split(_ALBUM_SEPARATOR, 1)
-        return "artist_key = ? AND LOWER(album) = ?", (artist_key, album)
+        return "album_artist_key = ? AND LOWER(album) = ?", (artist_key, album)
     _check_column(column)
     if column == "artist_key":
         return _artist_where(key, db_path)
@@ -844,10 +963,13 @@ def _filter(column: str, key: str, db_path: Path = DB_PATH) -> tuple[str, tuple]
 def detail(column: str, key: str, db_path: Path = DB_PATH) -> dict | None:
     """All time totals of one track (column "track_key"), artist ("artist_key") or album (ALBUM)."""
     where, params = _filter(column, key, db_path)
+    # An album's artist is its first one (album_artists)
+    artist = "album_artist" if column == ALBUM else "artist"
     with open_db(db_path) as db:
         row = db.execute(
-            "SELECT MAX(name) AS name, MAX(artist) AS artist, MAX(album) AS album, MAX(artist_key) AS artist_key, "
-            "LOWER(MAX(album)) AS album_lower, "
+            f"SELECT MAX(name) AS name, MAX({artist}) AS artist, MAX(album) AS album, MAX({artist}_key) AS artist_key, "
+            "LOWER(MAX(album)) AS album_lower, MAX(album_artist) AS album_artist, "
+            "MAX(album_artist_key) AS album_artist_key, "
             "COUNT(*) AS plays, COALESCE(SUM(ms_played), 0) / 60000 AS minutes, COUNT(DISTINCT track_key) AS tracks, "
             "MIN(played_at) AS first_played, MAX(played_at) AS last_played "
             f"FROM counted WHERE {where}", params).fetchone()

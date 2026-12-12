@@ -73,6 +73,57 @@ class NamesTest(unittest.TestCase):
         self.assertEqual(listening.plain_album(""), "")
 
 
+class SinglesTest(unittest.TestCase):
+    ROWS = [
+        ("linkin park|the emptiness machine", "linkin park", "Linkin Park", "The Emptiness Machine", "The Emptiness Machine", 17),
+        ("linkin park|heavy is the crown", "linkin park", "Linkin Park", "Heavy Is the Crown", "Heavy Is the Crown", 1),
+        ("linkin park|heavy is the crown", "linkin park", "Linkin Park", "Heavy Is the Crown", "From Zero (Deluxe Edition)", 4),
+        ("linkin park|good things go", "linkin park", "Linkin Park", "Good Things Go", "From Zero (Deluxe Edition)", 20),
+        ("linkin park|numb", "linkin park", "Linkin Park", "Numb", "", 6),
+        ("linkin park|numb", "linkin park", "Linkin Park", "Numb", "Meteora", 3),
+        ("linkin park|crawling - linkin park", "linkin park", "Linkin Park", "Crawling - Linkin Park", "", 1),
+        ("linkin park|one step closer", "linkin park", "Linkin Park", "One Step Closer", "Hybrid Theory", 2),
+        ("linkin park|faint", "linkin park", "Linkin Park", "Faint", "Meteora 20th Anniversary Edition", 30),
+        ("miw|disguise", "miw", "Motionless In White", "Disguise", "Disguise", 1),
+        ("miw|another life", "miw", "Motionless In White", "Another Life", "Disguise", 21),
+        ("miw, skylar grey|r.i.p.", "miw, skylar grey", "Motionless In White, Skylar Grey", "R.I.P. (feat. Skylar Grey)",
+         "R.I.P. (feat. Skylar Grey)", 6),
+        ("miw|werewolf", "miw", "Motionless In White", "Werewolf", "Decades", 1),
+        ("evanescence|like you", "evanescence", "Evanescence", "Like You - Remastered 2026", "Lithium (Remastered 2026)", 9),
+        ("evanescence|lithium", "evanescence", "Evanescence", "Lithium - Remastered 2026", "Lithium (Remastered 2026)", 5),
+        ("evanescence|call me when you're sober", "evanescence", "Evanescence", "Call Me When You're Sober", "The Open Door", 9),
+    ]
+    TRACKS = {
+        ("Linkin Park", "From Zero"): ["The Emptiness Machine", "Good Things Go", "Heavy Is the Crown"],
+        ("Linkin Park", "Hybrid Theory"): ["One Step Closer", "Crawling"],
+        ("Linkin Park", "Meteora 20th Anniversary Edition"): ["Faint", "Crawling (Live)"],
+        ("Motionless In White", "Decades"): ["Werewolf", "R.I.P. (feat. Skylar Grey)"],
+        ("Motionless In White", "Disguise"): ["Disguise", "Another Life"],
+        ("Evanescence", "The Open Door"): ["Call Me When You're Sober", "Lithium", "Like You"],
+    }
+
+    def test_a_single_counts_under_its_album_from_the_plays_or_the_tracklist(self):
+        moves, unknown = listening.album_moves(self.ROWS, lambda artist, album: [
+            {"title": title} for title in self.TRACKS.get((artist, album), [])])
+        self.assertEqual(moves, {
+            ("linkin park|the emptiness machine", "The Emptiness Machine"): "From Zero",
+            ("linkin park|heavy is the crown", "Heavy Is the Crown"): "From Zero",
+            ("linkin park|numb", ""): "Meteora",
+            # The original album before the anniversary edition's live song
+            ("linkin park|crawling - linkin park", ""): "Hybrid Theory",
+            ("miw, skylar grey|r.i.p.", "R.I.P. (feat. Skylar Grey)"): "Decades",
+            ("evanescence|like you", "Lithium (Remastered 2026)"): "The Open Door",
+            ("evanescence|lithium", "Lithium (Remastered 2026)"): "The Open Door",
+        })
+        self.assertEqual(unknown, set())
+
+    def test_tracklists_not_looked_up_yet_are_asked_for(self):
+        moves, unknown = listening.album_moves(self.ROWS, lambda artist, album: None)
+        self.assertNotIn(("linkin park|the emptiness machine", "The Emptiness Machine"), moves)
+        self.assertIn(("Linkin Park", "From Zero"), unknown)
+        self.assertIn(("Motionless In White", "Decades"), unknown)
+
+
 class PeriodTest(unittest.TestCase):
     def test_week_starts_on_monday(self):
         start, end = listening.period_range("week", now=datetime(2026, 11, 5, 15, 0))  # a Thursday

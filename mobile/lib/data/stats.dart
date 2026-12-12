@@ -125,7 +125,7 @@ class Ranked {
 
 String trackKeyOf(Play play) => play.trackKey;
 String artistKeyOf(Play play) => play.artistKey;
-String albumKeyOf(Play play) => '${play.artistKey}|${play.album.toLowerCase()}';
+String albumKeyOf(Play play) => '${play.albumArtistKey}|${play.album.toLowerCase()}';
 
 /// The artists heard on their own across all plays, which decides how a collaboration is credited (credited);
 /// the store sets it whenever the plays load
@@ -208,7 +208,7 @@ List<Ranked> topArtists(List<Play> plays, {int limit = 10}) => _orderedBy(plays,
 
 /// Plays without an album name are left out
 List<Ranked> topAlbums(List<Play> plays, {int limit = 10}) =>
-    _top(plays.where((p) => p.album.trim().isNotEmpty).toList(), albumKeyOf, (p) => p.album, (p) => p.artist, limit);
+    _top(plays.where((p) => p.album.trim().isNotEmpty).toList(), albumKeyOf, (p) => p.album, (p) => p.albumArtist, limit);
 
 /// How a row's rank compares with the whole previous period
 enum ChangeKind { up, down, same, fresh, back }
@@ -289,8 +289,11 @@ class DetailTarget {
     return DetailTarget(DetailKind.artist, textKey(name), name, artist: name);
   }
 
-  factory DetailTarget.album(String artist, String album) =>
-      DetailTarget(DetailKind.album, '${textKey(artist)}|${album.toLowerCase()}', album, artist: artist, album: album);
+  /// An album by its artist (its first, as albumArtist) and name
+  factory DetailTarget.album(String artist, String album) {
+    final first = creditParts(artist).first;
+    return DetailTarget(DetailKind.album, '${textKey(first)}|${album.toLowerCase()}', album, artist: first, album: album);
+  }
 
   /// A row of a top list of this kind
   factory DetailTarget.ranked(DetailKind kind, Ranked row) => DetailTarget(

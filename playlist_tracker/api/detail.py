@@ -385,8 +385,8 @@ def detail(column: str, key: str, arrived: Callable[[], None]) -> dict | None:
         page["journey"] = journey(key, info)
         page["album"] = None
         if info["album"]:
-            album_key = listening.album_key(info["artist_key"], info["album_lower"])
-            rows, tracks = album_rows(info["artist"], info["album"], album_key, arrived)
+            album_key = listening.album_key(info["album_artist_key"], info["album_lower"])
+            rows, tracks = album_rows(info["album_artist"], info["album"], album_key, arrived)
             heard = sum(1 for row in rows if row["value"])
             page["album"] = {
                 "caption": t("detail.album"), "key": album_key, "title": info["album"], "image": hero["image"],

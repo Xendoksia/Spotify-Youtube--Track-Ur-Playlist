@@ -456,4 +456,53 @@ void main() {
       'AC/DC|The Razors Edge',
     ]);
   });
+
+  test('a single counts under its album from the plays or the tracklist, an album under its first artist', () {
+    final at = DateTime(2026, 12, 12);
+    var n = 0;
+    List<Play> many(String artist, String name, String album, int count) =>
+        [for (var i = 0; i < count; i++) play(artist, name, at.add(Duration(seconds: n++)), album: album)];
+    final plays = <Play>[
+      ...many('Linkin Park', 'The Emptiness Machine', 'The Emptiness Machine', 2),
+      ...many('Linkin Park', 'Heavy Is the Crown', 'Heavy Is the Crown', 1),
+      ...many('Linkin Park', 'Heavy Is the Crown', 'From Zero', 2),
+      ...many('Linkin Park', 'Good Things Go', 'From Zero', 3),
+      ...many('Linkin Park', 'Numb', '', 1),
+      ...many('Linkin Park', 'Numb', 'Meteora', 1),
+      ...many('Linkin Park', 'Crawling - Linkin Park', '', 1),
+      ...many('Linkin Park', 'One Step Closer', 'Hybrid Theory', 1),
+      ...many('Linkin Park', 'Faint', 'Meteora 20th Anniversary Edition', 5),
+      ...many('Motionless In White', 'Disguise', 'Disguise', 1),
+      ...many('Motionless In White', 'Another Life', 'Disguise', 4),
+      ...many('Motionless In White, Skylar Grey', 'R.I.P. (feat. Skylar Grey)', 'R.I.P. (feat. Skylar Grey)', 2),
+      ...many('Motionless In White', 'Werewolf', 'Decades', 1),
+      ...many('Evanescence', 'Like You - Remastered 2026', 'Lithium (Remastered 2026)', 2),
+      ...many('Evanescence', 'Lithium - Remastered 2026', 'Lithium (Remastered 2026)', 1),
+      ...many('Evanescence', "Call Me When You're Sober", 'The Open Door', 2),
+    ];
+    const tracks = {
+      ('Linkin Park', 'From Zero'): ['The Emptiness Machine', 'Good Things Go', 'Heavy Is the Crown'],
+      ('Linkin Park', 'Hybrid Theory'): ['One Step Closer', 'Crawling'],
+      ('Linkin Park', 'Meteora 20th Anniversary Edition'): ['Faint', 'Crawling (Live)'],
+      ('Motionless In White', 'Decades'): ['Werewolf', 'R.I.P. (feat. Skylar Grey)'],
+      ('Motionless In White', 'Disguise'): ['Disguise', 'Another Life'],
+      ('Evanescence', 'The Open Door'): ["Call Me When You're Sober", 'Lithium', 'Like You'],
+    };
+    final (moved, unknown) = singlesInAlbums(plays, (artist, album) => tracks[(artist, album)] ?? const []);
+    expect(unknown, isEmpty);
+    String albumOf(String name) => moved.firstWhere((p) => p.name == name).album;
+    expect(albumOf('The Emptiness Machine'), 'From Zero');
+    expect(moved.where((p) => p.name == 'Heavy Is the Crown').map((p) => p.album).toSet(), {'From Zero'});
+    expect(albumOf('Numb'), 'Meteora');
+    expect(albumOf('Crawling - Linkin Park'), 'Hybrid Theory');
+    expect(albumOf('Disguise'), 'Disguise');
+    expect(albumOf('R.I.P. (feat. Skylar Grey)'), 'Decades');
+    expect(albumOf('Like You - Remastered 2026'), 'The Open Door');
+    final albums = {for (final album in topAlbums(moved, limit: 20)) album.title: (album.subtitle, album.plays)};
+    expect(albums['Decades'], ('Motionless In White', 3));
+    expect(albums['From Zero']?.$2, 8);
+
+    final (_, notYet) = singlesInAlbums(plays, (artist, album) => null);
+    expect(notYet, contains(('Linkin Park', 'From Zero')));
+  });
 }
