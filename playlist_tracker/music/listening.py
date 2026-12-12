@@ -179,41 +179,64 @@ def _look_up_tracklists(albums: set[tuple[str, str]]) -> None:
                          name="tracklists", daemon=True).start()
 
 
-def _albums(db: sqlite3.Connection, look_up: bool) -> None:
-    """The album each single's plays count under (album_moves), from the tracklists known, the rest looked up
-    (look_up: for the real plays only, not a test's)."""
+# What _derived worked out last, with what it was worked out from: the plays change rarely, the window reads them
+# many times a second (each statistic opens the database), and working it out again took most of each opening
+_derived_cache: dict = {}
+_derived_lock = threading.Lock()
+
+
+def _derived(db: sqlite3.Connection, db_path: Path) -> dict:
+    """The rows of the shown view's tables: each artist's one spelling (artist_names), the album each single's plays
+    count under (album_moves, from the tracklists known) with the tracklists still to look up, and the first artist
+    each album belongs to. Worked out again only when the plays or the tracklists known changed."""
     from playlist_tracker.music import artwork
+    with artwork._tracklists_lock:
+        known = len(artwork._load_tracklists())
+    plays = db.execute("SELECT COUNT(*), MAX(id), TOTAL(LENGTH(artist) + LENGTH(name) + LENGTH(COALESCE(album, ''))) "
+                       "FROM main.listens").fetchone()
+    stamp = (str(db_path), tuple(plays), known)
+    with _derived_lock:
+        if _derived_cache.get("stamp") == stamp:
+            return _derived_cache
+    names = artist_names(
+        db.execute("SELECT artist_key, artist, COUNT(*) FROM main.listens GROUP BY artist_key, artist").fetchall())
     rows = db.execute("SELECT track_key, artist_key, MAX(artist), MAX(name), album, COUNT(*) FROM main.listens "
                       "GROUP BY track_key, album").fetchall()
     moves, unknown = album_moves([tuple(r) for r in rows], artwork.cached_tracklist)
+    # An album belongs to its first artist, so a collaboration's plays of it ("Motionless In White, Skylar Grey")
+    # count with the artist's own
+    firsts = {artist_key: _credit_parts(names.get(artist_key, artist))[0]
+              for artist_key, artist in db.execute("SELECT artist_key, MAX(artist) FROM main.listens GROUP BY artist_key")}
+    derived = {"stamp": stamp, "names": list(names.items()),
+               "moves": [(track_key, album, moved) for (track_key, album), moved in moves.items()],
+               "unknown": unknown,
+               "album_artists": [(artist_key, names.get(key(first), first), key(first))
+                                 for artist_key, first in firsts.items()]}
+    with _derived_lock:
+        _derived_cache.clear()
+        _derived_cache.update(derived)
+    return derived
+
+
+def _counted(db: sqlite3.Connection, look_up: bool = False, db_path: Path = DB_PATH) -> None:
+    """The views the window reads: shown, the plays with one spelling for each artist, albums without their edition
+    note and singles under their albums, and counted, the statistics', without the artists and songs not counted too.
+    The tracklists not known yet are looked up for the real plays only (look_up), not a test's."""
+    db.create_function("plain_album", 1, plain_album, deterministic=True)
+    derived = _derived(db, db_path)
+    db.execute("CREATE TEMP TABLE IF NOT EXISTS names (artist_key TEXT PRIMARY KEY, artist TEXT NOT NULL)")
+    db.execute("DELETE FROM temp.names")
+    db.executemany("INSERT INTO temp.names VALUES (?, ?)", derived["names"])
     db.execute("CREATE TEMP TABLE IF NOT EXISTS moves (track_key TEXT NOT NULL, album TEXT NOT NULL, "
                "moved TEXT NOT NULL, PRIMARY KEY (track_key, album))")
     db.execute("DELETE FROM temp.moves")
-    db.executemany("INSERT INTO temp.moves VALUES (?, ?, ?)",
-                   [(track_key, album, moved) for (track_key, album), moved in moves.items()])
+    db.executemany("INSERT INTO temp.moves VALUES (?, ?, ?)", derived["moves"])
     if look_up:
-        _look_up_tracklists(unknown)
-
-
-def _counted(db: sqlite3.Connection, look_up: bool = False) -> None:
-    """The views the window reads: shown, the plays with one spelling for each artist and albums without their edition
-    note, and counted, the statistics', without the artists and songs not counted too."""
-    db.create_function("plain_album", 1, plain_album, deterministic=True)
-    db.execute("CREATE TEMP TABLE IF NOT EXISTS names (artist_key TEXT PRIMARY KEY, artist TEXT NOT NULL)")
-    db.execute("DELETE FROM temp.names")
-    db.executemany("INSERT INTO temp.names VALUES (?, ?)", artist_names(
-        db.execute("SELECT artist_key, artist, COUNT(*) FROM main.listens GROUP BY artist_key, artist").fetchall()).items())
-    _albums(db, look_up)
-    # An album belongs to its first artist, so a collaboration's plays of it ("Motionless In White, Skylar Grey")
-    # count with the artist's own
-    canonical = dict(db.execute("SELECT artist_key, artist FROM temp.names").fetchall())
+        _look_up_tracklists(derived["unknown"])
     db.execute("CREATE TEMP TABLE IF NOT EXISTS album_artists (artist_key TEXT PRIMARY KEY, album_artist TEXT NOT NULL, "
                "album_artist_key TEXT NOT NULL)")
     db.execute("DELETE FROM temp.album_artists")
-    rows = db.execute("SELECT artist_key, MAX(artist) FROM main.listens GROUP BY artist_key").fetchall()
-    firsts = {artist_key: _credit_parts(canonical.get(artist_key, artist))[0] for artist_key, artist in rows}
-    db.executemany("INSERT INTO temp.album_artists VALUES (?, ?, ?)",
-                   [(artist_key, canonical.get(key(first), first), key(first)) for artist_key, first in firsts.items()])
+    db.executemany("INSERT INTO temp.album_artists VALUES (?, ?, ?)", derived["album_artists"])
     db.execute("CREATE TEMP TABLE IF NOT EXISTS ignored (kind TEXT NOT NULL, key TEXT NOT NULL)")
     db.execute("DELETE FROM temp.ignored")
     db.executemany("INSERT INTO temp.ignored VALUES (?, ?)", [(item["kind"], item["key"]) for item in ignored()])
@@ -239,7 +262,7 @@ def open_db(db_path: Path = DB_PATH) -> Iterator[sqlite3.Connection]:
         db.row_factory = sqlite3.Row
         db.executescript(SCHEMA)
         _migrate(db)
-        _counted(db, look_up=Path(db_path) == DB_PATH)
+        _counted(db, look_up=Path(db_path) == DB_PATH, db_path=Path(db_path))
         with db:
             yield db
     finally:
