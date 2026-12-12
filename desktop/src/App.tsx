@@ -17,7 +17,7 @@ import { PlanContext, ShowPremiumContext, usePlanState } from "./components/Prem
 import Marker from "./components/Marker";
 import Help from "./pages/Help";
 import Offer from "./pages/Offer";
-import { TitleColor } from "./titleColor";
+import { refreshTitleColor, TitleColor } from "./titleColor";
 import Settings, { NarrowContext, OpenSettingsContext, showBackdrop } from "./pages/Settings";
 
 type Section = "listening" | "releases" | "discover" | "friends" | "account" | "settings" | "help" | "premium";
@@ -52,6 +52,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [section, setSection] = useState<Section>(START_SECTION ?? "listening");
   const openSettings = useCallback(() => setSection("settings"), []);
+  useEffect(refreshTitleColor, [section]);
   // The account page's "Friends and privacy" opens the Friends section on its form
   const [friendsEdit, setFriendsEdit] = useState(0);
   const openFriendsSettings = useCallback(() => {

@@ -26,40 +26,34 @@ function cornerColor(): string | null {
   return hex(color);
 }
 
-/** Keeps the window's buttons on the page's color; put after the pages' scroller, which it watches */
-export function TitleColor() {
-  useTitleColor();
-  return null;
+let frame = 0;
+let sent: string | null | undefined;
+
+/** Look at the color again on the next frame: called when the statistics are shown or hidden or take a new cover's
+ * color (Overview.tsx, Listening.tsx, App.tsx); only then, as watching the pages for every change made the period
+ * changes stutter */
+export function refreshTitleColor() {
+  frame ||= requestAnimationFrame(() => {
+    frame = 0;
+    const color = cornerColor();
+    if (color === sent) return;
+    sent = color;
+    window.tracker.titleColor(color);
+  });
 }
 
-function useTitleColor() {
+/** Keeps the window's buttons on the page's color while the backdrop or the theme changes */
+export function TitleColor() {
   useEffect(() => {
-    let frame = 0;
-    let sent: string | null | undefined;
-    const update = () => {
-      frame = 0;
-      const color = cornerColor();
-      if (color === sent) return;
-      sent = color;
-      window.tracker.titleColor(color);
-    };
-    const later = () => {
-      frame ||= requestAnimationFrame(update);
-    };
-    // A page shown or hidden, a new cover's color, another backdrop or theme; the toolbars' moves on a scroll are not
-    const observer = new MutationObserver((records) => {
-      if (records.some((record) => !(record.target instanceof HTMLElement && record.target.classList.contains("toolbar")))) later();
-    });
+    const observer = new MutationObserver(refreshTitleColor);
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-backdrop", "data-theme"] });
-    const content = document.querySelector(".content");
-    if (content) observer.observe(content, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden", "class", "style"] });
     const scheme = matchMedia("(prefers-color-scheme: dark)");
-    scheme.addEventListener("change", later);
-    later();
+    scheme.addEventListener("change", refreshTitleColor);
+    refreshTitleColor();
     return () => {
       observer.disconnect();
-      scheme.removeEventListener("change", later);
-      cancelAnimationFrame(frame);
+      scheme.removeEventListener("change", refreshTitleColor);
     };
   }, []);
+  return null;
 }

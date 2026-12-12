@@ -10,6 +10,7 @@ import Overview from "./Overview";
 import Collages from "./Collages";
 import TopList, { ListVisit } from "./TopList";
 import Wrapped from "./Wrapped";
+import { refreshTitleColor } from "../titleColor";
 
 /** A page asked for from outside the section (the mini player, Discover); n tells two asks for the same page
  * apart. back returns to the section it was asked from once its pages are closed */
@@ -131,6 +132,8 @@ export default function Listening({ request }: { request: OpenRequest | null }) 
   }, [index, step, closeDetail, list, closeList]);
 
   const visit = index >= 0 ? visits[index] : null;
+  // The window's buttons follow the page shown: a detail page's color, or the statistics' again
+  useEffect(refreshTitleColor, [detailMood, index, summary, list]);
   const layer = visit !== null || summary !== null || list !== null;
   return (
     <OpenDetailContext.Provider value={openDetail}>

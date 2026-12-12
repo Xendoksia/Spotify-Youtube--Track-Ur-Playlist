@@ -17,6 +17,7 @@ import RangePicker from "../components/RangePicker";
 import { ShowPremiumContext, usePlan } from "../components/Premium";
 import Recent from "./Recent";
 import ShareDialog from "./Share";
+import { refreshTitleColor } from "../titleColor";
 import { useWashUnder } from "../wash";
 import { ListVisit } from "./TopList";
 import {
@@ -110,6 +111,7 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
   const empty = t("stats.empty");
   const mood = data?.mood;
   const toolbar = useWashUnder();
+  useEffect(refreshTitleColor, [mood, hidden]);
   // The number one cover, for the backdrops that show it (styles.css: E blurred, H on a record)
   const cover = data?.track_hero?.image;
   const coverStyle = cover ? { backgroundImage: `url("${cover}")` } : undefined;
