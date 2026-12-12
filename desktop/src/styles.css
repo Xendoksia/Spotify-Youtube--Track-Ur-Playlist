@@ -349,7 +349,24 @@ button {
   --wash-h: max(1400px, 140vh);
   --wash-end: var(--bg);
   --wash: linear-gradient(var(--bg), var(--bg));
-  background: var(--wash) 0 0 / 100% var(--wash-h) no-repeat var(--wash-end);
+  /* Longhands, so the size and place hold for every layer of a backdrop with several (the shorthand gives them to
+   * the last only, and the toolbar then drew B's and C's other layers in its own small box) */
+  background-image: var(--wash);
+  background-position: 0 0;
+  background-size: 100% var(--wash-h);
+  background-repeat: no-repeat;
+  background-color: var(--wash-end);
+}
+
+/* The statistics reach up behind the tabs over them (their height from Overview.tsx useWashUnder), so the backdrop
+ * starts at the top of the window. The tabs stand over it and under the stuck toolbar. */
+.tabs ~ .stats-page {
+  margin-top: calc(-1 * var(--tabs-h, 0px));
+  padding-top: calc(20px + var(--tabs-h, 0px));
+}
+
+.tabs {
+  z-index: 1;
 }
 
 /* With a cover's color the charts' lines, columns and bars take it instead of the green (a ranked row's bar keeps
@@ -386,19 +403,17 @@ button {
     linear-gradient(color-mix(in srgb, var(--mood) calc(var(--mood-tint) + 6%), var(--bg)), var(--wash-end) 85%);
 }
 
-/* D: the color from the left side, around the cards and glowing in the heroes' corners */
+/* D: light from the left side down the page, falling on the cards' left edges */
 :root[data-backdrop="d"] .stats-page.has-mood {
   --wash-end: color-mix(in srgb, var(--mood) 6%, var(--bg));
-  --wash: radial-gradient(60% 70% at 0% 25%, color-mix(in srgb, var(--mood) 22%, transparent), transparent 75%),
+  --wash: linear-gradient(90deg, color-mix(in srgb, var(--mood) 34%, transparent),
+      color-mix(in srgb, var(--mood) 12%, transparent) 30%, transparent 60%),
     linear-gradient(var(--tint), var(--wash-end) 90%);
 }
 
-:root[data-backdrop="d"] .stats-page.has-mood .card {
-  border-color: color-mix(in oklch, var(--mood) 40%, var(--border));
-}
-
-:root[data-backdrop="d"] .stats-page.has-mood .hero {
-  background-image: radial-gradient(180px 180px at 100% 0%, color-mix(in srgb, var(--mood) 30%, transparent), transparent);
+:root[data-backdrop="d"] .stats-page.has-mood :is(.card, .hero, .tile) {
+  border-color: color-mix(in oklch, var(--mood) 45%, var(--border));
+  box-shadow: var(--shadow), -14px 0 32px -20px var(--mood);
 }
 
 /* Any element given a picture's hue and chroma (mood.ts) takes it as its accent */
@@ -411,7 +426,11 @@ button {
 /* The same backdrop, moved up by how far down the page the toolbar is (Overview.tsx useWashUnder), so the toolbar
  * stuck at the top shows the part of it under it and no edge shows between them */
 .stats-page .toolbar {
-  background: var(--wash) 0 calc(-1 * var(--wash-y, 0px)) / 100% var(--wash-h) no-repeat var(--wash-end);
+  background-image: var(--wash);
+  background-position: 0 calc(-1 * var(--wash-y, 0px));
+  background-size: 100% var(--wash-h);
+  background-repeat: no-repeat;
+  background-color: var(--wash-end);
 }
 
 .stats-page .segmented button.selected {

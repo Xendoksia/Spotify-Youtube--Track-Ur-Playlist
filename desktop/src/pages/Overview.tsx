@@ -79,15 +79,20 @@ function useWashUnder() {
     let frame = 0;
     const place = () => {
       frame = 0;
+      // The page reaches up behind the tabs over it (styles.css), so its backdrop starts at the top
+      const tabs = page.parentElement?.querySelector<HTMLElement>(":scope > .tabs");
+      if (tabs?.offsetHeight) page.style.setProperty("--tabs-h", `${tabs.offsetHeight}px`);
       bar.style.setProperty("--wash-y", `${bar.getBoundingClientRect().top - page.getBoundingClientRect().top}px`);
     };
     const scrolled = () => {
       frame ||= requestAnimationFrame(place);
     };
     scroller.addEventListener("scroll", scrolled, { passive: true });
+    window.addEventListener("resize", scrolled);
     place();
     return () => {
       scroller.removeEventListener("scroll", scrolled);
+      window.removeEventListener("resize", scrolled);
       cancelAnimationFrame(frame);
     };
   }, []);
