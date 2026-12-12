@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../data/errors.dart';
 import '../data/ignored.dart';
 import '../data/models.dart';
 import '../l10n/strings.dart';
@@ -86,7 +87,7 @@ Future<void> showPlayMenu(BuildContext context, DataStore store, Play play) asyn
         await store.deletePlay(play);
       } catch (error) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$error')));
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t('trust.delete_failed', {'error': context.reason(error)}))));
         }
       }
   }

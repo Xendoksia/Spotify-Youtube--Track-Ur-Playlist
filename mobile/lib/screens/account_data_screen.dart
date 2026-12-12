@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../data/errors.dart';
 import '../data/account_data.dart';
 import '../l10n/strings.dart';
 import '../state/app_controller.dart';
@@ -46,7 +47,7 @@ class _AccountDataScreenState extends State<AccountDataScreen> {
       );
       if (saved != null && mounted) _say(context.t('data.exported'));
     } catch (error) {
-      if (mounted) _say(context.t('data.export_failed', {'error': error}));
+      if (mounted) _say(context.t('data.export_failed', {'error': context.reason(error)}));
     }
     if (mounted) setState(() => _exporting = false);
   }
@@ -73,7 +74,7 @@ class _AccountDataScreenState extends State<AccountDataScreen> {
     } catch (error) {
       if (!mounted) return;
       Navigator.of(context).pop();
-      _say(context.t('data.delete_failed', {'error': error}));
+      _say(context.t('data.delete_failed', {'error': context.reason(error)}));
       return;
     }
     // The account is gone: the phone forgets it and the login screen comes back

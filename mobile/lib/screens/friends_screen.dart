@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../data/errors.dart';
 import '../data/friends.dart';
 import '../data/social.dart';
 import '../l10n/strings.dart';
@@ -798,7 +799,7 @@ class _SocialFormState extends State<SocialForm> {
         });
       }
     } catch (error) {
-      if (mounted) setState(() => _error = context.t('social.save_failed', {'error': '$error'}));
+      if (mounted) setState(() => _error = context.t('social.save_failed', {'error': context.reason(error)}));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

@@ -5,6 +5,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../data/errors.dart';
 import '../data/friends.dart';
 import '../data/plan.dart';
 import '../data/stats.dart';
@@ -701,7 +702,7 @@ class _AddFriendsScreenState extends State<AddFriendsScreen> {
     try {
       state = await action;
     } catch (error) {
-      if (mounted) setState(() => _message = (context.t('social.failed', {'error': '$error'}), false));
+      if (mounted) setState(() => _message = (context.t('social.failed', {'error': context.reason(error)}), false));
       return;
     }
     final overview = await _friends.overview().catchError((_) => _overview);
@@ -1009,7 +1010,7 @@ class _FriendScreenState extends State<FriendScreen> {
         });
       }
     } catch (error) {
-      if (mounted) setState(() => _error = context.t('social.failed', {'error': '$error'}));
+      if (mounted) setState(() => _error = context.t('social.failed', {'error': context.reason(error)}));
     }
   }
 
@@ -1418,7 +1419,7 @@ class _CompareScreenState extends State<CompareScreen> {
       if (mounted) {
         setState(() {
           _loaded = true;
-          _error = context.t('social.failed', {'error': '$error'});
+          _error = context.t('social.failed', {'error': context.reason(error)});
         });
       }
     }

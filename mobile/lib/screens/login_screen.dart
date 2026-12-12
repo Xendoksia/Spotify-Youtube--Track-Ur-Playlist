@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
+import '../data/errors.dart';
 import '../data/legal.dart';
 import '../l10n/strings.dart';
 import '../state/app_controller.dart';
@@ -43,7 +44,7 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       await AppScope.read(context).repository.logIn();
     } catch (e) {
-      if (mounted) setState(() => _error = context.t('login.failed', {'error': e}));
+      if (mounted) setState(() => _error = context.t('login.failed', {'error': context.reason(e)}));
     }
   }
 
@@ -167,10 +168,10 @@ class _EmailLoginState extends State<EmailLogin> {
       if (mounted) {
         _error = e.statusCode == '429'
             ? context.t('login.too_soon')
-            : context.t('login.send_failed', {'error': e.message});
+            : context.t('login.send_failed', {'error': context.reason(e)});
       }
     } catch (e) {
-      if (mounted) _error = context.t('login.send_failed', {'error': e});
+      if (mounted) _error = context.t('login.send_failed', {'error': context.reason(e)});
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -182,10 +183,10 @@ class _EmailLoginState extends State<EmailLogin> {
     });
     try {
       await AppScope.read(context).repository.verifyCode(_sentTo!, _code.text);
-    } on AuthException catch (_) {
-      if (mounted) _error = context.t('login.bad_code');
+    } on AuthException catch (e) {
+      if (mounted) _error = isOffline(e) ? context.t('login.failed', {'error': context.reason(e)}) : context.t('login.bad_code');
     } catch (e) {
-      if (mounted) _error = context.t('login.failed', {'error': e});
+      if (mounted) _error = context.t('login.failed', {'error': context.reason(e)});
     }
     if (mounted) setState(() => _busy = false);
   }

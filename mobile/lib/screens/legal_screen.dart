@@ -6,6 +6,7 @@ library;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
+import '../data/errors.dart';
 import '../data/legal.dart';
 import '../l10n/strings.dart';
 import '../state/app_controller.dart';
@@ -227,7 +228,7 @@ class _ConsentScreenState extends State<ConsentScreen> {
       await widget.consents.send(language: AppScope.read(context).language);
       widget.onDone();
     } catch (error) {
-      if (mounted) setState(() => _error = context.t('consent.failed', {'error': error}));
+      if (mounted) setState(() => _error = context.t('consent.failed', {'error': context.reason(error)}));
     }
     if (mounted) setState(() => _busy = false);
   }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../data/errors.dart';
 import '../../data/artwork.dart';
 import '../../data/models.dart';
 import '../../data/mood.dart';
@@ -137,8 +138,10 @@ class _ListeningScreenState extends State<ListeningScreen> {
           }
           return Center(
             child: MessageView(
-              icon: Icons.cloud_off,
-              text: context.t('load.failed', {'error': store.error!}),
+              icon: isOffline(store.error!) ? Icons.wifi_off : Icons.cloud_off,
+              text: isOffline(store.error!)
+                  ? context.t('load.offline')
+                  : context.t('load.failed', {'error': context.reason(store.error!)}),
               action: context.t('load.retry'),
               onAction: widget.onRefresh,
             ),

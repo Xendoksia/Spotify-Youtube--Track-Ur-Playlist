@@ -1,10 +1,11 @@
 import 'dart:convert';
-import 'dart:io' show File, gzip;
+import 'dart:io' show File, SocketException, gzip;
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playlist_tracker/data/discover.dart';
+import 'package:playlist_tracker/data/errors.dart';
 
 final now = DateTime.utc(2026, 11, 20, 12).millisecondsSinceEpoch;
 
@@ -117,7 +118,7 @@ void main() {
   test('a hidden song gives its place to the next', () async {
     final saved = await workOut(models, [play('Metallica', 'One')], now, deezer: NoDeezer());
     final shown = Suggestions.of(saved, [play('Metallica', 'One')],
-        hidden: [(kind: 'song', key: 'metallica|fade to black', name: 'Fade to Black')]);
+        hidden: [(kind: 'song', key: 'metallica|fade to black', name: 'Fade to Black', at: '')]);
     expect(shown.knownSongs.map((s) => s['name']), ['Enter Sandman']);
   });
 
@@ -213,5 +214,25 @@ void main() {
     for (final path in modelAssets) {
       expect((await rootBundle.load(path)).lengthInBytes, greaterThan(1000000), reason: path);
     }
+  });
+
+  test('a hidden suggestion comes back after its days and an old one counts from today', () {
+    final now = DateTime(2026, 12, 12, 10);
+    final live = hiddenFrom([
+      {'kind': 'artist', 'key': 'duman', 'name': 'Duman', 'at': '2026-11-12'},
+      {'kind': 'artist', 'key': 'mor', 'name': 'Mor', 'at': '2026-11-13'},
+      {'kind': 'song', 'key': 'a|b', 'name': 'A · B'},
+    ], now);
+    expect(live.map((h) => h.key), ['mor', 'a|b']);
+    expect(live.last.at, '2026-12-12');
+    expect(hiddenJson(live).last['at'], '2026-12-12');
+  });
+
+  test('no connection reads as such instead of the raw exception', () {
+    String t(String key) => key;
+    expect(errorReason(Exception('ClientException with SocketException: Failed host lookup: x.supabase.co'), t),
+        'error.offline');
+    expect(errorReason(const SocketException('Network is unreachable'), t), 'error.offline');
+    expect(errorReason(Exception('Username taken'), t), 'Username taken');
   });
 }
