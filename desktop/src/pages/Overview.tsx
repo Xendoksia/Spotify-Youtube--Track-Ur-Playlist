@@ -143,7 +143,6 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
       style={moodStyle(mood)}
       hidden={hidden}
     >
-      <div className="backdrop-cover" aria-hidden />
       <div className="backdrop-vinyl" aria-hidden><div className="label" style={coverStyle} /></div>
       <header className="toolbar" ref={toolbar}>
         <div className="segmented" role="tablist">

@@ -434,12 +434,19 @@ button {
     linear-gradient(var(--bg), var(--wash-end));
 }
 
-/* E: the cover's colors as a blurred light over the top of the page. H: a record turning out of the top right corner,
+/* E: the cover's colors as a soft light over the top of the page. H: a record turning out of the top right corner,
  * grooves in the cover's second color round its picture. Both clear of the title bar and fading out downwards.
  * Drawn once in their own layer, so scrolling does not repaint them */
 :root[data-backdrop="e"] .stats-page.has-mood {
   --wash-end: color-mix(in srgb, var(--mood) 6%, var(--bg));
-  --wash: linear-gradient(color-mix(in srgb, var(--mood) calc(var(--mood-tint) + 4%), var(--bg)), var(--wash-end) 60%);
+  /* The light as soft gradients of the backdrop itself, not a blurred picture over it: the stuck toolbar shows the
+   * part under it too, so it stays on a scroll, and no blur filter is drawn */
+  --wash:
+    radial-gradient(28% 13% at 36% 8%, color-mix(in srgb, var(--mood-2) 48%, transparent), transparent),
+    radial-gradient(34% 17% at 64% 15%, color-mix(in srgb, var(--mood) 52%, transparent), transparent),
+    radial-gradient(46% 24% at 50% 6%, color-mix(in srgb, color-mix(in srgb, var(--mood) 40%, black) 40%, transparent), transparent),
+    radial-gradient(60% 30% at 50% 0%, color-mix(in srgb, var(--mood) 22%, transparent), transparent),
+    linear-gradient(color-mix(in srgb, var(--mood) calc(var(--mood-tint) + 4%), var(--bg)), var(--wash-end) 60%);
   /* The light reaches the top right under the window's buttons */
   --wash-corner: color-mix(in srgb, var(--mood) 26%, var(--bg));
 }
@@ -450,7 +457,6 @@ button {
   --wash-corner: color-mix(in srgb, var(--mood) calc(var(--mood-tint) + 4%), var(--bg));
 }
 
-.backdrop-cover,
 .backdrop-vinyl {
   display: none;
   position: absolute;
@@ -459,25 +465,8 @@ button {
   will-change: transform;
 }
 
-:root[data-backdrop="e"] .stats-page.has-mood .backdrop-cover,
 :root[data-backdrop="h"] .stats-page.has-mood .backdrop-vinyl {
   display: block;
-}
-
-/* The cover's two colors as one blurred light over the top of the page, from the window's top (as the canvas drew it) */
-.backdrop-cover {
-  top: -120px;
-  left: 8%;
-  width: 84%;
-  height: 620px;
-  border-radius: 40%;
-  background:
-    radial-gradient(circle at 30% 35%, var(--mood-2), transparent 45%),
-    radial-gradient(circle at 70% 60%, var(--mood), transparent 55%),
-    conic-gradient(from 40deg, var(--mood), color-mix(in srgb, var(--mood) 40%, black), var(--mood-2), var(--mood));
-  filter: blur(70px) saturate(1.2);
-  opacity: 0.5;
-  mask-image: linear-gradient(#000 30%, transparent 100%);
 }
 
 .backdrop-vinyl {
