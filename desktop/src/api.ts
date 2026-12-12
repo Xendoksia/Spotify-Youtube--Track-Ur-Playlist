@@ -27,6 +27,8 @@ declare global {
       storyAll: (id: string, count: number, look: StoryLook, name: string) => Promise<number>;
       onStoryProgress: (listener: (done: number, count: number) => void) => () => void;
       storyReady: () => void;
+      /** The color under the window's buttons, the page's at the top right, or null for the background's */
+      titleColor: (color: string | null) => void;
       card: (design: string, period: string, offset: number) => Promise<string>;
       saveImage: (name: string, filter: string, dataUrl: string) => Promise<boolean>;
       capture: (rect: { x: number; y: number; width: number; height: number }) => Promise<string>;

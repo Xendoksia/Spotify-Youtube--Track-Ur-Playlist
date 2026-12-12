@@ -107,8 +107,15 @@ function NowCard() {
   );
 }
 
-export default function Recent({ hidden }: { hidden: boolean }) {
+// The plays shown at first, and how many more each press of "Show more" adds, as the phone's Recently played card
+const RECENT_FIRST = 30;
+const RECENT_STEP = 30;
+
+/** Recently played, at the end of the statistics as on the phone: the recording switch, what plays now and the
+ * last plays by day, a few at first and more on each press */
+export default function Recent() {
   const { t } = useTexts();
+  const [shown, setShown] = useState(RECENT_FIRST);
   const open = useOpenDetail()!;
   const now = useNowPlaying();
   const [data, setData] = useState<RecentData | null>(null);
@@ -139,9 +146,19 @@ export default function Recent({ hidden }: { hidden: boolean }) {
     }
   };
 
+  // The days cut to the plays shown
+  let left = shown;
+  const days = (data?.days ?? []).map((day) => {
+    const plays = day.plays.slice(0, Math.max(left, 0));
+    left -= day.plays.length;
+    return { ...day, plays };
+  }).filter((day) => day.plays.length);
+  const more = left < 0;
+
   return (
-    <div className="page" hidden={hidden}>
-      <div className="overview">
+    <section className="card recent-card">
+      <h2 className="card-title"><Icon name="history" />{t("listening.recent_tab")}</h2>
+      <div className="recent-body">
         <div className="recent-toolbar">
           <label className={`switch${now?.available ? "" : " disabled"}`}>
             <input type="checkbox" checked={enabled} disabled={!now?.available} onChange={toggle} />
@@ -154,7 +171,7 @@ export default function Recent({ hidden }: { hidden: boolean }) {
         <NowCard />
         {!data && <ListSkeleton />}
         {data && data.days.length === 0 && <p className="empty">{data.empty}</p>}
-        {data?.days.map((day) => (
+        {days.map((day) => (
           <section key={day.date} className="recent-day">
             <header className="recent-day-header">
               <h2>{day.title}</h2>
@@ -185,7 +202,12 @@ export default function Recent({ hidden }: { hidden: boolean }) {
             </ol>
           </section>
         ))}
+        {more && (
+          <button className="button recent-more-plays" onClick={() => setShown(shown + RECENT_STEP)}>
+            {t("listening.recent_more")}
+          </button>
+        )}
       </div>
-    </div>
+    </section>
   );
 }

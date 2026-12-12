@@ -168,9 +168,31 @@ button {
   -webkit-app-region: drag;
 }
 
-/* The sidebar's name of the app sits in the title bar; the pages start under it */
+/* The sidebar's name of the app sits in the title bar; the pages start under it. The scroller itself reaches the top
+ * of the window, so the statistics' backdrop can go on behind the title bar; on the other pages a strip of the
+ * background stands there over what scrolls up */
 .main {
+  position: relative;
+}
+
+.content {
   padding-top: var(--title-bar);
+}
+
+.main::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 3;
+  height: var(--title-bar);
+  background: var(--bg);
+  pointer-events: none;
+}
+
+.main:has(> .content > div:not([hidden]) > .stats-page:not([hidden]))::before {
+  display: none;
 }
 
 .shell {
@@ -358,15 +380,23 @@ button {
   background-color: var(--wash-end);
 }
 
-/* The statistics reach up behind the tabs over them (their height from Overview.tsx useWashUnder), so the backdrop
- * starts at the top of the window. The tabs stand over it and under the stuck toolbar. */
-.tabs ~ .stats-page {
-  margin-top: calc(-1 * var(--tabs-h, 0px));
-  padding-top: calc(20px + var(--tabs-h, 0px));
+/* The statistics reach up behind the title bar, so the backdrop starts at the top of the window. Their toolbar
+ * reaches up as well: stuck, it covers the title bar's height with the backdrop under it. The page is a stacking
+ * context so a backdrop's pictures (Overview.tsx) lie under the cards */
+.stats-page {
+  position: relative;
+  isolation: isolate;
+  /* A record or a blurred cover reaching past the sides does not make the page scroll sideways */
+  overflow-x: clip;
+  margin-top: calc(-1 * var(--title-bar));
+  padding-top: calc(20px + var(--title-bar));
 }
 
-.tabs {
-  z-index: 1;
+/* Sticky places it from the scroller's padding, under the title bar: it sticks that much higher, at the window's top */
+.stats-page > .toolbar {
+  top: calc(-1 * var(--title-bar));
+  margin-top: calc(-20px - var(--title-bar));
+  padding-top: calc(20px + var(--title-bar));
 }
 
 /* With a cover's color the charts' lines, columns and bars take it instead of the green (a ranked row's bar keeps
@@ -383,12 +413,82 @@ button {
     color-mix(in srgb, var(--mood) calc(var(--mood-tint) - 2%), var(--bg)) 45%, var(--wash-end));
 }
 
+/* The color at the top right, under the window's buttons (App.tsx useTitleColor) */
+.stats-page {
+  --wash-corner: var(--bg);
+}
+
+.stats-page.has-mood {
+  --wash-corner: color-mix(in srgb, var(--mood) calc(var(--mood-tint) + 12%), var(--bg));
+}
+
+:root[data-backdrop="b"] .stats-page.has-mood {
+  --wash-corner: color-mix(in srgb, var(--mood-2) 24%, var(--bg));
+}
+
 /* B: the cover's two colors from the two top corners */
 :root[data-backdrop="b"] .stats-page.has-mood {
   --wash-end: color-mix(in srgb, var(--mood) 7%, var(--bg));
   --wash: radial-gradient(120% 50% at 0% 0%, color-mix(in srgb, var(--mood) 30%, transparent), transparent 70%),
     radial-gradient(90% 40% at 100% 0%, color-mix(in srgb, var(--mood-2) 24%, transparent), transparent 70%),
     linear-gradient(var(--bg), var(--wash-end));
+}
+
+/* E: the number one cover itself, blurred into the top of the page. H: a record turning out of the top right corner,
+ * grooves in the cover's second color round its picture. Both clear of the title bar and fading out downwards.
+ * Drawn once in their own layer, so scrolling does not repaint them */
+:root[data-backdrop="e"] .stats-page.has-mood,
+:root[data-backdrop="h"] .stats-page.has-mood {
+  --wash-end: color-mix(in srgb, var(--mood) 6%, var(--bg));
+  --wash: linear-gradient(color-mix(in srgb, var(--mood) calc(var(--mood-tint) + 4%), var(--bg)), var(--wash-end) 60%);
+  --wash-corner: color-mix(in srgb, var(--mood) calc(var(--mood-tint) + 4%), var(--bg));
+}
+
+.backdrop-cover,
+.backdrop-vinyl {
+  display: none;
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  will-change: transform;
+}
+
+:root[data-backdrop="e"] .stats-page.has-mood .backdrop-cover,
+:root[data-backdrop="h"] .stats-page.has-mood .backdrop-vinyl {
+  display: block;
+}
+
+.backdrop-cover {
+  top: calc(var(--title-bar) - 140px);
+  left: 6%;
+  width: 88%;
+  height: 640px;
+  border-radius: 40%;
+  background: center / cover no-repeat;
+  filter: blur(80px) saturate(1.25);
+  opacity: 0.55;
+  mask-image: linear-gradient(transparent 120px, #000 230px, #000 45%, transparent 100%);
+}
+
+.backdrop-vinyl {
+  top: -260px;
+  right: -370px;
+  width: 860px;
+  height: 860px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 0 96px, color-mix(in srgb, var(--mood) 60%, black) 96px 104px, transparent 104px),
+    repeating-radial-gradient(circle, color-mix(in srgb, var(--mood-2) 40%, transparent) 0 1.2px, transparent 1.2px 8px);
+  opacity: 0.8;
+  mask-image: radial-gradient(circle, #000 38%, transparent 70%), linear-gradient(transparent 296px, #000 400px);
+  mask-composite: intersect;
+}
+
+.backdrop-vinyl .label {
+  position: absolute;
+  inset: calc(50% - 96px);
+  border-radius: 50%;
+  background: center / cover no-repeat;
 }
 
 /* Any element given a picture's hue and chroma (mood.ts) takes it as its accent */
@@ -400,7 +500,12 @@ button {
 
 /* The same backdrop, moved up by how far down the page the toolbar is (Overview.tsx useWashUnder), so the toolbar
  * stuck at the top shows the part of it under it and no edge shows between them */
-.stats-page .toolbar {
+/* Until it sticks it lets the page show through, a backdrop's pictures too */
+.stats-page .toolbar:not(.stuck) {
+  background: none;
+}
+
+.stats-page .toolbar.stuck {
   background-image: var(--wash);
   background-position: 0 calc(-1 * var(--wash-y, 0px));
   background-size: 100% var(--wash-h);
@@ -2458,6 +2563,17 @@ polygon.web-before {
 }
 
 /* Recently played */
+
+/* Recently played at the end of the statistics, as on the phone */
+.recent-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.recent-more-plays {
+  align-self: center;
+}
 
 .recent-toolbar {
   display: flex;

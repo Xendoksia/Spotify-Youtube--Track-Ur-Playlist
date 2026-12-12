@@ -18,6 +18,7 @@ import Vinyl, { VinylData } from "../components/Vinyl";
 import TrackGrid from "../components/TrackGrid";
 import { DetailSkeleton } from "../components/Skeleton";
 import { useTexts } from "../i18n";
+import { useWashUnder } from "../wash";
 import { curveStyle, Mood } from "../mood";
 import { Column, useOpenDetail } from "../navigation";
 import { openSpotify } from "../spotify";
@@ -108,8 +109,9 @@ interface DetailData {
 export function DetailToolbar({ title, canForward, onBack, onForward, onClose }: {
   title: string; canForward: boolean; onBack: () => void; onForward: () => void; onClose: () => void;
 }) {
+  const toolbar = useWashUnder();
   return (
-    <header className="toolbar">
+    <header className="toolbar" ref={toolbar}>
       <button className="icon-button" onClick={onBack}><Icon name="back" /></button>
       <button className="icon-button" disabled={!canForward} onClick={onForward}><Icon name="forward" /></button>
       <h1 className="period-title">{title}</h1>

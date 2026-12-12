@@ -15,7 +15,9 @@ import { useOpenDetail } from "../navigation";
 import SearchBox from "../components/SearchBox";
 import RangePicker from "../components/RangePicker";
 import { ShowPremiumContext, usePlan } from "../components/Premium";
+import Recent from "./Recent";
 import ShareDialog from "./Share";
+import { useWashUnder } from "../wash";
 import { ListVisit } from "./TopList";
 import {
   Collage, Discoveries, Diversity, Genres, GenresData, GenreShift, Milestones, MusicAge, SectionsData, Streak, YearAgo,
@@ -66,38 +68,6 @@ function usePeriodData<T>(route: string, period: string, offset: number): [T | n
   return [data, error, load];
 }
 
-/** The toolbar stays at the top while the page scrolls under it: it is told how far down the page it is
- * (--wash-y), so it shows the very part of the page's color wash under it instead of a band of the wash's top.
- * Only the toolbar repaints on a scroll. */
-function useWashUnder() {
-  const toolbar = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const bar = toolbar.current;
-    const page = bar?.parentElement;
-    const scroller = bar?.closest(".content");
-    if (!bar || !page || !scroller) return;
-    let frame = 0;
-    const place = () => {
-      frame = 0;
-      // The page reaches up behind the tabs over it (styles.css), so its backdrop starts at the top
-      const tabs = page.parentElement?.querySelector<HTMLElement>(":scope > .tabs");
-      if (tabs?.offsetHeight) page.style.setProperty("--tabs-h", `${tabs.offsetHeight}px`);
-      bar.style.setProperty("--wash-y", `${bar.getBoundingClientRect().top - page.getBoundingClientRect().top}px`);
-    };
-    const scrolled = () => {
-      frame ||= requestAnimationFrame(place);
-    };
-    scroller.addEventListener("scroll", scrolled, { passive: true });
-    window.addEventListener("resize", scrolled);
-    place();
-    return () => {
-      scroller.removeEventListener("scroll", scrolled);
-      window.removeEventListener("resize", scrolled);
-      cancelAnimationFrame(frame);
-    };
-  }, []);
-  return toolbar;
-}
 
 export default function Overview({ hidden, openSummary, inboxVersion, openList }: {
   hidden: boolean; openSummary: (id: string) => void; inboxVersion: number; openList: (visit: ListVisit) => void;
@@ -140,6 +110,9 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
   const empty = t("stats.empty");
   const mood = data?.mood;
   const toolbar = useWashUnder();
+  // The number one cover, for the backdrops that show it (styles.css: E blurred, H on a record)
+  const cover = data?.track_hero?.image;
+  const coverStyle = cover ? { backgroundImage: `url("${cover}")` } : undefined;
   return (
     // Kept while a detail page is open, so the statistics come back as they were left
     <div
@@ -147,6 +120,8 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
       style={moodStyle(mood)}
       hidden={hidden}
     >
+      <div className="backdrop-cover" style={coverStyle} aria-hidden />
+      <div className="backdrop-vinyl" aria-hidden><div className="label" style={coverStyle} /></div>
       <header className="toolbar" ref={toolbar}>
         <div className="segmented" role="tablist">
           {PERIODS.map((name) => (
@@ -244,6 +219,7 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
               <MusicAge data={genres?.age ?? null} />
             </>
           )}
+          <Recent />
         </div>
       )}
     </div>

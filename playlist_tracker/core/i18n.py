@@ -23,6 +23,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "nav.account": "Account",
 
         "listening.recent_tab": "Recently played",
+        "listening.recent_more": "Show more",
         "listening.track_toggle": "Record what Spotify plays on this computer",
         "listening.info": "Recorded plays: {count}",
         "mini.playing": "▶  Playing",
@@ -1382,6 +1383,8 @@ STRINGS: dict[str, dict[str, str]] = {
         "settings.backdrop": "Statistics background:",
         "backdrop.a": "Long wash",
         "backdrop.b": "Two tones",
+        "backdrop.e": "Cover light",
+        "backdrop.h": "Record",
 
         "redirect.success": "You're logged in",
         "redirect.success_hint": "You can close this tab and go back to Songlog.",
@@ -1474,6 +1477,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "nav.account": "Hesap",
 
         "listening.recent_tab": "Son dinlenenler",
+        "listening.recent_more": "Daha fazla göster",
         "listening.track_toggle": "Bu bilgisayarda Spotify'da çalanları kaydet",
         "listening.info": "Kayıtlı çalma: {count}",
         "mini.playing": "▶  Çalıyor",
@@ -2833,6 +2837,8 @@ STRINGS: dict[str, dict[str, str]] = {
         "settings.backdrop": "İstatistik arka planı:",
         "backdrop.a": "Uzun yıkama",
         "backdrop.b": "İki ton",
+        "backdrop.e": "Kapak ışığı",
+        "backdrop.h": "Plak",
 
         "redirect.success": "Giriş yapıldı",
         "redirect.success_hint": "Bu sekmeyi kapatıp Songlog'a dönebilirsin.",

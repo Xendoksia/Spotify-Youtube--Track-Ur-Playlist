@@ -44,9 +44,12 @@ const BACKGROUND = { light: "#d3d8e0", dark: "#16181d" };
 const TITLE_BAR_HEIGHT = 36;
 const SYMBOL = { light: "#1f2328", dark: "#e6e8eb" };
 
+// The color the page shows under the window's buttons (the statistics' backdrop), null for the background's
+let titleColor: string | null = null;
+
 function titleBarOverlay(): Electron.TitleBarOverlayOptions {
   const dark = nativeTheme.shouldUseDarkColors;
-  return { color: dark ? BACKGROUND.dark : BACKGROUND.light, symbolColor: dark ? SYMBOL.dark : SYMBOL.light,
+  return { color: titleColor ?? (dark ? BACKGROUND.dark : BACKGROUND.light), symbolColor: dark ? SYMBOL.dark : SYMBOL.light,
            height: TITLE_BAR_HEIGHT };
 }
 
@@ -312,6 +315,11 @@ async function start(): Promise<void> {
     window?.setBackgroundColor(nativeTheme.shouldUseDarkColors ? BACKGROUND.dark : BACKGROUND.light);
   });
   ipcMain.handle("backend", () => backend.connection);
+  ipcMain.on("title-color", (_event, color: string | null) => {
+    if (color === titleColor) return;
+    titleColor = color;
+    window?.setTitleBarOverlay(titleBarOverlay());
+  });
   // Where to save a file (the history as CSV): the chosen path, or null when cancelled
   ipcMain.handle("save-path", async (_event, name: string, filter: string) => {
     const result = await dialog.showSaveDialog(window!, {

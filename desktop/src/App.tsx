@@ -17,6 +17,7 @@ import { PlanContext, ShowPremiumContext, usePlanState } from "./components/Prem
 import Marker from "./components/Marker";
 import Help from "./pages/Help";
 import Offer from "./pages/Offer";
+import { TitleColor } from "./titleColor";
 import Settings, { NarrowContext, OpenSettingsContext, showBackdrop } from "./pages/Settings";
 
 type Section = "listening" | "releases" | "discover" | "friends" | "account" | "settings" | "help" | "premium";
@@ -195,6 +196,7 @@ export default function App() {
             <Settings hidden={section !== "settings"} />
           </div>
           <MiniPlayer openTrack={openTrack} />
+          <TitleColor />
         </main>
       </div>
       {loginScreen && <LoginScreen onDone={closeLogin} />}

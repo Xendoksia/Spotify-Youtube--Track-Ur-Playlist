@@ -1,20 +1,15 @@
-/** The Listening section: the Statistics and Recently played tabs, and in their place the pages of tracks,
- * artists and albums opened from either, with back / forward between the pages visited. */
+/** The Listening section: the statistics, with Recently played at their end as on the phone, and in their place the
+ * pages of tracks, artists and albums opened from them, with back / forward between the pages visited. */
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { get } from "../api";
-import Marker from "../components/Marker";
-import { useTexts } from "../i18n";
 import { Mood, moodStyle } from "../mood";
 import { Column, OpenDetailContext } from "../navigation";
 import Detail, { DetailToolbar, Visit } from "./Detail";
 import Overview from "./Overview";
-import Recent from "./Recent";
 import Collages from "./Collages";
 import TopList, { ListVisit } from "./TopList";
 import Wrapped from "./Wrapped";
-
-type Tab = "stats" | "recent";
 
 /** A page asked for from outside the section (the mini player, Discover); n tells two asks for the same page
  * apart. back returns to the section it was asked from once its pages are closed */
@@ -24,8 +19,6 @@ export interface OpenRequest extends Visit {
 }
 
 export default function Listening({ request }: { request: OpenRequest | null }) {
-  const { t } = useTexts();
-  const [tab, setTab] = useState<Tab>("stats");
   // The detail pages visited since the tab was left, and the one on display (-1: the tab)
   const [visits, setVisits] = useState<Visit[]>([]);
   const [index, setIndex] = useState(-1);
@@ -43,7 +36,6 @@ export default function Listening({ request }: { request: OpenRequest | null }) 
     setList(null);
     setVisits([]);
     setIndex(-1);
-    setTab("stats");
     setSummary(id);
     scroller()?.scrollTo(0, 0);
   }, []);
@@ -142,16 +134,6 @@ export default function Listening({ request }: { request: OpenRequest | null }) 
   const layer = visit !== null || summary !== null || list !== null;
   return (
     <OpenDetailContext.Provider value={openDetail}>
-      {!layer && (
-        <nav className="tabs">
-          <Marker watch={tab} underline />
-          {(["stats", "recent"] as Tab[]).map((name) => (
-            <button key={name} className={tab === name ? "selected" : ""} onClick={() => setTab(name)}>
-              {t(name === "stats" ? "stats.tab" : "listening.recent_tab")}
-            </button>
-          ))}
-        </nav>
-      )}
       {visit && (
         <div className={`page stats-page detail-page${detailMood ? " has-mood" : ""}`} style={moodStyle(detailMood)}>
           <DetailToolbar title={detailTitle} canForward={index < visits.length - 1}
@@ -169,9 +151,8 @@ export default function Listening({ request }: { request: OpenRequest | null }) 
         </div>
       )}
       {/* Both tabs are kept while hidden, so they come back as they were left */}
-      <Overview hidden={layer || tab !== "stats"} openSummary={openSummary} inboxVersion={inboxVersion}
+      <Overview hidden={layer} openSummary={openSummary} inboxVersion={inboxVersion}
                 openList={openList} />
-      <Recent hidden={layer || tab !== "recent"} />
     </OpenDetailContext.Provider>
   );
 }
