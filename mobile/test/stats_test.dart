@@ -505,4 +505,19 @@ void main() {
     final (_, notYet) = singlesInAlbums(plays, (artist, album) => null);
     expect(notYet, contains(('Linkin Park', 'From Zero')));
   });
+
+  test('edition notes of the same album go and other notes stay', () {
+    expect(plainAlbum('Phobia (Clean Version)'), 'Phobia');
+    expect(plainAlbum('Phobia (Explicit Version)'), 'Phobia');
+    expect(plainAlbum("Wonder What's Next (Expanded Edition)"), "Wonder What's Next");
+    expect(plainAlbum('Welcome To The Masquerade (Fan Edition)'), 'Welcome To The Masquerade');
+    expect(plainAlbum('Resist (Extended Deluxe)'), 'Resist');
+    expect(plainAlbum('Disconnected (Special Edition)'), 'Disconnected');
+    expect(plainAlbum('VINDICATE (Bonus Track Edition)'), 'VINDICATE');
+    expect(plainAlbum('IN2 MINDS (Deluxe Version)'), 'IN2 MINDS');
+    expect(plainAlbum('Leave It All Behind - Single'), 'Leave It All Behind');
+    expect(plainAlbum('Metallica (Remastered 2021)'), 'Metallica (Remastered 2021)');
+    expect(plainAlbum('Nevermind (30th Anniversary Super Deluxe)'), 'Nevermind (30th Anniversary Super Deluxe)');
+    expect(plainAlbum('Meteora 20th Anniversary Edition'), 'Meteora 20th Anniversary Edition');
+  });
 }

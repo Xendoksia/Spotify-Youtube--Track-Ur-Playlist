@@ -68,6 +68,16 @@ class NamesTest(unittest.TestCase):
         self.assertEqual(listening.plain_album("Hybrid Theory (Bonus Edition)"), "Hybrid Theory")
         self.assertEqual(listening.plain_album("Starboy [Deluxe]"), "Starboy")
         self.assertEqual(listening.plain_album("1989 - Deluxe Version"), "1989")
+        for album, plain in [("Phobia (Clean Version)", "Phobia"), ("Phobia (Explicit Version)", "Phobia"),
+                             ("Wonder What's Next (Expanded Edition)", "Wonder What's Next"),
+                             ("Welcome To The Masquerade (Fan Edition)", "Welcome To The Masquerade"),
+                             ("Resist (Extended Deluxe)", "Resist"), ("Disconnected (Special Edition)", "Disconnected"),
+                             ("VINDICATE (Bonus Track Edition)", "VINDICATE"),
+                             ("Leave It All Behind - Single", "Leave It All Behind"),
+                             ("Metallica (Remastered 2021)", "Metallica (Remastered 2021)"),
+                             ("Nevermind (30th Anniversary Super Deluxe)", "Nevermind (30th Anniversary Super Deluxe)"),
+                             ("Kış Yağmuru (Live)", "Kış Yağmuru (Live)")]:
+            self.assertEqual(listening.plain_album(album), plain)
         self.assertEqual(listening.plain_album("Meteora 20th Anniversary Edition"), "Meteora 20th Anniversary Edition")
         self.assertEqual(listening.plain_album("Deluxe"), "Deluxe")
         self.assertEqual(listening.plain_album(""), "")
