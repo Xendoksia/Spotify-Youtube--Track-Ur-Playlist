@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../data/artwork.dart';
 import '../../data/mood.dart';
 import '../../data/genres.dart';
 import '../../data/models.dart';
@@ -99,6 +100,8 @@ class DiversityCard extends StatelessWidget {
                 Ranked(row.key, row.title, percent(share(row.plays, now.plays)), row.plays, row.minutes,
                     artist: row.artist),
             ],
+            image: (row) => ArtworkImage.artist(artist: row.artist),
+            picture: (row) => Artwork.instance.artistPhoto(row.artist),
             onTap: (row) => openDetail(context, store, DetailTarget.artist(row.artist)),
           ),
         ],
@@ -393,6 +396,7 @@ class StreakCard extends StatelessWidget {
   /// road to the next message; on the day a new one opens it stands out
   Widget _genre(BuildContext context, GenreStreak genre) {
     final palette = Palette.of(context);
+    final chart = MoodColor.of(context) ?? palette.chart;
     final level = streakLevel(genre.days);
     final next = streakNextLevel(genre.days);
     final levelUp = genre.today && streakLevels.contains(genre.days);
@@ -400,9 +404,9 @@ class StreakCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: palette.chart.withValues(alpha: levelUp ? 0.16 : 0.07),
+        color: chart.withValues(alpha: levelUp ? 0.16 : 0.07),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: palette.chart.withValues(alpha: levelUp ? 0.55 : 0.2)),
+        border: Border.all(color: chart.withValues(alpha: levelUp ? 0.55 : 0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -410,7 +414,7 @@ class StreakCard extends StatelessWidget {
           Row(
             children: [
               ColorFiltered(
-                colorFilter: ColorFilter.mode(palette.chart, BlendMode.srcIn),
+                colorFilter: ColorFilter.mode(chart, BlendMode.srcIn),
                 child: GenreSigil(family: genre.family, size: 56),
               ),
               const SizedBox(width: 14),
@@ -427,7 +431,7 @@ class StreakCard extends StatelessWidget {
                     ),
                     if (levelUp)
                       Text(context.t('stats.streak.level_up'),
-                          style: TextStyle(color: palette.chart, fontWeight: FontWeight.w800, fontSize: 13)),
+                          style: TextStyle(color: chart, fontWeight: FontWeight.w800, fontSize: 13)),
                     if (level > 0) ...[
                       const SizedBox(height: 6),
                       Text(context.t('stats.streak.${genre.family}.$level.say'), style: const TextStyle(fontSize: 15)),
@@ -461,6 +465,7 @@ class StreakCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
+    final chart = MoodColor.of(context) ?? palette.chart;
     final all = store.plays;
     final now = DateTime.now();
     final streak = streakOf(all, now);
@@ -469,7 +474,7 @@ class StreakCard extends StatelessWidget {
     final during = streak.start == null ? const <Play>[] : all.where((p) => !p.playedAt.isBefore(streak.start!)).toList();
     final song = topTracks(during, limit: 1);
     final artist = topArtists(during, limit: 1);
-    final big = Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, color: palette.chart);
+    final big = Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, color: chart);
     return SectionCard(
       title: context.t('stats.streak'),
       child: Column(
@@ -504,7 +509,7 @@ class StreakCard extends StatelessWidget {
                     : streak.today
                         ? 'stats.streak.going'
                         : 'stats.streak.keep'),
-            style: TextStyle(fontWeight: FontWeight.w600, color: streak.record ? palette.chart : null),
+            style: TextStyle(fontWeight: FontWeight.w600, color: streak.record ? chart : null),
           ),
           // Days in a row of one genre, apart
           if (genre != null) ...[
@@ -540,6 +545,7 @@ class StreakRoad extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
+    final chart = MoodColor.of(context) ?? palette.chart;
     final last = streakLevels.length - 1;
     final next = streakLevel(days);
     return SizedBox(
@@ -572,7 +578,7 @@ class StreakRoad extends StatelessWidget {
                     height: 5,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(3),
-                      gradient: LinearGradient(colors: [palette.chart.withValues(alpha: 0.5), palette.chart]),
+                      gradient: LinearGradient(colors: [chart.withValues(alpha: 0.5), chart]),
                     ),
                   ),
                 ),
@@ -588,8 +594,8 @@ class StreakRoad extends StatelessWidget {
                           height: 16,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: step <= days ? palette.chart : Theme.of(context).colorScheme.surface,
-                            border: Border.all(color: index == next ? palette.chart : palette.border, width: 2.5),
+                            color: step <= days ? chart : Theme.of(context).colorScheme.surface,
+                            border: Border.all(color: index == next ? chart : palette.border, width: 2.5),
                           ),
                         ),
                         const SizedBox(height: 3),

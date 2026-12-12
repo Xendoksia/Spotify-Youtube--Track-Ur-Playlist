@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../../data/mood.dart';
 import '../../data/stats.dart';
 import '../../theme/palette.dart';
 import '../../widgets/format.dart';
@@ -111,6 +112,8 @@ class ListeningChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
+    // The cover color of the page it is on (MoodWash), else the green
+    final bars = MoodColor.of(context) ?? palette.chart;
     final previous = this.previous;
     final other = otherColor(context);
     var most = buckets.fold<int>(0, (m, b) => _value(b) > m ? _value(b) : m);
@@ -239,7 +242,7 @@ class ListeningChart extends StatelessWidget {
                         ),
                       BarChartRodData(
                         toY: _value(bucket).toDouble(),
-                        color: palette.chart,
+                        color: bars,
                         width: width,
                         borderRadius: radius,
                       ),
@@ -268,7 +271,7 @@ class ListeningChart extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(spacing: 16, children: [swatch(palette.chart, names.$1), swatch(other, names.$2)]),
+        Wrap(spacing: 16, children: [swatch(bars, names.$1), swatch(other, names.$2)]),
         const SizedBox(height: 12),
         chart,
       ],

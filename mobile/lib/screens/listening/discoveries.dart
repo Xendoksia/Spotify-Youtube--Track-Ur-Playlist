@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../data/artwork.dart';
 import '../../data/models.dart';
 import '../../data/stats.dart';
 import '../../l10n/strings.dart';
@@ -60,6 +61,7 @@ class Discoveries extends StatelessWidget {
             RankedList(
               rows: [for (final d in tracks.take(discoveryCount)) d.row],
               image: (row) => ArtworkImage.cover(artist: row.artist, album: row.album, name: row.title),
+              picture: (row) => Artwork.instance.cover(row.artist, row.album, row.title),
               onTap: (row) => openDetail(context, store, DetailTarget.ranked(DetailKind.track, row)),
             ),
           ],
@@ -72,6 +74,7 @@ class Discoveries extends StatelessWidget {
                       artist: d.row.artist),
               ],
               image: (row) => ArtworkImage.artist(artist: row.artist),
+              picture: (row) => Artwork.instance.artistPhoto(row.artist),
               onTap: (row) => openDetail(context, store, DetailTarget.artist(row.artist)),
             ),
           ],
@@ -112,6 +115,7 @@ class Discoveries extends StatelessWidget {
                       album: d.row.album),
               ],
               image: (row) => ArtworkImage.cover(artist: row.artist, album: row.album, name: row.title),
+              picture: (row) => Artwork.instance.cover(row.artist, row.album, row.title),
               onTap: (row) => openDetail(context, store, DetailTarget.ranked(DetailKind.track, row)),
             ),
           ],
