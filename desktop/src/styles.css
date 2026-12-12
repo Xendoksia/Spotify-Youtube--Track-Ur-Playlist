@@ -128,6 +128,12 @@ body,
   margin: 0;
 }
 
+/* Only the pages scroll (.content), never the window itself: a long page moved the whole window up past its bottom */
+html,
+body {
+  overflow: hidden;
+}
+
 body {
   background: var(--bg);
   color: var(--text);
@@ -198,6 +204,8 @@ button {
 .shell {
   display: grid;
   grid-template-columns: 232px 1fr;
+  /* One row the window's height, which a long page cannot stretch */
+  grid-template-rows: minmax(0, 1fr);
   height: 100%;
 }
 
