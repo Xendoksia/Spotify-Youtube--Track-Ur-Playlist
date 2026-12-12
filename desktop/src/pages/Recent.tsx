@@ -108,8 +108,8 @@ function NowCard() {
 }
 
 // The plays shown at first, and how many more each press of "Show more" adds, as the phone's Recently played card
-const RECENT_FIRST = 30;
-const RECENT_STEP = 30;
+const RECENT_FIRST = 5;
+const RECENT_STEP = 10;
 
 /** Recently played, at the end of the statistics as on the phone: the recording switch, what plays now and the
  * last plays by day, a few at first and more on each press */

@@ -631,8 +631,8 @@ class _AppearState extends State<_Appear> with SingleTickerProviderStateMixin {
 }
 
 /// How many recent plays show at first, and how many more each tap on "Show more" adds
-const recentFirst = 8;
-const recentStep = 20;
+const recentFirst = 5;
+const recentStep = 10;
 
 /// The latest plays of any period, under their day
 class _RecentPlays extends StatelessWidget {
