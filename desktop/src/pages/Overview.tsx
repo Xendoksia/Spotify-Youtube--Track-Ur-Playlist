@@ -48,18 +48,39 @@ interface OverviewData {
   mood: Mood | null;
 }
 
-/** The route's answer for the period; an answer for a period clicked past meanwhile is dropped. */
+// The last answer for each period shown lately, so going back to one shows it and its color at once while it is asked
+// for again (the backend takes a moment, and the page stayed in the previous period's color meanwhile)
+const periodAnswers = new Map<string, unknown>();
+const KEPT_ANSWERS = 30;
+
+function keepAnswer(key: string, answer: unknown) {
+  periodAnswers.delete(key);
+  periodAnswers.set(key, answer);
+  if (periodAnswers.size > KEPT_ANSWERS) periodAnswers.delete(periodAnswers.keys().next().value!);
+}
+
+/** The route's answer for the period, the one kept from before at once; an answer for a period clicked past meanwhile
+ * is dropped. */
 function usePeriodData<T>(route: string, period: string, offset: number): [T | null, string | null, () => void] {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const latest = useRef(0);
   const load = useCallback(() => {
     const request = ++latest.current;
+    const key = `${route}|${period}|${offset}`;
+    const kept = periodAnswers.get(key) as T | undefined;
+    if (kept) setData(kept);
     get<T>(route, { period, offset }).then(
       (result) => {
+        keepAnswer(key, result);
         if (request === latest.current) {
           setData(result);
           setError(null);
+        }
+        // The period before is asked for quietly too, so the back arrow shows it at once
+        const before = `${route}|${period}|${offset + 1}`;
+        if (route === "/api/overview" && period !== "all" && !periodAnswers.has(before)) {
+          get<T>(route, { period, offset: offset + 1 }).then((answer) => keepAnswer(before, answer), () => {});
         }
       },
       (reason) => request === latest.current && setError(String(reason)),
