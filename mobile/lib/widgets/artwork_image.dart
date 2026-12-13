@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../data/artwork.dart';
+import '../layouts/kaset.dart';
 import '../layouts/pixel.dart';
 import '../theme/palette.dart';
 
@@ -153,7 +156,21 @@ class _ArtworkImageState extends State<ArtworkImage> {
           ? PixelFrame(width: widget.size >= 70 ? pixelBlock : 2, child: image)
           : ClipRRect(borderRadius: BorderRadius.circular(widget.corner ?? widget.size * 0.12), child: image),
     );
-    return widget.hero == null ? clipped : Hero(tag: widget.hero!, child: clipped);
+    // The Cassette layout sticks a list's small pictures on as tilted stickers with a white edge, the picture as it is
+    final shown = KasetColors.of(context) != null && widget.size < 70
+        ? Transform.rotate(
+            angle: (widget.name.hashCode.isEven ? -4 : 3) * math.pi / 180,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: widget.round ? BoxShape.circle : BoxShape.rectangle,
+                boxShadow: const [BoxShadow(color: Color(0x4D000000), blurRadius: 3, offset: Offset(0, 1))],
+              ),
+              child: Padding(padding: const EdgeInsets.all(2), child: clipped),
+            ),
+          )
+        : clipped;
+    return widget.hero == null ? shown : Hero(tag: widget.hero!, child: shown);
   }
 }
 

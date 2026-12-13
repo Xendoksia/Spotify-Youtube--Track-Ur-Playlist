@@ -108,6 +108,14 @@ flutter:
           weight: 600
         - asset: assets/fonts/PixelifySans-700.ttf
           weight: 700
+    # The Cassette layout's handwriting and printed labels (layouts/kaset.dart)
+    - family: PatrickHand
+      fonts:
+        - asset: assets/fonts/PatrickHand-400.ttf
+    - family: SairaExtraCondensed
+      fonts:
+        - asset: assets/fonts/SairaExtraCondensed-700.ttf
+          weight: 700
     - family: Courier Prime
       fonts:
         - asset: assets/fonts/CourierPrime-Regular.ttf

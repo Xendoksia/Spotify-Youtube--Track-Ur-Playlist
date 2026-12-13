@@ -33,7 +33,7 @@ export default function BarList({ rows, empty, round = false, column }: {
   const changes = rows.some((row) => row.change !== undefined);
   const columns = [ranked && "24px", pictures && "40px", "1fr", "44px", changes && "46px"].filter(Boolean).join(" ");
   return (
-    <ol className={`bar-list${pictures ? "" : " compact"}`}>
+    <ol className={`bar-list${pictures ? "" : " compact"}${round ? " round" : ""}`}>
       {rows.map((row) => {
         const target = row.column === undefined ? column : row.column;
         const clickable = Boolean(open && target);
@@ -53,7 +53,11 @@ export default function BarList({ rows, empty, round = false, column }: {
                 <div className={`bar-fill${row.colors ? " colored" : ""}`} style={{ width: `${(row.value * 100) / most}%` }} />
               </div>
             </div>
-            <span className="bar-value">{row.value_text}</span>
+            <span className="bar-value">
+              {row.value_text}
+              {/* The row's listening time, the last part of its detail, shown by a layout that lists running times */}
+              <span className="bar-time">{row.detail.split("·").length > 1 ? row.detail.split("·").pop()!.trim() : ""}</span>
+            </span>
             {changes && <span className="bar-change"><Change change={row.change ?? null} /></span>}
           </li>
         );

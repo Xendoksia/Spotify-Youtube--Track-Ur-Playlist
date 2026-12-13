@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/mood.dart';
 import '../../data/stats.dart';
+import '../../layouts/kaset.dart';
 import '../../layouts/pixel.dart';
 import '../../theme/palette.dart';
 import '../../widgets/format.dart';
@@ -135,6 +136,7 @@ class ListeningChart extends StatelessWidget {
     const small = false;
     final stacked = previous != null;
     final pixel = PixelColors.of(context) != null;
+    final kaset = KasetColors.of(context) != null;
     const height = 180.0;
     // The plot's height under the day labels, and the room its tallest label needs over the bars
     const plot = height - 26;
@@ -160,7 +162,21 @@ class ListeningChart extends StatelessWidget {
               : most.toDouble();
           // The Pixel layout's columns as stacks of blocks 6 px high, 2 apart
           final unit = maxY * 8 / plot;
-          BarChartRodData rod(double toY, Color color) => !pixel
+          // The Cassette layout's columns shaded in ballpoint: an outline and a line every 4 px
+          final line = maxY * 4 / plot;
+          BarChartRodData rod(double toY, Color color) => kaset
+              ? BarChartRodData(
+                  toY: toY,
+                  color: color.withValues(alpha: 0.06),
+                  width: width,
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(2)),
+                  borderSide: BorderSide(color: color, width: 1.4),
+                  rodStackItems: [
+                    for (var from = 0.0; from < toY; from += line)
+                      BarChartRodStackItem(from, math.min(from + line * 0.38, toY), color),
+                  ],
+                )
+              : !pixel
               ? BarChartRodData(toY: toY, color: color, width: width, borderRadius: radius)
               : BarChartRodData(
                   toY: toY,

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../data/mood.dart';
 import '../l10n/strings.dart';
+import '../layouts/kaset.dart';
 import '../layouts/pixel.dart';
 import '../theme/palette.dart';
 import 'format.dart';
@@ -72,6 +73,7 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
     final color = MoodColor.of(context) ?? palette.chart;
     final text = Theme.of(context).colorScheme.onSurface;
     final pixel = PixelColors.of(context);
+    final kaset = KasetColors.of(context);
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 260),
@@ -100,7 +102,9 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                     Positioned.fill(
                       child: RepaintBoundary(
                         child: CustomPaint(
-                          painter: pixel != null
+                          painter: kaset != null
+                              ? ReelPainter(hours: hours, shown: shown, k: kaset, color: color, turn: _opened)
+                              : pixel != null
                               ? PixelClockPainter(
                                   hours: hours,
                                   shown: shown,
@@ -123,15 +127,15 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                     for (final hour in [0, 6, 12, 18])
                       Align(
                         alignment: Alignment(
-                          math.sin(hour / 24 * 2 * math.pi) * 0.94,
-                          -math.cos(hour / 24 * 2 * math.pi) * 0.94,
+                          math.sin(hour / 24 * 2 * math.pi) * (kaset != null ? 0.92 : 0.94),
+                          -math.cos(hour / 24 * 2 * math.pi) * (kaset != null ? 0.92 : 0.94),
                         ),
                         child: Container(
                           color: pixel?.surface,
                           padding: pixel == null ? null : const EdgeInsets.symmetric(horizontal: 3),
                           child: Text(
                             hour.toString().padLeft(2, '0'),
-                            style: TextStyle(fontSize: 11, color: pixel?.ink ?? palette.muted),
+                            style: TextStyle(fontSize: kaset != null ? 15 : 11, color: pixel?.ink ?? palette.muted),
                           ),
                         ),
                       ),
@@ -141,15 +145,15 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                         Text(
                           '${shown.toString().padLeft(2, '0')}:00',
                           style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w600,
+                            fontSize: kaset != null ? 19 : 22,
+                            fontWeight: kaset != null ? FontWeight.w400 : FontWeight.w600,
                             color: text,
                             fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                         Text(
                           _touched == null ? context.t('stats.clock.peak') : context.plays(hours[shown]),
-                          style: TextStyle(fontSize: 11, color: palette.muted),
+                          style: TextStyle(fontSize: kaset != null ? 10 : 11, color: kaset?.pencil ?? palette.muted),
                         ),
                       ],
                     ),

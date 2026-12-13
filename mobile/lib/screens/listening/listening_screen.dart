@@ -5,6 +5,7 @@ import '../../data/artwork.dart';
 import '../../data/models.dart';
 import '../../data/mood.dart';
 import '../../layouts/area.dart';
+import '../../layouts/kaset.dart';
 import '../../data/stats.dart';
 import '../../l10n/strings.dart';
 import '../../state/app_controller.dart';
@@ -164,7 +165,9 @@ class _ListeningScreenState extends State<ListeningScreen> {
           ),
         );
         // The page's accents glide to the new number one's color; a soft wash of it comes down from the top
-        return LayoutWash(mood: _mood, child: list);
+        // The Cassette layout's number one cassette winds on as far as the period has gone
+        final progress = _picked != null ? null : periodProgress(_period, _offset, DateTime.now());
+        return LayoutWash(mood: _mood, child: KasetProgress(progress: progress, child: list));
       },
     );
   }
@@ -334,6 +337,7 @@ class _ListeningScreenState extends State<ListeningScreen> {
                         gap,
                         SectionCard(
                           title: context.t('stats.top_tracks'),
+                          side: context.t('layout.kaset.side_a'),
                           child: Column(
                             children: [
                               RankedList(
@@ -365,12 +369,14 @@ class _ListeningScreenState extends State<ListeningScreen> {
                         gap,
                         SectionCard(
                           title: context.t('stats.top_artists'),
+                          side: context.t('layout.kaset.side_b'),
                           child: Column(
                             children: [
                               RankedList(
                                 rows: artists.sublist(1),
                                 firstRank: 2,
                                 change: artistChange,
+                                round: true,
                                 picture: (row) => Artwork.instance.artistPhoto(row.artist),
                                 image: (row) => ArtworkImage.artist(
                                   artist: row.artist,
@@ -576,6 +582,8 @@ class _ListeningScreenState extends State<ListeningScreen> {
       album: top.album,
       name: top.title,
       size: 88,
+      // A sticker on the Cassette layout's label, square
+      corner: AppScope.of(context).shownLayout == 'kaset' ? 0 : null,
       hero: heroTag(DetailKind.track, top.key, 1),
     ),
     onTap: () => openDetail(context, widget.store, DetailTarget.ranked(DetailKind.track, top)),
@@ -591,7 +599,14 @@ class _ListeningScreenState extends State<ListeningScreen> {
           : context.t('stats.different_tracks', {'count': context.number(tracks)}),
       detail: _detail(context, top),
       change: change(top.key, 1),
-      image: ArtworkImage.artist(artist: top.artist, size: 88, hero: heroTag(DetailKind.artist, top.key, 1)),
+      // The Cassette layout puts the photo on the inlay's front, square
+      image: ArtworkImage.artist(
+        artist: top.artist,
+        size: 88,
+        hero: heroTag(DetailKind.artist, top.key, 1),
+        round: AppScope.of(context).shownLayout != 'kaset',
+      ),
+      round: true,
       onTap: () => openDetail(context, widget.store, DetailTarget.ranked(DetailKind.artist, top)),
     );
   }

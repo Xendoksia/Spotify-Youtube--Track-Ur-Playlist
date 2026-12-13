@@ -1,6 +1,8 @@
 import { imageUrl } from "../api";
 import Change, { RankChange } from "./Change";
 import Picture from "./Picture";
+import { usePageLayout } from "../layouts";
+import { Cassette, CassetteCard } from "../layouts/kaset";
 
 export interface HeroData {
   key?: string;
@@ -26,6 +28,28 @@ export default function Hero({ data, caption, empty, round, large = false, onCli
   data: HeroData | null; caption: string; empty: string; round: boolean; large?: boolean;
   onClick?: () => void; artists?: ArtistLink[]; onArtist?: (key: string) => void;
 }) {
+  const layout = usePageLayout();
+  if (data && layout === "kaset" && !large) {
+    return round ? (
+      <section className={`hero kaset-artist${onClick ? " clickable" : ""}`} onClick={onClick}>
+        <CassetteCard title={data.title} spine={data.title} image={data.image}>
+          <span className="hero-caption">{data.caption}</span>
+          <span className="hero-subtitle">{data.subtitle}</span>
+          <span className="hero-detail">{data.detail}</span>
+          {data.change !== undefined && <Change change={data.change} long />}
+        </CassetteCard>
+      </section>
+    ) : (
+      <section className={`hero kaset-hero${onClick ? " clickable" : ""}`} onClick={onClick}>
+        <Cassette title={data.title} artist={data.subtitle} image={data.image} />
+        <div className="k-under">
+          <span className="hero-caption">{data.caption}</span>
+          <span className="hero-detail">{data.detail}</span>
+          {data.change !== undefined && <Change change={data.change} long />}
+        </div>
+      </section>
+    );
+  }
   if (!data) {
     return (
       <section className="hero">

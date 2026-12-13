@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../data/mood.dart';
 import '../state/app_controller.dart';
+import 'kaset.dart';
 import 'layouts.dart';
 import 'pixel.dart';
 
@@ -38,8 +39,18 @@ class LayoutWash extends StatelessWidget {
   Widget build(BuildContext context) {
     final layout = AppScope.of(context).shownLayout;
     final page = LayoutArea(layout: layout, child: child);
-    if (layout != 'pixel') return MoodWash(mood: mood, reach: reach, child: page);
     final brightness = Theme.of(context).brightness;
+    if (layout == 'kaset') {
+      return ValueListenableBuilder<Mood?>(
+        valueListenable: mood,
+        child: RepaintBoundary(child: page),
+        builder: (context, mood, child) {
+          final colors = KasetColors.from(mood, brightness);
+          return MoodColor(color: colors.mood, child: KasetPage(colors: colors, child: child!));
+        },
+      );
+    }
+    if (layout != 'pixel') return MoodWash(mood: mood, reach: reach, child: page);
     return ValueListenableBuilder<Mood?>(
       valueListenable: mood,
       child: RepaintBoundary(child: page),

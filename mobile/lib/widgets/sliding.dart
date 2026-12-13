@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../layouts/kaset.dart';
 import '../layouts/pixel.dart';
 import '../state/app_controller.dart';
 import '../theme/palette.dart';
@@ -200,7 +201,10 @@ class SlidingNavigationBar extends StatelessWidget {
     // Five tabs (with Friends) sit closer, so the chosen one's label still fits a 360 wide phone
     final crowded = items.length > 4;
     // The Pixel layout draws the bar square, in a pixel frame, with pixel icons and letters
-    final pixel = context.dependOnInheritedWidgetOfExactType<AppScope>()?.notifier?.shownLayout == 'pixel';
+    final layout = context.dependOnInheritedWidgetOfExactType<AppScope>()?.notifier?.shownLayout;
+    final pixel = layout == 'pixel';
+    // The Cassette layout writes the chosen page's name by hand
+    final kaset = layout == 'kaset';
     final pixelEdge = Color.lerp(theme.colorScheme.onSurface, color ?? palette.chart, 0.35)!;
     return SafeArea(
       top: false,
@@ -262,9 +266,9 @@ class SlidingNavigationBar extends StatelessWidget {
                                 item.label,
                                 maxLines: 1,
                                 style: TextStyle(
-                                  fontFamily: pixel ? pixelFont : null,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
+                                  fontFamily: pixel ? pixelFont : kaset ? handFont : null,
+                                  fontSize: kaset ? 16 : 14,
+                                  fontWeight: kaset ? FontWeight.w400 : FontWeight.w600,
                                   color: theme.colorScheme.onSurface,
                                 ),
                               ),

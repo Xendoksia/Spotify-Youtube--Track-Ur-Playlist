@@ -100,6 +100,7 @@ class _TopListScreenState extends State<TopListScreen> {
     firstRank: firstRank,
     image: _image,
     picture: _picture,
+    round: _kind == ListKind.artists,
     onTap: open ? (row) => openDetail(context, widget.store, DetailTarget.ranked(_detailKind, row)) : null,
   );
 

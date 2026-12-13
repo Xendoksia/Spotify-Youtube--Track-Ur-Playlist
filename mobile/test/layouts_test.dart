@@ -10,6 +10,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:playlist_tracker/data/mood.dart';
 import 'package:playlist_tracker/data/repository.dart';
 import 'package:playlist_tracker/data/stats.dart';
+import 'package:playlist_tracker/layouts/kaset.dart';
 import 'package:playlist_tracker/layouts/pixel.dart';
 import 'package:playlist_tracker/screens/listening/listening_chart.dart';
 import 'package:playlist_tracker/state/app_controller.dart';
@@ -25,21 +26,26 @@ Future<void> _loadFonts() async {
     pixel.addFont(Future.value(ByteData.sublistView(File('assets/fonts/PixelifySans-$weight.ttf').readAsBytesSync())));
   }
   await pixel.load();
+  final hand = FontLoader(handFont)
+    ..addFont(Future.value(ByteData.sublistView(File('assets/fonts/PatrickHand-400.ttf').readAsBytesSync())));
+  await hand.load();
+  final print = FontLoader(printFont)
+    ..addFont(Future.value(ByteData.sublistView(File('assets/fonts/SairaExtraCondensed-700.ttf').readAsBytesSync())));
+  await print.load();
 }
 
 const _hours = [10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 19, 29, 28, 10, 33, 81, 68, 39, 5, 33, 15, 5];
 const _days = [24, 48, 4, 32, 47, 1, 20, 12, 15, 41, 54, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
 /// The statistics' top in a layout at the phone's width: tiles, the number one, a list, the days and the hours
-Widget _page(PixelColors colors) {
+Widget _page(Widget Function(Widget child) dress, Color peak, Color mid) {
   final rows = [
     const Ranked('a', 'Glass Harbor', 'Velvet Static', 15, 45),
     const Ranked('b', 'Ember Lines', 'Northern Arcs', 14, 44),
     const Ranked('c', 'Quiet Engines', 'Juniper Lane', 12, 31),
   ];
-  return PixelPage(
-    colors: colors,
-    child: Builder(
+  return dress(
+    Builder(
       builder: (context) => ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -57,13 +63,25 @@ Widget _page(PixelColors colors) {
             subtitle: 'Kestrel Bay',
             detail: '20 çalma · 1 sa 19 dk',
             change: const RankChange(ChangeKind.up, 5),
-            image: Container(width: 84, height: 84, color: colors.peak),
+            image: Container(width: 84, height: 84, color: peak),
+            onTap: () {},
+          ),
+          const SizedBox(height: 8),
+          HeroCard(
+            caption: 'En çok dinlenen sanatçı',
+            title: 'Kestrel Bay',
+            subtitle: '9 farklı şarkı',
+            detail: '41 çalma · 2 sa 30 dk',
+            change: const RankChange(ChangeKind.same),
+            image: Container(width: 84, height: 84, color: mid),
+            round: true,
             onTap: () {},
           ),
           const SizedBox(height: 12),
           SectionCard(
             title: 'Diğer favori şarkılar',
-            child: RankedList(rows: rows, firstRank: 2, colors: (colors.peak, colors.mid)),
+            side: 'A tarafı',
+            child: RankedList(rows: rows, firstRank: 2, colors: (peak, mid)),
           ),
           const SizedBox(height: 12),
           SectionCard(
@@ -89,15 +107,23 @@ void main() {
     await _loadFonts();
   });
 
-  for (final brightness in Brightness.values) {
-    testWidgets('the pixel layout draws the statistics on a phone (${brightness.name})', (tester) async {
+  for (final (layout, brightness) in [for (final l in ['pixel', 'kaset']) for (final b in Brightness.values) (l, b)]) {
+    testWidgets('the $layout layout draws the statistics on a phone (${brightness.name})', (tester) async {
       SharedPreferences.setMockInitialValues({'LANGUAGE': 'tr'});
       final controller = AppController(Repository());
       await controller.load();
       tester.view.physicalSize = const Size(360 * 2, 1500 * 2);
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
-      final colors = PixelColors.from(const Mood(195.7, 0.1), brightness);
+      const mood = Mood(195.7, 0.1, hue2: 30, chroma2: 0.12);
+      final pixel = PixelColors.from(mood, brightness);
+      final kaset = KasetColors.from(mood, brightness);
+      final page = layout == 'pixel'
+          ? _page((child) => PixelPage(colors: pixel, child: child), pixel.peak, pixel.mid)
+          : KasetProgress(
+              progress: (passed: 13, days: 31),
+              child: _page((child) => KasetPage(colors: kaset, child: child), kaset.mood, kaset.mood2),
+            );
       final shot = GlobalKey();
       await tester.pumpWidget(AppScope(
         controller: controller,
@@ -106,7 +132,7 @@ void main() {
           locale: const Locale('tr'),
           supportedLocales: const [Locale('en'), Locale('tr')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          home: Scaffold(body: RepaintBoundary(key: shot, child: _page(colors))),
+          home: Scaffold(body: RepaintBoundary(key: shot, child: page)),
         ),
       ));
       await tester.pumpAndSettle();
@@ -118,7 +144,7 @@ void main() {
           final boundary = shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;
           final image = await boundary.toImage(pixelRatio: 2);
           final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-          File('$folder/pixel-${brightness.name}.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+          File('$folder/$layout-${brightness.name}.png').writeAsBytesSync(bytes!.buffer.asUint8List());
         });
       }
     });

@@ -20,6 +20,7 @@ import ShareDialog from "./Share";
 import { refreshTitleColor } from "../titleColor";
 import { useWashUnder } from "../wash";
 import { ListVisit } from "./TopList";
+import { PeriodProgressContext, periodProgress } from "../layouts/kaset";
 import {
   Collage, Discoveries, Diversity, Genres, GenresData, GenreShift, Milestones, MusicAge, SectionsData, Streak, YearAgo,
 } from "./Sections";
@@ -189,6 +190,7 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
       {error && <p className="error">{error}</p>}
       {!data && !error && <OverviewSkeleton />}
       {data && (
+        <PeriodProgressContext.Provider value={periodProgress(period, offset)}>
         <div className="overview">
           <div className="tiles">
             {data.tiles.map((tile) => <Tile key={tile.name} tile={tile} />)}
@@ -200,7 +202,7 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
                   onClick={data.artist_hero ? () => openDetail("artist_key", data.artist_hero!.key!) : undefined} />
           </div>
           <div className="pair">
-            <Card icon="tracks" title={t("stats.top_tracks")}>
+            <Card icon="tracks" title={t("stats.top_tracks")} side={t("layout.kaset.side_a")}>
               <BarList rows={data.top_tracks} empty={empty} column="track_key" />
               {data.track_hero && (
                 <button className="list-more" onClick={() => openList({ kind: "tracks", period, offset })}>
@@ -208,7 +210,7 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
                 </button>
               )}
             </Card>
-            <Card icon="artists" title={t("stats.top_artists")}>
+            <Card icon="artists" title={t("stats.top_artists")} side={t("layout.kaset.side_b")}>
               <BarList rows={data.top_artists} empty={empty} round column="artist_key" />
               {data.artist_hero && (
                 <button className="list-more" onClick={() => openList({ kind: "artists", period, offset })}>
@@ -247,6 +249,7 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
           )}
           <Recent />
         </div>
+        </PeriodProgressContext.Provider>
       )}
     </div>
   );

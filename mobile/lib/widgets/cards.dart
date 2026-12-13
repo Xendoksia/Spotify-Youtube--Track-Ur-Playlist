@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/mood.dart';
 import '../data/stats.dart';
 import '../l10n/strings.dart';
+import '../layouts/kaset.dart';
 import '../layouts/pixel.dart';
 import '../theme/palette.dart';
 import 'format.dart';
@@ -14,11 +15,15 @@ class SectionCard extends StatelessWidget {
   final Widget child;
   final Widget? trailing;
 
-  const SectionCard({super.key, required this.title, required this.child, this.trailing});
+  /// The side of the tape a list is on in the Cassette layout ("A tarafı"), shown only there
+  final String? side;
+
+  const SectionCard({super.key, required this.title, required this.child, this.trailing, this.side});
 
   @override
   Widget build(BuildContext context) {
     if (PixelColors.of(context) != null) return PixelSection(title: title, trailing: trailing, child: child);
+    if (KasetColors.of(context) != null) return KasetSection(title: title, side: side, trailing: trailing, child: child);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -71,19 +76,28 @@ class StatTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600);
+    final kaset = KasetColors.of(context);
+    // The Cassette layout writes the number in ballpoint on ruled stock, under its printed label
+    final style = kaset != null
+        ? TextStyle(fontFamily: handFont, fontSize: 34, height: 1.1, color: kaset.ink)
+        : Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600);
     final pixel = PixelColors.of(context) != null;
     final share = pixel && note != null ? previousShare(note!) : null;
-    return Card(
-      child: Padding(
+    final content = Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              pixel ? label.toUpperCase() : label,
-              style: TextStyle(color: Palette.of(context).muted, fontSize: pixel ? 11 : 13, letterSpacing: pixel ? 0.5 : null),
-            ),
+            if (kaset != null)
+              Padding(
+                padding: const EdgeInsets.only(right: 34),
+                child: Text(label.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: printStyle(context)),
+              )
+            else
+              Text(
+                pixel ? label.toUpperCase() : label,
+                style: TextStyle(color: Palette.of(context).muted, fontSize: pixel ? 11 : 13, letterSpacing: pixel ? 0.5 : null),
+              ),
             const SizedBox(height: 4),
             if (count == null)
               // One line in every tile, a long date shrinking to fit instead of wrapping and growing its tile
@@ -107,13 +121,15 @@ class StatTile extends StatelessWidget {
             if (note != null) ...[
               const SizedBox(height: 2),
               Text(pixel ? note!.toUpperCase() : note!,
-                  style: TextStyle(color: Palette.of(context).muted, fontSize: pixel ? 10 : 12)),
+                  style: kaset != null
+                      ? TextStyle(color: kaset.pencil, fontSize: 14)
+                      : TextStyle(color: Palette.of(context).muted, fontSize: pixel ? 10 : 12)),
             ],
             if (trend != null) Sparkline(points: trend!),
           ],
         ),
-      ),
-    );
+      );
+    return Card(child: kaset != null ? KasetStock(child: content) : content);
   }
 }
 
@@ -137,6 +153,7 @@ class ShareBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (PixelColors.of(context) != null) return PixelBar(share: share, colors: colors ?? (color, color));
+    if (KasetColors.of(context) != null) return KasetBar(share: share, color: colors?.$1 ?? color);
     return ClipRRect(
       borderRadius: BorderRadius.circular(height / 2),
       child: TweenAnimationBuilder<double>(
@@ -186,6 +203,9 @@ class RankedList extends StatelessWidget {
   /// The address of the row's cover or photo, whose two colors its own bar takes
   final Future<String?> Function(Ranked row)? picture;
 
+  /// A list of artists: the B side of the tape in the Cassette layout, the other lists its A side
+  final bool round;
+
   const RankedList({
     super.key,
     required this.rows,
@@ -195,11 +215,13 @@ class RankedList extends StatelessWidget {
     this.firstRank = 1,
     this.colors,
     this.picture,
+    this.round = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
+    final kaset = KasetColors.of(context);
     final most = rows.isEmpty ? 1 : rows.first.plays;
     return Column(
       children: [
@@ -207,8 +229,10 @@ class RankedList extends StatelessWidget {
           InkWell(
             key: ValueKey(row.key),
             onTap: onTap == null ? null : () => onTap!(row),
-            borderRadius: BorderRadius.circular(8),
-            child: Padding(
+            borderRadius: BorderRadius.circular(kaset == null ? 8 : 0),
+            child: Container(
+              // The Cassette layout's rows sit on the inlay's ruled lines
+              decoration: kaset == null ? null : BoxDecoration(border: Border(bottom: BorderSide(color: kaset.rule))),
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(
                 children: [
@@ -217,10 +241,13 @@ class RankedList extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          '${index + firstRank}',
-                          style: TextStyle(color: palette.muted, fontWeight: FontWeight.w600),
-                        ),
+                        if (kaset != null)
+                          Text('${round ? 'B' : 'A'}${index + firstRank}', style: printStyle(context, size: 14, color: kaset.ink))
+                        else
+                          Text(
+                            '${index + firstRank}',
+                            style: TextStyle(color: palette.muted, fontWeight: FontWeight.w600),
+                          ),
                         if (change?.call(row.key, index + firstRank) case final moved?)
                           Padding(
                             padding: const EdgeInsets.only(top: 2),
@@ -436,6 +463,9 @@ class HeroCard extends StatelessWidget {
   final Widget image;
   final VoidCallback onTap;
 
+  /// The number one artist: on an opened inlay in the Cassette layout, the number one song on a cassette
+  final bool round;
+
   const HeroCard({
     super.key,
     required this.caption,
@@ -445,13 +475,77 @@ class HeroCard extends StatelessWidget {
     this.change,
     required this.image,
     required this.onTap,
+    this.round = false,
   });
+
+  /// The number one in the Cassette layout: the song on a cassette whose reels show how far the period has gone,
+  /// the artist on an opened inlay with the numbers on its flap
+  Widget _kaset(BuildContext context, KasetColors k) {
+    final moved = change == null
+        ? null
+        : Row(
+            children: [
+              ChangePill(change: change!),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(changeNote(context, change!, 1),
+                    maxLines: 2, style: TextStyle(color: k.pencil, fontSize: 14)),
+              ),
+            ],
+          );
+    final caption = Text(this.caption.toUpperCase(), style: printStyle(context));
+    final detail = Text(this.detail, style: TextStyle(color: k.pencil, fontSize: 15));
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: round
+            ? CassetteCard(
+                title: title,
+                image: image,
+                flap: [
+                  caption,
+                  const SizedBox(height: 4),
+                  if (subtitle.isNotEmpty) Text(subtitle, style: const TextStyle(fontSize: 15.5)),
+                  detail,
+                  if (moved != null) ...[const SizedBox(height: 6), moved],
+                ],
+              )
+            : Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Cassette(
+                      title: title,
+                      artist: subtitle,
+                      image: image,
+                      progress: KasetProgress.of(context),
+                      dayText: (passed, days) =>
+                          context.t('layout.kaset.day', {'passed': context.number(passed), 'days': context.number(days)}),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 12,
+                      runSpacing: 4,
+                      children: [caption, detail],
+                    ),
+                    if (moved != null) ...[const SizedBox(height: 6), moved],
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
     final theme = Theme.of(context);
     final mood = MoodColor.of(context);
+    if (KasetColors.of(context) case final k?) return _kaset(context, k);
     return Card(
       clipBehavior: Clip.antiAlias,
       // The edge takes the color of the number one's cover, in a layout its own edge
