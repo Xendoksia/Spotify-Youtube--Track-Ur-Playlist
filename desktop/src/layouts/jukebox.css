@@ -1,0 +1,393 @@
+/* The Jukebox layout (canvas "düzen temaları"): a fifties jukebox. Edges are chrome, the tiles lit glass in the page's
+ * color, titles in a script, the rows title strips and the days lit tubes. Its 45, porthole, strips and sunburst are
+ * drawn in jukebox.tsx. */
+
+@font-face {
+  font-family: "Shrikhand";
+  src: url("../fonts/Shrikhand-400.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Archivo Black";
+  src: url("../fonts/ArchivoBlack-400.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Archivo Narrow";
+  src: url("../fonts/ArchivoNarrow-600.ttf") format("truetype");
+  font-weight: 400 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Archivo Narrow";
+  src: url("../fonts/ArchivoNarrow-700.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+
+[data-layout="jukebox"] :is(.stats-page, .layout-page) {
+  --jh: var(--mood-h, 230);
+  --chrome: linear-gradient(180deg, #ffffff 0%, #cfd4db 42%, #8a919c 50%, #dfe3e8 64%, #f4f5f7 100%);
+  --strip: #fbfbf8;
+  --strip-ink: #1e2024;
+  --glass: radial-gradient(130% 100% at 50% 0%, oklch(0.66 0.15 var(--jh)), oklch(0.44 0.14 var(--jh)));
+  --script: "Shrikhand", "Segoe Script", cursive;
+  --narrow: "Archivo Narrow", "Arial Narrow", sans-serif;
+  --heavy: "Archivo Black", "Arial Black", sans-serif;
+  --title-ink: var(--mood);
+  --mood-l: 0.56;
+  --text: oklch(0.24 0.05 var(--jh));
+  --muted: oklch(0.44 0.05 var(--jh));
+  --surface: oklch(0.985 0.012 var(--jh));
+  --raised: oklch(0.985 0.012 var(--jh));
+  --border: transparent;
+  --bg: oklch(0.93 0.035 var(--jh));
+  --grid: oklch(0.85 0.03 var(--jh));
+  --hover: color-mix(in srgb, var(--grid) 40%, transparent);
+  --series-other: var(--grid);
+  --added: #12803a;
+  --removed: #c32a3a;
+  --shadow: 0 2px 4px rgb(0 0 0 / 0.08), 0 12px 24px -10px rgb(0 0 0 / 0.25);
+  --wash-corner: color-mix(in oklab, var(--mood) 22%, var(--bg));
+  font-family: var(--narrow);
+  background-image: radial-gradient(120% 50% at 50% 0%, color-mix(in oklab, var(--mood) 22%, var(--bg)), var(--bg) 70%);
+  background-color: var(--bg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-layout="jukebox"] :is(.stats-page, .layout-page) {
+    --chrome: linear-gradient(180deg, #eef0f3 0%, #9aa1ab 42%, #474c55 50%, #8f96a0 66%, #d7dbe1 100%);
+    --strip: #efeee9;
+    --glass: radial-gradient(130% 100% at 50% 0%, oklch(0.62 0.16 var(--jh)), oklch(0.32 0.12 var(--jh)));
+    --title-ink: var(--mood-2);
+    --mood-l: 0.66;
+    --text: oklch(0.96 0.02 var(--jh));
+    --muted: oklch(0.76 0.05 var(--jh));
+    --surface: oklch(0.22 0.05 var(--jh));
+    --raised: oklch(0.22 0.05 var(--jh));
+    --bg: oklch(0.16 0.045 var(--jh));
+    --grid: oklch(0.32 0.05 var(--jh));
+    --added: #4fd27a;
+    --removed: #ff6f7d;
+    --shadow: 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 24px -10px rgb(0 0 0 / 0.6);
+  }
+}
+
+:root[data-theme="dark"][data-layout="jukebox"] :is(.stats-page, .layout-page) {
+  --chrome: linear-gradient(180deg, #eef0f3 0%, #9aa1ab 42%, #474c55 50%, #8f96a0 66%, #d7dbe1 100%);
+  --strip: #efeee9;
+  --glass: radial-gradient(130% 100% at 50% 0%, oklch(0.62 0.16 var(--jh)), oklch(0.32 0.12 var(--jh)));
+  --title-ink: var(--mood-2);
+  --mood-l: 0.66;
+  --text: oklch(0.96 0.02 var(--jh));
+  --muted: oklch(0.76 0.05 var(--jh));
+  --surface: oklch(0.22 0.05 var(--jh));
+  --raised: oklch(0.22 0.05 var(--jh));
+  --bg: oklch(0.16 0.045 var(--jh));
+  --grid: oklch(0.32 0.05 var(--jh));
+  --added: #4fd27a;
+  --removed: #ff6f7d;
+  --shadow: 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 24px -10px rgb(0 0 0 / 0.6);
+}
+
+[data-layout="jukebox"] :is(.stats-page, .layout-page) .toolbar.stuck {
+  background-image: none;
+  background-color: var(--bg);
+}
+
+[data-layout="jukebox"] :is(.stats-page, .layout-page) :is(.backdrop-clip, .backdrop-vinyl, .hero-backdrop) {
+  display: none !important;
+}
+
+/* Chrome edges */
+[data-layout="jukebox"] :is(.stats-page, .layout-page) :is(.tile, .card, .hero) {
+  border: 3px solid transparent;
+  border-radius: 22px;
+  background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--chrome) border-box;
+}
+
+/* Titles in a script, in the page's color */
+[data-layout="jukebox"] :is(.stats-page, .layout-page) .card-title {
+  color: var(--title-ink);
+  font: 400 20px var(--script);
+}
+
+[data-layout="jukebox"] :is(.stats-page, .layout-page) .card-title .icon {
+  display: none;
+}
+
+[data-layout="jukebox"] :is(.stats-page, .layout-page) :is(.list-more, .legend, .column-label) {
+  font-family: var(--narrow);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* The period choice as chrome buttons, the chosen one lit */
+[data-layout="jukebox"] :is(.stats-page, .layout-page) .segmented {
+  gap: 6px;
+  padding: 0;
+  background: none;
+}
+
+[data-layout="jukebox"] :is(.stats-page, .layout-page) .segmented button {
+  padding: 4px 12px;
+  border: 2px solid transparent;
+  border-radius: 99px;
+  background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--chrome) border-box;
+  color: var(--text);
+  font-family: var(--narrow);
+  font-weight: 700;
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+[data-layout="jukebox"] :is(.stats-page, .layout-page) .segmented button.selected {
+  background: var(--glass) padding-box, var(--chrome) border-box;
+  color: #fff;
+}
+
+/* The tiles as lit glass */
+[data-layout="jukebox"] :is(.stats-page, .layout-page) .tile {
+  align-items: center;
+  background: var(--glass) padding-box, var(--chrome) border-box;
+  color: #fff;
+  text-align: center;
+}
+
+[data-layout="jukebox"] :is(.stats-page, .layout-page) .tile-label {
+  color: rgb(255 255 255 / 0.85);
+  font-weight: 700;
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+[data-layout="jukebox"] :is(.stats-page, .layout-page) .tile-value {
+  font: 400 26px var(--heavy);
+}
+
+[data-layout="jukebox"] :is(.stats-page, .layout-page) .tile-delta {
+  color: rgb(255 255 255 / 0.85);
+}
+
+[data-layout="jukebox"] :is(.stats-page, .layout-page) .tile .sparkline {
+  color: rgb(255 255 255 / 0.85);
+}
+
+/* The number ones under an arch (jukebox.tsx JukeboxPicture) */
+[data-layout="jukebox"] :is(.stats-page, .layout-page) .hero.jukebox-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 18px 16px 16px;
+  border-radius: 150px 150px 22px 22px / 110px 110px 22px 22px;
+  text-align: center;
+}
+
+.jb-arch {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 168px;
+  height: 168px;
+  margin: 24px 0 4px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 6px var(--mood), 0 0 0 10px var(--strip), 0 0 0 16px var(--mood-2), 0 0 0 19px #9aa1ab;
+}
+
+.jb-disc {
+  display: grid;
+  place-items: center;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #0000 0 3px, #101010 3.5px 30%, #0000 30.5%),
+    repeating-radial-gradient(circle, #141414 0 1.6px, #262626 1.6px 2.6px);
+}
+
+.jb-disc img {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.jb-disc::after {
+  content: "";
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e9e9e9;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .jb-disc {
+    animation: jb-spin 1.8s cubic-bezier(0.2, 0.6, 0.3, 1) both;
+  }
+}
+
+@keyframes jb-spin {
+  from {
+    rotate: -540deg;
+  }
+}
+
+.jb-port {
+  width: 150px;
+  height: 150px;
+  margin-top: 6px;
+  padding: 6px;
+  border-radius: 50%;
+  background: var(--chrome);
+}
+
+.jb-port img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.jukebox-hero .hero-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin-top: 18px;
+}
+
+.jukebox-hero .hero-caption {
+  color: var(--title-ink);
+  font: 400 16px var(--script);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.jukebox-hero .hero-title {
+  font: 400 19px var(--heavy);
+  text-transform: uppercase;
+}
+
+.jukebox-hero .hero-subtitle {
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.jukebox-hero .hero-detail {
+  color: var(--muted);
+}
+
+/* The rows as title strips beside a chrome key with the rank (jukebox.tsx TitleStrip) */
+[data-layout="jukebox"] :is(.stats-page, .layout-page) .bar-list {
+  gap: 8px;
+}
+
+[data-layout="jukebox"] :is(.stats-page, .layout-page) .rank {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--chrome);
+  box-shadow: 0 2px 3px rgb(0 0 0 / 0.25), inset 0 0 0 2px rgb(255 255 255 / 0.6);
+  color: #23262c;
+  font: 400 13px var(--heavy);
+}
+
+.jb-paper {
+  min-width: 0;
+  padding: 4px 0 5px;
+  border-top: 2px solid var(--curve-1, var(--mood));
+  border-bottom: 2px solid var(--curve-1, var(--mood));
+  border-radius: 3px;
+  background: var(--strip);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
+  color: var(--strip-ink);
+  text-align: center;
+}
+
+.jb-title {
+  display: block;
+  overflow: hidden;
+  padding: 0 8px;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.jb-band {
+  display: block;
+  overflow: hidden;
+  margin: 3px 0 2px;
+  padding: 1px 6px;
+  background: linear-gradient(90deg, var(--curve-2, var(--mood-2)), var(--curve-1, var(--mood)));
+  color: #fff;
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.35);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.jb-meter {
+  display: block;
+  height: 3px;
+  margin: 0 8px;
+  background: color-mix(in srgb, var(--curve-1, var(--mood)) 18%, transparent);
+}
+
+.jb-meter i {
+  display: block;
+  height: 100%;
+  background: var(--curve-1, var(--mood));
+}
+
+[data-layout="jukebox"] :is(.stats-page, .layout-page) .bar-value {
+  font: 400 15px var(--heavy);
+}
+
+/* The days as lit tubes */
+[data-layout="jukebox"] :is(.stats-page, .layout-page) :is(.column-fill, .column:hover .column-fill) {
+  border-radius: 99px 99px 2px 2px;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--mood) 60%, white), var(--mood) 45%, color-mix(in oklab, var(--mood) 70%, black));
+}
+
+[data-layout="jukebox"] :is(.stats-page, .layout-page) :is(.column-fill.previous, .column:hover .column-fill.previous) {
+  background: var(--grid);
+}
+
+/* The hours as a sunburst (jukebox.tsx JukeboxSun) */
+.jb-sun {
+  display: block;
+  width: 100%;
+  max-width: 250px;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.jb-sun .ray { fill: color-mix(in srgb, var(--text) 6%, transparent); }
+.jb-sun .sl { fill: var(--mood); }
+.jb-sun .c1 { font: 15px var(--heavy); fill: #23262c; text-anchor: middle; }
+.jb-sun .c2 { font: 700 9px var(--narrow); fill: #3a3f47; text-anchor: middle; letter-spacing: 0.1em; }
+.jb-sun .mk { font: 700 11px var(--narrow); fill: var(--muted); text-anchor: middle; dominant-baseline: middle; }
+
+/* The navigation's names in the script */
+[data-layout="jukebox"] .sidebar .label {
+  font-family: "Shrikhand", "Segoe Script", cursive;
+  font-size: 15px;
+}

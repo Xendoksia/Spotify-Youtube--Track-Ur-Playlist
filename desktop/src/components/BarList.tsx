@@ -4,6 +4,7 @@ import Change, { RankChange } from "./Change";
 import Picture from "./Picture";
 import { usePageLayout } from "../layouts";
 import { HifiLadder } from "../layouts/hifi";
+import { TitleStrip } from "../layouts/jukebox";
 
 export interface BarRow {
   key: string;
@@ -32,10 +33,12 @@ export default function BarList({ rows, empty, round = false, column }: {
   if (!rows.length) return <p className="empty">{empty}</p>;
   const most = Math.max(...rows.map((row) => row.value), 1);
   const ranked = rows.some((row) => row.rank !== undefined);
-  const pictures = rows.some((row) => row.image);
+  // The Jukebox layout's rows are title strips beside a chrome key with the rank, without pictures
+  const jukebox = layout === "jukebox";
+  const pictures = !jukebox && rows.some((row) => row.image);
   const changes = rows.some((row) => row.change !== undefined);
   // The Cassette layout lists running times under the plays, which need more room than the plays alone
-  const columns = [ranked && "24px", pictures && "40px", "1fr", layout === "kaset" ? "auto" : "44px", changes && "46px"]
+  const columns = [ranked && (jukebox ? "36px" : "24px"), pictures && "40px", "1fr", layout === "kaset" ? "auto" : "44px", changes && "46px"]
     .filter(Boolean).join(" ");
   return (
     <ol className={`bar-list${pictures ? "" : " compact"}${round ? " round" : ""}`}>
@@ -49,7 +52,7 @@ export default function BarList({ rows, empty, round = false, column }: {
               onClick={clickable ? () => open!(target!, row.key) : undefined}>
             {ranked && <span className="rank">{layout === "hifi" && row.rank !== undefined ? String(row.rank).padStart(2, "0") : row.rank}</span>}
             {pictures && <Picture src={row.image ?? ""} alt={row.title} round={round} className="bar-picture" />}
-            <div className="bar-body">
+            {jukebox ? <TitleStrip title={row.title} subtitle={row.subtitle} share={row.value / most} /> : <div className="bar-body">
               <div className="bar-text">
                 <span className="bar-title">{row.title}</span>
                 <span className="bar-subtitle">{row.subtitle}</span>
@@ -62,7 +65,7 @@ export default function BarList({ rows, empty, round = false, column }: {
                   <div className={`bar-fill${row.colors ? " colored" : ""}`} style={{ width: `${(row.value * 100) / most}%` }} />
                 </div>
               )}
-            </div>
+            </div>}
             <span className="bar-value">
               {row.value_text}
               {/* The row's listening time, the last part of its detail, shown by a layout that lists running times */}

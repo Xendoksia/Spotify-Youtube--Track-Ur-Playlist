@@ -5,6 +5,7 @@ import '../data/stats.dart';
 import '../l10n/strings.dart';
 import '../layouts/bilet.dart';
 import '../layouts/hifi.dart';
+import '../layouts/jukebox.dart';
 import '../layouts/kaset.dart';
 import '../layouts/pixel.dart';
 import '../theme/palette.dart';
@@ -31,6 +32,7 @@ class SectionCard extends StatelessWidget {
     if (KasetColors.of(context) != null) return KasetSection(title: title, side: side, trailing: trailing, child: child);
     if (HifiColors.of(context) != null) return HifiSection(title: title, trailing: trailing, child: child);
     if (BiletColors.of(context) != null) return BiletSection(title: title, meta: meta, trailing: trailing, child: child);
+    if (JukeboxColors.of(context) != null) return JukeboxSection(title: title, trailing: trailing, child: child);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -92,6 +94,7 @@ class StatTile extends StatelessWidget {
     final share = pixel && note != null ? previousShare(note!) : null;
     if (HifiColors.of(context) case final hifi?) return _hifi(context, hifi);
     if (BiletColors.of(context) case final bilet?) return _bilet(context, bilet);
+    if (JukeboxColors.of(context) != null) return _jukebox(context);
     final content = Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Column(
@@ -143,6 +146,37 @@ class StatTile extends StatelessWidget {
 }
 
 extension on StatTile {
+  /// The Jukebox layout's tile: lit glass in the page's color behind a chrome edge
+  Widget _jukebox(BuildContext context) {
+    const style = TextStyle(fontFamily: heavyFont, fontSize: 26, height: 1.2, color: Colors.white);
+    Widget shown(String text) => FittedBox(fit: BoxFit.scaleDown, child: Text(text, style: style, maxLines: 1, softWrap: false));
+    return JukeboxGlass(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        child: Column(
+          children: [
+            Text(label.toUpperCase(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    fontFamily: narrowFont, fontWeight: FontWeight.w700, fontSize: 11.5, letterSpacing: 1.4, color: Color(0xD9FFFFFF))),
+            if (count == null)
+              shown(value)
+            else
+              TweenAnimationBuilder<double>(
+                tween: Tween(end: count!.toDouble()),
+                duration: changeDuration,
+                curve: changeCurve,
+                builder: (context, value, _) => shown(format!(value.round())),
+              ),
+            if (note != null)
+              Text(note!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Color(0xD9FFFFFF))),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// The Ticket layout's tile: a small ticket, its number the serial on its stub
   Widget _bilet(BuildContext context, BiletColors b) {
     final style = TextStyle(fontFamily: slabFont, fontSize: 22, height: 1.15, color: b.ink);
@@ -315,6 +349,7 @@ class RankedList extends StatelessWidget {
     final bilet = BiletColors.of(context);
     final most = rows.isEmpty ? 1 : rows.first.plays;
     final row = rows[index];
+    if (JukeboxColors.of(context) != null) return _jukeboxRow(context, row, index, palette, most);
     // The Ticket layout tears its rows apart along perforated lines
     if (bilet != null && index < rows.length - 1) {
       return CustomPaint(
@@ -324,6 +359,38 @@ class RankedList extends StatelessWidget {
       );
     }
     return _row(context, row, index, palette, kaset, hifi, bilet, most);
+  }
+
+  /// The Jukebox layout's row: the rank on a chrome key, a title strip in the row's colors and its plays
+  Widget _jukeboxRow(BuildContext context, Ranked row, int index, Palette palette, int most) {
+    final share = row.plays / most;
+    return InkWell(
+      key: ValueKey(row.key),
+      onTap: onTap == null ? null : () => onTap!(row),
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            ChromeKey(rank: index + firstRank),
+            const SizedBox(width: 10),
+            Expanded(
+              child: picture != null && colors == null
+                  ? _PictureBar(share: share, name: row.key, picture: () => picture!(row), strip: (row.title, row.subtitle))
+                  : TitleStrip(title: row.title, subtitle: row.subtitle, share: share, colors: colors ?? (palette.chart, palette.chart)),
+            ),
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(context.number(row.plays), style: const TextStyle(fontFamily: heavyFont, fontSize: 15)),
+                if (change?.call(row.key, index + firstRank) case final moved?) ChangePill(change: moved),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _row(BuildContext context, Ranked row, int index, Palette palette, KasetColors? kaset, HifiColors? hifi,
@@ -419,7 +486,10 @@ class _PictureBar extends StatefulWidget {
   final String name;
   final Future<String?> Function() picture;
 
-  const _PictureBar({required this.share, required this.name, required this.picture});
+  /// The row's title and subtitle for the Jukebox layout's title strip, drawn in place of the bar
+  final (String, String)? strip;
+
+  const _PictureBar({required this.share, required this.name, required this.picture, this.strip});
 
   /// The colors found so far, by row (null for a picture without any), so a row shown again is colored at once
   static final _known = <String, Mood?>{};
@@ -449,6 +519,14 @@ class _PictureBarState extends State<_PictureBar> {
     final brightness = Theme.of(context).brightness;
     final known = _PictureBar._known.containsKey(widget.name);
     final colors = _PictureBar._known[widget.name];
+    if (widget.strip case (final title, final subtitle)) {
+      return TitleStrip(
+        title: title,
+        subtitle: subtitle,
+        share: widget.share,
+        colors: colors == null ? (palette.chart, palette.chart) : (colors.color(brightness), colors.color2(brightness)),
+      );
+    }
     return ShareBar(
       share: widget.share,
       color: palette.chart,
@@ -589,6 +667,49 @@ class HeroCard extends StatelessWidget {
     this.second = 0,
   });
 
+  /// The number one in the Jukebox layout under an arch: the song spinning as a 45, the artist in a chrome porthole
+  Widget _jukebox(BuildContext context, JukeboxColors j) => Card(
+        clipBehavior: Clip.antiAlias,
+        shape: ChromeBorder(
+          chrome: j.chrome,
+          radius: const BorderRadius.vertical(top: Radius.elliptical(150, 110), bottom: Radius.circular(22)),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+            child: Column(
+              children: [
+                if (round) ChromePorthole(picture: image) else SpinningDisc(label: image),
+                const SizedBox(height: 18),
+                Text(caption, style: TextStyle(fontFamily: scriptFont, fontSize: 16, color: j.titleInk)),
+                Text(title.toUpperCase(),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontFamily: heavyFont, fontSize: 19, color: j.text)),
+                if (subtitle.isNotEmpty)
+                  Text(subtitle.toUpperCase(),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontWeight: FontWeight.w700, letterSpacing: 1.4)),
+                Text(detail, style: TextStyle(color: j.muted)),
+                if (change case final moved?) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ChangePill(change: moved),
+                      const SizedBox(width: 8),
+                      Flexible(child: Text(changeNote(context, moved, 1), style: TextStyle(color: j.muted, fontSize: 12))),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+
   /// The number one in the Ticket layout: a whole ticket with the fields of plays, time and rank
   Widget _bilet(BuildContext context) {
     final parts = detail.split('·');
@@ -718,6 +839,7 @@ class HeroCard extends StatelessWidget {
     if (KasetColors.of(context) case final k?) return _kaset(context, k);
     if (HifiColors.of(context) case final f? when plays != null) return _hifi(context, f);
     if (BiletColors.of(context) != null && plays != null) return _bilet(context);
+    if (JukeboxColors.of(context) case final j?) return _jukebox(context, j);
     return Card(
       clipBehavior: Clip.antiAlias,
       // The edge takes the color of the number one's cover, in a layout its own edge

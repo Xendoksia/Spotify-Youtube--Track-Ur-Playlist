@@ -10,7 +10,7 @@ const layoutIds = [
 ];
 
 /// Built already
-const readyLayouts = {classicLayout, 'pixel', 'kaset', 'hifi', 'bilet'};
+const readyLayouts = {classicLayout, 'pixel', 'kaset', 'hifi', 'bilet', 'jukebox'};
 
 /// The synced setting, as on the desktop app
 const layoutSetting = 'LAYOUT';

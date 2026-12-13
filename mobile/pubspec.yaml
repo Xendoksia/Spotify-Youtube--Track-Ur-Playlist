@@ -116,6 +116,18 @@ flutter:
       fonts:
         - asset: assets/fonts/SairaExtraCondensed-700.ttf
           weight: 700
+    # The Jukebox layout's script titles and narrow and heavy letters (layouts/jukebox.dart)
+    - family: Shrikhand
+      fonts:
+        - asset: assets/fonts/Shrikhand-400.ttf
+    - family: ArchivoBlack
+      fonts:
+        - asset: assets/fonts/ArchivoBlack-400.ttf
+    - family: ArchivoNarrow
+      fonts:
+        - asset: assets/fonts/ArchivoNarrow-600.ttf
+        - asset: assets/fonts/ArchivoNarrow-700.ttf
+          weight: 700
     # The Ticket layout's slab numbers, condensed print and serial numbers (layouts/bilet.dart)
     - family: AlfaSlabOne
       fonts:

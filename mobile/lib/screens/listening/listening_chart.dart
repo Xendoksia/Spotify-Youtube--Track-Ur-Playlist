@@ -7,6 +7,7 @@ import '../../data/mood.dart';
 import '../../data/stats.dart';
 import '../../layouts/bilet.dart';
 import '../../layouts/hifi.dart';
+import '../../layouts/jukebox.dart';
 import '../../layouts/kaset.dart';
 import '../../layouts/pixel.dart';
 import '../../theme/palette.dart';
@@ -141,6 +142,7 @@ class ListeningChart extends StatelessWidget {
     final kaset = KasetColors.of(context) != null;
     final hifi = HifiColors.of(context);
     final bilet = BiletColors.of(context) != null;
+    final jukebox = JukeboxColors.of(context) != null;
     const height = 180.0;
     // The plot's height under the day labels, and the room its tallest label needs over the bars
     const plot = height - 26;
@@ -217,7 +219,18 @@ class ListeningChart extends StatelessWidget {
                     ],
                   ),
                 );
-          BarChartRodData rod(double toY, Color color) => bilet
+          BarChartRodData rod(double toY, Color color) => jukebox
+              // A lit tube: light at its left edge, dark at its right, rounded at the top
+              ? BarChartRodData(
+                  toY: toY,
+                  width: width,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(width / 2), bottom: const Radius.circular(2)),
+                  gradient: LinearGradient(
+                    colors: [Color.lerp(color, Colors.white, 0.4)!, color, Color.lerp(color, Colors.black, 0.3)!],
+                    stops: const [0, 0.45, 1],
+                  ),
+                )
+              : bilet
               // A roll of tickets, torn every 10 px
               ? patterned(toY, color, 10, 9)
               : hifi != null

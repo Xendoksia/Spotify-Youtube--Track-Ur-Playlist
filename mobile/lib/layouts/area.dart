@@ -9,6 +9,7 @@ import '../data/mood.dart';
 import '../state/app_controller.dart';
 import 'bilet.dart';
 import 'hifi.dart';
+import 'jukebox.dart';
 import 'kaset.dart';
 import 'layouts.dart';
 import 'pixel.dart';
@@ -42,6 +43,16 @@ class LayoutWash extends StatelessWidget {
     final layout = AppScope.of(context).shownLayout;
     final page = LayoutArea(layout: layout, child: child);
     final brightness = Theme.of(context).brightness;
+    if (layout == 'jukebox') {
+      return ValueListenableBuilder<Mood?>(
+        valueListenable: mood,
+        child: RepaintBoundary(child: page),
+        builder: (context, mood, child) {
+          final colors = JukeboxColors.from(mood, brightness);
+          return MoodColor(color: colors.mood, child: JukeboxPage(colors: colors, child: child!));
+        },
+      );
+    }
     if (layout == 'bilet') {
       return ValueListenableBuilder<Mood?>(
         valueListenable: mood,

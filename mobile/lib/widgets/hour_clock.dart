@@ -6,6 +6,7 @@ import '../data/mood.dart';
 import '../l10n/strings.dart';
 import '../layouts/bilet.dart';
 import '../layouts/hifi.dart';
+import '../layouts/jukebox.dart';
 import '../layouts/kaset.dart';
 import '../layouts/pixel.dart';
 import '../theme/palette.dart';
@@ -78,6 +79,7 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
     final kaset = KasetColors.of(context);
     final hifi = HifiColors.of(context);
     final bilet = BiletColors.of(context);
+    final jukebox = JukeboxColors.of(context);
     final clock = Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 260),
@@ -106,7 +108,9 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                     Positioned.fill(
                       child: RepaintBoundary(
                         child: CustomPaint(
-                          painter: bilet != null
+                          painter: jukebox != null
+                              ? SunPainter(hours: hours, shown: shown, j: jukebox)
+                              : bilet != null
                               ? StampPainter(
                                   hours: hours,
                                   shown: shown,
@@ -173,15 +177,16 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                         Text(
                           '${shown.toString().padLeft(2, '0')}:00',
                           style: TextStyle(
-                            fontSize: kaset != null ? 19 : 22,
-                            fontWeight: kaset != null ? FontWeight.w400 : FontWeight.w600,
-                            color: text,
+                            fontSize: jukebox != null ? 15 : kaset != null ? 19 : 22,
+                            fontFamily: jukebox != null ? heavyFont : null,
+                            fontWeight: kaset != null || jukebox != null ? FontWeight.w400 : FontWeight.w600,
+                            color: jukebox != null ? const Color(0xFF23262C) : text,
                             fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                         Text(
                           _touched == null ? context.t('stats.clock.peak') : context.plays(hours[shown]),
-                          style: TextStyle(fontSize: kaset != null ? 10 : 11, color: kaset?.pencil ?? palette.muted),
+                          style: TextStyle(fontSize: kaset != null || jukebox != null ? 9 : 11, color: jukebox != null ? const Color(0xFF3A3F47) : kaset?.pencil ?? palette.muted),
                         ),
                       ],
                     ),

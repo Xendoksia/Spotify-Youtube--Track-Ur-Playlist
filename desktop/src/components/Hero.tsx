@@ -5,6 +5,7 @@ import { usePageLayout } from "../layouts";
 import { Cassette, CassetteCard } from "../layouts/kaset";
 import { HifiMeter } from "../layouts/hifi";
 import { Ticket } from "../layouts/bilet";
+import { JukeboxPicture } from "../layouts/jukebox";
 import { runningTime } from "./BarList";
 import { useTexts } from "../i18n";
 
@@ -37,6 +38,21 @@ export default function Hero({ data, caption, empty, round, large = false, onCli
 }) {
   const layout = usePageLayout();
   const { t } = useTexts();
+  if (data && layout === "jukebox" && !large) {
+    // Under an arch: the song spinning as a 45, the artist in a chrome porthole
+    return (
+      <section className={`hero jukebox-hero${onClick ? " clickable" : ""}`} onClick={onClick}>
+        <JukeboxPicture image={data.image} round={round} />
+        <div className="hero-text">
+          <span className="hero-caption">{data.caption}</span>
+          <span className="hero-title">{data.title}</span>
+          <span className="hero-subtitle">{data.subtitle}</span>
+          <span className="hero-detail">{data.detail}</span>
+          {data.change !== undefined && <Change change={data.change} long />}
+        </div>
+      </section>
+    );
+  }
   if (data && layout === "bilet" && !large && data.plays !== undefined) {
     // A whole ticket with a stub
     return (
