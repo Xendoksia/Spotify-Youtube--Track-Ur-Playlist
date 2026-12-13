@@ -104,8 +104,8 @@ def overview(period: str, offset: int) -> dict:
         "can_previous": can_go_back(period, offset),
         "can_next": period != "all" and offset > 0,
         "tiles": tiles(period, offset, start, end),
-        "track_hero": track_hero(tracks[0], track_change) if tracks else None,
-        "artist_hero": artist_hero(artists[0], artist_change) if artists else None,
+        "track_hero": track_hero(tracks[0], track_change, runner_up(tracks)) if tracks else None,
+        "artist_hero": artist_hero(artists[0], artist_change, runner_up(artists)) if artists else None,
         "top_tracks": [{
             "key": r["key"], "rank": rank, "title": r["name"], "subtitle": r["artist"],
             "value": r["plays"], "value_text": number(r["plays"]),
@@ -262,17 +262,24 @@ def trend_points(period: str, start: datetime, end: datetime) -> tuple[str, list
     return "month", [(f"{year}-{month:02d}", f"{month_name(month)} {year}") for year, month in months]
 
 
-def track_hero(top: dict, change) -> dict:
+def runner_up(rows: list[dict]) -> int:
+    """The plays of the second in a top list, 0 without one: where the Hi-Fi layout's meter turns red."""
+    return rows[1]["plays"] if len(rows) > 1 else 0
+
+
+def track_hero(top: dict, change, second: int = 0) -> dict:
     return {"key": top["key"], "caption": t("stats.hero.track"), "title": top["name"], "subtitle": top["artist"],
             "detail": summary_text(plays_text(top["plays"]), minutes=top["minutes"]),
-            "change": change(top["key"], 1), "image": cover_url(top["artist"], top["album"], top["name"])}
+            "change": change(top["key"], 1), "image": cover_url(top["artist"], top["album"], top["name"]),
+            "plays": top["plays"], "second": second}
 
 
-def artist_hero(top: dict, change) -> dict:
+def artist_hero(top: dict, change, second: int = 0) -> dict:
     return {"key": top["key"], "caption": t("stats.hero.artist"), "title": top["name"],
             "subtitle": tracks_text(top["tracks"]),
             "detail": summary_text(plays_text(top["plays"]), minutes=top["minutes"]),
-            "change": change(top["key"], 1), "image": artist_url(top["name"])}
+            "change": change(top["key"], 1), "image": artist_url(top["name"]),
+            "plays": top["plays"], "second": second}
 
 
 def rank_changes(period: str, offset: int, start: datetime, column: str):

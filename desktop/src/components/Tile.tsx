@@ -3,6 +3,7 @@ import { useCountUp } from "./motion";
 import Sparkline, { TrendPoint } from "./Sparkline";
 import { usePageLayout } from "../layouts";
 import { PixelMeter, previousShare } from "../layouts/pixel";
+import { HifiDisplay } from "../layouts/hifi";
 
 export interface TileData {
   name: string;
@@ -26,9 +27,14 @@ export default function Tile({ tile }: { tile: TileData }) {
   return (
     <section className="tile">
       <span className="tile-label">{tile.label}</span>
-      <span className={`tile-value${tile.kind === "text" ? " text" : ""}`} title={tile.kind === "text" ? tile.text : undefined}>
-        {value}
-      </span>
+      {layout === "hifi" ? (
+        // The Hi-Fi layout shows the number on a display glass
+        <HifiDisplay text={value} className={`tile-value${tile.kind === "text" ? " text" : ""}`} />
+      ) : (
+        <span className={`tile-value${tile.kind === "text" ? " text" : ""}`} title={tile.kind === "text" ? tile.text : undefined}>
+          {value}
+        </span>
+      )}
       {share !== null && <PixelMeter share={share} label={tile.delta?.text ?? ""} />}
       {tile.delta !== undefined && (
         <span className={`tile-delta delta-${tile.delta?.kind ?? "none"}`}>{tile.delta?.text ?? " "}</span>

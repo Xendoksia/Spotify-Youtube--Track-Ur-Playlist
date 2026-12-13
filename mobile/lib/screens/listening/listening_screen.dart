@@ -330,9 +330,9 @@ class _ListeningScreenState extends State<ListeningScreen> {
           in (plays.isEmpty
                   ? [MessageView(icon: Icons.music_off, text: context.t('stats.empty'))]
                   : [
-                      _trackHero(context, tracks.first, trackChange),
+                      _trackHero(context, tracks.first, tracks.length > 1 ? tracks[1].plays : 0, trackChange),
                       const SizedBox(height: 8),
-                      _artistHero(context, artists.first, plays, artistChange),
+                      _artistHero(context, artists.first, artists.length > 1 ? artists[1].plays : 0, plays, artistChange),
                       if (tracks.length > 1) ...[
                         gap,
                         SectionCard(
@@ -571,12 +571,14 @@ class _ListeningScreenState extends State<ListeningScreen> {
   String _detail(BuildContext context, Ranked row) =>
       [context.plays(row.plays), if (row.minutes > 0) context.minutes(row.minutes)].join('  ·  ');
 
-  Widget _trackHero(BuildContext context, Ranked top, RankChange? Function(String, int) change) => HeroCard(
+  Widget _trackHero(BuildContext context, Ranked top, int second, RankChange? Function(String, int) change) => HeroCard(
     caption: context.t('stats.hero.track'),
     title: top.title,
     subtitle: top.artist,
     detail: _detail(context, top),
     change: change(top.key, 1),
+    plays: top.plays,
+    second: second,
     image: ArtworkImage.cover(
       artist: top.artist,
       album: top.album,
@@ -589,7 +591,8 @@ class _ListeningScreenState extends State<ListeningScreen> {
     onTap: () => openDetail(context, widget.store, DetailTarget.ranked(DetailKind.track, top)),
   );
 
-  Widget _artistHero(BuildContext context, Ranked top, List<Play> plays, RankChange? Function(String, int) change) {
+  Widget _artistHero(
+      BuildContext context, Ranked top, int second, List<Play> plays, RankChange? Function(String, int) change) {
     final tracks = plays.where((p) => p.artistKey == top.key).map((p) => p.trackKey).toSet().length;
     return HeroCard(
       caption: context.t('stats.hero.artist'),
@@ -607,6 +610,8 @@ class _ListeningScreenState extends State<ListeningScreen> {
         round: AppScope.of(context).shownLayout != 'kaset',
       ),
       round: true,
+      plays: top.plays,
+      second: second,
       onTap: () => openDetail(context, widget.store, DetailTarget.ranked(DetailKind.artist, top)),
     );
   }

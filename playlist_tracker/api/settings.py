@@ -22,7 +22,7 @@ BACKDROPS = ("a", "b", "e", "h")
 # Classic for all, the others with Premium (plan.py "layouts"). The ones not built yet are offered as coming soon.
 LAYOUTS = ("klasik", "pixel", "kaset", "hifi", "bilet", "jukebox", "fanzin", "pano", "yama", "tele", "caz", "synth",
            "plak")
-READY_LAYOUTS = ("klasik", "pixel", "kaset")
+READY_LAYOUTS = ("klasik", "pixel", "kaset", "hifi")
 # The help topics: (icon, key); the texts are help.<key>.title, .why and .todo (todo may be empty)
 HELP_TOPICS = (("tracks", "listening"), ("history", "import"))
 

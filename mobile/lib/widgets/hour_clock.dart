@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../data/mood.dart';
 import '../l10n/strings.dart';
+import '../layouts/hifi.dart';
 import '../layouts/kaset.dart';
 import '../layouts/pixel.dart';
 import '../theme/palette.dart';
@@ -74,7 +75,8 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
     final text = Theme.of(context).colorScheme.onSurface;
     final pixel = PixelColors.of(context);
     final kaset = KasetColors.of(context);
-    return Center(
+    final hifi = HifiColors.of(context);
+    final clock = Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 260),
         child: AspectRatio(
@@ -102,8 +104,10 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                     Positioned.fill(
                       child: RepaintBoundary(
                         child: CustomPaint(
-                          painter: kaset != null
-                              ? ReelPainter(hours: hours, shown: shown, k: kaset, color: color, turn: _opened)
+                          painter: hifi != null
+                              ? KnobPainter(hours: hours, shown: shown, f: hifi, color: hifi.mood, color2: hifi.mood2)
+                              : kaset != null
+                              ? ReelPainter(hours: hours, shown: shown, k: kaset, color: color)
                               : pixel != null
                               ? PixelClockPainter(
                                   hours: hours,
@@ -124,6 +128,12 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                         ),
                       ),
                     ),
+                    if (kaset != null)
+                      Positioned.fill(
+                        child: RepaintBoundary(
+                          child: CustomPaint(painter: ReelTeethPainter(ink: kaset.ink, turn: _opened)),
+                        ),
+                      ),
                     for (final hour in [0, 6, 12, 18])
                       Align(
                         alignment: Alignment(
@@ -135,11 +145,14 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                           padding: pixel == null ? null : const EdgeInsets.symmetric(horizontal: 3),
                           child: Text(
                             hour.toString().padLeft(2, '0'),
-                            style: TextStyle(fontSize: kaset != null ? 15 : 11, color: pixel?.ink ?? palette.muted),
+                            style: hifi != null
+                                ? engraved(context, size: 8.5, color: hifi.muted)
+                                : TextStyle(fontSize: kaset != null ? 15 : 11, color: pixel?.ink ?? palette.muted),
                           ),
                         ),
                       ),
-                    Column(
+                    // The Hi-Fi layout's knob sits in the middle, its hour on the display under it
+                    if (hifi == null) Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
@@ -164,6 +177,21 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
           ),
         ),
       ),
+    );
+    if (hifi == null) return clock;
+    return Column(
+      children: [
+        clock,
+        const SizedBox(height: 8),
+        IntrinsicWidth(
+          child: HifiDisplay(text: '${shown.toString().padLeft(2, '0')}:00 · ${context.number(hours[shown])}', size: 15),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          (_touched == null ? context.t('stats.clock.peak') : context.plays(hours[shown])).toUpperCase(),
+          style: engraved(context, size: 8.5),
+        ),
+      ],
     );
   }
 }

@@ -3,6 +3,8 @@ import Change, { RankChange } from "./Change";
 import Picture from "./Picture";
 import { usePageLayout } from "../layouts";
 import { Cassette, CassetteCard } from "../layouts/kaset";
+import { HifiMeter } from "../layouts/hifi";
+import { useTexts } from "../i18n";
 
 export interface HeroData {
   key?: string;
@@ -14,6 +16,9 @@ export interface HeroData {
   image: string;
   /** A sentence or two about the artist or the album's length, on detail pages */
   about?: string;
+  /** The number one's plays and the second's, for the Hi-Fi layout's meter */
+  plays?: number;
+  second?: number;
 }
 
 /** An artist of a track's artist line, with the key of their page (null for one without a page) */
@@ -29,6 +34,25 @@ export default function Hero({ data, caption, empty, round, large = false, onCli
   onClick?: () => void; artists?: ArtistLink[]; onArtist?: (key: string) => void;
 }) {
   const layout = usePageLayout();
+  const { t } = useTexts();
+  if (data && layout === "hifi" && !large && data.plays !== undefined) {
+    // A VU meter whose needle is at the number one's plays, its red zone from the second's, and the title on the
+    // display glass under it
+    return (
+      <section className={`hero hifi-hero${round ? " round" : ""}${onClick ? " clickable" : ""}`} onClick={onClick}>
+        <HifiMeter plays={data.plays} second={data.second ?? 0} label={t(round ? "layout.hifi.artist" : "layout.hifi.track")} />
+        <div className="hf-now">
+          <Picture src={data.image} alt={data.title} round={round} className="hero-picture" />
+          <span className="hf-disp hf-title">
+            <span className="hero-title">{data.title}</span>
+            <span className="hero-subtitle">{data.subtitle}</span>
+          </span>
+          {data.change !== undefined && <Change change={data.change} />}
+        </div>
+        <span className="hero-detail">{data.caption} · {data.detail}</span>
+      </section>
+    );
+  }
   if (data && layout === "kaset" && !large) {
     return round ? (
       <section className={`hero kaset-artist${onClick ? " clickable" : ""}`} onClick={onClick}>

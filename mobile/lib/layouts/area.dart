@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../data/mood.dart';
 import '../state/app_controller.dart';
+import 'hifi.dart';
 import 'kaset.dart';
 import 'layouts.dart';
 import 'pixel.dart';
@@ -40,6 +41,16 @@ class LayoutWash extends StatelessWidget {
     final layout = AppScope.of(context).shownLayout;
     final page = LayoutArea(layout: layout, child: child);
     final brightness = Theme.of(context).brightness;
+    if (layout == 'hifi') {
+      return ValueListenableBuilder<Mood?>(
+        valueListenable: mood,
+        child: RepaintBoundary(child: page),
+        builder: (context, mood, child) {
+          final colors = HifiColors.from(mood, brightness);
+          return MoodColor(color: colors.mood, child: HifiPage(colors: colors, child: child!));
+        },
+      );
+    }
     if (layout == 'kaset') {
       return ValueListenableBuilder<Mood?>(
         valueListenable: mood,

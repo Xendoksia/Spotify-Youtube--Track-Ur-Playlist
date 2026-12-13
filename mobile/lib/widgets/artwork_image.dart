@@ -143,7 +143,9 @@ class _ArtworkImageState extends State<ArtworkImage> {
         : CachedNetworkImage(
             imageUrl: _url!,
             fit: BoxFit.cover,
-            fadeInDuration: const Duration(milliseconds: 200),
+            // Shown at once, a fade for every picture of a long list cost frames
+            fadeInDuration: Duration.zero,
+            fadeOutDuration: Duration.zero,
             placeholder: (_, _) => placeholder,
             errorWidget: (_, _, _) => placeholder,
           );

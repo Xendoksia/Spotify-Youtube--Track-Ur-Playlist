@@ -116,6 +116,14 @@ flutter:
       fonts:
         - asset: assets/fonts/SairaExtraCondensed-700.ttf
           weight: 700
+    # The Hi-Fi layout's display letters and engraved labels (layouts/hifi.dart)
+    - family: Doto
+      fonts:
+        - asset: assets/fonts/Doto-800.ttf
+          weight: 800
+    - family: Michroma
+      fonts:
+        - asset: assets/fonts/Michroma-400.ttf
     - family: Courier Prime
       fonts:
         - asset: assets/fonts/CourierPrime-Regular.ttf

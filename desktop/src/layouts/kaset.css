@@ -469,6 +469,18 @@
 .k-reelsvg .k-hatch-line { fill: var(--chart); }
 .k-reelsvg .k-hubbig { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
 .k-reelsvg .k-tooth { fill: var(--ink); }
+
+.k-reelbox {
+  position: relative;
+  max-width: 250px;
+  margin: 0 auto;
+}
+
+.k-reelsvg.k-teeth {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
 .k-reelsvg .k-c1 { font: 22px "Patrick Hand", cursive; fill: var(--ink); text-anchor: middle; }
 .k-reelsvg .k-c2 { font: 13px "Patrick Hand", cursive; fill: var(--pencil); text-anchor: middle; }
 .k-reelsvg .k-mk { font: 15px "Patrick Hand", cursive; fill: var(--muted); text-anchor: middle; dominant-baseline: middle; }

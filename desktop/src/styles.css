@@ -883,10 +883,6 @@ img.picture:not(.loaded) {
   color: transparent;
 }
 
-img.picture.loaded {
-  animation: fade-in 250ms ease-out;
-}
-
 @keyframes fade-in {
   from {
     opacity: 0;

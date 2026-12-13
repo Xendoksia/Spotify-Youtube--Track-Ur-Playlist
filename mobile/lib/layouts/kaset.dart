@@ -598,16 +598,15 @@ class CassetteCard extends StatelessWidget {
 }
 
 /// The hours as tape wound round a reel: a slice for each hour as far out as its plays, hatched in the page's color,
-/// the reel's hub in the middle
+/// the reel's hub in the middle. Drawn once, its turning teeth are [ReelTeethPainter]'s, so the hatching is not
+/// drawn again on every frame of their turn.
 class ReelPainter extends CustomPainter {
   final List<int> hours;
   final int shown;
   final KasetColors k;
   final Color color;
-  final Animation<double> turn;
 
-  ReelPainter({required this.hours, required this.shown, required this.k, required this.color, required this.turn})
-      : super(repaint: turn);
+  ReelPainter({required this.hours, required this.shown, required this.k, required this.color});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -660,16 +659,34 @@ class ReelPainter extends CustomPainter {
           ..color = k.ink
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.5);
+  }
+
+  @override
+  bool shouldRepaint(ReelPainter old) => old.shown != shown || old.hours != hours || old.k != k || old.color != color;
+}
+
+/// The reel's six teeth, turning into place as the hours come
+class ReelTeethPainter extends CustomPainter {
+  final Color ink;
+  final Animation<double> turn;
+
+  ReelTeethPainter({required this.ink, required this.turn}) : super(repaint: turn);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final u = size.width / 2 / 144;
     final spin = (1 - Curves.easeOutCubic.transform(turn.value)) * -3 * math.pi;
+    final paint = Paint()..color = ink;
     for (var t = 0; t < 6; t++) {
       canvas.save();
       canvas.translate(center.dx, center.dy);
       canvas.rotate(t * math.pi / 3 + spin);
-      canvas.drawRect(Rect.fromLTWH(-2 * u, -36 * u, 4 * u, 8 * u), Paint()..color = k.ink);
+      canvas.drawRect(Rect.fromLTWH(-2 * u, -36 * u, 4 * u, 8 * u), paint);
       canvas.restore();
     }
   }
 
   @override
-  bool shouldRepaint(ReelPainter old) => old.shown != shown || old.hours != hours || old.k != k || old.color != color;
+  bool shouldRepaint(ReelTeethPainter old) => old.ink != ink || old.turn != turn;
 }

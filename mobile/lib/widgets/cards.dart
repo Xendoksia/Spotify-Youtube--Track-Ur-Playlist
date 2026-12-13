@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/mood.dart';
 import '../data/stats.dart';
 import '../l10n/strings.dart';
+import '../layouts/hifi.dart';
 import '../layouts/kaset.dart';
 import '../layouts/pixel.dart';
 import '../theme/palette.dart';
@@ -24,6 +25,7 @@ class SectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     if (PixelColors.of(context) != null) return PixelSection(title: title, trailing: trailing, child: child);
     if (KasetColors.of(context) != null) return KasetSection(title: title, side: side, trailing: trailing, child: child);
+    if (HifiColors.of(context) != null) return HifiSection(title: title, trailing: trailing, child: child);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -83,6 +85,7 @@ class StatTile extends StatelessWidget {
         : Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600);
     final pixel = PixelColors.of(context) != null;
     final share = pixel && note != null ? previousShare(note!) : null;
+    if (HifiColors.of(context) case final hifi?) return _hifi(context, hifi);
     final content = Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Column(
@@ -133,6 +136,48 @@ class StatTile extends StatelessWidget {
   }
 }
 
+extension on StatTile {
+  /// The Hi-Fi layout's tile: an engraved label, the number on a display glass and the change with a small LED
+  Widget _hifi(BuildContext context, HifiColors f) {
+    Widget display(String text) => HifiDisplay(text: text);
+    final up = note?.contains('▲') ?? false;
+    final down = note?.contains('▼') ?? false;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: engraved(context)),
+            const SizedBox(height: 6),
+            if (count == null)
+              display(value)
+            else
+              TweenAnimationBuilder<double>(
+                tween: Tween(end: count!.toDouble()),
+                duration: changeDuration,
+                curve: changeCurve,
+                builder: (context, shown, _) => display(format!(shown.round())),
+              ),
+            if (note != null) ...[
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  if (up || down) ...[HifiLed(color: up ? f.added : f.removed), const SizedBox(width: 5)],
+                  Expanded(
+                    child: Text(note!.replaceAll(RegExp('[▲▼]'), '').trim(),
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: f.muted, fontSize: 11.5)),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// A share as a rounded bar that grows to it, in one color or running from [colors].$1 into [colors].$2
 class ShareBar extends StatelessWidget {
   final double share;
@@ -154,6 +199,7 @@ class ShareBar extends StatelessWidget {
   Widget build(BuildContext context) {
     if (PixelColors.of(context) != null) return PixelBar(share: share, colors: colors ?? (color, color));
     if (KasetColors.of(context) != null) return KasetBar(share: share, color: colors?.$1 ?? color);
+    if (HifiColors.of(context) case final hifi?) return HifiLadder(share: share, colors: colors ?? (color, hifi.mood2));
     return ClipRRect(
       borderRadius: BorderRadius.circular(height / 2),
       child: TweenAnimationBuilder<double>(
@@ -219,88 +265,91 @@ class RankedList extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Column(children: [for (var index = 0; index < rows.length; index++) row(context, index)]);
+
+  /// The row at [index], for a page that builds only the rows on screen (SliverList)
+  Widget row(BuildContext context, int index) {
     final palette = Palette.of(context);
     final kaset = KasetColors.of(context);
+    final hifi = HifiColors.of(context);
     final most = rows.isEmpty ? 1 : rows.first.plays;
-    return Column(
-      children: [
-        for (final (index, row) in rows.indexed)
-          InkWell(
-            key: ValueKey(row.key),
-            onTap: onTap == null ? null : () => onTap!(row),
-            borderRadius: BorderRadius.circular(kaset == null ? 8 : 0),
-            child: Container(
-              // The Cassette layout's rows sit on the inlay's ruled lines
-              decoration: kaset == null ? null : BoxDecoration(border: Border(bottom: BorderSide(color: kaset.rule))),
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(
+    final row = rows[index];
+    return InkWell(
+      key: ValueKey(row.key),
+      onTap: onTap == null ? null : () => onTap!(row),
+      borderRadius: BorderRadius.circular(kaset == null ? 8 : 0),
+      child: Container(
+        // The Cassette layout's rows sit on the inlay's ruled lines
+        decoration: kaset == null ? null : BoxDecoration(border: Border(bottom: BorderSide(color: kaset.rule))),
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 40,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(
-                    width: 40,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (kaset != null)
-                          Text('${round ? 'B' : 'A'}${index + firstRank}', style: printStyle(context, size: 14, color: kaset.ink))
-                        else
-                          Text(
-                            '${index + firstRank}',
-                            style: TextStyle(color: palette.muted, fontWeight: FontWeight.w600),
-                          ),
-                        if (change?.call(row.key, index + firstRank) case final moved?)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: ChangePill(change: moved),
-                          ),
-                      ],
+                  if (hifi != null)
+                    Text((index + firstRank).toString().padLeft(2, '0'),
+                        style: TextStyle(fontFamily: dotFont, fontWeight: FontWeight.w800, fontSize: 15, color: hifi.text))
+                  else if (kaset != null)
+                    Text('${round ? 'B' : 'A'}${index + firstRank}', style: printStyle(context, size: 14, color: kaset.ink))
+                  else
+                    Text(
+                      '${index + firstRank}',
+                      style: TextStyle(color: palette.muted, fontWeight: FontWeight.w600),
                     ),
-                  ),
-                  if (image != null) ...[image!(row), const SizedBox(width: 12)],
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(row.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        if (row.subtitle.isNotEmpty)
-                          Text(
-                            row.subtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: palette.muted, fontSize: 13),
-                          ),
-                        const SizedBox(height: 4),
-                        if (picture != null && colors == null)
-                          _PictureBar(
-                            share: row.plays / most,
-                            name: row.key,
-                            picture: () => picture!(row),
-                          )
-                        else
-                          ShareBar(
-                            share: row.plays / most,
-                            color: palette.chart,
-                            colors: colors,
-                            background: palette.border,
-                          ),
-                      ],
+                  if (change?.call(row.key, index + firstRank) case final moved?)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: ChangePill(change: moved),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(context.plays(row.plays)),
-                      // Plays stored without a length have none to show, as in the desktop app
-                      if (row.minutes > 0)
-                        Text(context.minutes(row.minutes), style: TextStyle(color: palette.muted, fontSize: 13)),
-                    ],
-                  ),
                 ],
               ),
             ),
-          ),
-      ],
+            if (image != null) ...[image!(row), const SizedBox(width: 12)],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(row.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  if (row.subtitle.isNotEmpty)
+                    Text(
+                      row.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: palette.muted, fontSize: 13),
+                    ),
+                  const SizedBox(height: 4),
+                  if (picture != null && colors == null)
+                    _PictureBar(
+                      share: row.plays / most,
+                      name: row.key,
+                      picture: () => picture!(row),
+                    )
+                  else
+                    ShareBar(
+                      share: row.plays / most,
+                      color: palette.chart,
+                      colors: colors,
+                      background: palette.border,
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(context.plays(row.plays)),
+                // Plays stored without a length have none to show, as in the desktop app
+                if (row.minutes > 0)
+                  Text(context.minutes(row.minutes), style: TextStyle(color: palette.muted, fontSize: 13)),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -466,6 +515,10 @@ class HeroCard extends StatelessWidget {
   /// The number one artist: on an opened inlay in the Cassette layout, the number one song on a cassette
   final bool round;
 
+  /// The number one's plays and the second's, for the Hi-Fi layout's VU meter
+  final int? plays;
+  final int second;
+
   const HeroCard({
     super.key,
     required this.caption,
@@ -476,7 +529,44 @@ class HeroCard extends StatelessWidget {
     required this.image,
     required this.onTap,
     this.round = false,
+    this.plays,
+    this.second = 0,
   });
+
+  /// The number one in the Hi-Fi layout: a VU meter whose needle is at its plays and whose red zone starts at the
+  /// second's, the title on the display glass under it
+  Widget _hifi(BuildContext context, HifiColors f) => Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                HifiMeter(
+                  plays: plays!,
+                  second: second,
+                  label: context.t(round ? 'layout.hifi.artist' : 'layout.hifi.track'),
+                  secondLabel: context.t('layout.hifi.second'),
+                  playsLabel: context.t('layout.hifi.plays'),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    SizedBox.square(dimension: 52, child: FittedBox(child: image)),
+                    const SizedBox(width: 10),
+                    Expanded(child: HifiDisplay(text: title, size: 17, second: subtitle, ghost: false)),
+                    if (change case final moved?) ...[const SizedBox(width: 10), ChangePill(change: moved)],
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text('$caption · $detail'.toUpperCase(), style: engraved(context, size: 8.5)),
+              ],
+            ),
+          ),
+        ),
+      );
 
   /// The number one in the Cassette layout: the song on a cassette whose reels show how far the period has gone,
   /// the artist on an opened inlay with the numbers on its flap
@@ -546,10 +636,11 @@ class HeroCard extends StatelessWidget {
     final theme = Theme.of(context);
     final mood = MoodColor.of(context);
     if (KasetColors.of(context) case final k?) return _kaset(context, k);
+    if (HifiColors.of(context) case final f? when plays != null) return _hifi(context, f);
     return Card(
       clipBehavior: Clip.antiAlias,
       // The edge takes the color of the number one's cover, in a layout its own edge
-      shape: mood == null || PixelColors.of(context) != null
+      shape: mood == null || PixelColors.of(context) != null || HifiColors.of(context) != null
           ? null
           : RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),

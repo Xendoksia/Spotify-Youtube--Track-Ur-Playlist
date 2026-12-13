@@ -1,0 +1,493 @@
+/* The Hi-Fi layout (canvas "düzen temaları"): an eighties stereo's front panel in brushed metal. Numbers are on a
+ * display glass in dot matrix letters, labels engraved, the lists' bars LED ladders, the days a spectrum analyser.
+ * Its meter, ladder and knob are drawn in hifi.tsx. */
+
+@font-face {
+  font-family: "Doto";
+  src: url("../fonts/Doto-800.ttf") format("truetype");
+  font-weight: 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Michroma";
+  src: url("../fonts/Michroma-400.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+[data-layout="hifi"] :is(.stats-page, .layout-page) {
+  --hh: var(--mood-h, 230);
+  --panel: #d8dadd;
+  --panel-2: #c6c9ce;
+  --engrave: #474c54;
+  --edge-hi: rgb(255 255 255 / 0.75);
+  --edge-lo: rgb(0 0 0 / 0.16);
+  --disp-bg: oklch(0.85 0.05 var(--hh));
+  --disp-ink: oklch(0.24 0.06 var(--hh));
+  --disp-ghost: oklch(0.24 0.06 var(--hh) / 0.08);
+  --glow: none;
+  --led-off: rgb(0 0 0 / 0.1);
+  --vu-face: oklch(0.94 0.045 85);
+  --vu-ink: #2a2622;
+  --vu-red: #c8322a;
+  --vu-base: #2b2d31;
+  --dot: "Doto", "Consolas", monospace;
+  --eng: "Michroma", "Segoe UI", sans-serif;
+  --mood-l: 0.56;
+  --text: #202328;
+  --muted: #5a606a;
+  --surface: var(--panel);
+  --raised: var(--panel);
+  --border: #b0b4ba;
+  --bg: #cdd0d4;
+  --grid: rgb(0 0 0 / 0.12);
+  --hover: rgb(0 0 0 / 0.05);
+  --series-other: var(--led-off);
+  --added: #157a35;
+  --removed: #c12a2a;
+  --shadow: inset 0 1px 0 var(--edge-hi), inset 0 -1px 0 var(--edge-lo), 0 1px 2px rgb(0 0 0 / 0.12);
+  --wash-corner: #dcdee2;
+  background-image: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.16) 0 1px, #0000 1px 3px),
+    linear-gradient(#dcdee2, #c7cace);
+  background-color: var(--bg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-layout="hifi"] :is(.stats-page, .layout-page) {
+    --panel: #18191c;
+    --panel-2: #0f1012;
+    --engrave: #9097a1;
+    --edge-hi: rgb(255 255 255 / 0.06);
+    --edge-lo: rgb(0 0 0 / 0.7);
+    --disp-bg: #050607;
+    --disp-ink: oklch(0.87 0.13 var(--hh));
+    --disp-ghost: oklch(0.87 0.13 var(--hh) / 0.07);
+    --glow: 0 0 7px oklch(0.8 0.15 var(--hh) / 0.55);
+    --led-off: rgb(255 255 255 / 0.06);
+    --vu-face: oklch(0.8 0.1 75);
+    --vu-base: #0b0c0e;
+    --mood-l: 0.7;
+    --text: #e3e5e9;
+    --muted: #8d939c;
+    --border: #26282c;
+    --bg: #0e0f11;
+    --grid: rgb(255 255 255 / 0.07);
+    --hover: rgb(255 255 255 / 0.04);
+    --added: #4fd27a;
+    --removed: #ff6b5f;
+    --wash-corner: #111214;
+    background-image: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.018) 0 1px, #0000 1px 3px);
+    background-color: #111214;
+  }
+}
+
+:root[data-theme="dark"][data-layout="hifi"] :is(.stats-page, .layout-page) {
+  --panel: #18191c;
+  --panel-2: #0f1012;
+  --engrave: #9097a1;
+  --edge-hi: rgb(255 255 255 / 0.06);
+  --edge-lo: rgb(0 0 0 / 0.7);
+  --disp-bg: #050607;
+  --disp-ink: oklch(0.87 0.13 var(--hh));
+  --disp-ghost: oklch(0.87 0.13 var(--hh) / 0.07);
+  --glow: 0 0 7px oklch(0.8 0.15 var(--hh) / 0.55);
+  --led-off: rgb(255 255 255 / 0.06);
+  --vu-face: oklch(0.8 0.1 75);
+  --vu-base: #0b0c0e;
+  --mood-l: 0.7;
+  --text: #e3e5e9;
+  --muted: #8d939c;
+  --border: #26282c;
+  --bg: #0e0f11;
+  --grid: rgb(255 255 255 / 0.07);
+  --hover: rgb(255 255 255 / 0.04);
+  --added: #4fd27a;
+  --removed: #ff6b5f;
+  --wash-corner: #111214;
+  background-image: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.018) 0 1px, #0000 1px 3px);
+  background-color: #111214;
+}
+
+[data-layout="hifi"] :is(.stats-page, .layout-page) .toolbar.stuck {
+  background-image: none;
+  background-color: var(--bg);
+}
+
+[data-layout="hifi"] :is(.stats-page, .layout-page) :is(.backdrop-clip, .backdrop-vinyl, .hero-backdrop) {
+  display: none !important;
+}
+
+[data-layout="hifi"] :is(.stats-page, .layout-page) :is(.tile, .card, .hero) {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+/* Engraved labels */
+[data-layout="hifi"] :is(.stats-page, .layout-page) :is(.tile-label, .card-title, .hero-caption, .hero-detail,
+  .column-label, .legend, .list-more, .card-summary) {
+  font-family: var(--eng);
+  font-weight: 400;
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--engrave);
+}
+
+[data-layout="hifi"] :is(.stats-page, .layout-page) .card-title .icon {
+  display: none;
+}
+
+/* A groove after a card's title, cut into the panel */
+[data-layout="hifi"] :is(.stats-page, .layout-page) .card-title::after {
+  content: "";
+  flex: 1;
+  height: 2px;
+  margin-left: 10px;
+  background: linear-gradient(var(--edge-lo), var(--edge-lo)) top / 100% 1px no-repeat,
+    linear-gradient(var(--edge-hi), var(--edge-hi)) bottom / 100% 1px no-repeat;
+}
+
+/* The period choice as the set's buttons, the chosen one's LED lit */
+[data-layout="hifi"] :is(.stats-page, .layout-page) .segmented {
+  gap: 4px;
+  padding: 4px;
+  border-radius: 6px;
+  background: var(--panel-2);
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.3);
+}
+
+[data-layout="hifi"] :is(.stats-page, .layout-page) .segmented button {
+  position: relative;
+  padding: 10px 10px 6px;
+  border-radius: 4px;
+  background: var(--panel);
+  box-shadow: inset 0 1px 0 var(--edge-hi), 0 1px 2px rgb(0 0 0 / 0.3);
+  color: var(--text);
+  font-family: var(--eng);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+[data-layout="hifi"] :is(.stats-page, .layout-page) .segmented button::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--led-off);
+}
+
+[data-layout="hifi"] :is(.stats-page, .layout-page) .segmented button.selected {
+  background: var(--panel);
+  color: var(--text);
+}
+
+[data-layout="hifi"] :is(.stats-page, .layout-page) .segmented button.selected::before {
+  background: var(--mood);
+  box-shadow: 0 0 5px var(--mood);
+}
+
+/* The display glass (hifi.tsx HifiDisplay): lit letters over their unlit 888 */
+.hf-disp {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  padding: 4px 10px 3px;
+  border-radius: 4px;
+  background: var(--disp-bg);
+  box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.35), 0 1px 0 var(--edge-hi);
+  color: var(--disp-ink);
+  font-family: var(--dot);
+  font-weight: 800;
+  text-shadow: var(--glow);
+  white-space: nowrap;
+}
+
+.hf-ghost {
+  position: absolute;
+  left: 10px;
+  top: 4px;
+  color: var(--disp-ghost);
+  text-shadow: none;
+}
+
+.hf-lit {
+  position: relative;
+}
+
+[data-layout="hifi"] :is(.stats-page, .layout-page) .tile-value {
+  margin-top: 6px;
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+[data-layout="hifi"] :is(.stats-page, .layout-page) .tile-value.text {
+  font-size: 20px;
+  text-overflow: ellipsis;
+}
+
+/* The change against the previous period with a small LED */
+[data-layout="hifi"] :is(.stats-page, .layout-page) .tile-delta {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+[data-layout="hifi"] :is(.stats-page, .layout-page) .tile-delta:is(.delta-up, .delta-down)::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  border-radius: 50%;
+  vertical-align: 1px;
+  background: var(--added);
+  box-shadow: 0 0 5px var(--added);
+}
+
+[data-layout="hifi"] :is(.stats-page, .layout-page) .tile-delta.delta-down::before {
+  background: var(--removed);
+  box-shadow: 0 0 5px var(--removed);
+}
+
+/* The number ones on VU meters (hifi.tsx HifiMeter) */
+[data-layout="hifi"] :is(.stats-page, .layout-page) .hero.hifi-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 12px;
+}
+
+.hf-vu {
+  display: block;
+  width: 100%;
+  max-width: 380px;
+  margin: 0 auto;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25);
+}
+
+.hf-vu .face { fill: var(--vu-face); }
+.hf-vu .arc { fill: none; stroke: var(--vu-ink); stroke-width: 1.2; }
+.hf-vu .tick { stroke: var(--vu-ink); stroke-width: 1.2; }
+.hf-vu .num { font: 10px var(--eng); fill: var(--vu-ink); text-anchor: middle; }
+.hf-vu .zone { fill: none; stroke: var(--vu-red); stroke-width: 6; }
+.hf-vu .zl { font: 7.5px var(--eng); fill: var(--vu-red); letter-spacing: 0.08em; text-transform: uppercase; }
+.hf-vu .lbl { font: 11px var(--eng); fill: var(--vu-ink); text-anchor: middle; letter-spacing: 0.2em; text-transform: uppercase; }
+.hf-vu .needle line { stroke: #1a1a1a; stroke-width: 1.6; stroke-linecap: round; }
+.hf-vu .base { fill: var(--vu-base); }
+.hf-vu .bl { font: 8px var(--eng); fill: #b9bec6; letter-spacing: 0.2em; text-anchor: middle; text-transform: uppercase; }
+
+.hf-vu .needle {
+  transform: rotate(var(--a));
+  transform-origin: 140px 168px;
+  transform-box: view-box;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hf-vu .needle {
+    animation: hf-swing 1.3s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  }
+}
+
+@keyframes hf-swing {
+  from {
+    transform: rotate(-50deg);
+  }
+}
+
+.hf-now {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.hf-now .hero-picture {
+  width: 52px;
+  height: 52px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.3);
+}
+
+.hf-now .hero-picture.round {
+  border-radius: 50%;
+}
+
+.hf-title {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 10px;
+}
+
+.hf-title :is(.hero-title, .hero-subtitle) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.25;
+}
+
+.hf-title .hero-title {
+  font-size: 17px;
+}
+
+.hf-title .hero-subtitle {
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+[data-layout="hifi"] :is(.stats-page, .layout-page) .change {
+  border-radius: 3px;
+  font-family: var(--dot);
+  font-weight: 800;
+  font-size: 13px;
+}
+
+/* The lists: numbers on the display's letters, the bars LED ladders in each row's colors (hifi.tsx HifiLadder) */
+[data-layout="hifi"] :is(.stats-page, .layout-page) .rank {
+  color: var(--text);
+  font-family: var(--dot);
+  font-weight: 800;
+  font-size: 15px;
+}
+
+[data-layout="hifi"] :is(.stats-page, .layout-page) .bar-picture:not(.round) {
+  border-radius: 4px;
+}
+
+[data-layout="hifi"] :is(.stats-page, .layout-page) .bar-value {
+  font-family: var(--dot);
+  font-weight: 800;
+  font-size: 16px;
+}
+
+.hf-ladder {
+  display: grid;
+  grid-template-columns: repeat(24, 1fr);
+  gap: 2px;
+  height: 7px;
+  margin-top: 4px;
+}
+
+.hf-ladder i {
+  border-radius: 1px;
+  background: var(--led-off);
+}
+
+.hf-ladder i.on {
+  background: var(--curve-1, var(--mood));
+}
+
+.hf-ladder i.pk {
+  background: var(--curve-2, var(--mood-2));
+}
+
+/* Lit LEDs glow in the dark */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hf-ladder :is(i.on, i.pk) {
+    box-shadow: 0 0 4px var(--curve-1, var(--mood));
+  }
+}
+
+:root[data-theme="dark"] .hf-ladder :is(i.on, i.pk) {
+  box-shadow: 0 0 4px var(--curve-1, var(--mood));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hf-ladder :is(i.on, i.pk) {
+    animation: hf-on 0.05s steps(1) both;
+    animation-delay: calc(var(--k) * 30ms);
+  }
+}
+
+@keyframes hf-on {
+  from {
+    background: var(--led-off);
+    box-shadow: none;
+  }
+}
+
+/* The days as a spectrum analyser: every column a stack of LEDs, unlit up to the top, its top LED brighter */
+[data-layout="hifi"] :is(.stats-page, .layout-page) .column-space {
+  background: repeating-linear-gradient(to top, var(--led-off) 0 3px, #0000 3px 5px);
+}
+
+[data-layout="hifi"] :is(.stats-page, .layout-page) :is(.column-fill, .column:hover .column-fill) {
+  position: relative;
+  border-radius: 0;
+  background: repeating-linear-gradient(to top, var(--mood) 0 3px, #0000 3px 5px);
+}
+
+[data-layout="hifi"] :is(.stats-page, .layout-page) .column-fill:not(.previous)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--mood-2);
+}
+
+[data-layout="hifi"] :is(.stats-page, .layout-page) :is(.column-fill.previous, .column:hover .column-fill.previous) {
+  background: repeating-linear-gradient(to top, color-mix(in srgb, var(--text) 22%, transparent) 0 3px, #0000 3px 5px);
+}
+
+[data-layout="hifi"] :is(.stats-page, .layout-page) .column-value {
+  font-family: var(--dot);
+  font-weight: 800;
+}
+
+/* The hours round a volume knob (hifi.tsx HifiKnob) */
+.hf-knobbox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.hf-knob {
+  display: block;
+  width: 100%;
+  max-width: 236px;
+  overflow: visible;
+}
+
+.hf-knob .seg-off { fill: var(--led-off); }
+.hf-knob .seg-on { fill: var(--mood); }
+.hf-knob .seg-on.pk { fill: var(--mood-2); }
+.hf-knob .mk { font: 8.5px var(--eng); fill: var(--muted); text-anchor: middle; dominant-baseline: middle; }
+.hf-knob .knurl { stroke: rgb(0 0 0 / 0.35); stroke-width: 1; }
+.hf-knob .ptr { stroke: var(--mood); stroke-width: 3; stroke-linecap: round; }
+
+.hf-peak {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.hf-peak .hf-disp {
+  font-size: 15px;
+}
+
+.hf-peak-label {
+  color: var(--engrave);
+  font: 8.5px var(--eng);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* The navigation's names engraved */
+[data-layout="hifi"] .sidebar .label {
+  font-family: "Michroma", "Segoe UI", sans-serif;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}

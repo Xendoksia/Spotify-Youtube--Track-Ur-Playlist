@@ -6,6 +6,7 @@
 import { createContext, useContext, useSyncExternalStore } from "react";
 import "./pixel.css";
 import "./kaset.css";
+import "./hifi.css";
 
 export const CLASSIC = "klasik";
 

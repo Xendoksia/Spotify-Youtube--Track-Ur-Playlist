@@ -10,6 +10,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:playlist_tracker/data/mood.dart';
 import 'package:playlist_tracker/data/repository.dart';
 import 'package:playlist_tracker/data/stats.dart';
+import 'package:playlist_tracker/layouts/hifi.dart';
 import 'package:playlist_tracker/layouts/kaset.dart';
 import 'package:playlist_tracker/layouts/pixel.dart';
 import 'package:playlist_tracker/screens/listening/listening_chart.dart';
@@ -32,6 +33,12 @@ Future<void> _loadFonts() async {
   final print = FontLoader(printFont)
     ..addFont(Future.value(ByteData.sublistView(File('assets/fonts/SairaExtraCondensed-700.ttf').readAsBytesSync())));
   await print.load();
+  final dot = FontLoader(dotFont)
+    ..addFont(Future.value(ByteData.sublistView(File('assets/fonts/Doto-800.ttf').readAsBytesSync())));
+  await dot.load();
+  final engrave = FontLoader(engraveFont)
+    ..addFont(Future.value(ByteData.sublistView(File('assets/fonts/Michroma-400.ttf').readAsBytesSync())));
+  await engrave.load();
 }
 
 const _hours = [10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 19, 29, 28, 10, 33, 81, 68, 39, 5, 33, 15, 5];
@@ -63,6 +70,8 @@ Widget _page(Widget Function(Widget child) dress, Color peak, Color mid) {
             subtitle: 'Kestrel Bay',
             detail: '20 çalma · 1 sa 19 dk',
             change: const RankChange(ChangeKind.up, 5),
+            plays: 20,
+            second: 15,
             image: Container(width: 84, height: 84, color: peak),
             onTap: () {},
           ),
@@ -75,6 +84,8 @@ Widget _page(Widget Function(Widget child) dress, Color peak, Color mid) {
             change: const RankChange(ChangeKind.same),
             image: Container(width: 84, height: 84, color: mid),
             round: true,
+            plays: 41,
+            second: 30,
             onTap: () {},
           ),
           const SizedBox(height: 12),
@@ -107,7 +118,7 @@ void main() {
     await _loadFonts();
   });
 
-  for (final (layout, brightness) in [for (final l in ['pixel', 'kaset']) for (final b in Brightness.values) (l, b)]) {
+  for (final (layout, brightness) in [for (final l in ['pixel', 'kaset', 'hifi']) for (final b in Brightness.values) (l, b)]) {
     testWidgets('the $layout layout draws the statistics on a phone (${brightness.name})', (tester) async {
       SharedPreferences.setMockInitialValues({'LANGUAGE': 'tr'});
       final controller = AppController(Repository());
@@ -118,8 +129,11 @@ void main() {
       const mood = Mood(195.7, 0.1, hue2: 30, chroma2: 0.12);
       final pixel = PixelColors.from(mood, brightness);
       final kaset = KasetColors.from(mood, brightness);
+      final hifi = HifiColors.from(mood, brightness);
       final page = layout == 'pixel'
           ? _page((child) => PixelPage(colors: pixel, child: child), pixel.peak, pixel.mid)
+          : layout == 'hifi'
+          ? _page((child) => HifiPage(colors: hifi, child: child), hifi.mood, hifi.mood2)
           : KasetProgress(
               progress: (passed: 13, days: 31),
               child: _page((child) => KasetPage(colors: kaset, child: child), kaset.mood, kaset.mood2),

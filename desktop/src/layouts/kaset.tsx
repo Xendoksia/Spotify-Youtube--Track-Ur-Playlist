@@ -138,7 +138,10 @@ export function CassetteReel({ values, peakLabel }: { values: number[]; peakLabe
   const step = (2 * Math.PI) / values.length;
   const inner = 44;
   const outer = 110;
+  // The turning teeth are a drawing of their own over the reel, so the hatched slices are not drawn again on every
+  // frame of their turn
   return (
+    <div className="k-reelbox">
     <svg className="k-reelsvg" viewBox="-14 -14 288 288" role="img"
          aria-label={`${peakLabel}: ${String(peak).padStart(2, "0")}:00, ${number(most)}`}>
       <defs>
@@ -153,7 +156,7 @@ export function CassetteReel({ values, peakLabel }: { values: number[]; peakLabe
         const reach = value ? inner + 3 + ((outer - inner - 3) * value) / most : inner + 1.5;
         return <path key={hour} className="k-slice" fill={`url(#${hatch})`} d={slice(inner, reach, hour * step + 0.03, (hour + 1) * step - 0.03)} />;
       })}
-      <g className="k-reel"><circle className="k-hubbig" cx={MIDDLE} cy={MIDDLE} r="38" />{teeth(MIDDLE, MIDDLE, 36, 4)}</g>
+      <circle className="k-hubbig" cx={MIDDLE} cy={MIDDLE} r="38" />
       <text className="k-c1" x={MIDDLE} y={MIDDLE + 4}>{`${String(peak).padStart(2, "0")}:00`}</text>
       <text className="k-c2" x={MIDDLE} y={MIDDLE + 20}>{peakLabel}</text>
       {[0, 6, 12, 18].map((hour) => (
@@ -162,5 +165,9 @@ export function CassetteReel({ values, peakLabel }: { values: number[]; peakLabe
         </text>
       ))}
     </svg>
+    <svg className="k-reelsvg k-teeth" viewBox="-14 -14 288 288" aria-hidden>
+      <g className="k-reel"><circle cx={MIDDLE} cy={MIDDLE} r="38" fill="none" />{teeth(MIDDLE, MIDDLE, 36, 4)}</g>
+    </svg>
+    </div>
   );
 }

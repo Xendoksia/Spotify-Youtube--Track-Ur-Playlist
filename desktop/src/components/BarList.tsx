@@ -2,6 +2,8 @@ import { curveStyle, Mood } from "../mood";
 import { Column, useOpenDetail } from "../navigation";
 import Change, { RankChange } from "./Change";
 import Picture from "./Picture";
+import { usePageLayout } from "../layouts";
+import { HifiLadder } from "../layouts/hifi";
 
 export interface BarRow {
   key: string;
@@ -26,12 +28,15 @@ export default function BarList({ rows, empty, round = false, column }: {
   rows: BarRow[]; empty: string; round?: boolean; column?: Column;
 }) {
   const open = useOpenDetail();
+  const layout = usePageLayout();
   if (!rows.length) return <p className="empty">{empty}</p>;
   const most = Math.max(...rows.map((row) => row.value), 1);
   const ranked = rows.some((row) => row.rank !== undefined);
   const pictures = rows.some((row) => row.image);
   const changes = rows.some((row) => row.change !== undefined);
-  const columns = [ranked && "24px", pictures && "40px", "1fr", "44px", changes && "46px"].filter(Boolean).join(" ");
+  // The Cassette layout lists running times under the plays, which need more room than the plays alone
+  const columns = [ranked && "24px", pictures && "40px", "1fr", layout === "kaset" ? "auto" : "44px", changes && "46px"]
+    .filter(Boolean).join(" ");
   return (
     <ol className={`bar-list${pictures ? "" : " compact"}${round ? " round" : ""}`}>
       {rows.map((row) => {
@@ -42,21 +47,26 @@ export default function BarList({ rows, empty, round = false, column }: {
               style={{ gridTemplateColumns: columns, ...curveStyle(row.colors) }}
               title={`${row.title}\n${row.subtitle}\n${row.detail}${row.change ? `\n${row.change.long}` : ""}`}
               onClick={clickable ? () => open!(target!, row.key) : undefined}>
-            {ranked && <span className="rank">{row.rank}</span>}
+            {ranked && <span className="rank">{layout === "hifi" && row.rank !== undefined ? String(row.rank).padStart(2, "0") : row.rank}</span>}
             {pictures && <Picture src={row.image ?? ""} alt={row.title} round={round} className="bar-picture" />}
             <div className="bar-body">
               <div className="bar-text">
                 <span className="bar-title">{row.title}</span>
                 <span className="bar-subtitle">{row.subtitle}</span>
               </div>
-              <div className="bar-track">
-                <div className={`bar-fill${row.colors ? " colored" : ""}`} style={{ width: `${(row.value * 100) / most}%` }} />
-              </div>
+              {layout === "hifi" ? (
+                // The Hi-Fi layout's bar is a ladder of LEDs
+                <HifiLadder share={row.value / most} label={row.value_text} />
+              ) : (
+                <div className="bar-track">
+                  <div className={`bar-fill${row.colors ? " colored" : ""}`} style={{ width: `${(row.value * 100) / most}%` }} />
+                </div>
+              )}
             </div>
             <span className="bar-value">
               {row.value_text}
               {/* The row's listening time, the last part of its detail, shown by a layout that lists running times */}
-              <span className="bar-time">{row.detail.split("·").length > 1 ? row.detail.split("·").pop()!.trim() : ""}</span>
+              <span className="bar-time">{runningTime(row.detail)}</span>
             </span>
             {changes && <span className="bar-change"><Change change={row.change ?? null} /></span>}
           </li>
@@ -64,4 +74,11 @@ export default function BarList({ rows, empty, round = false, column }: {
       })}
     </ol>
   );
+}
+
+/** A row's listening time: the last part of its detail's first line ("12 plays · 41 min"), none without one. The
+ * lines after it say other things, such as when a discovery was first played. */
+function runningTime(detail: string): string {
+  const parts = detail.split("\n")[0].split("·");
+  return parts.length > 1 ? parts[parts.length - 1].trim() : "";
 }

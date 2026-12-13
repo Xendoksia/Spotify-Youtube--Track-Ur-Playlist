@@ -95,7 +95,7 @@ class _TopListScreenState extends State<TopListScreen> {
     ListKind.albums => Artwork.instance.albumCover(row.artist, row.album),
   };
 
-  Widget _list(List<Ranked> rows, int firstRank, {bool open = true}) => RankedList(
+  RankedList _list(List<Ranked> rows, int firstRank, {bool open = true}) => RankedList(
     rows: rows,
     firstRank: firstRank,
     image: _image,
@@ -130,107 +130,134 @@ class _TopListScreenState extends State<TopListScreen> {
             final shown = AppScope.of(context).limits.topRows;
             final open = shown != null && shown < rows.length ? shown : rows.length;
             final first = rows.length >= 3 ? 3 : 0;
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-              children: [
-                PeriodBar(
-                  period: _period,
-                  offset: _offset,
-                  range: range,
-                  floor: floor,
-                  picked: _picked,
-                  canPick: AppScope.of(context).limits.customRange,
-                  onPick: (days) => setState(() => _picked = days),
-                  onPeriod: (period) => setState(() {
-                    _period = period;
-                    _offset = 0;
-                    _picked = null;
-                  }),
-                  onOffset: (offset) => setState(() => _offset = offset),
-                ),
-                const SizedBox(height: 8),
-                SegmentedButton<ListKind>(
-                  showSelectedIcon: false,
-                  segments: [
-                    for (final kind in ListKind.values)
-                      ButtonSegment(
-                        value: kind,
-                        label: Text(context.t('list.kind.${kind.name}'), maxLines: 1, softWrap: false),
+            final cardTheme = Theme.of(context).cardTheme;
+            final list = _list(rows.sublist(first, open), first + 1);
+            // Only the rows on screen are built, so the page opens at once with a hundred rows: the card is drawn
+            // round the list as a sliver in the layout's card shape
+            return CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  sliver: SliverList.list(
+                    children: [
+                      PeriodBar(
+                        period: _period,
+                        offset: _offset,
+                        range: range,
+                        floor: floor,
+                        picked: _picked,
+                        canPick: AppScope.of(context).limits.customRange,
+                        onPick: (days) => setState(() => _picked = days),
+                        onPeriod: (period) => setState(() {
+                          _period = period;
+                          _offset = 0;
+                          _picked = null;
+                        }),
+                        onOffset: (offset) => setState(() => _offset = offset),
                       ),
-                  ],
-                  selected: {_kind},
-                  onSelectionChanged: (chosen) => setState(() => _kind = chosen.first),
+                      const SizedBox(height: 8),
+                      SegmentedButton<ListKind>(
+                        showSelectedIcon: false,
+                        segments: [
+                          for (final kind in ListKind.values)
+                            ButtonSegment(
+                              value: kind,
+                              label: Text(context.t('list.kind.${kind.name}'), maxLines: 1, softWrap: false),
+                            ),
+                        ],
+                        selected: {_kind},
+                        onSelectionChanged: (chosen) => setState(() => _kind = chosen.first),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 12),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: rows.isEmpty
-                        ? Text(context.t('stats.empty'), style: TextStyle(color: palette.muted))
-                        : Column(
-                            children: [
-                              // The first three stand on a podium, the list goes on under it
-                              if (rows.length >= 3) ...[
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    for (final (index, place) in const [1, 0, 2].indexed) ...[
-                                      if (index > 0) const SizedBox(width: 8),
-                                      Expanded(
-                                        child: _PodiumStep(
-                                          row: rows[place],
-                                          rank: place + 1,
-                                          image: _image(rows[place], place == 0 ? 88 : 68),
-                                          picture: () => _picture(rows[place]),
-                                          onTap: () => openDetail(
-                                            context,
-                                            widget.store,
-                                            DetailTarget.ranked(_detailKind, rows[place]),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                                const SizedBox(height: 16),
-                              ],
-                              _list(rows.sublist(first, open), first + 1),
-                              if (open < rows.length)
-                                Stack(
-                                  children: [
-                                    // The rest blurred in their places, a lock over them
-                                    // Room for the lock card however few rows are locked
-                                    ConstrainedBox(
-                                      constraints: const BoxConstraints(minHeight: 260),
-                                      child: IgnorePointer(
-                                        child: ExcludeSemantics(
-                                          child: Opacity(
-                                            opacity: 0.7,
-                                            child: ImageFiltered(
-                                              imageFilter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
-                                              child: _list(
-                                                rows.sublist(
-                                                  open,
-                                                  math.min(rows.length, open + TopListScreen.blurredRows),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+                  sliver: DecoratedSliver(
+                    decoration: ShapeDecoration(
+                      color: cardTheme.color ?? Theme.of(context).colorScheme.surfaceContainerLow,
+                      shape: cardTheme.shape ?? RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    sliver: SliverPadding(
+                      padding: const EdgeInsets.all(16),
+                      sliver: rows.isEmpty
+                          ? SliverToBoxAdapter(
+                              child: Text(context.t('stats.empty'), style: TextStyle(color: palette.muted)),
+                            )
+                          : SliverMainAxisGroup(
+                              slivers: [
+                                // The first three stand on a podium, the list goes on under it
+                                if (rows.length >= 3)
+                                  SliverToBoxAdapter(
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(bottom: 16),
+                                      child: Row(
+                                        crossAxisAlignment: CrossAxisAlignment.end,
+                                        children: [
+                                          for (final (index, place) in const [1, 0, 2].indexed) ...[
+                                            if (index > 0) const SizedBox(width: 8),
+                                            Expanded(
+                                              child: _PodiumStep(
+                                                row: rows[place],
+                                                rank: place + 1,
+                                                image: _image(rows[place], place == 0 ? 88 : 68),
+                                                picture: () => _picture(rows[place]),
+                                                onTap: () => openDetail(
+                                                  context,
+                                                  widget.store,
+                                                  DetailTarget.ranked(_detailKind, rows[place]),
                                                 ),
-                                                open + 1,
-                                                open: false,
+                                              ),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                SliverList.builder(
+                                  itemCount: list.rows.length,
+                                  itemBuilder: (context, index) => list.row(context, index),
+                                ),
+                                if (open < rows.length)
+                                  SliverToBoxAdapter(
+                                    child: Stack(
+                                      children: [
+                                        // The rest blurred in their places, a lock over them
+                                        // Room for the lock card however few rows are locked
+                                        ConstrainedBox(
+                                          constraints: const BoxConstraints(minHeight: 260),
+                                          child: IgnorePointer(
+                                            child: ExcludeSemantics(
+                                              child: Opacity(
+                                                opacity: 0.7,
+                                                child: ImageFiltered(
+                                                  imageFilter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
+                                                  child: _list(
+                                                    rows.sublist(
+                                                      open,
+                                                      math.min(rows.length, open + TopListScreen.blurredRows),
+                                                    ),
+                                                    open + 1,
+                                                    open: false,
+                                                  ),
+                                                ),
                                               ),
                                             ),
                                           ),
                                         ),
-                                      ),
+                                        Positioned(
+                                          top: 16,
+                                          left: 0,
+                                          right: 0,
+                                          child: _Unlock(kind: _kind, locked: rows.length - open, last: rows.length),
+                                        ),
+                                      ],
                                     ),
-                                    Positioned(
-                                      top: 16,
-                                      left: 0,
-                                      right: 0,
-                                      child: _Unlock(kind: _kind, locked: rows.length - open, last: rows.length),
-                                    ),
-                                  ],
-                                ),
-                            ],
-                          ),
+                                  ),
+                              ],
+                            ),
+                    ),
                   ),
                 ),
               ],

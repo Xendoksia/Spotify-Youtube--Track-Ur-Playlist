@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/mood.dart';
 import '../../data/stats.dart';
+import '../../layouts/hifi.dart';
 import '../../layouts/kaset.dart';
 import '../../layouts/pixel.dart';
 import '../../theme/palette.dart';
@@ -137,6 +138,7 @@ class ListeningChart extends StatelessWidget {
     final stacked = previous != null;
     final pixel = PixelColors.of(context) != null;
     final kaset = KasetColors.of(context) != null;
+    final hifi = HifiColors.of(context);
     const height = 180.0;
     // The plot's height under the day labels, and the room its tallest label needs over the bars
     const plot = height - 26;
@@ -164,7 +166,44 @@ class ListeningChart extends StatelessWidget {
           final unit = maxY * 8 / plot;
           // The Cassette layout's columns shaded in ballpoint: an outline and a line every 4 px
           final line = maxY * 4 / plot;
-          BarChartRodData rod(double toY, Color color) => kaset
+          // The Hi-Fi layout's columns as a spectrum analyser: LEDs 3 px high, 2 apart, unlit up to the top, the top
+          // lit one in the page's second color
+          final led = maxY * 5 / plot;
+          final unlit = hifi == null
+              ? null
+              : BackgroundBarChartRodData(
+                  show: true,
+                  toY: maxY,
+                  gradient: LinearGradient(
+                    begin: Alignment.bottomCenter,
+                    end: Alignment.topCenter,
+                    colors: [
+                      for (var k = 0; k < plot ~/ 5; k++) ...[hifi.ledOff, hifi.ledOff, Colors.transparent, Colors.transparent],
+                    ],
+                    stops: [
+                      for (var k = 0; k < plot ~/ 5; k++) ...[
+                        k * 5 / plot, (k * 5 + 3) / plot, (k * 5 + 3) / plot, (k + 1) * 5 / plot,
+                      ],
+                    ],
+                  ),
+                );
+          BarChartRodData rod(double toY, Color color) => hifi != null
+              ? BarChartRodData(
+                  toY: toY,
+                  color: Colors.transparent,
+                  width: width,
+                  borderRadius: BorderRadius.zero,
+                  backDrawRodData: unlit,
+                  rodStackItems: [
+                    for (var from = 0.0; from < toY; from += led)
+                      BarChartRodStackItem(
+                        from,
+                        math.min(from + led * 0.6, toY),
+                        from + led >= toY && color == bars ? hifi.mood2 : color,
+                      ),
+                  ],
+                )
+              : kaset
               ? BarChartRodData(
                   toY: toY,
                   color: color.withValues(alpha: 0.06),
