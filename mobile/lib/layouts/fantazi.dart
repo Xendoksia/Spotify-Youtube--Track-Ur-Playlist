@@ -889,6 +889,8 @@ class _RangePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (values.isEmpty) return;
+    // The first and last mountains' feet stay inside the card
+    canvas.clipRect(Offset.zero & size);
     const base = 134.0;
     const top = 40.0;
     final w = size.width;

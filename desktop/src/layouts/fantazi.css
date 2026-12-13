@@ -180,14 +180,13 @@
   display: none;
 }
 
+/* The ground lies under the whole page out of its flow, and its map sticks at the window's top inside it, so the
+ * page scrolls over it and nothing above the toolbar moves */
 [data-layout="fantazi"] .stats-page > .fz-ground {
   display: block;
-  position: sticky;
-  top: calc(-1 * var(--title-bar));
+  position: absolute;
+  inset: 0;
   z-index: 0;
-  height: 100vh;
-  margin-top: calc(-20px - var(--title-bar));
-  margin-bottom: calc(-100vh + 20px + var(--title-bar));
   pointer-events: none;
 }
 
@@ -201,10 +200,17 @@
   z-index: 2;
 }
 
+/* Until it sticks the toolbar shows the map under it */
+[data-layout="fantazi"] .stats-page > .toolbar:not(.stuck) {
+  background: none;
+}
+
 .fz-map {
   display: block;
+  position: sticky;
+  top: calc(-1 * var(--title-bar));
   width: 100%;
-  height: 100%;
+  height: 100vh;
 }
 
 /* The toolbar on the map's ground */
@@ -516,12 +522,12 @@
 
 .fz-range {
   display: block;
-  overflow: visible;
+  /* The first and last mountains' feet stay inside the card */
+  overflow: hidden;
 }
 
 .fz-range .mt { fill: var(--wash-solid); stroke: var(--ink); stroke-width: 1.1; stroke-linejoin: round; }
 .fz-range .mt.pk { fill: var(--wash-deep); }
-.fz-range .before { fill: none; stroke: var(--ink); stroke-width: 0.9; stroke-dasharray: 3 3; opacity: 0.4; }
 .fz-range .ht { fill: none; stroke: var(--ink); stroke-width: 0.8; stroke-linecap: round; opacity: 0.75; }
 .fz-range .gd { stroke: var(--ink); stroke-width: 1.1; }
 .fz-range .tuft { fill: none; stroke: var(--ink); stroke-width: 0.8; stroke-linecap: round; opacity: 0.7; }

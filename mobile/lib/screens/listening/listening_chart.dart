@@ -161,11 +161,10 @@ class ListeningChart extends StatelessWidget {
     final yama = YamaColors.of(context) != null;
     final space = UzayColors.of(context);
     final book = FantaziColors.of(context);
-    // The High fantasy layout's days are a mountain range, the previous period's a faint ridge behind
+    // The High fantasy layout's days are a mountain range, without the previous period
     if (book != null) {
       return MountainRange(
         values: [for (final bucket in buckets) _value(bucket)],
-        previous: previous == null ? null : [for (var index = 0; index < buckets.length; index++) previousValue(index)],
         labels: [for (final (index, bucket) in buckets.indexed) _labelled(index) ? _label(context, bucket.start) : null],
         peakLabel: (index, value) => '${_label(context, buckets[index].start)} · ${context.number(value)}',
       );

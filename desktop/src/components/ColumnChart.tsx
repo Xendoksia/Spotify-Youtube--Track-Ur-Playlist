@@ -27,7 +27,7 @@ export default function ColumnChart({ buckets, empty, comparison, values = false
   const most = Math.max(...buckets.map((bucket) => bucket.value), ...previous.map((bucket) => bucket?.value ?? 0), 0);
   if (!most) return <p className="empty chart-empty">{empty}</p>;
   // The High fantasy layout's days are a mountain range
-  if (layout === "fantazi") return <MountainRange buckets={buckets} comparison={comparison} />;
+  if (layout === "fantazi") return <MountainRange buckets={buckets} />;
   // The Space opera layout locks on the busiest column
   const peak = layout === "uzay" ? buckets.findIndex((bucket) => bucket.value === Math.max(...buckets.map((b) => b.value))) : -1;
   const every = buckets.length > 16 ? Math.ceil(buckets.length / 12) : 1;

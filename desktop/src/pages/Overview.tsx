@@ -23,7 +23,7 @@ import { ListVisit } from "./TopList";
 import { PeriodProgressContext, periodProgress } from "../layouts/kaset";
 import { PeriodTitleContext } from "../layouts/bilet";
 import { CatalogContext, catalogOf } from "../layouts/caz";
-import { Crawl, episodeOf, shortTitle } from "../layouts/uzay";
+import { shortTitle } from "../layouts/uzay";
 import { MapGround } from "../layouts/fantazi";
 import { usePageLayout } from "../layouts";
 import {
@@ -210,13 +210,6 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
         <PeriodTitleContext.Provider value={data.title}>
         <CatalogContext.Provider value={catalogOf(period, offset)}>
         <div className="overview">
-          {layout === "uzay" && (
-            // The Space opera layout's crawl, in again for each period
-            <Crawl play={`${period}:${offset}`} episode={episodeOf(period, offset)}
-                   plays={data.tiles.find((tile) => tile.name === "plays")?.value ?? 0}
-                   tracks={data.tiles.find((tile) => tile.name === "tracks")?.value ?? 0}
-                   artist={data.artist_hero} track={data.track_hero} />
-          )}
           <div className="tiles">
             {data.tiles.map((tile) => <Tile key={tile.name} tile={tile} />)}
           </div>

@@ -7,7 +7,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTexts } from "../i18n";
 import Picture from "../components/Picture";
-import type { Bucket, Comparison } from "../components/ColumnChart";
+import type { Bucket } from "../components/ColumnChart";
 
 const ROMAN: [number, string][] = [[1000, "M"], [900, "CM"], [500, "D"], [400, "CD"], [100, "C"], [90, "XC"], [50, "L"],
   [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
@@ -378,8 +378,8 @@ export function Medallion({ image, title }: { image: string; title: string }) {
 
 /** The days as a mountain range on the map, each later day in front: as high as its plays, the highest flagged with
  * its day and plays, days without plays a tuft of grass and the empty days at the end a dotted road. The previous
- * period's range is a faint dashed ridge behind. */
-export function MountainRange({ buckets, comparison }: { buckets: Bucket[]; comparison?: Comparison | null }) {
+ * period is left out: its ridges over the road ahead looked like a second, broken range. */
+export function MountainRange({ buckets }: { buckets: Bucket[] }) {
   const { number } = useTexts();
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -392,8 +392,7 @@ export function MountainRange({ buckets, comparison }: { buckets: Bucket[]; comp
     return () => watch.disconnect();
   }, []);
   const values = buckets.map((bucket) => bucket.value);
-  const before = comparison?.previous.map((bucket) => bucket?.value ?? 0) ?? [];
-  const most = Math.max(...values, ...before, 1);
+  const most = Math.max(...values, 1);
   const peak = values.indexOf(Math.max(...values));
   // The empty days after the last played one are the road ahead
   let last = values.length - 1;
@@ -419,9 +418,6 @@ export function MountainRange({ buckets, comparison }: { buckets: Bucket[]; comp
         <svg className="fz-range" key={buckets.map((bucket) => bucket.label).join()} width={W} height={H + 8}
              viewBox={`0 -8 ${W} ${H + 8}`} role="img"
              aria-label={buckets[peak] ? `${buckets[peak].label} · ${number(values[peak])}` : undefined}>
-          {before.map((value, index) => value ? (
-            <path key={`b${index}`} className="before" d={ridge(value, (index + 0.5) * cw, 0).d} />
-          ) : null)}
           <line className="gd" x1="0" y1={base} x2={W} y2={base} />
           {values.map((value, index) => {
             const cx = (index + 0.5) * cw;

@@ -1,7 +1,7 @@
 /* The Space opera layout (canvas "destan temaları", Uzay operası): the opening of a space saga. In the dark the page
- * is space and the panels dark steel, in the light a white ship's corridor with the crawl seen through a window.
+ * is space and the panels dark steel, in the light a white ship's corridor.
  * Panels carry targeting brackets in the page's color, bars are blades of light in each row's colors, the days a
- * dark targeting display. Its crawl, hologram, planet and radar are in uzay.tsx. */
+ * dark targeting display. Its hologram, planet and radar are in uzay.tsx. */
 
 @font-face {
   font-family: "News Cycle";
@@ -158,92 +158,7 @@
   display: none !important;
 }
 
-/* The opening crawl: the period's summary sliding into the stars (uzay.tsx Crawl) */
-.uz-crawlbox {
-  position: relative;
-  height: 236px;
-  overflow: hidden;
-  border-radius: 6px;
-  background: radial-gradient(90% 120% at 88% 0, color-mix(in oklab, oklch(0.6 var(--uc) var(--uh)) 26%, transparent), transparent 70%);
-}
-
-.uz-sky {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.uz-fade {
-  position: absolute;
-  inset: 0;
-  perspective: 440px;
-  perspective-origin: 50% 0;
-  mask-image: linear-gradient(transparent 0, #000 24%);
-}
-
-.uz-crawl {
-  position: absolute;
-  left: 50%;
-  bottom: 14px;
-  width: min(600px, 86%);
-  translate: -50% 0;
-  transform: rotateX(24deg);
-  transform-origin: 50% 100%;
-  color: var(--crawl);
-  font: 700 19.5px/1.38 "News Cycle", sans-serif;
-  text-align: justify;
-}
-
-.uz-crawl small {
-  display: block;
-  text-align: center;
-  font-size: 15px;
-  letter-spacing: 0.14em;
-}
-
-.uz-crawl b {
-  display: block;
-  margin: 3px 0 12px;
-  text-align: center;
-  font-size: 34px;
-  line-height: 1.05;
-  letter-spacing: 0.08em;
-}
-
-.uz-crawl p {
-  margin: 0;
-}
-
-/* In the light the crawl is seen through a window in the corridor's wall */
-[data-layout="uzay"] :is(.stats-page, .layout-page) .uz-crawlbox {
-  border: 6px solid #fafbfc;
-  border-radius: 28px;
-  background-color: var(--void);
-  box-shadow: 0 0 0 1px #bcc4ce, inset 0 0 0 1px #000, inset 0 12px 30px rgb(0 0 0 / 0.7), 0 10px 22px rgb(40 60 90 / 0.16);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"])[data-layout="uzay"] :is(.stats-page, .layout-page) .uz-crawlbox {
-    border: 0;
-    border-radius: 6px;
-    background-color: transparent;
-    box-shadow: none;
-  }
-}
-
-:root[data-theme="dark"][data-layout="uzay"] :is(.stats-page, .layout-page) .uz-crawlbox {
-  border: 0;
-  border-radius: 6px;
-  background-color: transparent;
-  box-shadow: none;
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .uz-crawl {
-    animation: uz-crawl 5s cubic-bezier(0.16, 0.55, 0.25, 1) 0.8s both;
-  }
-
   [data-layout="uzay"] .uz-holo .hero-picture {
     animation: uz-flick 0.9s steps(1) 0.25s both;
   }
@@ -251,10 +166,6 @@
   [data-layout="uzay"] .uz-radar .sweep {
     animation: uz-sweep 1.7s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s both;
   }
-}
-
-@keyframes uz-crawl {
-  from { transform: rotateX(24deg) translateY(135%); }
 }
 
 @keyframes uz-flick {

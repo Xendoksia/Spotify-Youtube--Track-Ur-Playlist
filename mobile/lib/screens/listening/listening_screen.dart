@@ -296,10 +296,6 @@ class _ListeningScreenState extends State<ListeningScreen> {
       // On the High fantasy layout's map the period's bar sits in a legend of its own
       if (layout == 'fantazi') FantaziBanner(child: periodBar) else periodBar,
       gap,
-      if (layout == 'uzay' && tracks.isNotEmpty && artists.isNotEmpty) ...[
-        _crawl(context, summary, tracks.first, artists.first, trackChange),
-        gap,
-      ],
       // Rows rather than a grid with a fixed aspect ratio, so the tiles grow with the phone's font size
       Row(
         children: [
@@ -597,29 +593,6 @@ class _ListeningScreenState extends State<ListeningScreen> {
       }
       if (mounted && _moodOf == which) _mood.value = found;
     }();
-  }
-
-  /// The Space opera layout's crawl: the episode, the number one song as its title and the period's numbers
-  Widget _crawl(BuildContext context, Summary summary, Ranked track, Ranked artist, RankChange? Function(String, int) change) {
-    final name = shortTitle(track.title);
-    final moved = change(track.key, 1);
-    final last = moved?.kind == ChangeKind.up
-        ? context.t('layout.uzay.climb', {'track': name, 'count': context.number(moved!.count)})
-        : moved?.kind == ChangeKind.same
-        ? context.t('layout.uzay.kept', {'track': name})
-        : context.t('layout.uzay.first', {'track': name, 'count': context.number(track.plays)});
-    final episode = _picked == null ? episodeOf(_period.name, _offset, DateTime.now()) : null;
-    return UzayCrawl(
-      play: '${_period.name}:$_offset:${_picked?.start}',
-      episode: episode == null ? null : context.t('layout.uzay.episode', {'number': roman(episode)}),
-      title: name.toUpperCase(),
-      text: '${context.t('layout.uzay.crawl', {
-        'plays': context.number(summary.plays),
-        'tracks': context.number(summary.tracks),
-        'artist': artist.title,
-        'count': context.number(artist.plays),
-      })} $last',
-    );
   }
 
   /// Names the High fantasy layout's map after the period, once this frame is built

@@ -89,7 +89,7 @@ const _hours = [10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 19, 29, 28, 10, 33, 81, 68,
 const _days = [24, 48, 4, 32, 47, 1, 20, 12, 15, 41, 54, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
 /// The statistics' top in a layout at the phone's width: tiles, the number one, a list, the days and the hours
-Widget _page(Widget Function(Widget child) dress, Color peak, Color mid, {bool crawl = false}) {
+Widget _page(Widget Function(Widget child) dress, Color peak, Color mid) {
   final rows = [
     const Ranked('a', 'Glass Harbor', 'Velvet Static', 15, 45),
     const Ranked('b', 'Ember Lines', 'Northern Arcs', 14, 44),
@@ -100,15 +100,6 @@ Widget _page(Widget Function(Widget child) dress, Color peak, Color mid, {bool c
       builder: (context) => ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          if (crawl) ...[
-            const UzayCrawl(
-              play: 'month:0',
-              episode: 'BÖLÜM XII',
-              title: 'SLOW ORBIT',
-              text: '378 kez çaldın ve 165 farklı şarkı yörüngene girdi. Kestrel Bay 41 çalmayla galaksinin en parlak yıldızı oldu. Slow Orbit 5 sıra tırmanıp bir numaraya yerleşti.',
-            ),
-            const SizedBox(height: 12),
-          ],
           Row(
             children: [
               Expanded(child: StatTile.count(label: 'Çalma', count: 378, format: (v) => '$v', note: '▼ %3  önceki aya göre')),
@@ -197,7 +188,7 @@ void main() {
       final book = FantaziColors.from(mood, brightness);
       fantaziPlaces.value = const ['Aralık Denizi', 'Kestrel Bay Dağları', 'Velvet Static Ormanı', 'Northern Arcs Gölü', 'Juniper Lane Kıyısı'];
       final page = layout == 'uzay'
-          ? _page((child) => UzayPage(colors: space, child: child), space.bracket, space.holo, crawl: true)
+          ? _page((child) => UzayPage(colors: space, child: child), space.bracket, space.holo)
           : layout == 'fantazi'
           ? _page((child) => FantaziPage(colors: book, child: child), book.tint, book.seal2)
           : layout == 'pixel'

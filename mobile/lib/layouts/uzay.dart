@@ -1,12 +1,11 @@
 /// The Space opera layout (canvas "destan temaları", Uzay operası), as the desktop app's layouts/uzay.css and
-/// uzay.tsx: the opening of a space saga. The period's summary crawls away in yellow into the stars after a jump to
-/// light speed, panels carry targeting brackets in the page's color, the number one song floats over a hologram
+/// uzay.tsx: the opening of a space saga. Panels carry targeting brackets in the page's color, the number one song floats over a hologram
 /// projector and the artist is a ringed planet, bars are blades of light in each row's colors, the days a dark
 /// targeting display and the hours a radar scope locked on the busiest hour. In the dark the page is space, in the
-/// light a white ship's corridor with the crawl seen through a window.
+/// light a white ship's corridor.
 ///
 /// Everything heavy is drawn once: the ground as a picture the screen caches, the glows as faint wider shapes
-/// without any blur, the crawl's box alone repainting while it moves.
+/// without any blur.
 library;
 
 import 'dart:math' as math;
@@ -19,7 +18,7 @@ import '../theme/palette.dart';
 const crawlFont = 'NewsCycle';
 const techFont = 'Oxanium';
 
-/// The crawl's yellow and the hologram's blue on the screens, the same in both themes
+/// The peaks' yellow and the screens' colors, the same in both themes
 const crawlYellow = Color(0xFFF0CF3A);
 const screenBlack = Color(0xFF03050A);
 const screenText = Color(0xFFE2EEFB);
@@ -97,7 +96,7 @@ class UzayColors extends ThemeExtension<UzayColors> {
   UzayColors lerp(UzayColors? other, double t) => t < 0.5 || other == null ? this : other;
 }
 
-/// The page's theme in the layout: steel panels, the crawl's letters
+/// The page's theme in the layout: steel panels, a newspaper grotesque's letters
 ThemeData uzayTheme(ThemeData base, UzayColors s) {
   final palette = base.extension<Palette>()!;
   return base.copyWith(
@@ -217,11 +216,11 @@ class _GroundPainter extends CustomPainter {
   bool shouldRepaint(_GroundPainter old) => old.s != s;
 }
 
-/// The crawl's and the screens' letters
+/// The screens' letters
 TextStyle tech({double size = 12, Color? color, FontWeight weight = FontWeight.w600, double spacing = 0}) =>
     TextStyle(fontFamily: techFont, fontSize: size, fontWeight: weight, color: color, letterSpacing: size * spacing);
 
-/// Capitals in the crawl's letters, spaced out, for labels and titles
+/// Spaced out capitals for labels and titles
 TextStyle caps({double size = 10.5, Color? color, double spacing = 0.16}) => TextStyle(
   fontFamily: crawlFont,
   fontSize: size,
@@ -587,205 +586,9 @@ class _RingPainter extends CustomPainter {
   bool shouldRepaint(_RingPainter old) => old.holo != holo || old.front != front;
 }
 
-/// The episode a period is: its month's number, its week of the year or its year, none for all time or picked days
-int? episodeOf(String period, int offset, DateTime today) {
-  if (period == 'month') return DateTime(today.year, today.month - offset).month;
-  if (period == 'year') return today.year - offset;
-  if (period != 'week') return null;
-  final day = DateTime.utc(today.year, today.month, today.day - 7 * offset);
-  // The ISO week: the one holding that week's Thursday
-  final thursday = day.add(Duration(days: 4 - day.weekday));
-  final first = DateTime.utc(thursday.year);
-  return (thursday.difference(first).inDays / 7).floor() + 1;
-}
-
-/// A song's name without its edition note, for the crawl ("Sad But True - Remastered 2021" → "Sad But True")
+/// A song's name without its edition note, for the High fantasy layout's map ("Sad But True - Remastered 2021" → "Sad But True")
 String shortTitle(String title) =>
     title.replaceFirst(RegExp(r'\s+-\s+((\d{4}\s+)?Remaster(ed)?|Live|Mono|Radio Edit|Single Version)\b.*$', caseSensitive: false), '');
-
-/// The period's summary crawling away into the stars: the episode, the number one song as its title and what the
-/// period's numbers say. A new [play] jumps to light speed and crawls in again; only this box repaints meanwhile.
-class UzayCrawl extends StatefulWidget {
-  final String play;
-  final String? episode;
-  final String title;
-  final String text;
-
-  const UzayCrawl({super.key, required this.play, required this.episode, required this.title, required this.text});
-
-  @override
-  State<UzayCrawl> createState() => _UzayCrawlState();
-}
-
-class _UzayCrawlState extends State<UzayCrawl> with SingleTickerProviderStateMixin {
-  // The jump takes the first 0.8 s, the crawl the rest
-  late final _run = AnimationController(vsync: this, duration: const Duration(milliseconds: 5800));
-  static const _jump = 0.8 / 5.8;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
-  }
-
-  void _start() {
-    if (!mounted) return;
-    if (MediaQuery.of(context).disableAnimations) {
-      _run.value = 1;
-    } else {
-      _run.forward(from: 0);
-    }
-  }
-
-  @override
-  void didUpdateWidget(UzayCrawl old) {
-    super.didUpdateWidget(old);
-    if (old.play != widget.play) _start();
-  }
-
-  @override
-  void dispose() {
-    _run.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = UzayColors.of(context)!;
-    final box = ClipRRect(
-      borderRadius: BorderRadius.circular(s.dark ? 0 : 20),
-      child: SizedBox(
-        height: 196,
-        child: Stack(
-          children: [
-            Positioned.fill(child: CustomPaint(painter: _SkyPainter(_run, s.bracket))),
-            Positioned.fill(
-              child: LayoutBuilder(
-                builder: (context, constraints) => AnimatedBuilder(
-                  animation: _run,
-                  builder: (context, child) {
-                    final t = ((_run.value - _jump) / (1 - _jump)).clamp(0.0, 1.0);
-                    final rise = Curves.easeOutCubic.transform(t);
-                    return Transform(
-                      alignment: Alignment.bottomCenter,
-                      transform: Matrix4.identity()
-                        ..setEntry(3, 2, 0.0045)
-                        ..rotateX(0.5),
-                      child: Transform.translate(offset: Offset(0, (1 - rise) * 260), child: child),
-                    );
-                  },
-                  child: Align(
-                    alignment: Alignment.bottomCenter,
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: SizedBox(
-                        width: constraints.maxWidth * 0.86,
-                        child: DefaultTextStyle(
-                          style: const TextStyle(fontFamily: crawlFont, fontWeight: FontWeight.w700, fontSize: 14.5, height: 1.38, color: crawlYellow),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (widget.episode case final episode?) Text(episode, style: const TextStyle(fontSize: 12, letterSpacing: 1.7)),
-                              Padding(
-                                padding: const EdgeInsets.only(top: 3, bottom: 9),
-                                child: Text(widget.title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 25, height: 1.05, letterSpacing: 2)),
-                              ),
-                              Text(widget.text, textAlign: TextAlign.justify),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            // The words fade into the distance: the sky's own black over their far end, no mask
-            const Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              height: 52,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [_voidColor, Color(0x0004060B)],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-    return RepaintBoundary(
-      child: s.dark
-          ? box
-          : DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(26),
-                border: Border.all(color: const Color(0xFFFAFBFC), width: 5),
-                boxShadow: const [BoxShadow(color: Color(0xFFBCC4CE), spreadRadius: 1), BoxShadow(color: Color(0x29283C5A), blurRadius: 18, offset: Offset(0, 8))],
-              ),
-              child: box,
-            ),
-    );
-  }
-}
-
-/// The crawl's sky: black with a glow of the page's color at the top right and stars, stretched into streaks from the
-/// middle during the jump
-class _SkyPainter extends CustomPainter {
-  final Animation<double> run;
-  final Color glow;
-
-  _SkyPainter(this.run, this.glow) : super(repaint: run);
-
-  static List<(Offset, double, double, Color)>? _kept;
-  static Size? _keptFor;
-
-  double get _stretch {
-    final t = run.value / _UzayCrawlState._jump;
-    if (!run.isAnimating || t >= 1) return 0;
-    return t < 0.54 ? 1.1 * math.pow(t / 0.54, 2) : 1.1 * math.pow(1 - (t - 0.54) / 0.46, 2);
-  }
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    canvas.drawRect(rect, Paint()..color = _voidColor);
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = RadialGradient(
-          center: const Alignment(0.76, -1),
-          radius: 1.1,
-          colors: [glow.withValues(alpha: 0.26), glow.withValues(alpha: 0)],
-        ).createShader(rect),
-    );
-    if (_keptFor != size) {
-      _kept = _stars(size, 5, 1300);
-      _keptFor = size;
-    }
-    final stretch = _stretch;
-    final middle = Offset(size.width / 2, size.height * 0.45);
-    final paint = Paint()..strokeCap = StrokeCap.round;
-    for (final (at, r, a, color) in _kept!) {
-      paint.color = color.withValues(alpha: a);
-      if (stretch == 0) {
-        canvas.drawCircle(at, r, paint);
-      } else {
-        paint.strokeWidth = r * 1.3;
-        canvas.drawLine(at, at + (at - middle) * stretch, paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_SkyPainter old) => old.glow != glow || old.run != run;
-}
 
 /// The days' screen: the targeting display's black with its faint lines, under the columns
 class TargetingScreen extends StatelessWidget {
