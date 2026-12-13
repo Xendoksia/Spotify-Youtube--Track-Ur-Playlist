@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../data/artwork.dart';
+import '../layouts/pixel.dart';
 import '../theme/palette.dart';
 
 /// A cover or artist photo found on Deezer; the name's first letter until it comes, or when there is none
@@ -132,6 +133,26 @@ class _ArtworkImageState extends State<ArtworkImage> {
         style: TextStyle(color: palette.muted, fontWeight: FontWeight.w600, fontSize: widget.size * 0.4),
       ),
     );
+    final pixel = PixelColors.of(context);
+    if (pixel != null && _url != null) {
+      // The Pixel layout's picture: decoded a few pixels a side and drawn back up without smoothing
+      final cells = pixelCells(widget.size);
+      final tiny = Image(
+        image: ResizeImage(CachedNetworkImageProvider(_url!), width: cells, height: cells),
+        fit: BoxFit.fill,
+        filterQuality: FilterQuality.none,
+        gaplessPlayback: true,
+        errorBuilder: (_, _, _) => placeholder,
+      );
+      final shaped = widget.round
+          ? CustomPaint(
+              foregroundPainter: PixelRing(cells, pixel.edge),
+              child: ClipPath(clipper: PixelCircle(cells), child: tiny),
+            )
+          : PixelFrame(width: widget.size >= 70 ? pixelBlock : 2, child: tiny);
+      final box = SizedBox.square(dimension: widget.size, child: shaped);
+      return widget.hero == null ? box : Hero(tag: widget.hero!, child: box);
+    }
     // Decoded at full size (Deezer's are 500 px) for small and big alike, so the big one is already in memory
     final image = _url == null
         ? placeholder

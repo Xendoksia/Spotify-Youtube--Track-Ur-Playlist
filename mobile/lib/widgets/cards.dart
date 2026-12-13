@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/mood.dart';
 import '../data/stats.dart';
 import '../l10n/strings.dart';
+import '../layouts/pixel.dart';
 import '../theme/palette.dart';
 import 'format.dart';
 import 'sparkline.dart';
@@ -17,6 +18,7 @@ class SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (PixelColors.of(context) != null) return PixelSection(title: title, trailing: trailing, child: child);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -70,13 +72,18 @@ class StatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600);
+    final pixel = PixelColors.of(context) != null;
+    final share = pixel && note != null ? previousShare(note!) : null;
     return Card(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: TextStyle(color: Palette.of(context).muted, fontSize: 13)),
+            Text(
+              pixel ? label.toUpperCase() : label,
+              style: TextStyle(color: Palette.of(context).muted, fontSize: pixel ? 11 : 13, letterSpacing: pixel ? 0.5 : null),
+            ),
             const SizedBox(height: 4),
             if (count == null)
               // One line in every tile, a long date shrinking to fit instead of wrapping and growing its tile
@@ -96,9 +103,11 @@ class StatTile extends StatelessWidget {
                   child: Text(format!(shown.round()), style: style, maxLines: 1, softWrap: false),
                 ),
               ),
+            if (share != null) PixelMeter(share: share),
             if (note != null) ...[
               const SizedBox(height: 2),
-              Text(note!, style: TextStyle(color: Palette.of(context).muted, fontSize: 12)),
+              Text(pixel ? note!.toUpperCase() : note!,
+                  style: TextStyle(color: Palette.of(context).muted, fontSize: pixel ? 10 : 12)),
             ],
             if (trend != null) Sparkline(points: trend!),
           ],
@@ -127,6 +136,7 @@ class ShareBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (PixelColors.of(context) != null) return PixelBar(share: share, colors: colors ?? (color, color));
     return ClipRRect(
       borderRadius: BorderRadius.circular(height / 2),
       child: TweenAnimationBuilder<double>(
@@ -378,7 +388,10 @@ class ChangePill extends StatelessWidget {
       height: 18,
       constraints: const BoxConstraints(minWidth: 24),
       padding: EdgeInsets.symmetric(horizontal: icon == null ? 6 : 5),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(9)),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(PixelColors.of(context) == null ? 9 : 0),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
@@ -441,8 +454,8 @@ class HeroCard extends StatelessWidget {
     final mood = MoodColor.of(context);
     return Card(
       clipBehavior: Clip.antiAlias,
-      // The edge takes the color of the number one's cover
-      shape: mood == null
+      // The edge takes the color of the number one's cover, in a layout its own edge
+      shape: mood == null || PixelColors.of(context) != null
           ? null
           : RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),

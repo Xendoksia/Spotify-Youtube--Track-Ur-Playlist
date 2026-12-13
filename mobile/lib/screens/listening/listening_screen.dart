@@ -4,6 +4,7 @@ import '../../data/errors.dart';
 import '../../data/artwork.dart';
 import '../../data/models.dart';
 import '../../data/mood.dart';
+import '../../layouts/area.dart';
 import '../../data/stats.dart';
 import '../../l10n/strings.dart';
 import '../../state/app_controller.dart';
@@ -163,7 +164,7 @@ class _ListeningScreenState extends State<ListeningScreen> {
           ),
         );
         // The page's accents glide to the new number one's color; a soft wash of it comes down from the top
-        return MoodWash(mood: _mood, child: list);
+        return LayoutWash(mood: _mood, child: list);
       },
     );
   }

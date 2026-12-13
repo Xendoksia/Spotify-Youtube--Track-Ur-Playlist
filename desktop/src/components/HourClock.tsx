@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useTexts } from "../i18n";
 import { Bucket } from "./ColumnChart";
+import { usePageLayout } from "../layouts";
+import { PixelClock } from "../layouts/pixel";
 
 const SIZE = 260;
 const CENTER = SIZE / 2;
@@ -20,8 +22,10 @@ function slice(r0: number, r1: number, a0: number, a1: number): string {
 export default function HourClock({ buckets, empty }: { buckets: Bucket[]; empty: string }) {
   const { t } = useTexts();
   const [hovered, setHovered] = useState<number | null>(null);
+  const layout = usePageLayout();
   const most = Math.max(...buckets.map((bucket) => bucket.value), 0);
   if (!most) return <p className="empty chart-empty">{empty}</p>;
+  if (layout === "pixel") return <PixelClock values={buckets.map((bucket) => bucket.value)} peakLabel={t("stats.clock.peak")} />;
   const peak = buckets.findIndex((bucket) => bucket.value === most);
   const shown = hovered ?? peak;
   // The tooltip's two lines: the hour ("21:00 – 22:00") and its plays

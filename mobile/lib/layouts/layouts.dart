@@ -10,7 +10,7 @@ const layoutIds = [
 ];
 
 /// Built already
-const readyLayouts = {classicLayout};
+const readyLayouts = {classicLayout, 'pixel'};
 
 /// The synced setting, as on the desktop app
 const layoutSetting = 'LAYOUT';

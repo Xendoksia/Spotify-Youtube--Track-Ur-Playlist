@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { imageUrl } from "../api";
+import { usePageLayout } from "../layouts";
+import { PixelPicture } from "../layouts/pixel";
 
 /** A cover or artist photo from the backend, which looks missing ones up on Deezer; the initial without one.
  * `eager` loads at once and shows without fading in, for a picture already in the cache that moves itself.
@@ -10,6 +12,7 @@ export default function Picture({ src, alt, round = false, className = "", eager
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [second, setSecond] = useState(false);
+  const layout = usePageLayout();
   useEffect(() => {
     setFailed(false);
     setLoaded(false);
@@ -17,6 +20,10 @@ export default function Picture({ src, alt, round = false, className = "", eager
   }, [src]);
   const shape = `picture ${round ? "round" : ""} ${className}`;
   if (failed) return <span className={`${shape} placeholder`}>{alt.trim().charAt(0).toUpperCase()}</span>;
+  if (layout === "pixel" && src) {
+    return <PixelPicture src={second && fallback ? fallback : src} round={round} className={className}
+                         big={/hero|large|detail/.test(className)} />;
+  }
   return (
     <img
       className={`${shape}${loaded && !eager ? " loaded" : ""}`}

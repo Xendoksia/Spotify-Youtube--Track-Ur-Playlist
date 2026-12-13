@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../data/artwork.dart';
 import '../../data/models.dart';
 import '../../data/mood.dart';
+import '../../layouts/area.dart';
 import '../../data/stats.dart';
 import '../../l10n/strings.dart';
 import '../../state/data_store.dart';
@@ -104,7 +105,7 @@ class _DetailScreenState extends State<DetailScreen> {
     final detail = Detail.of(plays);
     const gap = SizedBox(height: 12);
     // The whole page in the color of its picture, as the statistics take their number one's
-    return MoodWash(
+    return LayoutWash(
       mood: _mood,
       reach: 0.7,
       child: Scaffold(

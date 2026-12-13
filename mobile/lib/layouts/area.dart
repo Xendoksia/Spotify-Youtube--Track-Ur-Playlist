@@ -1,0 +1,56 @@
+/// The pages a layout dresses: the statistics and the detail pages, as the desktop app's LayoutArea. Each takes
+/// its wash in the chosen layout, Classic's MoodWash or a layout's own ground and theme.
+library;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+
+import '../data/mood.dart';
+import '../state/app_controller.dart';
+import 'layouts.dart';
+import 'pixel.dart';
+
+/// The layout of the page a part is on, for the parts a layout draws in its own way: Classic outside the pages a
+/// layout dresses
+class LayoutArea extends InheritedWidget {
+  final String layout;
+
+  const LayoutArea({super.key, required this.layout, required super.child});
+
+  static String of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<LayoutArea>()?.layout ?? classicLayout;
+
+  @override
+  bool updateShouldNotify(LayoutArea old) => old.layout != layout;
+}
+
+/// A page's wash in the layout chosen in the settings (AppController.shownLayout)
+class LayoutWash extends StatelessWidget {
+  final ValueListenable<Mood?> mood;
+  final Widget child;
+
+  /// How far down Classic's wash reaches, as a share of the page
+  final double reach;
+
+  const LayoutWash({super.key, required this.mood, required this.child, this.reach = 0.6});
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = AppScope.of(context).shownLayout;
+    final page = LayoutArea(layout: layout, child: child);
+    if (layout != 'pixel') return MoodWash(mood: mood, reach: reach, child: page);
+    final brightness = Theme.of(context).brightness;
+    return ValueListenableBuilder<Mood?>(
+      valueListenable: mood,
+      child: RepaintBoundary(child: page),
+      builder: (context, mood, child) {
+        final colors = PixelColors.from(mood, brightness);
+        // The accents in the layout's lightness for the page's color
+        return MoodColor(
+          color: colors.peak,
+          child: PixelPage(colors: colors, child: child!),
+        );
+      },
+    );
+  }
+}

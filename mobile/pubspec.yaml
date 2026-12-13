@@ -100,6 +100,14 @@ flutter:
     - family: Playfair Display
       fonts:
         - asset: assets/fonts/PlayfairDisplay.ttf
+    # The Pixel layout's letters (layouts/pixel.dart), cut down to Latin and Turkish letters
+    - family: PixelifySans
+      fonts:
+        - asset: assets/fonts/PixelifySans-400.ttf
+        - asset: assets/fonts/PixelifySans-600.ttf
+          weight: 600
+        - asset: assets/fonts/PixelifySans-700.ttf
+          weight: 700
     - family: Courier Prime
       fonts:
         - asset: assets/fonts/CourierPrime-Regular.ttf

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../data/mood.dart';
 import '../l10n/strings.dart';
+import '../layouts/pixel.dart';
 import '../theme/palette.dart';
 import 'format.dart';
 
@@ -70,6 +71,7 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
     final shown = _touched ?? peak;
     final color = MoodColor.of(context) ?? palette.chart;
     final text = Theme.of(context).colorScheme.onSurface;
+    final pixel = PixelColors.of(context);
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 260),
@@ -98,14 +100,23 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                     Positioned.fill(
                       child: RepaintBoundary(
                         child: CustomPaint(
-                          painter: _ClockPainter(
-                            hours: hours,
-                            most: most,
-                            shown: shown,
-                            color: color,
-                            grid: palette.border,
-                            opened: _opened,
-                          ),
+                          painter: pixel != null
+                              ? PixelClockPainter(
+                                  hours: hours,
+                                  shown: shown,
+                                  peak: color,
+                                  mid: pixel.mid,
+                                  dim: pixel.dim,
+                                  rim: pixel.edge,
+                                )
+                              : _ClockPainter(
+                                  hours: hours,
+                                  most: most,
+                                  shown: shown,
+                                  color: color,
+                                  grid: palette.border,
+                                  opened: _opened,
+                                ),
                         ),
                       ),
                     ),
@@ -115,9 +126,13 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                           math.sin(hour / 24 * 2 * math.pi) * 0.94,
                           -math.cos(hour / 24 * 2 * math.pi) * 0.94,
                         ),
-                        child: Text(
-                          hour.toString().padLeft(2, '0'),
-                          style: TextStyle(fontSize: 11, color: palette.muted),
+                        child: Container(
+                          color: pixel?.surface,
+                          padding: pixel == null ? null : const EdgeInsets.symmetric(horizontal: 3),
+                          child: Text(
+                            hour.toString().padLeft(2, '0'),
+                            style: TextStyle(fontSize: 11, color: pixel?.ink ?? palette.muted),
+                          ),
                         ),
                       ),
                     Column(

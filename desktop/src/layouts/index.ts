@@ -3,7 +3,8 @@
  * data-layout. The Classic layout alone takes a backdrop (data-backdrop). The phone keeps the same list
  * (layouts/layouts.dart). */
 
-import { useSyncExternalStore } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
+import "./pixel.css";
 
 export const CLASSIC = "klasik";
 
@@ -44,7 +45,17 @@ function subscribe(changed: () => void) {
   return () => window.removeEventListener(CHANGED, changed);
 }
 
-/** The layout the window shows, for the parts a layout draws in its own way */
+/** The layout the window shows */
 export function useLayout(): string {
   return useSyncExternalStore(subscribe, () => root.dataset.layout ?? CLASSIC);
+}
+
+/** Set round the pages a layout dresses: the statistics, the detail pages and the top lists (not the summaries,
+ * Discover or the mini player) */
+export const LayoutArea = createContext(false);
+
+/** The layout of the page a part is on, for the parts a layout draws in its own way: Classic outside LayoutArea */
+export function usePageLayout(): string {
+  const layout = useLayout();
+  return useContext(LayoutArea) ? layout : CLASSIC;
 }

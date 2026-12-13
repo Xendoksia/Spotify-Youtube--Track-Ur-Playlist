@@ -1,6 +1,8 @@
 import { useTexts } from "../i18n";
 import { useCountUp } from "./motion";
 import Sparkline, { TrendPoint } from "./Sparkline";
+import { usePageLayout } from "../layouts";
+import { PixelMeter, previousShare } from "../layouts/pixel";
 
 export interface TileData {
   name: string;
@@ -17,6 +19,8 @@ export interface TileData {
 export default function Tile({ tile }: { tile: TileData }) {
   const { number, duration } = useTexts();
   const shown = useCountUp(tile.kind === "text" ? 0 : tile.value);
+  const layout = usePageLayout();
+  const share = layout === "pixel" && tile.delta ? previousShare(tile.delta.text, tile.delta.kind) : null;
   const value = tile.kind === "text" ? tile.text
     : tile.kind === "duration" ? (tile.value ? duration(shown) : tile.text) : number(shown);
   return (
@@ -25,6 +29,7 @@ export default function Tile({ tile }: { tile: TileData }) {
       <span className={`tile-value${tile.kind === "text" ? " text" : ""}`} title={tile.kind === "text" ? tile.text : undefined}>
         {value}
       </span>
+      {share !== null && <PixelMeter share={share} label={tile.delta?.text ?? ""} />}
       {tile.delta !== undefined && (
         <span className={`tile-delta delta-${tile.delta?.kind ?? "none"}`}>{tile.delta?.text ?? " "}</span>
       )}

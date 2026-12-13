@@ -11,6 +11,7 @@ import Collages from "./Collages";
 import TopList, { ListVisit } from "./TopList";
 import Wrapped from "./Wrapped";
 import { refreshTitleColor } from "../titleColor";
+import { LayoutArea } from "../layouts";
 
 /** A page asked for from outside the section (the mini player, Discover); n tells two asks for the same page
  * apart. back returns to the section it was asked from once its pages are closed */
@@ -138,11 +139,13 @@ export default function Listening({ request }: { request: OpenRequest | null }) 
   return (
     <OpenDetailContext.Provider value={openDetail}>
       {visit && (
-        <div className={`page stats-page detail-page${detailMood ? " has-mood" : ""}`} style={moodStyle(detailMood)}>
-          <DetailToolbar title={detailTitle} canForward={index < visits.length - 1}
-                         onBack={() => step(-1)} onForward={() => step(1)} onClose={closeDetail} />
-          <Detail key={`${visit.column}:${visit.key}`} visit={visit} onLoaded={detailLoaded} />
-        </div>
+        <LayoutArea.Provider value>
+          <div className={`page stats-page detail-page${detailMood ? " has-mood" : ""}`} style={moodStyle(detailMood)}>
+            <DetailToolbar title={detailTitle} canForward={index < visits.length - 1}
+                           onBack={() => step(-1)} onForward={() => step(1)} onClose={closeDetail} />
+            <Detail key={`${visit.column}:${visit.key}`} visit={visit} onLoaded={detailLoaded} />
+          </div>
+        </LayoutArea.Provider>
       )}
       {/* A page opened from the summary shows over it, and closing the page returns to the summary */}
       {summary !== null && <div hidden={visit !== null}><Wrapped id={summary} active={visit === null} onClose={closeSummary} onSeen={summarySeen} /></div>}
@@ -150,12 +153,14 @@ export default function Listening({ request }: { request: OpenRequest | null }) 
         <div hidden={visit !== null}>
           {list.kind === "collage"
             ? <Collages visit={list} onClose={closeList} />
-            : <TopList visit={list} onClose={closeList} />}
+            : <LayoutArea.Provider value><TopList visit={list} onClose={closeList} /></LayoutArea.Provider>}
         </div>
       )}
       {/* Both tabs are kept while hidden, so they come back as they were left */}
-      <Overview hidden={layer} openSummary={openSummary} inboxVersion={inboxVersion}
-                openList={openList} />
+      <LayoutArea.Provider value>
+        <Overview hidden={layer} openSummary={openSummary} inboxVersion={inboxVersion}
+                  openList={openList} />
+      </LayoutArea.Provider>
     </OpenDetailContext.Provider>
   );
 }

@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/mood.dart';
 import '../../data/stats.dart';
+import '../../layouts/pixel.dart';
 import '../../theme/palette.dart';
 import '../../widgets/format.dart';
 import 'genre_cards.dart' show otherColor;
@@ -131,6 +134,7 @@ class ListeningChart extends StatelessWidget {
     final numbered = values && buckets.length <= 12;
     const small = false;
     final stacked = previous != null;
+    final pixel = PixelColors.of(context) != null;
     const height = 180.0;
     // The plot's height under the day labels, and the room its tallest label needs over the bars
     const plot = height - 26;
@@ -147,18 +151,33 @@ class ListeningChart extends StatelessWidget {
           final radius = look
               ? const BorderRadius.vertical(top: Radius.circular(4), bottom: Radius.circular(2))
               : const BorderRadius.vertical(top: Radius.circular(3));
+          final maxY = !look
+              ? top
+              : most == 0
+              ? 1.0
+              : numbered
+              ? most / (1 - room / plot)
+              : most.toDouble();
+          // The Pixel layout's columns as stacks of blocks 6 px high, 2 apart
+          final unit = maxY * 8 / plot;
+          BarChartRodData rod(double toY, Color color) => !pixel
+              ? BarChartRodData(toY: toY, color: color, width: width, borderRadius: radius)
+              : BarChartRodData(
+                  toY: toY,
+                  color: Colors.transparent,
+                  width: width,
+                  borderRadius: BorderRadius.zero,
+                  rodStackItems: [
+                    for (var from = 0.0; from < toY; from += unit)
+                      BarChartRodStackItem(from, math.min(from + unit * 0.75, toY), color),
+                  ],
+                );
           return BarChart(
             duration: changeDuration,
             curve: changeCurve,
             BarChartData(
               alignment: BarChartAlignment.spaceAround,
-              maxY: !look
-                  ? top
-                  : most == 0
-                  ? 1
-                  : numbered
-                  ? most / (1 - room / plot)
-                  : most.toDouble(),
+              maxY: maxY,
               borderData: FlBorderData(show: false),
               gridData: look
                   ? const FlGridData(show: false)
@@ -233,19 +252,8 @@ class ListeningChart extends StatelessWidget {
                         // A month's day shows only its own number, so it stands over its own bar
                         : [!small && previousValue(index) > _value(bucket) ? 0 : 1],
                     barRods: [
-                      if (previous != null)
-                        BarChartRodData(
-                          toY: previousValue(index).toDouble(),
-                          color: other,
-                          width: width,
-                          borderRadius: radius,
-                        ),
-                      BarChartRodData(
-                        toY: _value(bucket).toDouble(),
-                        color: bars,
-                        width: width,
-                        borderRadius: radius,
-                      ),
+                      if (previous != null) rod(previousValue(index).toDouble(), other),
+                      rod(_value(bucket).toDouble(), bars),
                     ],
                   ),
               ],
