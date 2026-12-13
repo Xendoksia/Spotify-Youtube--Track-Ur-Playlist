@@ -5,6 +5,7 @@ import '../../data/artwork.dart';
 import '../../data/models.dart';
 import '../../data/mood.dart';
 import '../../layouts/area.dart';
+import '../../layouts/bilet.dart';
 import '../../layouts/kaset.dart';
 import '../../data/stats.dart';
 import '../../l10n/strings.dart';
@@ -167,7 +168,12 @@ class _ListeningScreenState extends State<ListeningScreen> {
         // The page's accents glide to the new number one's color; a soft wash of it comes down from the top
         // The Cassette layout's number one cassette winds on as far as the period has gone
         final progress = _picked != null ? null : periodProgress(_period, _offset, DateTime.now());
-        return LayoutWash(mood: _mood, child: KasetProgress(progress: progress, child: list));
+        // The Ticket layout prints the period on its number ones' tickets
+        final title = _cardPeriod(context, _picked ?? periodRange(_period, _offset, DateTime.now()));
+        return LayoutWash(
+          mood: _mood,
+          child: KasetProgress(progress: progress, child: BiletPeriod(title: title, child: list)),
+        );
       },
     );
   }
@@ -338,6 +344,7 @@ class _ListeningScreenState extends State<ListeningScreen> {
                         SectionCard(
                           title: context.t('stats.top_tracks'),
                           side: context.t('layout.kaset.side_a'),
+                          meta: 'No 2–${tracks.length}',
                           child: Column(
                             children: [
                               RankedList(
@@ -370,6 +377,7 @@ class _ListeningScreenState extends State<ListeningScreen> {
                         SectionCard(
                           title: context.t('stats.top_artists'),
                           side: context.t('layout.kaset.side_b'),
+                          meta: 'No 2–${artists.length}',
                           child: Column(
                             children: [
                               RankedList(

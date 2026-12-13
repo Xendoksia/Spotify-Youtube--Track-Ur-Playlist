@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/mood.dart';
 import '../../data/stats.dart';
+import '../../layouts/bilet.dart';
 import '../../layouts/hifi.dart';
 import '../../layouts/kaset.dart';
 import '../../layouts/pixel.dart';
@@ -139,6 +140,7 @@ class ListeningChart extends StatelessWidget {
     final pixel = PixelColors.of(context) != null;
     final kaset = KasetColors.of(context) != null;
     final hifi = HifiColors.of(context);
+    final bilet = BiletColors.of(context) != null;
     const height = 180.0;
     // The plot's height under the day labels, and the room its tallest label needs over the bars
     const plot = height - 26;
@@ -187,7 +189,20 @@ class ListeningChart extends StatelessWidget {
                     ],
                   ),
                 );
-          BarChartRodData rod(double toY, Color color) => hifi != null
+          // The Ticket layout's columns as a roll of tickets, torn every 10 px
+          final ticket = maxY * 10 / plot;
+          BarChartRodData rod(double toY, Color color) => bilet
+              ? BarChartRodData(
+                  toY: toY,
+                  color: Colors.transparent,
+                  width: width,
+                  borderRadius: BorderRadius.zero,
+                  rodStackItems: [
+                    for (var from = 0.0; from < toY; from += ticket)
+                      BarChartRodStackItem(from, math.min(from + ticket * 0.9, toY), color),
+                  ],
+                )
+              : hifi != null
               ? BarChartRodData(
                   toY: toY,
                   color: Colors.transparent,

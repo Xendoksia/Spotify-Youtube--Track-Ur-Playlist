@@ -78,7 +78,7 @@ export default function BarList({ rows, empty, round = false, column }: {
 
 /** A row's listening time: the last part of its detail's first line ("12 plays · 41 min"), none without one. The
  * lines after it say other things, such as when a discovery was first played. */
-function runningTime(detail: string): string {
+export function runningTime(detail: string): string {
   const parts = detail.split("\n")[0].split("·");
   return parts.length > 1 ? parts[parts.length - 1].trim() : "";
 }

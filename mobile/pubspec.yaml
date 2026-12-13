@@ -116,6 +116,21 @@ flutter:
       fonts:
         - asset: assets/fonts/SairaExtraCondensed-700.ttf
           weight: 700
+    # The Ticket layout's slab numbers, condensed print and serial numbers (layouts/bilet.dart)
+    - family: AlfaSlabOne
+      fonts:
+        - asset: assets/fonts/AlfaSlabOne-400.ttf
+    - family: BarlowCondensed
+      fonts:
+        - asset: assets/fonts/BarlowCondensed-500.ttf
+          weight: 500
+        - asset: assets/fonts/BarlowCondensed-600.ttf
+          weight: 600
+        - asset: assets/fonts/BarlowCondensed-700.ttf
+          weight: 700
+    - family: MartianMono
+      fonts:
+        - asset: assets/fonts/MartianMono-400.ttf
     # The Hi-Fi layout's display letters and engraved labels (layouts/hifi.dart)
     - family: Doto
       fonts:

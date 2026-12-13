@@ -10,6 +10,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:playlist_tracker/data/mood.dart';
 import 'package:playlist_tracker/data/repository.dart';
 import 'package:playlist_tracker/data/stats.dart';
+import 'package:playlist_tracker/layouts/bilet.dart';
 import 'package:playlist_tracker/layouts/hifi.dart';
 import 'package:playlist_tracker/layouts/kaset.dart';
 import 'package:playlist_tracker/layouts/pixel.dart';
@@ -39,6 +40,17 @@ Future<void> _loadFonts() async {
   final engrave = FontLoader(engraveFont)
     ..addFont(Future.value(ByteData.sublistView(File('assets/fonts/Michroma-400.ttf').readAsBytesSync())));
   await engrave.load();
+  for (final (family, files) in [
+    (slabFont, ['AlfaSlabOne-400']),
+    (condFont, ['BarlowCondensed-500', 'BarlowCondensed-600', 'BarlowCondensed-700']),
+    (serialFont, ['MartianMono-400']),
+  ]) {
+    final loader = FontLoader(family);
+    for (final file in files) {
+      loader.addFont(Future.value(ByteData.sublistView(File('assets/fonts/$file.ttf').readAsBytesSync())));
+    }
+    await loader.load();
+  }
 }
 
 const _hours = [10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 19, 29, 28, 10, 33, 81, 68, 39, 5, 33, 15, 5];
@@ -92,6 +104,7 @@ Widget _page(Widget Function(Widget child) dress, Color peak, Color mid) {
           SectionCard(
             title: 'Diğer favori şarkılar',
             side: 'A tarafı',
+            meta: 'No 2–4',
             child: RankedList(rows: rows, firstRank: 2, colors: (peak, mid)),
           ),
           const SizedBox(height: 12),
@@ -118,7 +131,7 @@ void main() {
     await _loadFonts();
   });
 
-  for (final (layout, brightness) in [for (final l in ['pixel', 'kaset', 'hifi']) for (final b in Brightness.values) (l, b)]) {
+  for (final (layout, brightness) in [for (final l in ['pixel', 'kaset', 'hifi', 'bilet']) for (final b in Brightness.values) (l, b)]) {
     testWidgets('the $layout layout draws the statistics on a phone (${brightness.name})', (tester) async {
       SharedPreferences.setMockInitialValues({'LANGUAGE': 'tr'});
       final controller = AppController(Repository());
@@ -130,8 +143,14 @@ void main() {
       final pixel = PixelColors.from(mood, brightness);
       final kaset = KasetColors.from(mood, brightness);
       final hifi = HifiColors.from(mood, brightness);
+      final bilet = BiletColors.from(mood, brightness);
       final page = layout == 'pixel'
           ? _page((child) => PixelPage(colors: pixel, child: child), pixel.peak, pixel.mid)
+          : layout == 'bilet'
+          ? BiletPeriod(
+              title: '1–31 Aralık 2026',
+              child: _page((child) => BiletPage(colors: bilet, child: child), bilet.mood, bilet.mood2),
+            )
           : layout == 'hifi'
           ? _page((child) => HifiPage(colors: hifi, child: child), hifi.mood, hifi.mood2)
           : KasetProgress(

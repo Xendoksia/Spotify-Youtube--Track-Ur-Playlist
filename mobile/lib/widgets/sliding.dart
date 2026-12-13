@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../layouts/bilet.dart';
 import '../layouts/hifi.dart';
 import '../layouts/kaset.dart';
 import '../layouts/pixel.dart';
@@ -208,6 +209,8 @@ class SlidingNavigationBar extends StatelessWidget {
     final kaset = layout == 'kaset';
     // The Hi-Fi layout engraves it
     final hifi = layout == 'hifi';
+    // The Ticket layout prints it in condensed capitals
+    final bilet = layout == 'bilet';
     final pixelEdge = Color.lerp(theme.colorScheme.onSurface, color ?? palette.chart, 0.35)!;
     return SafeArea(
       top: false,
@@ -266,13 +269,13 @@ class SlidingNavigationBar extends StatelessWidget {
                             if (i == selected) ...[
                               const SizedBox(width: 8),
                               Text(
-                                hifi ? item.label.toUpperCase() : item.label,
+                                hifi || bilet ? item.label.toUpperCase() : item.label,
                                 maxLines: 1,
                                 style: TextStyle(
-                                  fontFamily: pixel ? pixelFont : kaset ? handFont : hifi ? engraveFont : null,
-                                  fontSize: kaset ? 16 : hifi ? 10 : 14,
-                                  letterSpacing: hifi ? 1 : null,
-                                  fontWeight: kaset || hifi ? FontWeight.w400 : FontWeight.w600,
+                                  fontFamily: pixel ? pixelFont : kaset ? handFont : hifi ? engraveFont : bilet ? condFont : null,
+                                  fontSize: kaset || bilet ? 16 : hifi ? 10 : 14,
+                                  letterSpacing: hifi || bilet ? 1 : null,
+                                  fontWeight: kaset || hifi ? FontWeight.w400 : bilet ? FontWeight.w700 : FontWeight.w600,
                                   color: theme.colorScheme.onSurface,
                                 ),
                               ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/mood.dart';
 import '../data/stats.dart';
 import '../l10n/strings.dart';
+import '../layouts/bilet.dart';
 import '../layouts/hifi.dart';
 import '../layouts/kaset.dart';
 import '../layouts/pixel.dart';
@@ -19,13 +20,17 @@ class SectionCard extends StatelessWidget {
   /// The side of the tape a list is on in the Cassette layout ("A tarafı"), shown only there
   final String? side;
 
-  const SectionCard({super.key, required this.title, required this.child, this.trailing, this.side});
+  /// The numbers a list's tickets run through in the Ticket layout ("No 2–10"), shown only there
+  final String? meta;
+
+  const SectionCard({super.key, required this.title, required this.child, this.trailing, this.side, this.meta});
 
   @override
   Widget build(BuildContext context) {
     if (PixelColors.of(context) != null) return PixelSection(title: title, trailing: trailing, child: child);
     if (KasetColors.of(context) != null) return KasetSection(title: title, side: side, trailing: trailing, child: child);
     if (HifiColors.of(context) != null) return HifiSection(title: title, trailing: trailing, child: child);
+    if (BiletColors.of(context) != null) return BiletSection(title: title, meta: meta, trailing: trailing, child: child);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -86,6 +91,7 @@ class StatTile extends StatelessWidget {
     final pixel = PixelColors.of(context) != null;
     final share = pixel && note != null ? previousShare(note!) : null;
     if (HifiColors.of(context) case final hifi?) return _hifi(context, hifi);
+    if (BiletColors.of(context) case final bilet?) return _bilet(context, bilet);
     final content = Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Column(
@@ -137,6 +143,39 @@ class StatTile extends StatelessWidget {
 }
 
 extension on StatTile {
+  /// The Ticket layout's tile: a small ticket, its number the serial on its stub
+  Widget _bilet(BuildContext context, BiletColors b) {
+    final style = TextStyle(fontFamily: slabFont, fontSize: 22, height: 1.15, color: b.ink);
+    Widget shown(String text) => FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(text, style: style, maxLines: 1, softWrap: false),
+        );
+    final serial = 'No ${((count ?? 0) % 10000).toString().padLeft(4, '0')}';
+    return SmallTicket(
+      serial: serial,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: printed(context)),
+            if (count == null)
+              shown(value)
+            else
+              TweenAnimationBuilder<double>(
+                tween: Tween(end: count!.toDouble()),
+                duration: changeDuration,
+                curve: changeCurve,
+                builder: (context, value, _) => shown(format!(value.round())),
+              ),
+            if (note != null) Text(note!, style: TextStyle(color: b.muted, fontSize: 13)),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// The Hi-Fi layout's tile: an engraved label, the number on a display glass and the change with a small LED
   Widget _hifi(BuildContext context, HifiColors f) {
     Widget display(String text) => HifiDisplay(text: text);
@@ -200,6 +239,7 @@ class ShareBar extends StatelessWidget {
     if (PixelColors.of(context) != null) return PixelBar(share: share, colors: colors ?? (color, color));
     if (KasetColors.of(context) != null) return KasetBar(share: share, color: colors?.$1 ?? color);
     if (HifiColors.of(context) case final hifi?) return HifiLadder(share: share, colors: colors ?? (color, hifi.mood2));
+    if (BiletColors.of(context) != null) return BiletBar(share: share, colors: colors ?? (color, color));
     return ClipRRect(
       borderRadius: BorderRadius.circular(height / 2),
       child: TweenAnimationBuilder<double>(
@@ -272,8 +312,22 @@ class RankedList extends StatelessWidget {
     final palette = Palette.of(context);
     final kaset = KasetColors.of(context);
     final hifi = HifiColors.of(context);
+    final bilet = BiletColors.of(context);
     final most = rows.isEmpty ? 1 : rows.first.plays;
     final row = rows[index];
+    // The Ticket layout tears its rows apart along perforated lines
+    if (bilet != null && index < rows.length - 1) {
+      return CustomPaint(
+        key: ValueKey(row.key),
+        foregroundPainter: BottomPerforation(bilet.perf),
+        child: _row(context, row, index, palette, kaset, hifi, bilet, most),
+      );
+    }
+    return _row(context, row, index, palette, kaset, hifi, bilet, most);
+  }
+
+  Widget _row(BuildContext context, Ranked row, int index, Palette palette, KasetColors? kaset, HifiColors? hifi,
+      BiletColors? bilet, int most) {
     return InkWell(
       key: ValueKey(row.key),
       onTap: onTap == null ? null : () => onTap!(row),
@@ -289,7 +343,9 @@ class RankedList extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (hifi != null)
+                  if (bilet != null)
+                    Text('${index + firstRank}', style: TextStyle(fontFamily: slabFont, fontSize: 17, color: bilet.ink))
+                  else if (hifi != null)
                     Text((index + firstRank).toString().padLeft(2, '0'),
                         style: TextStyle(fontFamily: dotFont, fontWeight: FontWeight.w800, fontSize: 15, color: hifi.text))
                   else if (kaset != null)
@@ -533,6 +589,30 @@ class HeroCard extends StatelessWidget {
     this.second = 0,
   });
 
+  /// The number one in the Ticket layout: a whole ticket with the fields of plays, time and rank
+  Widget _bilet(BuildContext context) {
+    final parts = detail.split('·');
+    return Card(
+      shape: const StubNotchBorder(stub: 64, notch: 9),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Ticket(
+          caption: caption,
+          title: title,
+          subtitle: subtitle,
+          picture: image,
+          rankLabel: context.t('layout.bilet.rank'),
+          fields: [
+            (context.t('layout.bilet.plays'), Text('${plays ?? ''}')),
+            (context.t('layout.bilet.time'), Text(parts.length > 1 ? parts.last.trim() : '–')),
+            (context.t('layout.bilet.rank'), change == null ? const Text('–') : Align(alignment: Alignment.centerLeft, child: ChangePill(change: change!))),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// The number one in the Hi-Fi layout: a VU meter whose needle is at its plays and whose red zone starts at the
   /// second's, the title on the display glass under it
   Widget _hifi(BuildContext context, HifiColors f) => Card(
@@ -637,6 +717,7 @@ class HeroCard extends StatelessWidget {
     final mood = MoodColor.of(context);
     if (KasetColors.of(context) case final k?) return _kaset(context, k);
     if (HifiColors.of(context) case final f? when plays != null) return _hifi(context, f);
+    if (BiletColors.of(context) != null && plays != null) return _bilet(context);
     return Card(
       clipBehavior: Clip.antiAlias,
       // The edge takes the color of the number one's cover, in a layout its own edge

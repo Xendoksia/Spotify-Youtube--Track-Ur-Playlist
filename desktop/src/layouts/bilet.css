@@ -1,0 +1,492 @@
+/* The Ticket layout (canvas "düzen temaları"): concert tickets printed on stock in the page's color. Tiles are small
+ * tickets with a stub, cards are notched at their sides and torn along perforations, the lists are separated by
+ * perforated lines and the days are a roll of tickets. Its tickets and stamp are drawn in bilet.tsx. */
+
+@font-face {
+  font-family: "Alfa Slab One";
+  src: url("../fonts/AlfaSlabOne-400.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("../fonts/BarlowCondensed-500.ttf") format("truetype");
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("../fonts/BarlowCondensed-600.ttf") format("truetype");
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("../fonts/BarlowCondensed-700.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Martian Mono";
+  src: url("../fonts/MartianMono-400.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+[data-layout="bilet"] :is(.stats-page, .layout-page) {
+  --bh: var(--mood-h, 230);
+  --stock: oklch(0.955 0.035 var(--bh));
+  --stock-2: oklch(0.9 0.055 var(--bh));
+  --ink: oklch(0.27 0.08 var(--bh));
+  --ink-2: oklch(0.48 0.14 var(--bh));
+  --perf: oklch(0.72 0.05 var(--bh));
+  --slab: "Alfa Slab One", Rockwell, serif;
+  --cond: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --serial: "Martian Mono", ui-monospace, monospace;
+  --mood-l: 0.52;
+  --text: var(--ink);
+  --muted: oklch(0.44 0.06 var(--bh));
+  --surface: var(--stock);
+  --raised: var(--stock-2);
+  --border: transparent;
+  --bg: oklch(0.85 0.02 var(--bh));
+  --grid: var(--perf);
+  --hover: color-mix(in srgb, var(--stock-2) 60%, transparent);
+  --series-other: var(--perf);
+  --added: oklch(0.5 0.15 150);
+  --removed: oklch(0.52 0.19 25);
+  --shadow: none;
+  --wash-corner: var(--bg);
+  font-family: var(--cond);
+  font-size: 15.5px;
+  background-image: none;
+  background-color: var(--bg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-layout="bilet"] :is(.stats-page, .layout-page) {
+    --stock: oklch(0.31 0.075 var(--bh));
+    --stock-2: oklch(0.26 0.065 var(--bh));
+    --ink: oklch(0.95 0.03 var(--bh));
+    --ink-2: oklch(0.82 0.12 var(--bh));
+    --perf: oklch(0.45 0.07 var(--bh));
+    --bg: #121316;
+    --muted: oklch(0.8 0.05 var(--bh));
+    --added: oklch(0.8 0.15 150);
+    --removed: oklch(0.75 0.16 25);
+    --mood-l: 0.66;
+  }
+}
+
+:root[data-theme="dark"][data-layout="bilet"] :is(.stats-page, .layout-page) {
+  --stock: oklch(0.31 0.075 var(--bh));
+  --stock-2: oklch(0.26 0.065 var(--bh));
+  --ink: oklch(0.95 0.03 var(--bh));
+  --ink-2: oklch(0.82 0.12 var(--bh));
+  --perf: oklch(0.45 0.07 var(--bh));
+  --bg: #121316;
+  --muted: oklch(0.8 0.05 var(--bh));
+  --added: oklch(0.8 0.15 150);
+  --removed: oklch(0.75 0.16 25);
+  --mood-l: 0.66;
+}
+
+[data-layout="bilet"] :is(.stats-page, .layout-page) .toolbar.stuck {
+  background-image: none;
+  background-color: var(--bg);
+}
+
+[data-layout="bilet"] :is(.stats-page, .layout-page) :is(.backdrop-clip, .backdrop-vinyl, .hero-backdrop) {
+  display: none !important;
+}
+
+/* Paper casts a soft shadow, cut out with its notches */
+[data-layout="bilet"] :is(.stats-page, .layout-page) :is(.tiles, .pair, .overview > .card, .detail-grid) {
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.12)) drop-shadow(0 6px 8px rgb(0 0 0 / 0.12));
+}
+
+[data-layout="bilet"] :is(.stats-page, .layout-page) :is(.tile, .card, .hero) {
+  border: 0;
+  border-radius: 7px;
+  background: var(--stock);
+  box-shadow: none;
+}
+
+/* The period choice as dashed boxes, the chosen one printed */
+[data-layout="bilet"] :is(.stats-page, .layout-page) .segmented {
+  gap: 4px;
+  padding: 0;
+  background: none;
+}
+
+[data-layout="bilet"] :is(.stats-page, .layout-page) .segmented button {
+  padding: 3px 10px;
+  border: 1.5px dashed var(--perf);
+  border-radius: 3px;
+  color: var(--text);
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 13.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+[data-layout="bilet"] :is(.stats-page, .layout-page) .segmented button.selected {
+  border: 1.5px solid var(--ink);
+  background: var(--ink);
+  color: var(--stock);
+}
+
+/* A tile as a small ticket: notches at the stub's tear line, the serial number down the stub */
+[data-layout="bilet"] :is(.stats-page, .layout-page) .tile {
+  --stub: 50px;
+  --cut: calc(100% - var(--stub));
+  flex-direction: row;
+  gap: 0;
+  padding: 0;
+  mask: radial-gradient(circle 7px at var(--cut) 0, #0000 96%, #000), radial-gradient(circle 7px at var(--cut) 100%, #0000 96%, #000);
+  mask-composite: intersect;
+}
+
+.b-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 10px 8px 10px 12px;
+}
+
+.b-stub {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--stub, 50px);
+  background: var(--stock-2);
+}
+
+/* The perforation along the tear line */
+.b-stub::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  background: radial-gradient(circle, var(--bg) 1.4px, #0000 1.8px) 0 0 / 2px 7px repeat-y;
+}
+
+.b-serial {
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+  color: var(--ink-2);
+  font: 400 10px var(--serial);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+[data-layout="bilet"] :is(.stats-page, .layout-page) :is(.tile-label, .hero-caption, .card-title, .column-label, .legend, .list-more) {
+  font-family: var(--cond);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+[data-layout="bilet"] :is(.stats-page, .layout-page) .tile-label {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+[data-layout="bilet"] :is(.stats-page, .layout-page) .tile-value {
+  font-family: var(--slab);
+  font-weight: 400;
+  font-size: 26px;
+  line-height: 1.15;
+}
+
+[data-layout="bilet"] :is(.stats-page, .layout-page) .tile-delta {
+  font-size: 13px;
+}
+
+/* A number one as a whole ticket (bilet.tsx Ticket) */
+[data-layout="bilet"] :is(.stats-page, .layout-page) .hero.ticket-hero {
+  --stub: 64px;
+  --cut: calc(100% - 64px);
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  mask: radial-gradient(circle 9px at var(--cut) 0, #0000 96%, #000), radial-gradient(circle 9px at var(--cut) 100%, #0000 96%, #000);
+  mask-composite: intersect;
+}
+
+.ticket-hero .b-stub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+}
+
+.b-rank {
+  color: var(--ink);
+  font: 38px/1 var(--slab);
+}
+
+.b-rank small {
+  display: block;
+  color: var(--muted);
+  font: 700 9px var(--cond);
+  letter-spacing: 0.14em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.b-code {
+  width: 34px;
+  height: 92px;
+  fill: var(--ink);
+}
+
+.b-hole {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--bg);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.4);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .b-hole {
+    animation: b-punch 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) 0.3s both;
+  }
+}
+
+@keyframes b-punch {
+  from {
+    scale: 0;
+  }
+}
+
+.b-main.ticket {
+  gap: 8px;
+  padding: 12px 14px;
+}
+
+.b-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding-bottom: 5px;
+  border-bottom: 1.5px solid var(--ink);
+}
+
+.ticket-hero .hero-caption {
+  color: var(--ink-2);
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
+}
+
+.b-no {
+  overflow: hidden;
+  color: var(--muted);
+  font: 400 9px var(--serial);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.b-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ticket-hero .hero-picture {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: 3px;
+}
+
+.ticket-hero .hero-picture.round {
+  border-radius: 50%;
+}
+
+.ticket-hero .hero-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ticket-hero .hero-title {
+  font: 400 20px/1.1 var(--slab);
+  text-transform: uppercase;
+}
+
+.ticket-hero .hero-subtitle {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.b-fields {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+}
+
+.b-fields > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 3px 9px 4px;
+}
+
+.b-fields > div + div {
+  border-left: 1.5px solid var(--ink);
+}
+
+.b-fields small {
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.b-fields b {
+  font: 400 16px var(--slab);
+  white-space: nowrap;
+}
+
+.b-fields .change {
+  padding: 0;
+  background: none;
+  font: 400 16px var(--slab);
+}
+
+/* Cards notched at the line under their title, the title torn off along perforations */
+[data-layout="bilet"] :is(.stats-page, .layout-page) .card {
+  --ny: 46px;
+  mask: radial-gradient(circle 9px at 0 var(--ny), #0000 96%, #000), radial-gradient(circle 9px at 100% var(--ny), #0000 96%, #000);
+  mask-composite: intersect;
+}
+
+[data-layout="bilet"] :is(.stats-page, .layout-page) .card-title {
+  margin-inline: -16px;
+  padding: 0 16px 10px;
+  background: radial-gradient(circle, var(--bg) 1.6px, #0000 2px) 0 100% / 8px 4px repeat-x;
+  font-size: 13.5px;
+  letter-spacing: 0.12em;
+}
+
+[data-layout="bilet"] :is(.stats-page, .layout-page) .card-title .icon {
+  color: var(--ink-2);
+}
+
+.card-meta {
+  display: none;
+}
+
+[data-layout="bilet"] :is(.stats-page, .layout-page) .card-meta {
+  display: inline;
+  margin-left: auto;
+  color: var(--muted);
+  font: 400 9.5px var(--serial);
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+/* The lists' rows separated by perforated lines, their bars thin strips */
+[data-layout="bilet"] :is(.stats-page, .layout-page) .bar-list {
+  gap: 0;
+}
+
+[data-layout="bilet"] :is(.stats-page, .layout-page) .bar-row {
+  padding-block: 7px;
+  border-radius: 0;
+  background: radial-gradient(circle, var(--perf) 1px, #0000 1.4px) 0 100% / 6px 3px repeat-x;
+}
+
+[data-layout="bilet"] :is(.stats-page, .layout-page) .bar-row:last-child {
+  background: none;
+}
+
+[data-layout="bilet"] :is(.stats-page, .layout-page) .rank {
+  color: var(--ink);
+  font: 17px var(--slab);
+}
+
+[data-layout="bilet"] :is(.stats-page, .layout-page) .bar-picture:not(.round) {
+  border-radius: 3px;
+}
+
+[data-layout="bilet"] :is(.stats-page, .layout-page) .bar-title {
+  font-weight: 600;
+  font-size: 16px;
+}
+
+[data-layout="bilet"] :is(.stats-page, .layout-page) .bar-track,
+[data-layout="bilet"] :is(.stats-page, .layout-page) .bar-fill {
+  height: 4px;
+  border-radius: 0;
+}
+
+[data-layout="bilet"] :is(.stats-page, .layout-page) .bar-value {
+  font: 400 17px var(--slab);
+}
+
+[data-layout="bilet"] :is(.stats-page, .layout-page) .change {
+  border-radius: 2px;
+  font-family: var(--serial);
+  font-size: 10px;
+}
+
+/* The days as a roll of tickets, torn every ten pixels */
+[data-layout="bilet"] :is(.stats-page, .layout-page) :is(.column-fill, .column:hover .column-fill) {
+  border-radius: 2px 2px 0 0;
+  background: repeating-linear-gradient(to top, var(--mood) 0 9px, var(--stock) 9px 10px);
+}
+
+[data-layout="bilet"] :is(.stats-page, .layout-page) :is(.column-fill.previous, .column:hover .column-fill.previous) {
+  background: repeating-linear-gradient(to top, var(--perf) 0 9px, var(--stock) 9px 10px);
+}
+
+[data-layout="bilet"] :is(.stats-page, .layout-page) .column-label {
+  font: 400 9.5px var(--serial);
+  letter-spacing: 0;
+}
+
+/* The hours as a rubber stamp (bilet.tsx TicketStamp) */
+.b-stampsvg {
+  display: block;
+  width: 100%;
+  max-width: 250px;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.b-stampsvg .st { fill: none; stroke: var(--ink-2); }
+.b-stampsvg .sl { fill: var(--ink-2); }
+.b-stampsvg .rt { font: 700 12.5px var(--cond); letter-spacing: 0.18em; fill: var(--ink-2); }
+.b-stampsvg .c1 { font: 34px var(--slab); fill: var(--ink-2); text-anchor: middle; }
+.b-stampsvg .c2 { font: 700 9px var(--cond); letter-spacing: 0.16em; fill: var(--ink-2); text-anchor: middle; }
+
+/* The navigation printed in condensed capitals */
+[data-layout="bilet"] .sidebar .label {
+  font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}

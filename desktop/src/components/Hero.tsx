@@ -4,6 +4,8 @@ import Picture from "./Picture";
 import { usePageLayout } from "../layouts";
 import { Cassette, CassetteCard } from "../layouts/kaset";
 import { HifiMeter } from "../layouts/hifi";
+import { Ticket } from "../layouts/bilet";
+import { runningTime } from "./BarList";
 import { useTexts } from "../i18n";
 
 export interface HeroData {
@@ -35,6 +37,17 @@ export default function Hero({ data, caption, empty, round, large = false, onCli
 }) {
   const layout = usePageLayout();
   const { t } = useTexts();
+  if (data && layout === "bilet" && !large && data.plays !== undefined) {
+    // A whole ticket with a stub
+    return (
+      <section className={`hero ticket-hero${round ? " round" : ""}${onClick ? " clickable" : ""}`} onClick={onClick}>
+        <Ticket caption={data.caption} title={data.title} subtitle={data.subtitle} plays={String(data.plays)}
+                time={runningTime(data.detail)}
+                picture={<Picture src={data.image} alt={data.title} round={round} className="hero-picture" />}
+                change={data.change ? <Change change={data.change} /> : null} />
+      </section>
+    );
+  }
   if (data && layout === "hifi" && !large && data.plays !== undefined) {
     // A VU meter whose needle is at the number one's plays, its red zone from the second's, and the title on the
     // display glass under it

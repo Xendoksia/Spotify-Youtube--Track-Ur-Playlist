@@ -4,6 +4,7 @@ import Sparkline, { TrendPoint } from "./Sparkline";
 import { usePageLayout } from "../layouts";
 import { PixelMeter, previousShare } from "../layouts/pixel";
 import { HifiDisplay } from "../layouts/hifi";
+import { TicketStub } from "../layouts/bilet";
 
 export interface TileData {
   name: string;
@@ -24,8 +25,8 @@ export default function Tile({ tile }: { tile: TileData }) {
   const share = layout === "pixel" && tile.delta ? previousShare(tile.delta.text, tile.delta.kind) : null;
   const value = tile.kind === "text" ? tile.text
     : tile.kind === "duration" ? (tile.value ? duration(shown) : tile.text) : number(shown);
-  return (
-    <section className="tile">
+  const body = (
+    <>
       <span className="tile-label">{tile.label}</span>
       {layout === "hifi" ? (
         // The Hi-Fi layout shows the number on a display glass
@@ -40,6 +41,16 @@ export default function Tile({ tile }: { tile: TileData }) {
         <span className={`tile-delta delta-${tile.delta?.kind ?? "none"}`}>{tile.delta?.text ?? " "}</span>
       )}
       {tile.trend && <Sparkline points={tile.trend} />}
-    </section>
+    </>
   );
+  // The Ticket layout's tile is a small ticket, its number as the serial on its stub
+  if (layout === "bilet") {
+    return (
+      <section className="tile">
+        <div className="b-main">{body}</div>
+        <TicketStub serial={`No ${String(Math.round(tile.kind === "text" ? 0 : tile.value) % 10000).padStart(4, "0")}`} />
+      </section>
+    );
+  }
+  return <section className="tile">{body}</section>;
 }

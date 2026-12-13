@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../data/mood.dart';
 import '../l10n/strings.dart';
+import '../layouts/bilet.dart';
 import '../layouts/hifi.dart';
 import '../layouts/kaset.dart';
 import '../layouts/pixel.dart';
@@ -76,6 +77,7 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
     final pixel = PixelColors.of(context);
     final kaset = KasetColors.of(context);
     final hifi = HifiColors.of(context);
+    final bilet = BiletColors.of(context);
     final clock = Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 260),
@@ -104,7 +106,19 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                     Positioned.fill(
                       child: RepaintBoundary(
                         child: CustomPaint(
-                          painter: hifi != null
+                          painter: bilet != null
+                              ? StampPainter(
+                                  hours: hours,
+                                  shown: shown,
+                                  ink: bilet.ink2,
+                                  rim: '${context.t('layout.bilet.stamp')} • ${context.t('stats.clock.peak')} '
+                                          '${shown.toString().padLeft(2, '0')}:00 • '
+                                          '${context.t('layout.bilet.stamp_plays', {'count': context.number(hours[shown])})} • '
+                                      .toUpperCase(),
+                                  label: (_touched == null ? context.t('stats.clock.peak') : context.plays(hours[shown]))
+                                      .toUpperCase(),
+                                )
+                              : hifi != null
                               ? KnobPainter(hours: hours, shown: shown, f: hifi, color: hifi.mood, color2: hifi.mood2)
                               : kaset != null
                               ? ReelPainter(hours: hours, shown: shown, k: kaset, color: color)
@@ -134,6 +148,7 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                           child: CustomPaint(painter: ReelTeethPainter(ink: kaset.ink, turn: _opened)),
                         ),
                       ),
+                    if (bilet == null)
                     for (final hour in [0, 6, 12, 18])
                       Align(
                         alignment: Alignment(
@@ -152,7 +167,7 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                         ),
                       ),
                     // The Hi-Fi layout's knob sits in the middle, its hour on the display under it
-                    if (hifi == null) Column(
+                    if (hifi == null && bilet == null) Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
