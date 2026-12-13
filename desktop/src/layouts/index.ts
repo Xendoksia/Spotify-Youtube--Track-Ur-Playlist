@@ -12,6 +12,8 @@ import "./jukebox.css";
 import "./fanzin.css";
 import "./pano.css";
 import "./yama.css";
+import "./tele.css";
+import "./caz.css";
 
 export const CLASSIC = "klasik";
 

@@ -10,6 +10,8 @@ import { JukeboxSun } from "../layouts/jukebox";
 import { ZineClock } from "../layouts/fanzin";
 import { BoardHours } from "../layouts/pano";
 import { PatchClock } from "../layouts/yama";
+import { TeleHours } from "../layouts/tele";
+import { JazzClock } from "../layouts/caz";
 
 const SIZE = 260;
 const CENTER = SIZE / 2;
@@ -33,6 +35,8 @@ export default function HourClock({ buckets, empty }: { buckets: Bucket[]; empty
   const most = Math.max(...buckets.map((bucket) => bucket.value), 0);
   if (!most) return <p className="empty chart-empty">{empty}</p>;
   if (layout === "pixel") return <PixelClock values={buckets.map((bucket) => bucket.value)} peakLabel={t("stats.clock.peak")} />;
+  if (layout === "tele") return <TeleHours values={buckets.map((bucket) => bucket.value)} peakLabel={t("stats.clock.peak")} />;
+  if (layout === "caz") return <JazzClock values={buckets.map((bucket) => bucket.value)} peakLabel={t("stats.clock.peak")} />;
   if (layout === "pano") return <BoardHours values={buckets.map((bucket) => bucket.value)} peakLabel={t("stats.clock.peak")} />;
   if (layout === "yama") return <PatchClock values={buckets.map((bucket) => bucket.value)} />;
   if (layout === "fanzin") return <ZineClock values={buckets.map((bucket) => bucket.value)} />;

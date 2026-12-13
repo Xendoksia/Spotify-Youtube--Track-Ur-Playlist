@@ -5,12 +5,14 @@ import 'package:flutter/material.dart';
 import '../data/mood.dart';
 import '../l10n/strings.dart';
 import '../layouts/bilet.dart';
+import '../layouts/caz.dart';
 import '../layouts/fanzin.dart';
 import '../layouts/hifi.dart';
 import '../layouts/jukebox.dart';
 import '../layouts/kaset.dart';
 import '../layouts/pano.dart';
 import '../layouts/pixel.dart';
+import '../layouts/tele.dart';
 import '../layouts/yama.dart';
 import '../theme/palette.dart';
 import 'format.dart';
@@ -85,6 +87,17 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
     final jukebox = JukeboxColors.of(context);
     final zine = FanzinColors.of(context);
     final yama = YamaColors.of(context);
+    // Teletext cannot draw a circle: its hours are 24 columns of blocks, a column tapped written out under them
+    if (TeleColors.of(context) != null) {
+      return TeleHours(
+        hours: hours,
+        shown: shown,
+        summary: '${_touched == null ? context.t('stats.clock.peak') : ''} ${shown.toString().padLeft(2, '0')}:00  '
+            '${context.plays(hours[shown])}'.trim(),
+        onTouch: (hour) => setState(() => _touched = hour == _touched ? null : hour),
+      );
+    }
+    final jazz = CazColors.of(context);
     // The Board layout's hours are a grid of cells, a cell tapped shown under it
     if (PanoColors.of(context) != null) {
       return BoardHours(
@@ -123,7 +136,9 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                     Positioned.fill(
                       child: RepaintBoundary(
                         child: CustomPaint(
-                          painter: yama != null
+                          painter: jazz != null
+                              ? JazzClockPainter(hours: hours, shown: shown, z: jazz)
+                              : yama != null
                               ? PatchClockPainter(hours: hours, shown: shown, y: yama)
                               : zine != null
                               ? ZineClockPainter(hours: hours, shown: shown, z: zine)
@@ -202,7 +217,7 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                           '${shown.toString().padLeft(2, '0')}:00',
                           style: TextStyle(
                             fontSize: jukebox != null ? 15 : kaset != null ? 19 : 22,
-                            fontFamily: jukebox != null ? heavyFont : yama != null ? varsityFont : null,
+                            fontFamily: jukebox != null ? heavyFont : yama != null ? varsityFont : jazz != null ? tallFont : null,
                             fontWeight: kaset != null || jukebox != null ? FontWeight.w400 : FontWeight.w600,
                             color: jukebox != null ? const Color(0xFF23262C) : text,
                             fontFeatures: const [FontFeature.tabularFigures()],

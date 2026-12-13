@@ -22,6 +22,7 @@ import { useWashUnder } from "../wash";
 import { ListVisit } from "./TopList";
 import { PeriodProgressContext, periodProgress } from "../layouts/kaset";
 import { PeriodTitleContext } from "../layouts/bilet";
+import { CatalogContext, catalogOf } from "../layouts/caz";
 import {
   Collage, Discoveries, Diversity, Genres, GenresData, GenreShift, Milestones, MusicAge, SectionsData, Streak, YearAgo,
 } from "./Sections";
@@ -193,6 +194,7 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
       {data && (
         <PeriodProgressContext.Provider value={periodProgress(period, offset)}>
         <PeriodTitleContext.Provider value={data.title}>
+        <CatalogContext.Provider value={catalogOf(period, offset)}>
         <div className="overview">
           <div className="tiles">
             {data.tiles.map((tile) => <Tile key={tile.name} tile={tile} />)}
@@ -253,6 +255,7 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
           )}
           <Recent />
         </div>
+        </CatalogContext.Provider>
         </PeriodTitleContext.Provider>
         </PeriodProgressContext.Provider>
       )}

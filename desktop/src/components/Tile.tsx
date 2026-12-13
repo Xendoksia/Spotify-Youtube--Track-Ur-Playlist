@@ -30,7 +30,10 @@ export default function Tile({ tile }: { tile: TileData }) {
   const body = (
     <>
       <span className="tile-label">{layout === "fanzin" ? <CutWords text={tile.label} /> : tile.label}</span>
-      {layout === "pano" ? (
+      {layout === "tele" ? (
+        // The Teletext layout's numbers in double height
+        <span className={`tile-value${tile.kind === "text" ? " text" : ""}`}><span className="tt-dh">{value}</span></span>
+      ) : layout === "pano" ? (
         // The Board layout's numbers turn on flaps, a name on one module
         <span className={`tile-value${tile.kind === "text" ? " text" : ""}`}>
           {tile.kind === "text" ? <span className="fm">{value}</span> : <Flaps text={value} />}

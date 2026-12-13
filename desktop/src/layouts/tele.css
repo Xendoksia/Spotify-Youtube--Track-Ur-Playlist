@@ -1,0 +1,298 @@
+/* The Teletext layout (canvas "düzen temaları", Teletekst): an eighties television's teletext page, the same by day
+ * and night. A black screen, eight colors, double height titles in bands of the page's nearest teletext color
+ * (--tt-m, mood.ts teletextColor), bars and columns of separated blocks, the period buttons as the remote's colored
+ * keys. The pictures stay as they are. Its hours are in tele.tsx. */
+
+@font-face {
+  font-family: "VT323";
+  src: url("../fonts/VT323-400.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+[data-layout="tele"] :is(.stats-page, .layout-page) {
+  --tt: var(--tt-m, #38ffff);
+  --text: #ffffff;
+  --muted: #38ffff;
+  --surface: #000;
+  --raised: #000;
+  --border: transparent;
+  --bg: #000;
+  --grid: #333;
+  --hover: #111;
+  --series-other: #555;
+  --added: #38ff38;
+  --removed: #ff3434;
+  --shadow: none;
+  --wash-corner: #000;
+  font-family: "VT323", "Consolas", monospace;
+  font-size: 19px;
+  background-image: none;
+  background-color: #000;
+}
+
+[data-layout="tele"] :is(.stats-page, .layout-page) .toolbar.stuck {
+  background-image: none;
+  background-color: #000;
+}
+
+[data-layout="tele"] :is(.stats-page, .layout-page) :is(.backdrop-clip, .backdrop-vinyl, .hero-backdrop) {
+  display: none !important;
+}
+
+[data-layout="tele"] :is(.stats-page, .layout-page) :is(.tile, .card, .hero) {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #000;
+  box-shadow: none;
+}
+
+[data-layout="tele"] :is(.stats-page, .layout-page) :is(.card-summary, .list-more, .legend, .column-label, .tile-delta, .change) {
+  font-family: "VT323", "Consolas", monospace;
+}
+
+/* Double height letters */
+.tt-dh {
+  display: inline-block;
+  margin-bottom: 0.9em;
+  line-height: 1;
+  transform: scaleY(1.9);
+  transform-origin: top left;
+}
+
+/* The period buttons as the remote's red, green, yellow and cyan keys */
+[data-layout="tele"] :is(.stats-page, .layout-page) .segmented {
+  gap: 0;
+  padding: 0;
+  background: none;
+}
+
+[data-layout="tele"] :is(.stats-page, .layout-page) .segmented button {
+  padding: 0 10px;
+  border-radius: 0;
+  background: none;
+  font: 19px/1.3 "VT323", monospace;
+}
+
+[data-layout="tele"] :is(.stats-page, .layout-page) .segmented button:nth-of-type(4n + 1) { --key: #ff3434; }
+[data-layout="tele"] :is(.stats-page, .layout-page) .segmented button:nth-of-type(4n + 2) { --key: #38ff38; }
+[data-layout="tele"] :is(.stats-page, .layout-page) .segmented button:nth-of-type(4n + 3) { --key: #ffff38; }
+[data-layout="tele"] :is(.stats-page, .layout-page) .segmented button:nth-of-type(4n) { --key: #38ffff; }
+
+[data-layout="tele"] :is(.stats-page, .layout-page) .segmented button {
+  color: var(--key);
+}
+
+[data-layout="tele"] :is(.stats-page, .layout-page) .segmented button.selected {
+  background: var(--key);
+  color: #000;
+}
+
+[data-layout="tele"] :is(.stats-page, .layout-page) .tile-label {
+  color: #38ffff;
+  font-size: 19px;
+}
+
+[data-layout="tele"] :is(.stats-page, .layout-page) .tile-value {
+  overflow: visible;
+  height: 50px;
+  color: var(--tt);
+  font-weight: 400;
+  font-size: 26px;
+}
+
+[data-layout="tele"] :is(.stats-page, .layout-page) .tile-delta {
+  color: #fff;
+  font-size: 17px;
+}
+
+/* A card's title in a band of the page's color */
+.tt-band {
+  display: block;
+  padding: 1px 8px 0;
+  background: var(--tt, #38ffff);
+  color: #000;
+  font-size: 19px;
+}
+
+[data-layout="tele"] :is(.stats-page, .layout-page) .card-title {
+  display: block;
+  margin: 0 0 10px;
+  padding: 1px 8px 0;
+  background: var(--tt);
+  color: #000;
+  font-weight: 400;
+  font-size: 19px;
+}
+
+[data-layout="tele"] :is(.stats-page, .layout-page) .card-title .icon {
+  display: none;
+}
+
+/* The number ones as a teletext page */
+[data-layout="tele"] :is(.stats-page, .layout-page) .hero.tele-hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px 12px;
+}
+
+.tele-hero .tt-band {
+  grid-column: 1 / -1;
+}
+
+.tele-hero .hero-picture {
+  width: 96px;
+  height: 96px;
+  border-radius: 0;
+}
+
+.tele-hero .hero-picture.round {
+  border-radius: 50%;
+}
+
+.tele-hero .hero-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tele-hero .hero-title {
+  color: #ffff38;
+  font-weight: 400;
+  font-size: 21px;
+  line-height: 1;
+}
+
+.tele-hero .hero-subtitle {
+  color: #38ffff;
+  font-size: 19px;
+}
+
+.tele-hero .hero-detail {
+  color: #fff;
+  font-size: 18px;
+}
+
+[data-layout="tele"] :is(.stats-page, .layout-page) .change {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font-weight: 400;
+  font-size: 18px;
+}
+
+[data-layout="tele"] :is(.stats-page, .layout-page) .change-long {
+  color: #fff;
+  font-size: 17px;
+}
+
+/* The rows: yellow numbers, white names, the artist and the bar in the row's own teletext color */
+[data-layout="tele"] :is(.stats-page, .layout-page) .rank {
+  color: #ffff38;
+  font-size: 19px;
+  text-align: left;
+}
+
+[data-layout="tele"] :is(.stats-page, .layout-page) .bar-picture {
+  border-radius: 0;
+}
+
+[data-layout="tele"] :is(.stats-page, .layout-page) .bar-picture.round {
+  border-radius: 50%;
+}
+
+[data-layout="tele"] :is(.stats-page, .layout-page) .bar-title {
+  color: #fff;
+  font-size: 19px;
+}
+
+[data-layout="tele"] :is(.stats-page, .layout-page) .bar-subtitle {
+  color: var(--tt-row, var(--tt));
+  font-size: 17px;
+}
+
+[data-layout="tele"] :is(.stats-page, .layout-page) .bar-track {
+  height: 9px;
+  border-radius: 0;
+  background: none;
+}
+
+[data-layout="tele"] :is(.stats-page, .layout-page) :is(.bar-fill, .bar-row:hover .bar-fill, .bar-fill.colored) {
+  height: 9px;
+  border-radius: 0;
+  background: repeating-linear-gradient(90deg, var(--tt-row, var(--tt)) 0 7px, #0000 7px 9px);
+  filter: none;
+}
+
+[data-layout="tele"] :is(.stats-page, .layout-page) .bar-value {
+  color: #38ff38;
+  font-size: 19px;
+}
+
+/* The days as columns of separated blocks */
+[data-layout="tele"] :is(.stats-page, .layout-page) :is(.column-fill, .column:hover .column-fill) {
+  border-radius: 0;
+  background: repeating-linear-gradient(to top, var(--tt) 0 5px, #0000 5px 7px);
+}
+
+[data-layout="tele"] :is(.stats-page, .layout-page) :is(.column-fill.previous, .column:hover .column-fill.previous) {
+  background: repeating-linear-gradient(to top, #555 0 5px, #0000 5px 7px);
+}
+
+[data-layout="tele"] :is(.stats-page, .layout-page) .column-label {
+  color: #fff;
+  font-size: 16px;
+}
+
+/* The hours as 24 columns of blocks (tele.tsx TeleHours) */
+.tt-hours {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 140px;
+}
+
+.tt-hours span {
+  flex: 1;
+  min-height: 5px;
+  background: repeating-linear-gradient(to top, #fff 0 5px, #0000 5px 7px);
+}
+
+.tt-hours span.pk {
+  background: repeating-linear-gradient(to top, var(--tt, #38ffff) 0 5px, #0000 5px 7px);
+}
+
+.tt-hours span.zero {
+  background: #333;
+}
+
+.tt-axis {
+  position: relative;
+  height: 20px;
+  margin-top: 3px;
+  color: #fff;
+  font-size: 16px;
+}
+
+.tt-axis span {
+  position: absolute;
+  translate: -50% 0;
+}
+
+.tt-sum {
+  margin-top: 8px;
+  color: #fff;
+}
+
+.tt-sum b {
+  color: var(--tt, #38ffff);
+  font-weight: 400;
+}
+
+/* The navigation in the teletext letters */
+[data-layout="tele"] .sidebar .label {
+  font-family: "VT323", "Consolas", monospace;
+  font-size: 19px;
+}

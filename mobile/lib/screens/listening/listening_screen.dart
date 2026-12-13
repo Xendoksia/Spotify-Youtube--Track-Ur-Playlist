@@ -6,6 +6,7 @@ import '../../data/models.dart';
 import '../../data/mood.dart';
 import '../../layouts/area.dart';
 import '../../layouts/bilet.dart';
+import '../../layouts/caz.dart';
 import '../../layouts/kaset.dart';
 import '../../data/stats.dart';
 import '../../l10n/strings.dart';
@@ -172,7 +173,13 @@ class _ListeningScreenState extends State<ListeningScreen> {
         final title = _cardPeriod(context, _picked ?? periodRange(_period, _offset, DateTime.now()));
         return LayoutWash(
           mood: _mood,
-          child: KasetProgress(progress: progress, child: BiletPeriod(title: title, child: list)),
+          child: KasetProgress(
+            progress: progress,
+            child: BiletPeriod(
+              title: title,
+              child: CazCatalog(number: catalogOf(_period, _offset, DateTime.now()), child: list),
+            ),
+          ),
         );
       },
     );
@@ -525,6 +532,8 @@ class _ListeningScreenState extends State<ListeningScreen> {
     Trend days,
     int Function(Summary) of,
   ) {
+    // Its place in the row of tiles, which the Jazz layout colors by
+    const order = ['stats.plays', 'stats.time', 'stats.tracks', 'stats.artists'];
     final change = before == null ? null : percentChange(value, before);
     String? note;
     if (change != null) {
@@ -541,6 +550,7 @@ class _ListeningScreenState extends State<ListeningScreen> {
       TrendUnit.year => 'y',
     });
     return StatTile.count(
+      place: order.indexOf(label),
       label: context.t(label),
       count: value,
       format: format,

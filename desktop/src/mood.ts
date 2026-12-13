@@ -12,10 +12,19 @@ export interface Mood {
   lift?: number;
 }
 
+/** The nearest of teletext's colors to a hue and chroma, for the Teletext layout (white for a grey) */
+export function teletextColor(hue: number, chroma: number): string {
+  if (chroma < 0.035) return "#ffffff";
+  const h = ((hue % 360) + 360) % 360;
+  return h < 45 || h >= 330 ? "#ff3434" : h < 110 ? "#ffff38" : h < 165 ? "#38ff38" : h < 250 ? "#38ffff"
+    : h < 290 ? "#5a5aff" : "#ff38ff";
+}
+
 export function moodStyle(mood: Mood | null | undefined): CSSProperties | undefined {
   if (!mood) return undefined;
   return {
     "--mood-h": mood.hue, "--mood-c": mood.chroma, "--mood-lift": mood.lift ?? 0,
+    "--tt-m": teletextColor(mood.hue, mood.chroma),
     ...(mood.hue2 != null && { "--mood-h2": mood.hue2, "--mood-c2": mood.chroma2 }),
   } as CSSProperties;
 }
@@ -28,5 +37,8 @@ export function curveStyle(palette: Mood | null | undefined): CSSProperties | un
   const second = palette.hue2 != null
     ? `oklch(calc(${light} + 0.1) ${palette.chroma2} ${palette.hue2})`
     : `oklch(calc(${light} + 0.1) ${palette.chroma} ${palette.hue + 55})`;
-  return { "--curve-1": `oklch(${light} ${palette.chroma} ${palette.hue})`, "--curve-2": second } as CSSProperties;
+  return {
+    "--curve-1": `oklch(${light} ${palette.chroma} ${palette.hue})`, "--curve-2": second,
+    "--tt-row": teletextColor(palette.hue, palette.chroma),
+  } as CSSProperties;
 }

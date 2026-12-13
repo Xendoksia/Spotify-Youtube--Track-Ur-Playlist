@@ -4,12 +4,14 @@ import '../data/mood.dart';
 import '../data/stats.dart';
 import '../l10n/strings.dart';
 import '../layouts/bilet.dart';
+import '../layouts/caz.dart';
 import '../layouts/fanzin.dart';
 import '../layouts/hifi.dart';
 import '../layouts/jukebox.dart';
 import '../layouts/kaset.dart';
 import '../layouts/pano.dart';
 import '../layouts/pixel.dart';
+import '../layouts/tele.dart';
 import '../layouts/yama.dart';
 import '../theme/palette.dart';
 import 'format.dart';
@@ -38,6 +40,8 @@ class SectionCard extends StatelessWidget {
     if (JukeboxColors.of(context) != null) return JukeboxSection(title: title, trailing: trailing, child: child);
     if (FanzinColors.of(context) != null) return FanzinSection(title: title, trailing: trailing, child: child);
     if (PanoColors.of(context) != null) return PanoSection(title: title, trailing: trailing, child: child);
+    if (TeleColors.of(context) != null) return TeleSection(title: title, trailing: trailing, child: child);
+    if (CazColors.of(context) != null) return CazSection(title: title, trailing: trailing, child: child);
     if (YamaColors.of(context) != null) return YamaSection(title: title, trailing: trailing, child: child);
     return Card(
       child: Padding(
@@ -75,10 +79,13 @@ class StatTile extends StatelessWidget {
   /// The value per day (or month) of the period, drawn as a line under it
   final List<TrendPoint>? trend;
 
-  const StatTile({super.key, required this.label, required this.value, this.note})
+  const StatTile({super.key, required this.label, required this.value, this.note, this.place = 0})
     : count = null,
       format = null,
       trend = null;
+
+  /// The tile's place in its row of tiles, which some layouts color by (the Jazz layout's blocks)
+  final int place;
 
   const StatTile.count({
     super.key,
@@ -87,6 +94,7 @@ class StatTile extends StatelessWidget {
     required this.format,
     this.note,
     this.trend,
+    this.place = 0,
   }) : value = '';
 
   @override
@@ -103,6 +111,8 @@ class StatTile extends StatelessWidget {
     if (JukeboxColors.of(context) != null) return _jukebox(context);
     if (FanzinColors.of(context) case final zine?) return _fanzin(context, zine);
     if (PanoColors.of(context) case final board?) return _pano(context, board);
+    if (TeleColors.of(context) case final tt?) return _tele(context, tt);
+    if (CazColors.of(context) case final jazz?) return _caz(context, jazz);
     if (YamaColors.of(context) case final yama?) return _yama(context, yama);
     final content = Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -155,6 +165,61 @@ class StatTile extends StatelessWidget {
 }
 
 extension on StatTile {
+  /// The Teletext layout's tile: a cyan label, the number in double height in the page's teletext color
+  Widget _tele(BuildContext context, TeleColors t) {
+    Widget shown(String text) => DoubleHeight(text, style: tele(size: 26, color: t.tt));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: tele(color: teleCyan)),
+        if (count == null)
+          shown(value)
+        else
+          TweenAnimationBuilder<double>(
+            tween: Tween(end: count!.toDouble()),
+            duration: changeDuration,
+            curve: changeCurve,
+            builder: (context, value, _) => shown(format!(value.round())),
+          ),
+        if (note != null) Text(note!, style: tele(size: 17)),
+      ],
+    );
+  }
+
+  /// The Jazz layout's tile: a block of the page's color, black, the second color or white in a frame, by its place
+  Widget _caz(BuildContext context, CazColors z) {
+    final (ground, ink, framed) = z.tile(place);
+    final style = tall(46, color: ink);
+    Widget shown(String text) => FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(text, style: style, maxLines: 1, softWrap: false),
+        );
+    return Container(
+      constraints: const BoxConstraints(minHeight: 108),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+      decoration: BoxDecoration(color: ground, border: framed ? Border.all(color: z.text, width: 3) : null),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label.toLowerCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: spaced(color: ink.withValues(alpha: 0.85))),
+          const SizedBox(height: 6),
+          if (count == null)
+            shown(value)
+          else
+            TweenAnimationBuilder<double>(
+              tween: Tween(end: count!.toDouble()),
+              duration: changeDuration,
+              curve: changeCurve,
+              builder: (context, value, _) => shown(format!(value.round())),
+            ),
+          if (note != null) Text(note!, style: TextStyle(fontSize: 11.5, color: ink.withValues(alpha: 0.85))),
+        ],
+      ),
+    );
+  }
+
   /// The Board layout's tile: a condensed label over the number on flaps that turn in when it changes
   Widget _pano(BuildContext context, PanoColors p) => Card(
         child: Padding(
@@ -378,6 +443,18 @@ class ShareBar extends StatelessWidget {
     if (HifiColors.of(context) case final hifi?) return HifiLadder(share: share, colors: colors ?? (color, hifi.mood2));
     if (BiletColors.of(context) != null) return BiletBar(share: share, colors: colors ?? (color, color));
     if (PanoColors.of(context) != null) return LampLine(share: share, colors: colors ?? (color, color));
+    if (TeleColors.of(context) != null) return BlockBar(share: share, color: nearestTeletext(colors?.$1 ?? color));
+    if (CazColors.of(context) != null) {
+      return TweenAnimationBuilder<double>(
+        tween: Tween(end: share),
+        duration: changeDuration,
+        curve: changeCurve,
+        builder: (context, share, _) => Align(
+          alignment: Alignment.centerLeft,
+          child: FractionallySizedBox(widthFactor: share.clamp(0.0, 1.0), child: Container(height: 10, color: colors?.$1 ?? color)),
+        ),
+      );
+    }
     if (YamaColors.of(context) != null) return SatinBar(share: share, color: colors?.$1 ?? color);
     return ClipRRect(
       borderRadius: BorderRadius.circular(height / 2),
@@ -533,7 +610,11 @@ class RankedList extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (PanoColors.of(context) != null)
+                  if (TeleColors.of(context) != null)
+                    Text('${index + firstRank}', style: tele(color: teleYellow))
+                  else if (CazColors.of(context) case final jazz?)
+                    Text('${index + firstRank}', style: tall(30, color: jazz.text))
+                  else if (PanoColors.of(context) != null)
                     Flaps(text: (index + firstRank).toString().padLeft(2, '0'), size: 15)
                   else if (YamaColors.of(context) case final yama?)
                     Text('${index + firstRank}', style: varsity(context, size: 15, color: yama.text))
@@ -596,6 +677,10 @@ class RankedList extends StatelessWidget {
               children: [
                 if (PanoColors.of(context) != null)
                   Flaps(text: context.number(row.plays), size: 15)
+                else if (TeleColors.of(context) != null)
+                  Text(context.plays(row.plays), style: tele(color: teleGreen))
+                else if (CazColors.of(context) != null)
+                  Text(context.number(row.plays), style: tall(26))
                 else
                   Text(context.plays(row.plays)),
                 // Plays stored without a length have none to show, as in the desktop app
@@ -828,6 +913,97 @@ class HeroCard extends StatelessWidget {
     this.plays,
     this.second = 0,
   });
+
+  /// The number one in the Teletext layout as a page: the caption in a band, the picture as it is, the title in double
+  /// height
+  Widget _tele(BuildContext context) => InkWell(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TeleBand(caption),
+            const SizedBox(height: 8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox.square(dimension: 96, child: FittedBox(child: image)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      DoubleHeight(title, style: tele(size: 21, color: teleYellow)),
+                      if (subtitle.isNotEmpty) Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: tele(color: teleCyan)),
+                      Text(detail, style: tele(size: 18)),
+                      if (change case final moved?) Padding(padding: const EdgeInsets.only(top: 4), child: ChangePill(change: moved)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+
+  /// The number one in the Jazz layout as a record sleeve: the picture as it is on a block of the page's color, a
+  /// tall title and the month's catalog number
+  Widget _caz(BuildContext context, CazColors z) => Material(
+        color: z.surface,
+        child: InkWell(
+          onTap: onTap,
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  width: 132,
+                  alignment: Alignment.center,
+                  color: round ? null : z.block,
+                  child: round
+                      ? Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Transform.translate(
+                              offset: const Offset(-10, -8),
+                              child: Container(width: 104, height: 104, decoration: BoxDecoration(color: z.block, shape: BoxShape.circle)),
+                            ),
+                            SizedBox.square(dimension: 104, child: FittedBox(child: image)),
+                          ],
+                        )
+                      : SizedBox.square(dimension: 104, child: FittedBox(child: image)),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(caption.toLowerCase(), style: spaced(color: z.muted)),
+                        const SizedBox(height: 4),
+                        Text(title.toUpperCase(), maxLines: 2, overflow: TextOverflow.ellipsis, style: tall(34, color: z.text)),
+                        if (subtitle.isNotEmpty)
+                          Text(subtitle.toLowerCase(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontWeight: FontWeight.w600, letterSpacing: 0.8, color: z.text)),
+                        Text(detail, style: TextStyle(fontSize: 13, color: z.muted)),
+                        if (change case final moved?) Padding(padding: const EdgeInsets.only(top: 4), child: ChangePill(change: moved)),
+                        Container(
+                          margin: const EdgeInsets.only(top: 6),
+                          padding: const EdgeInsets.only(top: 5),
+                          decoration: BoxDecoration(border: Border(top: BorderSide(color: z.text, width: 2))),
+                          child: Text('${CazCatalog.of(context)} · ${round ? 'B' : 'A'}1', style: spaced(color: z.muted)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
 
   /// The number one in the Board layout as the board's first line: a lamp, the picture split across its middle, the
   /// name on modules and the fields on flaps
@@ -1189,6 +1365,8 @@ class HeroCard extends StatelessWidget {
     if (JukeboxColors.of(context) case final j?) return _jukebox(context, j);
     if (FanzinColors.of(context) case final z?) return _fanzin(context, z);
     if (PanoColors.of(context) case final p? when plays != null) return _pano(context, p);
+    if (TeleColors.of(context) != null) return _tele(context);
+    if (CazColors.of(context) case final jazz?) return _caz(context, jazz);
     if (YamaColors.of(context) case final y?) return _yama(context, y);
     return Card(
       clipBehavior: Clip.antiAlias,

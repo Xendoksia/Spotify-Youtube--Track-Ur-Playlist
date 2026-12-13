@@ -9,6 +9,7 @@ import { JukeboxPicture } from "../layouts/jukebox";
 import { CircledOne } from "../layouts/fanzin";
 import { boardLines, Flaps, Module } from "../layouts/pano";
 import { RoundPatch } from "../layouts/yama";
+import { useCatalog } from "../layouts/caz";
 import { usePeriodTitle } from "../layouts/bilet";
 import { runningTime } from "./BarList";
 import { useTexts } from "../i18n";
@@ -43,6 +44,38 @@ export default function Hero({ data, caption, empty, round, large = false, onCli
   const layout = usePageLayout();
   const { t, number } = useTexts();
   const period = usePeriodTitle();
+  const catalog = useCatalog();
+  if (data && layout === "tele" && !large) {
+    // A teletext page: the caption in a band, the title in double height
+    return (
+      <section className={`hero tele-hero${onClick ? " clickable" : ""}`} onClick={onClick}>
+        <span className="tt-band">{data.caption}</span>
+        <Picture src={data.image} alt={data.title} round={round} className="hero-picture" />
+        <div className="hero-text">
+          <span className="hero-title"><span className="tt-dh">{data.title}</span></span>
+          <span className="hero-subtitle">{data.subtitle}</span>
+          <span className="hero-detail">{data.detail}</span>
+          {data.change !== undefined && <Change change={data.change} long />}
+        </div>
+      </section>
+    );
+  }
+  if (data && layout === "caz" && !large) {
+    // A record sleeve: the picture on a block of the page's color, a tall title and the month's catalog number
+    return (
+      <section className={`hero jazz-hero${round ? " round" : ""}${onClick ? " clickable" : ""}`} onClick={onClick}>
+        <div className="cz-duo"><Picture src={data.image} alt={data.title} round={round} className="hero-picture" /></div>
+        <div className="hero-text">
+          <span className="hero-caption">{data.caption.toLocaleLowerCase()}</span>
+          <span className="hero-title">{data.title}</span>
+          <span className="hero-subtitle">{data.subtitle}</span>
+          <span className="hero-detail">{data.detail}</span>
+          {data.change !== undefined && <Change change={data.change} long />}
+          <span className="cz-cat">{catalog} · {round ? "B" : "A"}1</span>
+        </div>
+      </section>
+    );
+  }
   if (data && layout === "pano" && !large && data.plays !== undefined) {
     // The board's first line: a lamp, the picture with its split, the name on modules and the fields on flaps
     return (

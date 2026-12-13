@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../data/mood.dart';
 import '../state/app_controller.dart';
 import 'bilet.dart';
+import 'caz.dart';
 import 'fanzin.dart';
 import 'hifi.dart';
 import 'jukebox.dart';
@@ -15,6 +16,7 @@ import 'kaset.dart';
 import 'layouts.dart';
 import 'pano.dart';
 import 'pixel.dart';
+import 'tele.dart';
 import 'yama.dart';
 
 /// The layout of the page a part is on, for the parts a layout draws in its own way: Classic outside the pages a
@@ -46,6 +48,26 @@ class LayoutWash extends StatelessWidget {
     final layout = AppScope.of(context).shownLayout;
     final page = LayoutArea(layout: layout, child: child);
     final brightness = Theme.of(context).brightness;
+    if (layout == 'tele') {
+      return ValueListenableBuilder<Mood?>(
+        valueListenable: mood,
+        child: RepaintBoundary(child: page),
+        builder: (context, mood, child) {
+          final colors = TeleColors.from(mood);
+          return MoodColor(color: colors.tt, child: TelePage(colors: colors, child: child!));
+        },
+      );
+    }
+    if (layout == 'caz') {
+      return ValueListenableBuilder<Mood?>(
+        valueListenable: mood,
+        child: RepaintBoundary(child: page),
+        builder: (context, mood, child) {
+          final colors = CazColors.from(mood, brightness);
+          return MoodColor(color: colors.block, child: CazPage(colors: colors, child: child!));
+        },
+      );
+    }
     if (layout == 'pano') {
       return ValueListenableBuilder<Mood?>(
         valueListenable: mood,

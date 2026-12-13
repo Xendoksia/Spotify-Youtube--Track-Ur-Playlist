@@ -6,12 +6,14 @@ import 'package:flutter/material.dart';
 import '../../data/mood.dart';
 import '../../data/stats.dart';
 import '../../layouts/bilet.dart';
+import '../../layouts/caz.dart';
 import '../../layouts/fanzin.dart';
 import '../../layouts/hifi.dart';
 import '../../layouts/jukebox.dart';
 import '../../layouts/kaset.dart';
 import '../../layouts/pano.dart';
 import '../../layouts/pixel.dart';
+import '../../layouts/tele.dart';
 import '../../layouts/yama.dart';
 import '../../theme/palette.dart';
 import '../../widgets/format.dart';
@@ -148,6 +150,8 @@ class ListeningChart extends StatelessWidget {
     final jukebox = JukeboxColors.of(context) != null;
     final zine = FanzinColors.of(context);
     final board = PanoColors.of(context) != null;
+    final teletext = TeleColors.of(context) != null;
+    final jazz = CazColors.of(context) != null;
     final yama = YamaColors.of(context) != null;
     const height = 180.0;
     // The plot's height under the day labels, and the room its tallest label needs over the bars
@@ -225,7 +229,13 @@ class ListeningChart extends StatelessWidget {
                     ],
                   ),
                 );
-          BarChartRodData rod(double toY, Color color) => board
+          BarChartRodData rod(double toY, Color color) => teletext
+              // Separated blocks
+              ? patterned(toY, color, 7, 5)
+              : jazz
+              // Thick square blocks
+              ? BarChartRodData(toY: toY, color: color, width: width, borderRadius: BorderRadius.zero)
+              : board
               // Small stacks of flaps
               ? patterned(toY, color, 9, 7)
               : yama

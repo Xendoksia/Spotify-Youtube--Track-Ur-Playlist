@@ -116,6 +116,19 @@ flutter:
       fonts:
         - asset: assets/fonts/SairaExtraCondensed-700.ttf
           weight: 700
+    # The Teletext layout's screen letters (layouts/tele.dart)
+    - family: VT323
+      fonts:
+        - asset: assets/fonts/VT323-400.ttf
+    # The Jazz layout's tall titles and geometric labels (layouts/caz.dart)
+    - family: LeagueGothic
+      fonts:
+        - asset: assets/fonts/LeagueGothic-400.ttf
+    - family: Jost
+      fonts:
+        - asset: assets/fonts/Jost-400.ttf
+        - asset: assets/fonts/Jost-600.ttf
+          weight: 600
     # The Board layout's flaps and condensed labels (layouts/pano.dart)
     - family: BigShouldersDisplay
       fonts:
