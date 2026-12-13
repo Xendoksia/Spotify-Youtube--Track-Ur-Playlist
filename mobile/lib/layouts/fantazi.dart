@@ -424,7 +424,7 @@ class _FramePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final box = Offset.zero & size;
-    canvas.drawRect(box, Paint()..color = f.paper2.withValues(alpha: 0.93));
+    canvas.drawRect(box, Paint()..color = f.paper2);
     canvas.drawRect(
       box.deflate(3.25),
       Paint()
@@ -482,7 +482,8 @@ class FantaziFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
     painter: _FramePainter(FantaziColors.of(context)!),
-    child: Padding(padding: padding, child: child),
+    isComplex: true,
+    child: RepaintBoundary(child: Padding(padding: padding, child: child)),
   );
 }
 
@@ -785,6 +786,9 @@ class Medallion extends StatelessWidget {
 }
 
 class _MedalPainter extends CustomPainter {
+  /// The runes laid out for each name and color, so a repaint does not lay out forty glyphs again
+  static final _laid = <String, List<TextPainter>>{};
+
   final FantaziColors f;
   final String name;
 
@@ -815,10 +819,11 @@ class _MedalPainter extends CustomPainter {
     }
     // The runes along the band, each turned to face out, from the left round over the top
     final word = '${toRunes(name)}᛭';
-    final glyphs = <TextPainter>[];
-    var length = 0.0;
+    final glyphs = _laid['$name ${f.ink.toARGB32()}'] ?? <TextPainter>[];
+    final laid = glyphs.isNotEmpty;
+    var length = glyphs.fold(0.0, (sum, g) => sum + g.width);
     const circle = 2 * math.pi * 49;
-    var full = false;
+    var full = laid;
     while (!full) {
       for (final rune in word.characters) {
         final glyph = TextPainter(
@@ -833,6 +838,7 @@ class _MedalPainter extends CustomPainter {
         length += glyph.width;
       }
     }
+    _laid['$name ${f.ink.toARGB32()}'] = glyphs;
     final gap = glyphs.isEmpty ? 0 : (circle - length) / glyphs.length;
     var along = 0.0;
     for (final glyph in glyphs) {
@@ -1045,11 +1051,9 @@ class CompassPainter extends CustomPainter {
 
     star(8, 74, 13, 0.7);
     star(4, 108, 19, 1);
-    final ring = Path()..addOval(Rect.fromCircle(center: c, radius: 26));
-    for (final metric in ring.computeMetrics()) {
-      for (var d = 0.0; d < metric.length; d += 4) {
-        canvas.drawPath(metric.extractPath(d, d + 1.5), line(0.7));
-      }
+    final ring = Rect.fromCircle(center: c, radius: 26);
+    for (var a = 0.0; a < 2 * math.pi; a += 4 / 26) {
+      canvas.drawArc(ring, a, 1.5 / 26, false, line(0.7));
     }
     final most = math.max(1, hours.fold(0, math.max));
     final step = 2 * math.pi / hours.length;

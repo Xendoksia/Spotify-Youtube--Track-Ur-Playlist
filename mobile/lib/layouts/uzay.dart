@@ -645,11 +645,11 @@ class RadarPainter extends CustomPainter {
     final grid = Paint()
       ..color = _screenLine
       ..style = PaintingStyle.stroke;
-    for (final r in const [42.0, 66.0, 90.0, 110.0]) {
+    for (final r in const [46.0, 70.0, 90.0, 110.0]) {
       canvas.drawCircle(c, r, grid);
     }
     for (var k = 0; k < 4; k++) {
-      canvas.drawLine(at(30, k * math.pi / 2), at(110, k * math.pi / 2), grid);
+      canvas.drawLine(at(46, k * math.pi / 2), at(110, k * math.pi / 2), grid);
     }
     final tick = Paint()
       ..color = const Color(0x738FD8FF)
@@ -687,8 +687,8 @@ class RadarPainter extends CustomPainter {
       final a0 = hour * step + 0.035 - math.pi / 2;
       final sweep = step - 0.07;
       final path = Path()
-        ..arcTo(Rect.fromCircle(center: c, radius: 32 + 74 * value / most), a0, sweep, true)
-        ..arcTo(Rect.fromCircle(center: c, radius: 32), a0 + sweep, -sweep, false)
+        ..arcTo(Rect.fromCircle(center: c, radius: 46 + 60 * value / most), a0, sweep, true)
+        ..arcTo(Rect.fromCircle(center: c, radius: 46), a0 + sweep, -sweep, false)
         ..close();
       final color = hour == shown ? crawlYellow : s.screenMood;
       canvas.drawPath(path, Paint()..color = hour == shown ? color : color.withValues(alpha: 0.24));
@@ -700,10 +700,11 @@ class RadarPainter extends CustomPainter {
           ..strokeWidth = 1.1,
       );
     }
-    canvas.drawCircle(c, 30, Paint()..color = screenBlack);
+    // The hub wide enough for the busiest hour and its words, the rings starting outside it
+    canvas.drawCircle(c, 44, Paint()..color = screenBlack);
     canvas.drawCircle(
       c,
-      30,
+      44,
       Paint()
         ..color = const Color(0x598FD8FF)
         ..style = PaintingStyle.stroke,
