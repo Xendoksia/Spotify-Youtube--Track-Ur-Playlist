@@ -116,6 +116,22 @@ flutter:
       fonts:
         - asset: assets/fonts/SairaExtraCondensed-700.ttf
           weight: 700
+    # The Board layout's flaps and condensed labels (layouts/pano.dart)
+    - family: BigShouldersDisplay
+      fonts:
+        - asset: assets/fonts/BigShouldersDisplay-800.ttf
+          weight: 800
+    - family: SairaCondensed
+      fonts:
+        - asset: assets/fonts/SairaCondensed-600.ttf
+          weight: 600
+    # The Patch layout's collegiate letters and the number one song's band lettering (layouts/yama.dart)
+    - family: Graduate
+      fonts:
+        - asset: assets/fonts/Graduate-400.ttf
+    - family: NewRocker
+      fonts:
+        - asset: assets/fonts/NewRocker-400.ttf
     # The Zine layout's marker notes (layouts/fanzin.dart), its cut letters are Anton
     - family: SedgwickAve
       fonts:

@@ -8,7 +8,9 @@ import '../layouts/fanzin.dart';
 import '../layouts/hifi.dart';
 import '../layouts/jukebox.dart';
 import '../layouts/kaset.dart';
+import '../layouts/pano.dart';
 import '../layouts/pixel.dart';
+import '../layouts/yama.dart';
 import '../theme/palette.dart';
 import 'format.dart';
 import 'sparkline.dart';
@@ -35,6 +37,8 @@ class SectionCard extends StatelessWidget {
     if (BiletColors.of(context) != null) return BiletSection(title: title, meta: meta, trailing: trailing, child: child);
     if (JukeboxColors.of(context) != null) return JukeboxSection(title: title, trailing: trailing, child: child);
     if (FanzinColors.of(context) != null) return FanzinSection(title: title, trailing: trailing, child: child);
+    if (PanoColors.of(context) != null) return PanoSection(title: title, trailing: trailing, child: child);
+    if (YamaColors.of(context) != null) return YamaSection(title: title, trailing: trailing, child: child);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -98,6 +102,8 @@ class StatTile extends StatelessWidget {
     if (BiletColors.of(context) case final bilet?) return _bilet(context, bilet);
     if (JukeboxColors.of(context) != null) return _jukebox(context);
     if (FanzinColors.of(context) case final zine?) return _fanzin(context, zine);
+    if (PanoColors.of(context) case final board?) return _pano(context, board);
+    if (YamaColors.of(context) case final yama?) return _yama(context, yama);
     final content = Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Column(
@@ -149,6 +155,62 @@ class StatTile extends StatelessWidget {
 }
 
 extension on StatTile {
+  /// The Board layout's tile: a condensed label over the number on flaps that turn in when it changes
+  Widget _pano(BuildContext context, PanoColors p) => Card(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: boardLabel(context)),
+              const SizedBox(height: 6),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: count == null ? BoardModule(text: value, size: 20) : Flaps(text: format!(count!), turn: true),
+              ),
+              if (note != null) ...[
+                const SizedBox(height: 4),
+                Text(note!.toUpperCase(), style: boardLabel(context, size: 11)),
+              ],
+            ],
+          ),
+        ),
+      );
+
+  /// The Patch layout's tile: an embroidered patch, its thread by its label, the number in collegiate letters
+  Widget _yama(BuildContext context, YamaColors y) {
+    final style = varsity(context, size: 24).copyWith(letterSpacing: 0);
+    Widget shown(String text) => FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(text, style: style, maxLines: 1, softWrap: false),
+        );
+    return Patch(
+      thread: y.thread(label.codeUnits.fold(0, (sum, unit) => sum + unit)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: varsity(context, size: 11)),
+            const SizedBox(height: 4),
+            if (count == null)
+              shown(value)
+            else
+              TweenAnimationBuilder<double>(
+                tween: Tween(end: count!.toDouble()),
+                duration: changeDuration,
+                curve: changeCurve,
+                builder: (context, value, _) => shown(format!(value.round())),
+              ),
+            if (note != null) Text(note!, style: TextStyle(color: y.muted, fontSize: 12)),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// The Zine layout's tile: taped paper, its label cut out words, a big cut number underlined in marker
   Widget _fanzin(BuildContext context, FanzinColors z) {
     final style = TextStyle(fontFamily: cutFont, fontSize: 38, height: 1.05, color: z.ink);
@@ -315,6 +377,8 @@ class ShareBar extends StatelessWidget {
     if (KasetColors.of(context) != null) return KasetBar(share: share, color: colors?.$1 ?? color);
     if (HifiColors.of(context) case final hifi?) return HifiLadder(share: share, colors: colors ?? (color, hifi.mood2));
     if (BiletColors.of(context) != null) return BiletBar(share: share, colors: colors ?? (color, color));
+    if (PanoColors.of(context) != null) return LampLine(share: share, colors: colors ?? (color, color));
+    if (YamaColors.of(context) != null) return SatinBar(share: share, color: colors?.$1 ?? color);
     return ClipRRect(
       borderRadius: BorderRadius.circular(height / 2),
       child: TweenAnimationBuilder<double>(
@@ -469,7 +533,11 @@ class RankedList extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (zine)
+                  if (PanoColors.of(context) != null)
+                    Flaps(text: (index + firstRank).toString().padLeft(2, '0'), size: 15)
+                  else if (YamaColors.of(context) case final yama?)
+                    Text('${index + firstRank}', style: varsity(context, size: 15, color: yama.text))
+                  else if (zine)
                     Text('${index + firstRank}', style: const TextStyle(fontFamily: cutFont, fontSize: 20))
                   else if (bilet != null)
                     Text('${index + firstRank}', style: TextStyle(fontFamily: slabFont, fontSize: 17, color: bilet.ink))
@@ -526,7 +594,10 @@ class RankedList extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(context.plays(row.plays)),
+                if (PanoColors.of(context) != null)
+                  Flaps(text: context.number(row.plays), size: 15)
+                else
+                  Text(context.plays(row.plays)),
                 // Plays stored without a length have none to show, as in the desktop app
                 if (row.minutes > 0)
                   Text(context.minutes(row.minutes), style: TextStyle(color: palette.muted, fontSize: 13)),
@@ -667,6 +738,24 @@ class ChangePill extends StatelessWidget {
       ChangeKind.fresh => context.t('stats.change.new'),
       ChangeKind.back => '',
     };
+    // The Patch layout's changes are enamel pins with a gold rim
+    if (YamaColors.of(context) case final yama?) {
+      return EnamelPin(
+        color: switch (change.kind) {
+          ChangeKind.up => const Color(0xFF2E8A4E),
+          ChangeKind.down => const Color(0xFFB0303A),
+          ChangeKind.fresh => yama.mood,
+          _ => const Color(0xFF6B6F78),
+        },
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) Icon(icon, size: 13),
+            if (label.isNotEmpty) Text(label),
+          ],
+        ),
+      );
+    }
     return Container(
       height: 18,
       constraints: const BoxConstraints(minWidth: 24),
@@ -739,6 +828,144 @@ class HeroCard extends StatelessWidget {
     this.plays,
     this.second = 0,
   });
+
+  /// The number one in the Board layout as the board's first line: a lamp, the picture split across its middle, the
+  /// name on modules and the fields on flaps
+  Widget _pano(BuildContext context, PanoColors p) {
+    final parts = detail.split('·');
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const BoardLamp(),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text('${context.t('layout.pano.first')} · $caption'.toUpperCase(),
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: boardLabel(context)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  SizedBox.square(
+                    dimension: 74,
+                    child: Stack(
+                      children: [
+                        Positioned.fill(child: FittedBox(child: image)),
+                        Center(child: Container(height: 2, color: p.split)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final line in boardLines(title, 17)) ...[
+                          BoardModule(text: line, size: 22),
+                          const SizedBox(height: 3),
+                        ],
+                        if (subtitle.isNotEmpty) BoardModule(text: subtitle, size: 15, sub: true),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 16,
+                runSpacing: 6,
+                children: [
+                  for (final (name, value) in [
+                    (context.t('layout.bilet.plays'), Flaps(text: context.number(plays!), size: 19, turn: true) as Widget),
+                    (context.t('layout.bilet.time'), BoardModule(text: parts.length > 1 ? parts.last.trim() : '–', size: 17)),
+                    (context.t('layout.pano.status'), change == null ? const BoardModule(text: '–', size: 17) : ChangePill(change: change!)),
+                  ])
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(name.toUpperCase(), style: boardLabel(context, size: 10.5)),
+                        const SizedBox(height: 3),
+                        value,
+                      ],
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The number one in the Patch layout: the song on a back patch with its name in a band's lettering, the artist as
+  /// a round patch sewn straight onto the denim
+  Widget _yama(BuildContext context, YamaColors y) {
+    final names = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(caption.toUpperCase(), style: varsity(context, size: 11, color: round ? y.onDenim.withValues(alpha: 0.8) : y.muted)),
+        Text(
+          title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: round
+              ? varsity(context, size: 22, color: y.onDenim).copyWith(
+                  letterSpacing: 0, shadows: const [Shadow(color: Color(0x59000000), offset: Offset(0, 2))])
+              : TextStyle(
+                  fontFamily: metalFont,
+                  fontSize: 26,
+                  height: 1.05,
+                  color: y.dark ? y.mood : Color.lerp(y.mood, Colors.black, 0.2),
+                ),
+        ),
+        if (subtitle.isNotEmpty)
+          Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: round ? y.onDenim : y.text)),
+        Text(detail, style: TextStyle(fontSize: 13, color: round ? y.onDenim.withValues(alpha: 0.8) : y.muted)),
+        if (change case final moved?) Padding(padding: const EdgeInsets.only(top: 6), child: ChangePill(change: moved)),
+      ],
+    );
+    if (round) {
+      return InkWell(
+        onTap: onTap,
+        child: Row(
+          children: [
+            RoundPatch(
+              picture: image,
+              thread: y.mood,
+              ring: '$caption • ${BiletPeriod.of(context)} • '.toUpperCase(),
+            ),
+            const SizedBox(width: 14),
+            Expanded(child: names),
+          ],
+        ),
+      );
+    }
+    return Patch(
+      thread: y.mood,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Row(
+            children: [
+              image,
+              const SizedBox(width: 16),
+              Expanded(child: names),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   /// The number one in the Zine layout: taped paper, the picture as it is in a photocopied frame, the names in cut
   /// letters and "#1" circled in marker in the corner
@@ -961,6 +1188,8 @@ class HeroCard extends StatelessWidget {
     if (BiletColors.of(context) != null && plays != null) return _bilet(context);
     if (JukeboxColors.of(context) case final j?) return _jukebox(context, j);
     if (FanzinColors.of(context) case final z?) return _fanzin(context, z);
+    if (PanoColors.of(context) case final p? when plays != null) return _pano(context, p);
+    if (YamaColors.of(context) case final y?) return _yama(context, y);
     return Card(
       clipBehavior: Clip.antiAlias,
       // The edge takes the color of the number one's cover, in a layout its own edge

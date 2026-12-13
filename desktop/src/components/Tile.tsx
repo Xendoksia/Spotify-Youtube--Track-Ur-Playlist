@@ -6,6 +6,7 @@ import { PixelMeter, previousShare } from "../layouts/pixel";
 import { HifiDisplay } from "../layouts/hifi";
 import { TicketStub } from "../layouts/bilet";
 import { CutWords, MarkerUnderline, seedOf } from "../layouts/fanzin";
+import { Flaps } from "../layouts/pano";
 
 export interface TileData {
   name: string;
@@ -29,7 +30,12 @@ export default function Tile({ tile }: { tile: TileData }) {
   const body = (
     <>
       <span className="tile-label">{layout === "fanzin" ? <CutWords text={tile.label} /> : tile.label}</span>
-      {layout === "hifi" ? (
+      {layout === "pano" ? (
+        // The Board layout's numbers turn on flaps, a name on one module
+        <span className={`tile-value${tile.kind === "text" ? " text" : ""}`}>
+          {tile.kind === "text" ? <span className="fm">{value}</span> : <Flaps text={value} />}
+        </span>
+      ) : layout === "hifi" ? (
         // The Hi-Fi layout shows the number on a display glass
         <HifiDisplay text={value} className={`tile-value${tile.kind === "text" ? " text" : ""}`} />
       ) : (

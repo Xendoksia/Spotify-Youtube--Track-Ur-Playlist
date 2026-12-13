@@ -9,7 +9,9 @@ import '../layouts/fanzin.dart';
 import '../layouts/hifi.dart';
 import '../layouts/jukebox.dart';
 import '../layouts/kaset.dart';
+import '../layouts/pano.dart';
 import '../layouts/pixel.dart';
+import '../layouts/yama.dart';
 import '../theme/palette.dart';
 import 'format.dart';
 
@@ -82,6 +84,17 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
     final bilet = BiletColors.of(context);
     final jukebox = JukeboxColors.of(context);
     final zine = FanzinColors.of(context);
+    final yama = YamaColors.of(context);
+    // The Board layout's hours are a grid of cells, a cell tapped shown under it
+    if (PanoColors.of(context) != null) {
+      return BoardHours(
+        hours: hours,
+        shown: shown,
+        label: _touched == null ? context.t('stats.clock.peak') : context.plays(hours[shown]),
+        plays: context.plays(hours[shown]),
+        onTouch: (hour) => setState(() => _touched = hour == _touched ? null : hour),
+      );
+    }
     final clock = Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 260),
@@ -110,7 +123,9 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                     Positioned.fill(
                       child: RepaintBoundary(
                         child: CustomPaint(
-                          painter: zine != null
+                          painter: yama != null
+                              ? PatchClockPainter(hours: hours, shown: shown, y: yama)
+                              : zine != null
                               ? ZineClockPainter(
                                   hours: hours,
                                   shown: shown,
@@ -169,15 +184,17 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                     for (final hour in zine != null ? const [0, 6, 18] : const [0, 6, 12, 18])
                       Align(
                         alignment: Alignment(
-                          math.sin(hour / 24 * 2 * math.pi) * (zine != null ? 0.9 : kaset != null ? 0.92 : 0.94),
-                          -math.cos(hour / 24 * 2 * math.pi) * (zine != null ? 0.9 : kaset != null ? 0.92 : 0.94),
+                          math.sin(hour / 24 * 2 * math.pi) * (yama != null ? 0.78 : zine != null ? 0.9 : kaset != null ? 0.92 : 0.94),
+                          -math.cos(hour / 24 * 2 * math.pi) * (yama != null ? 0.78 : zine != null ? 0.9 : kaset != null ? 0.92 : 0.94),
                         ),
                         child: Container(
                           color: pixel?.surface,
                           padding: pixel == null ? null : const EdgeInsets.symmetric(horizontal: 3),
                           child: Text(
                             hour.toString().padLeft(2, '0'),
-                            style: zine != null
+                            style: yama != null
+                                ? varsity(context, size: 12, color: yama.muted)
+                                : zine != null
                                 ? TextStyle(fontFamily: markerFont, fontSize: 13, color: zine.muted)
                                 : hifi != null
                                 ? engraved(context, size: 8.5, color: hifi.muted)
@@ -193,7 +210,7 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                           '${shown.toString().padLeft(2, '0')}:00',
                           style: TextStyle(
                             fontSize: jukebox != null ? 15 : kaset != null ? 19 : 22,
-                            fontFamily: jukebox != null ? heavyFont : null,
+                            fontFamily: jukebox != null ? heavyFont : yama != null ? varsityFont : null,
                             fontWeight: kaset != null || jukebox != null ? FontWeight.w400 : FontWeight.w600,
                             color: jukebox != null ? const Color(0xFF23262C) : text,
                             fontFeatures: const [FontFeature.tabularFigures()],

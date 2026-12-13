@@ -6,6 +6,7 @@ import { usePageLayout } from "../layouts";
 import { HifiLadder } from "../layouts/hifi";
 import { TitleStrip } from "../layouts/jukebox";
 import { Highlighter, seedOf } from "../layouts/fanzin";
+import { Flaps } from "../layouts/pano";
 
 export interface BarRow {
   key: string;
@@ -51,7 +52,12 @@ export default function BarList({ rows, empty, round = false, column }: {
               style={{ gridTemplateColumns: columns, ...curveStyle(row.colors) }}
               title={`${row.title}\n${row.subtitle}\n${row.detail}${row.change ? `\n${row.change.long}` : ""}`}
               onClick={clickable ? () => open!(target!, row.key) : undefined}>
-            {ranked && <span className="rank">{layout === "hifi" && row.rank !== undefined ? String(row.rank).padStart(2, "0") : row.rank}</span>}
+            {ranked && (
+              <span className="rank">
+                {layout === "pano" && row.rank !== undefined ? <Flaps text={String(row.rank).padStart(2, "0")} />
+                  : layout === "hifi" && row.rank !== undefined ? String(row.rank).padStart(2, "0") : row.rank}
+              </span>
+            )}
             {pictures && <Picture src={row.image ?? ""} alt={row.title} round={round} className="bar-picture" />}
             {jukebox ? <TitleStrip title={row.title} subtitle={row.subtitle} share={row.value / most} /> : <div className="bar-body">
               {layout === "fanzin" ? (
@@ -78,11 +84,13 @@ export default function BarList({ rows, empty, round = false, column }: {
               )}
             </div>}
             <span className="bar-value">
-              {row.value_text}
+              {layout === "pano" ? <Flaps text={row.value_text} /> : row.value_text}
               {/* The row's listening time, the last part of its detail, shown by a layout that lists running times */}
               <span className="bar-time">{runningTime(row.detail)}</span>
             </span>
             {changes && <span className="bar-change"><Change change={row.change ?? null} /></span>}
+            {/* The Board layout's lamp line under a row, as long as its plays */}
+            {layout === "pano" && <span className="pn-lampbar" style={{ width: `${((row.value * 100) / most).toFixed(1)}%` }} />}
           </li>
         );
       })}

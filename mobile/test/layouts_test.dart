@@ -15,7 +15,9 @@ import 'package:playlist_tracker/layouts/fanzin.dart';
 import 'package:playlist_tracker/layouts/hifi.dart';
 import 'package:playlist_tracker/layouts/jukebox.dart';
 import 'package:playlist_tracker/layouts/kaset.dart';
+import 'package:playlist_tracker/layouts/pano.dart';
 import 'package:playlist_tracker/layouts/pixel.dart';
+import 'package:playlist_tracker/layouts/yama.dart';
 import 'package:playlist_tracker/screens/listening/listening_chart.dart';
 import 'package:playlist_tracker/state/app_controller.dart';
 import 'package:playlist_tracker/theme/palette.dart';
@@ -51,6 +53,10 @@ Future<void> _loadFonts() async {
     (narrowFont, ['ArchivoNarrow-600', 'ArchivoNarrow-700']),
     (cutFont, ['Anton']),
     (markerFont, ['SedgwickAve-400']),
+    (flapFont, ['BigShouldersDisplay-800']),
+    (boardLabelFont, ['SairaCondensed-600']),
+    (varsityFont, ['Graduate-400']),
+    (metalFont, ['NewRocker-400']),
   ]) {
     final loader = FontLoader(family);
     for (final file in files) {
@@ -138,7 +144,7 @@ void main() {
     await _loadFonts();
   });
 
-  for (final (layout, brightness) in [for (final l in ['pixel', 'kaset', 'hifi', 'bilet', 'jukebox', 'fanzin']) for (final b in Brightness.values) (l, b)]) {
+  for (final (layout, brightness) in [for (final l in ['pixel', 'kaset', 'hifi', 'bilet', 'jukebox', 'fanzin', 'pano', 'yama']) for (final b in Brightness.values) (l, b)]) {
     testWidgets('the $layout layout draws the statistics on a phone (${brightness.name})', (tester) async {
       SharedPreferences.setMockInitialValues({'LANGUAGE': 'tr'});
       final controller = AppController(Repository());
@@ -153,8 +159,17 @@ void main() {
       final bilet = BiletColors.from(mood, brightness);
       final jukebox = JukeboxColors.from(mood, brightness);
       final zine = FanzinColors.from(mood, brightness);
+      final board = PanoColors.from(mood, brightness);
+      final yama = YamaColors.from(mood, brightness);
       final page = layout == 'pixel'
           ? _page((child) => PixelPage(colors: pixel, child: child), pixel.peak, pixel.mid)
+          : layout == 'pano'
+          ? _page((child) => PanoPage(colors: board, child: child), board.lamp, board.mood2)
+          : layout == 'yama'
+          ? BiletPeriod(
+              title: '1–31 Aralık 2026',
+              child: _page((child) => YamaPage(colors: yama, child: child), yama.mood, yama.mood2),
+            )
           : layout == 'fanzin'
           ? _page((child) => FanzinPage(colors: zine, child: child), zine.mood, zine.grid)
           : layout == 'jukebox'

@@ -10,7 +10,9 @@ import '../../layouts/fanzin.dart';
 import '../../layouts/hifi.dart';
 import '../../layouts/jukebox.dart';
 import '../../layouts/kaset.dart';
+import '../../layouts/pano.dart';
 import '../../layouts/pixel.dart';
+import '../../layouts/yama.dart';
 import '../../theme/palette.dart';
 import '../../widgets/format.dart';
 import 'genre_cards.dart' show otherColor;
@@ -145,6 +147,8 @@ class ListeningChart extends StatelessWidget {
     final bilet = BiletColors.of(context) != null;
     final jukebox = JukeboxColors.of(context) != null;
     final zine = FanzinColors.of(context);
+    final board = PanoColors.of(context) != null;
+    final yama = YamaColors.of(context) != null;
     const height = 180.0;
     // The plot's height under the day labels, and the room its tallest label needs over the bars
     const plot = height - 26;
@@ -221,7 +225,18 @@ class ListeningChart extends StatelessWidget {
                     ],
                   ),
                 );
-          BarChartRodData rod(double toY, Color color) => zine != null
+          BarChartRodData rod(double toY, Color color) => board
+              // Small stacks of flaps
+              ? patterned(toY, color, 9, 7)
+              : yama
+              // Threads
+              ? BarChartRodData(
+                  toY: toY,
+                  width: width,
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(5)),
+                  gradient: satin(color),
+                )
+              : zine != null
               // Inked columns
               ? BarChartRodData(
                   toY: toY,

@@ -10,6 +10,8 @@ import "./hifi.css";
 import "./bilet.css";
 import "./jukebox.css";
 import "./fanzin.css";
+import "./pano.css";
+import "./yama.css";
 
 export const CLASSIC = "klasik";
 

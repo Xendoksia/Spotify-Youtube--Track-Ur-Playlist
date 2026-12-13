@@ -1,0 +1,280 @@
+/* The Patch layout (canvas "düzen temaları", Yama): a rock fan's denim vest. Cards are embroidered patches with a
+ * looped edge in the page's colors and a stitch inside, changes are enamel pins, the bars satin thread, names in
+ * collegiate letters and the number one song in a band's lettering. Its round patches are drawn in yama.tsx. */
+
+@font-face {
+  font-family: "Graduate";
+  src: url("../fonts/Graduate-400.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "New Rocker";
+  src: url("../fonts/NewRocker-400.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+[data-layout="yama"] :is(.stats-page, .layout-page) {
+  --denim: oklch(0.6 0.07 252);
+  --denim-2: oklch(0.53 0.075 252);
+  --patch: #efeee8;
+  --thread: var(--mood);
+  --on-denim: #f6f8fc;
+  --varsity: "Graduate", Rockwell, serif;
+  --metal: "New Rocker", Impact, fantasy;
+  --mood-l: 0.55;
+  --text: #1b1b1e;
+  --muted: #56565b;
+  --surface: var(--patch);
+  --raised: var(--patch);
+  --border: transparent;
+  --bg: var(--denim);
+  --grid: rgb(0 0 0 / 0.14);
+  --hover: rgb(0 0 0 / 0.05);
+  --series-other: var(--grid);
+  --added: #1d7a3a;
+  --removed: #b8262f;
+  --shadow: 0 2px 1px rgb(0 0 0 / 0.2), 0 7px 14px rgb(0 0 0 / 0.28);
+  --wash-corner: var(--denim);
+  background-image: repeating-linear-gradient(-62deg, rgb(255 255 255 / 0.08) 0 1px, #0000 1px 4px),
+    repeating-linear-gradient(28deg, rgb(0 0 0 / 0.07) 0 1px, #0000 1px 5px), linear-gradient(var(--denim), var(--denim-2));
+  background-color: var(--denim);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-layout="yama"] :is(.stats-page, .layout-page) {
+    --denim: oklch(0.28 0.06 256);
+    --denim-2: oklch(0.22 0.05 256);
+    --patch: #18181a;
+    --on-denim: #e9edf6;
+    --mood-l: 0.66;
+    --text: #f1f0ea;
+    --muted: #b3b2ac;
+    --grid: rgb(255 255 255 / 0.1);
+    --hover: rgb(255 255 255 / 0.04);
+    --added: #5fd387;
+    --removed: #ff7276;
+  }
+}
+
+:root[data-theme="dark"][data-layout="yama"] :is(.stats-page, .layout-page) {
+  --denim: oklch(0.28 0.06 256);
+  --denim-2: oklch(0.22 0.05 256);
+  --patch: #18181a;
+  --on-denim: #e9edf6;
+  --mood-l: 0.66;
+  --text: #f1f0ea;
+  --muted: #b3b2ac;
+  --grid: rgb(255 255 255 / 0.1);
+  --hover: rgb(255 255 255 / 0.04);
+  --added: #5fd387;
+  --removed: #ff7276;
+}
+
+[data-layout="yama"] :is(.stats-page, .layout-page) .toolbar.stuck {
+  background-image: none;
+  background-color: var(--denim);
+}
+
+[data-layout="yama"] :is(.stats-page, .layout-page) :is(.backdrop-clip, .backdrop-vinyl, .hero-backdrop) {
+  display: none !important;
+}
+
+/* On the denim the period's title and arrows are light */
+[data-layout="yama"] .stats-page .toolbar {
+  color: var(--on-denim);
+}
+
+/* Patches: a looped edge in thread, a dashed stitch inside */
+[data-layout="yama"] :is(.stats-page, .layout-page) :is(.tile, .card, .hero:not(.patch-hero)) {
+  margin: 5px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--patch);
+  box-shadow: 0 0 0 5px var(--thread), var(--shadow);
+  outline: 1.6px dashed color-mix(in srgb, var(--text) 42%, transparent);
+  outline-offset: -8px;
+}
+
+[data-layout="yama"] :is(.stats-page, .layout-page) .tile:nth-child(4n + 2) {
+  --thread: var(--mood-2);
+}
+
+[data-layout="yama"] :is(.stats-page, .layout-page) .tile:nth-child(4n + 3) {
+  --thread: color-mix(in oklab, var(--mood) 55%, black);
+}
+
+[data-layout="yama"] :is(.stats-page, .layout-page) :is(.tile-label, .card-title, .hero-caption, .list-more,
+  .legend, .column-label) {
+  font-family: var(--varsity);
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+[data-layout="yama"] :is(.stats-page, .layout-page) .card-title .icon {
+  color: var(--thread);
+}
+
+[data-layout="yama"] :is(.stats-page, .layout-page) .tile-label {
+  font-size: 11px;
+}
+
+[data-layout="yama"] :is(.stats-page, .layout-page) .tile-value {
+  font: 400 24px var(--varsity);
+}
+
+/* The period choice as small patches, the chosen one in thread */
+[data-layout="yama"] :is(.stats-page, .layout-page) .segmented {
+  gap: 6px;
+  padding: 0;
+  background: none;
+}
+
+[data-layout="yama"] :is(.stats-page, .layout-page) .segmented button {
+  padding: 5px 10px;
+  border-radius: 4px;
+  background: var(--patch);
+  box-shadow: 0 0 0 2px var(--thread);
+  color: var(--text);
+  font-family: var(--varsity);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  outline: 1px dashed color-mix(in srgb, var(--text) 40%, transparent);
+  outline-offset: -4px;
+}
+
+[data-layout="yama"] :is(.stats-page, .layout-page) .segmented button.selected {
+  background: var(--thread);
+  color: #fff;
+}
+
+/* Changes as enamel pins with a gold rim */
+[data-layout="yama"] :is(.stats-page, .layout-page) .change {
+  --pin: #6b6f78;
+  min-width: 30px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 12px;
+  background: radial-gradient(120% 90% at 30% 20%, rgb(255 255 255 / 0.45), #0000 45%), var(--pin);
+  box-shadow: 0 0 0 2px #c9a64a, 0 0 0 3px #7d6420, 0 2px 3px rgb(0 0 0 / 0.35);
+  color: #fff;
+}
+
+[data-layout="yama"] :is(.stats-page, .layout-page) .change-up { --pin: oklch(0.52 0.14 150); }
+[data-layout="yama"] :is(.stats-page, .layout-page) .change-down { --pin: oklch(0.5 0.18 25); }
+[data-layout="yama"] :is(.stats-page, .layout-page) .change-new { --pin: var(--thread); }
+
+/* The number one song as a back patch, its name in a band's lettering */
+[data-layout="yama"] :is(.stats-page, .layout-page) .hero:not(.patch-hero) .hero-picture {
+  border-radius: 4px;
+  outline: 1.5px dashed color-mix(in srgb, var(--text) 45%, transparent);
+  outline-offset: 4px;
+}
+
+[data-layout="yama"] :is(.stats-page, .layout-page) .hero:not(.patch-hero) .hero-title {
+  color: color-mix(in oklab, var(--thread) 80%, black);
+  font: 400 26px/1.05 var(--metal);
+  letter-spacing: 0.02em;
+}
+
+:root:is([data-theme="dark"])[data-layout="yama"] :is(.stats-page, .layout-page) .hero:not(.patch-hero) .hero-title {
+  color: var(--thread);
+}
+
+/* The number one artist sewn straight onto the denim (yama.tsx RoundPatch) */
+[data-layout="yama"] :is(.stats-page, .layout-page) .hero.patch-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--on-denim);
+}
+
+.patch-hero .hero-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.patch-hero :is(.hero-caption, .hero-detail, .change-long) {
+  color: color-mix(in srgb, var(--on-denim) 80%, transparent);
+}
+
+.patch-hero .hero-title {
+  color: var(--on-denim);
+  font: 400 24px var(--varsity);
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.35);
+}
+
+.ym-round {
+  flex: none;
+  width: 176px;
+  filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.3));
+}
+
+.ym-round .edge { fill: var(--thread); }
+.ym-round .edge2 { fill: none; stroke: color-mix(in oklab, var(--thread) 60%, black); stroke-width: 1.2; stroke-dasharray: 1.5 2.5; }
+.ym-round .base { fill: var(--patch); }
+.ym-round .stitch { fill: none; stroke: var(--text); stroke-opacity: 0.45; stroke-width: 1.4; stroke-dasharray: 4 3; }
+.ym-round .ring { font: 12.5px var(--varsity); fill: var(--text); letter-spacing: 1.5px; }
+
+/* The rows: collegiate numbers and bars of satin thread in each row's colors */
+[data-layout="yama"] :is(.stats-page, .layout-page) .rank {
+  color: var(--text);
+  font: 15px var(--varsity);
+}
+
+[data-layout="yama"] :is(.stats-page, .layout-page) .bar-picture {
+  outline: 1px dashed color-mix(in srgb, var(--text) 40%, transparent);
+  outline-offset: 2px;
+}
+
+[data-layout="yama"] :is(.stats-page, .layout-page) :is(.bar-track, .bar-fill) {
+  height: 9px;
+  border-radius: 5px;
+}
+
+[data-layout="yama"] :is(.stats-page, .layout-page) :is(.bar-fill, .bar-row:hover .bar-fill) {
+  background: repeating-linear-gradient(115deg, var(--curve-1, var(--mood)) 0 2px, color-mix(in oklab, var(--curve-1, var(--mood)) 62%, white) 2px 3px);
+}
+
+[data-layout="yama"] :is(.stats-page, .layout-page) .bar-value {
+  font: 400 15px var(--varsity);
+}
+
+/* The days as threads */
+[data-layout="yama"] :is(.stats-page, .layout-page) :is(.column-fill, .column:hover .column-fill) {
+  border-radius: 5px 5px 0 0;
+  background: repeating-linear-gradient(25deg, var(--mood) 0 2px, color-mix(in oklab, var(--mood) 62%, white) 2px 3px);
+}
+
+/* The hours embroidered on a round patch (yama.tsx PatchClock) */
+.ym-clock {
+  display: block;
+  width: 100%;
+  max-width: 250px;
+  margin: 0 auto;
+}
+
+.ym-clock .base { fill: color-mix(in oklab, var(--thread) 10%, var(--patch)); }
+.ym-clock .stitch { fill: none; stroke: var(--text); stroke-opacity: 0.4; stroke-width: 1.4; stroke-dasharray: 4 3; }
+.ym-clock .thread { fill: var(--thread); }
+.ym-clock .thread-light { fill: color-mix(in oklab, var(--thread) 60%, white); }
+.ym-clock .mk { font: 12px var(--varsity); fill: var(--muted); text-anchor: middle; dominant-baseline: middle; }
+.ym-clock .c1 { font: 20px var(--varsity); fill: var(--text); text-anchor: middle; }
+.ym-clock .c2 { font: 9px var(--varsity); fill: var(--muted); text-anchor: middle; letter-spacing: 1px; }
+
+/* The navigation in collegiate letters */
+[data-layout="yama"] .sidebar .label {
+  font-family: "Graduate", Rockwell, serif;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}

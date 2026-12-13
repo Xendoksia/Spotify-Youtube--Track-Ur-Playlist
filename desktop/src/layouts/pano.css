@@ -1,0 +1,475 @@
+/* The Board layout (canvas "düzen temaları"): an airport's departure board, dark by night and light by day. Numbers
+ * turn on flaps of their own, names on wide modules split across their middle, labels in condensed capitals, a lamp
+ * in the page's color. Its flaps, modules and hours grid are in pano.tsx. */
+
+@font-face {
+  font-family: "Big Shoulders Display";
+  src: url("../fonts/BigShouldersDisplay-800.ttf") format("truetype");
+  font-weight: 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Saira Condensed";
+  src: url("../fonts/SairaCondensed-600.ttf") format("truetype");
+  font-weight: 600;
+  font-display: swap;
+}
+
+[data-layout="pano"] :is(.stats-page, .layout-page) {
+  --ph: var(--mood-h, 230);
+  --board: #e6e7e9;
+  --flap-hi: #ffffff;
+  --flap-lo: #f1f1ef;
+  --letter: #141414;
+  --split: #c4c6c9;
+  --amber: #b56a00;
+  --lamp: oklch(0.55 0.15 var(--ph));
+  --hot-ink: #ffffff;
+  --flapf: "Big Shoulders Display", "Bahnschrift Condensed", "Arial Narrow", sans-serif;
+  --lbl: "Saira Condensed", "Arial Narrow", sans-serif;
+  --mood-l: 0.55;
+  --text: #141414;
+  --muted: #5a6068;
+  --surface: var(--board);
+  --raised: var(--board);
+  --border: #b3b6bb;
+  --bg: #c2c5ca;
+  --grid: #c9cbce;
+  --hover: rgb(0 0 0 / 0.04);
+  --series-other: var(--grid);
+  --added: oklch(0.5 0.15 var(--ph));
+  --removed: #c4302b;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 6px 14px rgb(0 0 0 / 0.14);
+  --wash-corner: #d3d6da;
+  font-family: var(--lbl);
+  background-image: linear-gradient(#d3d6da, #c2c5ca 380px);
+  background-color: var(--bg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-layout="pano"] :is(.stats-page, .layout-page) {
+    --board: #141518;
+    --flap-hi: #26272b;
+    --flap-lo: #1a1b1e;
+    --letter: #f3f3f0;
+    --split: #050506;
+    --amber: #ffb000;
+    --lamp: oklch(0.8 0.14 var(--ph));
+    --hot-ink: #101113;
+    --mood-l: 0.74;
+    --text: #f3f3f0;
+    --muted: #9aa0a8;
+    --border: #2f3237;
+    --bg: #1b1d21;
+    --grid: #2a2c31;
+    --hover: rgb(255 255 255 / 0.04);
+    --added: var(--lamp);
+    --removed: #ff6a5c;
+    --shadow: 0 1px 0 rgb(255 255 255 / 0.05) inset, 0 6px 14px rgb(0 0 0 / 0.35);
+    --wash-corner: #25282d;
+    background-image: linear-gradient(#25282d, #1a1c20 380px);
+  }
+}
+
+:root[data-theme="dark"][data-layout="pano"] :is(.stats-page, .layout-page) {
+  --board: #141518;
+  --flap-hi: #26272b;
+  --flap-lo: #1a1b1e;
+  --letter: #f3f3f0;
+  --split: #050506;
+  --amber: #ffb000;
+  --lamp: oklch(0.8 0.14 var(--ph));
+  --hot-ink: #101113;
+  --mood-l: 0.74;
+  --text: #f3f3f0;
+  --muted: #9aa0a8;
+  --border: #2f3237;
+  --bg: #1b1d21;
+  --grid: #2a2c31;
+  --hover: rgb(255 255 255 / 0.04);
+  --added: var(--lamp);
+  --removed: #ff6a5c;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.05) inset, 0 6px 14px rgb(0 0 0 / 0.35);
+  --wash-corner: #25282d;
+  background-image: linear-gradient(#25282d, #1a1c20 380px);
+}
+
+[data-layout="pano"] :is(.stats-page, .layout-page) .toolbar.stuck {
+  background-image: none;
+  background-color: var(--bg);
+}
+
+[data-layout="pano"] :is(.stats-page, .layout-page) :is(.backdrop-clip, .backdrop-vinyl, .hero-backdrop) {
+  display: none !important;
+}
+
+[data-layout="pano"] :is(.stats-page, .layout-page) :is(.tile, .card, .hero) {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--board);
+}
+
+/* A flap for each character, a module for a name, both split across their middle (pano.tsx) */
+:is(.fl, .fm) {
+  position: relative;
+  color: var(--letter);
+  font-family: var(--flapf);
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+  background: linear-gradient(var(--flap-hi) 0 50%, var(--flap-lo) 50%);
+  border-radius: 3px;
+  box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.35), 0 1px 1px rgb(0 0 0 / 0.3);
+}
+
+:is(.fl, .fm)::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--split);
+}
+
+.fl {
+  display: inline-grid;
+  place-items: center;
+  width: 0.74em;
+  height: 1.24em;
+}
+
+.fm {
+  display: inline-block;
+  overflow: hidden;
+  max-width: 100%;
+  padding: 0.16em 0.32em 0.12em;
+  letter-spacing: 0.03em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fm::after {
+  opacity: 0.5;
+}
+
+.fm.sub::after {
+  display: none;
+}
+
+.fl-gap {
+  display: inline-block;
+  width: 0.3em;
+}
+
+.cells {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.fl, .fm) {
+    animation: pn-flip 0.55s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+    animation-delay: calc(var(--i, 0) * 22ms);
+  }
+}
+
+@keyframes pn-flip {
+  0% {
+    transform: perspective(160px) rotateX(-88deg);
+  }
+
+  70% {
+    transform: perspective(160px) rotateX(10deg);
+  }
+
+  100% {
+    transform: none;
+  }
+}
+
+/* Labels in condensed capitals */
+[data-layout="pano"] :is(.stats-page, .layout-page) :is(.tile-label, .card-title, .hero-caption, .tile-delta,
+  .column-label, .legend, .list-more, .card-summary) {
+  color: var(--muted);
+  font-family: var(--lbl);
+  font-weight: 600;
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+[data-layout="pano"] :is(.stats-page, .layout-page) .card-title .icon {
+  display: none;
+}
+
+/* The period choice as modules, the chosen one lit */
+[data-layout="pano"] :is(.stats-page, .layout-page) .segmented {
+  gap: 4px;
+  padding: 0;
+  background: none;
+}
+
+[data-layout="pano"] :is(.stats-page, .layout-page) .segmented button {
+  padding: 0.16em 0.4em 0.12em;
+  border-radius: 3px;
+  background: linear-gradient(var(--flap-hi) 0 50%, var(--flap-lo) 50%);
+  box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.35), 0 1px 1px rgb(0 0 0 / 0.3);
+  color: var(--muted);
+  font-family: var(--flapf);
+  font-weight: 800;
+  font-size: 15px;
+  text-transform: uppercase;
+}
+
+[data-layout="pano"] :is(.stats-page, .layout-page) .segmented button.selected {
+  background: var(--lamp);
+  color: var(--hot-ink);
+}
+
+[data-layout="pano"] :is(.stats-page, .layout-page) .tile-value {
+  overflow: visible;
+  margin: 4px 0 2px;
+  font-size: 30px;
+}
+
+[data-layout="pano"] :is(.stats-page, .layout-page) .tile-value.text .fm {
+  font-size: 20px;
+}
+
+/* The number ones as the board's first line */
+[data-layout="pano"] :is(.stats-page, .layout-page) .hero.board-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 12px 14px 14px;
+}
+
+.pn-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font: 600 11.5px var(--lbl);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.pn-lamp {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lamp);
+  box-shadow: 0 0 8px var(--lamp);
+}
+
+.pn-hero {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.pn-pic {
+  position: relative;
+  width: 74px;
+  height: 74px;
+}
+
+.pn-pic .hero-picture {
+  width: 74px;
+  height: 74px;
+  border-radius: 4px;
+}
+
+.pn-pic::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  background: var(--split);
+}
+
+.board-hero.round .pn-pic::after {
+  left: 6px;
+  right: 6px;
+}
+
+.pn-lines {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+}
+
+.pn-lines .fm {
+  font-size: 22px;
+}
+
+.pn-lines .fm.sub {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.pn-fields {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: start;
+  gap: 4px 16px;
+}
+
+.pn-fields > div {
+  display: grid;
+  gap: 3px;
+  justify-items: start;
+}
+
+.pn-fields small {
+  color: var(--muted);
+  font: 600 10.5px var(--lbl);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.pn-fields :is(.cells, .fm) {
+  font-size: 19px;
+}
+
+[data-layout="pano"] :is(.stats-page, .layout-page) .change {
+  padding: 0.16em 0.32em 0.12em;
+  border-radius: 3px;
+  background: linear-gradient(var(--flap-hi) 0 50%, var(--flap-lo) 50%);
+  color: var(--change-color);
+  font: 800 15px var(--flapf);
+}
+
+/* The rows: numbers on flaps, a lamp line in each row's colors under it */
+[data-layout="pano"] :is(.stats-page, .layout-page) .bar-row {
+  position: relative;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+}
+
+[data-layout="pano"] :is(.stats-page, .layout-page) :is(.rank, .bar-value) .cells {
+  font-size: 15px;
+}
+
+[data-layout="pano"] :is(.stats-page, .layout-page) .rank {
+  min-width: 34px;
+}
+
+[data-layout="pano"] :is(.stats-page, .layout-page) .bar-picture {
+  border-radius: 3px;
+}
+
+[data-layout="pano"] :is(.stats-page, .layout-page) .bar-picture.round {
+  border-radius: 50%;
+}
+
+[data-layout="pano"] :is(.stats-page, .layout-page) .bar-title {
+  font-family: var(--flapf);
+  font-weight: 800;
+  font-size: 15px;
+  text-transform: uppercase;
+}
+
+[data-layout="pano"] :is(.stats-page, .layout-page) .bar-track {
+  display: none;
+}
+
+.pn-lampbar {
+  display: none;
+}
+
+[data-layout="pano"] :is(.stats-page, .layout-page) .pn-lampbar {
+  display: block;
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--curve-2, var(--mood-2)), var(--curve-1, var(--mood)));
+}
+
+/* The days as small stacks of flaps */
+[data-layout="pano"] :is(.stats-page, .layout-page) :is(.column-fill, .column:hover .column-fill) {
+  border-radius: 0;
+  background: repeating-linear-gradient(to top, var(--lamp) 0 3px, var(--split) 3px 4px, var(--lamp) 4px 7px, #0000 7px 9px);
+}
+
+[data-layout="pano"] :is(.stats-page, .layout-page) :is(.column-fill.previous, .column:hover .column-fill.previous) {
+  background: repeating-linear-gradient(to top, var(--grid) 0 7px, #0000 7px 9px);
+}
+
+/* The hours as a grid of 24 cells (pano.tsx BoardHours) */
+.pn-hours {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.pn-cell {
+  position: relative;
+  display: grid;
+  gap: 1px;
+  padding: 3px 0 4px;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--lamp) calc(var(--v) * 100%), var(--flap-lo));
+  box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.35);
+  text-align: center;
+}
+
+.pn-cell::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: rgb(0 0 0 / 0.45);
+}
+
+.pn-cell small {
+  color: var(--muted);
+  font: 600 9px var(--lbl);
+  letter-spacing: 0.04em;
+}
+
+.pn-cell b {
+  color: var(--letter);
+  font: 800 15px/1 var(--flapf);
+}
+
+.pn-cell.hot :is(small, b) {
+  color: var(--hot-ink);
+}
+
+.pn-cell.pk {
+  outline: 2px solid var(--amber);
+  outline-offset: 1px;
+}
+
+.pn-sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+/* The navigation on the board's letters */
+[data-layout="pano"] .sidebar .label {
+  font-family: "Big Shoulders Display", "Bahnschrift Condensed", sans-serif;
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}

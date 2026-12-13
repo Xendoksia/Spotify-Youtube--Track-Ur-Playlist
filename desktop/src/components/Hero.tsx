@@ -7,6 +7,9 @@ import { HifiMeter } from "../layouts/hifi";
 import { Ticket } from "../layouts/bilet";
 import { JukeboxPicture } from "../layouts/jukebox";
 import { CircledOne } from "../layouts/fanzin";
+import { boardLines, Flaps, Module } from "../layouts/pano";
+import { RoundPatch } from "../layouts/yama";
+import { usePeriodTitle } from "../layouts/bilet";
 import { runningTime } from "./BarList";
 import { useTexts } from "../i18n";
 
@@ -38,7 +41,44 @@ export default function Hero({ data, caption, empty, round, large = false, onCli
   onClick?: () => void; artists?: ArtistLink[]; onArtist?: (key: string) => void;
 }) {
   const layout = usePageLayout();
-  const { t } = useTexts();
+  const { t, number } = useTexts();
+  const period = usePeriodTitle();
+  if (data && layout === "pano" && !large && data.plays !== undefined) {
+    // The board's first line: a lamp, the picture with its split, the name on modules and the fields on flaps
+    return (
+      <section className={`hero board-hero${round ? " round" : ""}${onClick ? " clickable" : ""}`} onClick={onClick}>
+        <span className="pn-h"><i className="pn-lamp" />{t("layout.pano.first")} · {data.caption}</span>
+        <div className="pn-hero">
+          <div className="pn-pic"><Picture src={data.image} alt={data.title} round={round} className="hero-picture" /></div>
+          <div className="pn-lines">
+            {boardLines(data.title, 17).map((line) => <Module key={line} text={line} />)}
+            <Module text={data.subtitle} sub />
+          </div>
+        </div>
+        <div className="pn-fields">
+          <div><small>{t("layout.bilet.plays")}</small><Flaps text={number(data.plays)} /></div>
+          <div><small>{t("layout.bilet.time")}</small><Module text={runningTime(data.detail) || "–"} /></div>
+          <div><small>{t("layout.pano.status")}</small>{data.change ? <Change change={data.change} /> : <Module text="–" />}</div>
+        </div>
+      </section>
+    );
+  }
+  if (data && layout === "yama" && round && !large) {
+    // The number one artist sewn on as a round patch, its names on the denim beside it
+    return (
+      <section className={`hero patch-hero${onClick ? " clickable" : ""}`} onClick={onClick}>
+        <RoundPatch image={data.image} title={data.title}
+                    ring={`${data.caption} • ${period} • `.toLocaleUpperCase()} />
+        <div className="hero-text">
+          <span className="hero-caption">{data.caption}</span>
+          <span className="hero-title">{data.title}</span>
+          <span className="hero-subtitle">{data.subtitle}</span>
+          <span className="hero-detail">{data.detail}</span>
+          {data.change !== undefined && <Change change={data.change} long />}
+        </div>
+      </section>
+    );
+  }
   if (data && layout === "fanzin" && !large) {
     // A cut out picture in its photocopied frame, the number one circled in marker
     return (

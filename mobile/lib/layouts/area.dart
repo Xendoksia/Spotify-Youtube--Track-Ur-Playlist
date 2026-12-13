@@ -13,7 +13,9 @@ import 'hifi.dart';
 import 'jukebox.dart';
 import 'kaset.dart';
 import 'layouts.dart';
+import 'pano.dart';
 import 'pixel.dart';
+import 'yama.dart';
 
 /// The layout of the page a part is on, for the parts a layout draws in its own way: Classic outside the pages a
 /// layout dresses
@@ -44,6 +46,26 @@ class LayoutWash extends StatelessWidget {
     final layout = AppScope.of(context).shownLayout;
     final page = LayoutArea(layout: layout, child: child);
     final brightness = Theme.of(context).brightness;
+    if (layout == 'pano') {
+      return ValueListenableBuilder<Mood?>(
+        valueListenable: mood,
+        child: RepaintBoundary(child: page),
+        builder: (context, mood, child) {
+          final colors = PanoColors.from(mood, brightness);
+          return MoodColor(color: colors.lamp, child: PanoPage(colors: colors, child: child!));
+        },
+      );
+    }
+    if (layout == 'yama') {
+      return ValueListenableBuilder<Mood?>(
+        valueListenable: mood,
+        child: RepaintBoundary(child: page),
+        builder: (context, mood, child) {
+          final colors = YamaColors.from(mood, brightness);
+          return MoodColor(color: colors.mood, child: YamaPage(colors: colors, child: child!));
+        },
+      );
+    }
     if (layout == 'fanzin') {
       return ValueListenableBuilder<Mood?>(
         valueListenable: mood,

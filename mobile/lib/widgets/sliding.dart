@@ -9,7 +9,9 @@ import '../layouts/fanzin.dart';
 import '../layouts/hifi.dart';
 import '../layouts/jukebox.dart';
 import '../layouts/kaset.dart';
+import '../layouts/pano.dart';
 import '../layouts/pixel.dart';
+import '../layouts/yama.dart';
 import '../state/app_controller.dart';
 import '../theme/palette.dart';
 
@@ -217,6 +219,9 @@ class SlidingNavigationBar extends StatelessWidget {
     final jukebox = layout == 'jukebox';
     // The Zine layout writes it in marker
     final zine = layout == 'fanzin';
+    // The Board layout on its flap letters, the Patch layout in collegiate letters
+    final board = layout == 'pano';
+    final patch = layout == 'yama';
     final pixelEdge = Color.lerp(theme.colorScheme.onSurface, color ?? palette.chart, 0.35)!;
     return SafeArea(
       top: false,
@@ -275,13 +280,13 @@ class SlidingNavigationBar extends StatelessWidget {
                             if (i == selected) ...[
                               const SizedBox(width: 8),
                               Text(
-                                hifi || bilet ? item.label.toUpperCase() : item.label,
+                                hifi || bilet || board || patch ? item.label.toUpperCase() : item.label,
                                 maxLines: 1,
                                 style: TextStyle(
-                                  fontFamily: pixel ? pixelFont : kaset ? handFont : hifi ? engraveFont : bilet ? condFont : jukebox ? scriptFont : zine ? markerFont : null,
-                                  fontSize: kaset || bilet ? 16 : hifi ? 10 : 14,
+                                  fontFamily: pixel ? pixelFont : kaset ? handFont : hifi ? engraveFont : bilet ? condFont : jukebox ? scriptFont : zine ? markerFont : board ? flapFont : patch ? varsityFont : null,
+                                  fontSize: kaset || bilet || board ? 16 : hifi ? 10 : patch ? 12 : 14,
                                   letterSpacing: hifi || bilet ? 1 : null,
-                                  fontWeight: kaset || hifi || jukebox || zine ? FontWeight.w400 : bilet ? FontWeight.w700 : FontWeight.w600,
+                                  fontWeight: kaset || hifi || jukebox || zine || patch ? FontWeight.w400 : bilet ? FontWeight.w700 : board ? FontWeight.w800 : FontWeight.w600,
                                   color: theme.colorScheme.onSurface,
                                 ),
                               ),
