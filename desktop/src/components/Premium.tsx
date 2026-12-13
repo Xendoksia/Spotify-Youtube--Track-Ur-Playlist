@@ -30,6 +30,10 @@ export interface Limits {
   friends: number | null;
   friend_periods: string[];
   friend_discover: boolean;
+  /** The statistics' layouts other than Classic */
+  layouts: boolean;
+  /** The Classic layout's backgrounds */
+  backdrops: string[];
 }
 
 export interface Plan {

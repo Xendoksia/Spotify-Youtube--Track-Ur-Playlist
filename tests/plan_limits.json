@@ -29,7 +29,12 @@
     "friend_periods": [
       "week"
     ],
-    "friend_discover": false
+    "friend_discover": false,
+    "layouts": false,
+    "backdrops": [
+      "a",
+      "b"
+    ]
   },
   "premium": {
     "discover_days": 1,
@@ -70,6 +75,13 @@
       "year",
       "all"
     ],
-    "friend_discover": true
+    "friend_discover": true,
+    "layouts": true,
+    "backdrops": [
+      "a",
+      "b",
+      "e",
+      "h"
+    ]
   }
 }

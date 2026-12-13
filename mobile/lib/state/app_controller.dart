@@ -10,6 +10,7 @@ import '../data/plan.dart';
 import '../data/repository.dart';
 import '../data/releases.dart';
 import '../l10n/strings.dart';
+import '../layouts/layouts.dart';
 
 const themes = {'system': ThemeMode.system, 'light': ThemeMode.light, 'dark': ThemeMode.dark};
 
@@ -21,6 +22,9 @@ class AppController extends ChangeNotifier {
   late SharedPreferences _prefs;
   String language = 'en';
   String theme = 'system';
+
+  /// The statistics' layout chosen on any device (layouts/layouts.dart), kept even when the plan does not show it
+  String layout = classicLayout;
 
   /// Raised when the Discover settings change, here or on another device, for the page to show them
   int discoverRevision = 0;
@@ -34,6 +38,7 @@ class AppController extends ChangeNotifier {
     final phone = PlatformDispatcher.instance.locale.languageCode;
     language = _prefs.getString('LANGUAGE') ?? (languages.containsKey(phone) ? phone : 'en');
     theme = _prefs.getString('THEME') ?? 'system';
+    layout = _prefs.getString(layoutSetting) ?? classicLayout;
     // The hidden suggestions whose month is over come back, the ones hidden before the days were kept get today
     final hidden = jsonEncode(hiddenJson(this.hidden));
     if (hidden != (_prefs.getString(hiddenSetting) ?? '[]')) await _prefs.setString(hiddenSetting, hidden);
@@ -43,6 +48,12 @@ class AppController extends ChangeNotifier {
   Future<void> syncSettings() async {
     final data = await repository.settings();
     await _apply(data['LANGUAGE'] as String?, data['THEME'] as String?);
+    final synced = data[layoutSetting];
+    if (synced is String && layoutIds.contains(synced) && synced != layout) {
+      layout = synced;
+      await _prefs.setString(layoutSetting, synced);
+      notifyListeners();
+    }
     var changed = false;
     if (data.containsKey(hiddenSetting)) {
       final hidden = jsonEncode(hiddenJson(hiddenFrom(data[hiddenSetting])));
@@ -75,6 +86,20 @@ class AppController extends ChangeNotifier {
   Future<void> choose({String? language, String? theme}) async {
     await _apply(language, theme);
     await _save();
+  }
+
+  /// The layout the statistics show: Classic when the chosen one is not built yet or the plan does not offer it
+  String get shownLayout =>
+      readyLayouts.contains(layout) && (layout == classicLayout || limits.layouts) ? layout : classicLayout;
+
+  /// Chosen here: shown at once and sent to the account for the other devices. One the plan does not offer is not
+  /// taken.
+  Future<void> chooseLayout(String layout) async {
+    if (!readyLayouts.contains(layout) || (layout != classicLayout && !limits.layouts) || layout == this.layout) return;
+    this.layout = layout;
+    await _prefs.setString(layoutSetting, layout);
+    notifyListeners();
+    await _save().catchError((_) {});
   }
 
   List<Hidden> get hidden => readHidden(_prefs);
@@ -197,6 +222,7 @@ class AppController extends ChangeNotifier {
   Future<void> _save() => repository.saveSettings({
         'LANGUAGE': language,
         'THEME': theme,
+        layoutSetting: layout,
         hiddenSetting: hiddenJson(hidden),
         fameSetting: fame,
         watchSetting: watched,

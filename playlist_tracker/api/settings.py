@@ -15,8 +15,14 @@ from playlist_tracker.core.i18n import number, t
 from playlist_tracker.music import apps, history_import, listening
 
 THEMES = ("system", "light", "dark")
-# The statistics' backdrops in the cover's color (styles.css data-backdrop), the first the default
+# The statistics' backdrops in the cover's color (styles.css data-backdrop), the first the default. The free plan
+# has a and b (plan.py "backdrops"), and they show only in the Classic layout.
 BACKDROPS = ("a", "b", "e", "h")
+# The statistics' layouts (canvas "düzen temaları", 2026-12-13), dressing the statistics and the detail pages:
+# Classic for all, the others with Premium (plan.py "layouts"). The ones not built yet are offered as coming soon.
+LAYOUTS = ("klasik", "pixel", "kaset", "hifi", "bilet", "jukebox", "fanzin", "pano", "yama", "tele", "caz", "synth",
+           "plak")
+READY_LAYOUTS = ("klasik",)
 # The help topics: (icon, key); the texts are help.<key>.title, .why and .todo (todo may be empty)
 HELP_TOPICS = (("tracks", "listening"), ("history", "import"))
 
@@ -26,16 +32,31 @@ def current_theme(config: dict) -> str:
 
 
 def current_backdrop(config: dict) -> str:
-    return config.get("BACKDROP") if config.get("BACKDROP") in BACKDROPS else BACKDROPS[0]
+    """The saved backdrop, the first when the plan does not offer it (Premium ran out)."""
+    backdrop = config.get("BACKDROP")
+    return backdrop if backdrop in BACKDROPS and backdrop in plan.limits()["backdrops"] else BACKDROPS[0]
+
+
+def current_layout(config: dict) -> str:
+    """The saved layout, Classic when it is not built yet or the plan does not offer it. The choice itself is kept,
+    so it comes back with Premium."""
+    layout = config.get("LAYOUT")
+    if layout not in READY_LAYOUTS or (layout != LAYOUTS[0] and not plan.limits()["layouts"]):
+        return LAYOUTS[0]
+    return layout
 
 
 def settings() -> dict:
     config = load_config()
+    limits = plan.limits()
     return {
         "language": i18n.current(), "languages": [{"id": k, "label": v} for k, v in i18n.LANGUAGES.items()],
         "theme": current_theme(config), "themes": [{"id": k, "label": t(f"theme.{k}")} for k in THEMES],
         "backdrop": current_backdrop(config),
-        "backdrops": [{"id": k, "label": t(f"backdrop.{k}")} for k in BACKDROPS],
+        "backdrops": [{"id": k, "label": t(f"backdrop.{k}"), "locked": k not in limits["backdrops"]} for k in BACKDROPS],
+        "layout": current_layout(config),
+        "layouts": [{"id": k, "label": t(f"layout.{k}"), "locked": k != LAYOUTS[0] and not limits["layouts"],
+                     "ready": k in READY_LAYOUTS} for k in LAYOUTS],
         # The window keeps running in the tray unless this is turned off
         "close_to_tray": config.get("CLOSE_TO_TRAY", True) is not False,
         "autostart": background.autostart_enabled(), "autostart_supported": background.autostart_supported(),
@@ -55,7 +76,15 @@ def save(body: dict, emit: Callable[..., None]) -> dict:
     updated["LANGUAGE"], updated["THEME"] = language, theme
     if appearance_changed:
         sync.settings_changed(updated)
-    updated["BACKDROP"] = body.get("backdrop") if body.get("backdrop") in BACKDROPS else current_backdrop(config)
+    backdrop = body.get("backdrop")
+    updated["BACKDROP"] = backdrop if backdrop in BACKDROPS and backdrop in plan.limits()["backdrops"]         else current_backdrop(config)
+    # A layout is the same on every device, so a new one goes with the next sync
+    layout = body.get("layout")
+    if layout in READY_LAYOUTS and (layout == LAYOUTS[0] or plan.limits()["layouts"]) and layout != current_layout(config):
+        updated["LAYOUT"] = layout
+        sync.settings_changed(updated)
+        if sync.syncer:
+            sync.syncer.wake()
     updated["CLOSE_TO_TRAY"] = bool(body.get("close_to_tray", True))
     if isinstance(body.get("apps"), list):
         updated[apps.RECORD_KEY] = [item["id"] for item in body["apps"]

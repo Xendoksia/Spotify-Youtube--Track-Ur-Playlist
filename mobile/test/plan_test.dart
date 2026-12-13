@@ -29,6 +29,8 @@ Map<String, Object?> _asJson(Limits limits) => {
       'friends': limits.friends,
       'friend_periods': limits.friendPeriods,
       'friend_discover': limits.friendDiscover,
+      'layouts': limits.layouts,
+      'backdrops': limits.backdrops,
     };
 
 void main() {

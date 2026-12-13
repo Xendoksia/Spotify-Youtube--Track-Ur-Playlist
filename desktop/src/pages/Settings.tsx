@@ -6,12 +6,20 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { get, post } from "../api";
 import Card from "../components/Card";
 import Icon from "../components/Icon";
-import { PremiumLock, usePlan } from "../components/Premium";
+import { PremiumLock, ShowPremiumContext, usePlan } from "../components/Premium";
 import { useTexts } from "../i18n";
+import { CLASSIC, previewOf, showBackdrop, showLayout } from "../layouts";
 
 interface Option {
   id: string;
   label: string;
+  /** Only with Premium */
+  locked?: boolean;
+}
+
+interface Layout extends Option {
+  /** Built already: the others are offered as coming soon */
+  ready: boolean;
 }
 
 interface SettingsData {
@@ -19,20 +27,17 @@ interface SettingsData {
   languages: Option[];
   theme: string;
   themes: Option[];
-  /** The statistics' backdrop in the cover's color (styles.css data-backdrop) */
+  /** The statistics' backdrop in the cover's color (styles.css data-backdrop), for the Classic layout */
   backdrop: string;
   backdrops: Option[];
+  /** The statistics' layout (layouts/index.ts) */
+  layout: string;
+  layouts: Layout[];
   close_to_tray: boolean;
   autostart: boolean;
   autostart_supported: boolean;
   /** The music apps recorded on this computer (music/apps.py) */
   apps: { id: string; label: string; on: boolean }[];
-}
-
-/** Show the statistics in a backdrop at once (the first, "a", is the stylesheet's default) */
-export function showBackdrop(backdrop: string | undefined) {
-  if (backdrop && backdrop !== "a") document.documentElement.dataset.backdrop = backdrop;
-  else delete document.documentElement.dataset.backdrop;
 }
 
 /** Opens the settings */
@@ -54,6 +59,39 @@ function Choice({ label, options, value, onChange }: {
         ))}
       </select>
     </label>
+  );
+}
+
+/** The window shows the dark theme: chosen, or the system's */
+function darkShown(): boolean {
+  const theme = document.documentElement.dataset.theme;
+  return theme === "dark" || (!theme && matchMedia("(prefers-color-scheme: dark)").matches);
+}
+
+/** The layouts as small pictures of the statistics on a phone, each with its name. A Premium one opens the offer on
+ * the free plan, and one not built yet waits as coming soon. Choosing shows it at once, kept with Save. */
+function LayoutCard({ layouts, value, onChange }: { layouts: Layout[]; value: string; onChange: (layout: string) => void }) {
+  const { t } = useTexts();
+  const showPremium = useContext(ShowPremiumContext);
+  const dark = darkShown();
+  return (
+    <Card icon="star" title={t("settings.layout")} className="settings-card layout-card">
+      <p className="import-note muted">{t("settings.layout_note")}</p>
+      <div className="layout-grid" role="radiogroup" aria-label={t("settings.layout")}>
+        {layouts.map((layout) => (
+          <button key={layout.id} role="radio" aria-checked={layout.id === value} disabled={!layout.ready}
+                  className={`layout-pick${layout.id === value ? " selected" : ""}`}
+                  onClick={() => (layout.locked ? showPremium("layouts") : onChange(layout.id))}>
+            <img src={previewOf(layout.id, dark)} alt="" loading="lazy" />
+            <span className="layout-name">
+              {layout.label}
+              {layout.locked && layout.ready && <Icon name="lock" />}
+            </span>
+            {!layout.ready && <span className="layout-soon">{t("layout.soon")}</span>}
+          </button>
+        ))}
+      </div>
+    </Card>
   );
 }
 
@@ -181,6 +219,7 @@ export default function Settings({ hidden }: { hidden: boolean }) {
   const sidebar = useContext(NarrowContext);
   const [data, setData] = useState<SettingsData | null>(null);
   const [message, setMessage] = useState("");
+  const showPremium = useContext(ShowPremiumContext);
 
   // Read anew from the saved settings each time the page is shown
   useEffect(() => {
@@ -189,6 +228,7 @@ export default function Settings({ hidden }: { hidden: boolean }) {
     get<SettingsData>("/api/settings").then((answer) => {
       setData(answer);
       showBackdrop(answer.backdrop);
+      showLayout(answer.layout);
     }, () => {});
   }, [hidden]);
 
@@ -218,14 +258,23 @@ export default function Settings({ hidden }: { hidden: boolean }) {
                   onChange={(language) => setData({ ...data, language })} />
           <Choice label={t("settings.theme")} options={data.themes} value={data.theme}
                   onChange={(theme) => setData({ ...data, theme })} />
-          <Choice label={t("settings.backdrop")} options={data.backdrops} value={data.backdrop}
-                  onChange={(backdrop) => {
-                    setData({ ...data, backdrop });
-                    showBackdrop(backdrop);
-                  }} />
+          {data.layout === CLASSIC && (
+            <Choice label={t("settings.backdrop")} value={data.backdrop}
+                    options={data.backdrops.map((option) => option.locked
+                      ? { ...option, label: t("backdrop.premium", { name: option.label }) } : option)}
+                    onChange={(backdrop) => {
+                      if (data.backdrops.find((option) => option.id === backdrop)?.locked) return showPremium("layouts");
+                      setData({ ...data, backdrop });
+                      showBackdrop(backdrop);
+                    }} />
+          )}
           <p className="setting-note muted">{t("settings.restart_note")}</p>
           <Switch label={t("settings.narrow_sidebar")} checked={sidebar.narrow} onChange={sidebar.setNarrow} />
         </Card>
+        <LayoutCard layouts={data.layouts} value={data.layout} onChange={(layout) => {
+          setData({ ...data, layout });
+          showLayout(layout);
+        }} />
         <Card icon="device" title={t("settings.background")} className="settings-card">
           <Switch label={t("settings.close_to_tray")} checked={data.close_to_tray}
                   onChange={(checked) => setData({ ...data, close_to_tray: checked })} />

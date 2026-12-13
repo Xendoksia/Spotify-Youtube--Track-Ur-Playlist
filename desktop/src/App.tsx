@@ -18,7 +18,8 @@ import Marker from "./components/Marker";
 import Help from "./pages/Help";
 import Offer from "./pages/Offer";
 import { refreshTitleColor, TitleColor } from "./titleColor";
-import Settings, { NarrowContext, OpenSettingsContext, showBackdrop } from "./pages/Settings";
+import Settings, { NarrowContext, OpenSettingsContext } from "./pages/Settings";
+import { showBackdrop, showLayout } from "./layouts";
 
 type Section = "listening" | "releases" | "discover" | "friends" | "account" | "settings" | "help" | "premium";
 
@@ -142,6 +143,7 @@ export default function App() {
     else delete document.documentElement.dataset.theme;
     if (info) document.documentElement.lang = info.language;
     if (info) showBackdrop(info.backdrop);
+    if (info) showLayout(info.layout);
   }, [info]);
 
   const texts = useMemo(() => (info ? makeTexts(info) : null), [info]);

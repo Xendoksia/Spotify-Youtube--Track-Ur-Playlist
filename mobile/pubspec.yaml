@@ -84,6 +84,8 @@ flutter:
     - assets/models/song_neighbours_rp3.i32.gz
     # The terms, privacy notice and consent to keep data abroad, copies of ../legal (legal_test checks)
     - assets/legal/
+    # The statistics' layouts as small pictures for the settings (layouts/layouts.dart), as the desktop app's
+    - assets/layouts/
 
   # The handwriting on the summary's stage theme (lib/screens/listening/wrapped_scene.dart) and the newspaper's
   # letters on the analog theme's last slide and its typewriter on the first (wrapped_ends.dart), as the desktop

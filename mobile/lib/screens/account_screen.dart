@@ -14,6 +14,7 @@ import '../data/now_playing.dart';
 import '../data/plan.dart';
 import '../data/stats.dart';
 import '../l10n/strings.dart';
+import '../layouts/layouts.dart';
 import '../state/app_controller.dart';
 import '../state/data_store.dart';
 import '../theme/palette.dart';
@@ -71,6 +72,11 @@ class AccountScreen extends StatelessWidget {
                   title: context.t('profile.appearance'),
                   value: '${languages[controller.language]}, ${context.t('theme.${controller.theme}').toLowerCase()}',
                   onTap: () => _sheet(context, const _AppearanceCard()),
+                ),
+                _Link(
+                  title: context.t('account.layout'),
+                  value: context.t('layout.${controller.shownLayout}'),
+                  onTap: () => _sheet(context, const _LayoutCard()),
                 ),
                 _Link(
                   title: context.t('social.settings'),
@@ -567,6 +573,147 @@ class _AppearanceCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(context.t('account.synced_note'), style: TextStyle(color: Palette.of(context).muted, fontSize: 13)),
         ],
+      ),
+    );
+  }
+}
+
+/// The statistics' layouts as small pictures of the statistics, each with its name (layouts/layouts.dart). A Premium
+/// one opens the offer on the free plan, one not built yet waits as coming soon. The same on all devices.
+class _LayoutCard extends StatelessWidget {
+  const _LayoutCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = AppScope.of(context);
+    final palette = Palette.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final accent = Theme.of(context).colorScheme.primary;
+    return SectionCard(
+      title: context.t('account.layout'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(context.t('account.layout_note'), style: TextStyle(color: palette.muted, fontSize: 13)),
+          const SizedBox(height: 12),
+          GridView.count(
+            crossAxisCount: 3,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 10,
+            childAspectRatio: 240 / 374 * 0.86,
+            children: [
+              for (final id in layoutIds)
+                _LayoutPick(
+                  id: id,
+                  dark: dark,
+                  selected: id == controller.shownLayout,
+                  ready: readyLayouts.contains(id),
+                  locked: id != classicLayout && !controller.limits.layouts,
+                  accent: accent,
+                  onTap: () {
+                    if (id != classicLayout && !controller.limits.layouts) {
+                      Navigator.of(context).pop();
+                      openPremium('layouts');
+                    } else {
+                      controller.chooseLayout(id);
+                    }
+                  },
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LayoutPick extends StatelessWidget {
+  final String id;
+  final bool dark;
+  final bool selected;
+  final bool ready;
+  final bool locked;
+  final Color accent;
+  final VoidCallback onTap;
+
+  const _LayoutPick({
+    required this.id,
+    required this.dark,
+    required this.selected,
+    required this.ready,
+    required this.locked,
+    required this.accent,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    final name = context.t('layout.$id');
+    final soon = context.t('layout.soon');
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: ready,
+      label: ready ? name : '$name, $soon',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: ready ? onTap : null,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: selected ? accent : palette.border, width: selected ? 3 : 1),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Opacity(
+                      opacity: ready ? 1 : 0.5,
+                      child: Image.asset(layoutPreview(id, dark), fit: BoxFit.cover, cacheWidth: 240),
+                    ),
+                  ),
+                  if (!ready)
+                    Positioned(
+                      top: 6,
+                      left: 6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.surface,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(soon,
+                            style: TextStyle(color: palette.muted, fontSize: 10.5, fontWeight: FontWeight.w600)),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 5),
+            Row(
+              children: [
+                Flexible(
+                  child: Text(name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                ),
+                if (locked && ready) ...[
+                  const SizedBox(width: 3),
+                  Icon(Icons.lock, size: 12, color: palette.muted),
+                ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

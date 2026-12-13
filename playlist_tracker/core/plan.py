@@ -38,6 +38,8 @@ LIMITS: dict[str, dict] = {
         "friends": 10,  # friends, with the requests sent (supabase friend_limit())
         "friend_periods": ["week"],  # the periods a friend is compared on
         "friend_discover": False,  # a friend's songs never played here, on their page
+        "layouts": False,  # the statistics' layouts other than Classic (api/settings.py LAYOUTS)
+        "backdrops": ["a", "b"],  # the Classic layout's backgrounds (api/settings.py BACKDROPS)
     },
     PREMIUM: {
         "discover_days": 1,
@@ -63,12 +65,14 @@ LIMITS: dict[str, dict] = {
         "friends": None,
         "friend_periods": ["week", "month", "year", "all"],
         "friend_discover": True,
+        "layouts": True,
+        "backdrops": ["a", "b", "e", "h"],
     },
 }
 
 # What Premium adds, as the account page lists it
 BENEFITS = ("history", "discover", "lesser", "lists", "range", "import", "releases", "share", "wrapped", "alike", "friends",
-            "ads")
+            "layouts", "ads")
 
 
 # For checking how the free plan looks on an account with Premium: PLAYLIST_TRACKER_PLAN=free

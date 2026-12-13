@@ -28,6 +28,8 @@ typedef Limits = ({
   int? friends,
   List<String> friendPeriods,
   bool friendDiscover,
+  bool layouts,
+  List<String> backdrops,
 });
 
 const freePlan = 'free';
@@ -58,6 +60,8 @@ const Map<String, Limits> planLimits = {
     friends: 10,
     friendPeriods: ['week'],
     friendDiscover: false,
+    layouts: false,
+    backdrops: ['a', 'b'],
   ),
   premiumPlan: (
     discoverDays: 1,
@@ -83,12 +87,15 @@ const Map<String, Limits> planLimits = {
     friends: null,
     friendPeriods: ['week', 'month', 'year', 'all'],
     friendDiscover: true,
+    layouts: true,
+    backdrops: ['a', 'b', 'e', 'h'],
   ),
 };
 
 /// What Premium adds, as the account page lists it (as the desktop app's plan.BENEFITS)
 const premiumBenefits = [
-  'history', 'discover', 'lesser', 'lists', 'range', 'import', 'releases', 'share', 'wrapped', 'alike', 'friends', 'ads',
+  'history', 'discover', 'lesser', 'lists', 'range', 'import', 'releases', 'share', 'wrapped', 'alike', 'friends',
+  'layouts', 'ads',
 ];
 
 /// Raised to open the offer page (screens/offer_screen.dart), which the home screen pushes

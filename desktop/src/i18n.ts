@@ -5,8 +5,10 @@ import { createContext, useContext } from "react";
 export interface AppInfo {
   language: string;
   theme: "system" | "light" | "dark";
-  /** The statistics' backdrop (Settings.tsx showBackdrop) */
+  /** The statistics' backdrop (layouts/index.ts showBackdrop) */
   backdrop?: string;
+  /** The statistics' layout (layouts/index.ts showLayout) */
+  layout?: string;
   strings: Record<string, string>;
 }
 

@@ -32,7 +32,7 @@ OVERLAP = timedelta(minutes=2)
 
 # Settings that follow the user to every device; the others (tray, autostart, credentials) belong to a computer
 # IGNORED: the artists and songs not counted (listening.IGNORED_KEY), the same on every device
-SYNCED_SETTINGS = ("LANGUAGE", "THEME", "DISCOVER_HIDDEN", "DISCOVER_FAME", "RELEASES_WATCH", "IGNORED")
+SYNCED_SETTINGS = ("LANGUAGE", "THEME", "DISCOVER_HIDDEN", "DISCOVER_FAME", "RELEASES_WATCH", "IGNORED", "LAYOUT")
 
 # The outcome of the last sync, for the account page: at (local time), sent, received, error
 last: dict = {}

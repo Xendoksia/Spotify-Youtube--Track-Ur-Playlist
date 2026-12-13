@@ -5201,6 +5201,88 @@ select.field {
   font-size: 12px;
 }
 
+/* The statistics' layouts, each a small picture of the statistics on a phone (layouts/index.ts) */
+.layout-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 14px 12px;
+}
+
+.layout-pick {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.layout-pick img {
+  width: 100%;
+  aspect-ratio: 240 / 374;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  object-fit: cover;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.layout-pick:hover:not(:disabled) img {
+  transform: translateY(-2px);
+}
+
+.layout-pick.selected img {
+  box-shadow: 0 0 0 3px var(--accent), var(--shadow);
+}
+
+.layout-pick:focus-visible {
+  outline: none;
+}
+
+.layout-pick:focus-visible img {
+  box-shadow: 0 0 0 3px var(--focus, var(--accent));
+}
+
+.layout-pick:disabled {
+  cursor: default;
+}
+
+.layout-pick:disabled img {
+  filter: grayscale(.6);
+  opacity: .55;
+}
+
+.layout-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.layout-name .icon {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.layout-soon {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  box-shadow: var(--shadow);
+}
+
 /* Spotify's history: what it is, where to ask for it and the file, then what came in */
 .import-note {
   max-width: 620px;

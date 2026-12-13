@@ -16,7 +16,7 @@ import '../theme/palette.dart';
 /// What the free plan gives, and what Premium adds, each line the key a lock opens the page with
 const freeLines = ['history', 'discover', 'lists', 'releases', 'wrapped', 'alike', 'friends'];
 const premiumLines = ['history', 'discover', 'lesser', 'lists', 'range', 'import', 'releases', 'wrapped', 'past',
-    'alike', 'collage', 'friends', 'ads'];
+    'alike', 'collage', 'friends', 'layouts', 'ads'];
 const lifetimeLines = ['all', 'renews', 'devices'];
 
 class OfferScreen extends StatefulWidget {
