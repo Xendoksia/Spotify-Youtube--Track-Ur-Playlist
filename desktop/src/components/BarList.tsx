@@ -5,6 +5,7 @@ import Picture from "./Picture";
 import { usePageLayout } from "../layouts";
 import { HifiLadder } from "../layouts/hifi";
 import { TitleStrip } from "../layouts/jukebox";
+import { Highlighter, seedOf } from "../layouts/fanzin";
 
 export interface BarRow {
   key: string;
@@ -53,11 +54,21 @@ export default function BarList({ rows, empty, round = false, column }: {
             {ranked && <span className="rank">{layout === "hifi" && row.rank !== undefined ? String(row.rank).padStart(2, "0") : row.rank}</span>}
             {pictures && <Picture src={row.image ?? ""} alt={row.title} round={round} className="bar-picture" />}
             {jukebox ? <TitleStrip title={row.title} subtitle={row.subtitle} share={row.value / most} /> : <div className="bar-body">
-              <div className="bar-text">
-                <span className="bar-title">{row.title}</span>
-                <span className="bar-subtitle">{row.subtitle}</span>
-              </div>
-              {layout === "hifi" ? (
+              {layout === "fanzin" ? (
+                // The Zine layout's bar is a highlighter stroke behind the name
+                <Highlighter seed={seedOf(row.key)} share={row.value / most}>
+                  <div className="bar-text">
+                    <span className="bar-title">{row.title}</span>
+                    <span className="bar-subtitle">{row.subtitle}</span>
+                  </div>
+                </Highlighter>
+              ) : (
+                <div className="bar-text">
+                  <span className="bar-title">{row.title}</span>
+                  <span className="bar-subtitle">{row.subtitle}</span>
+                </div>
+              )}
+              {layout === "fanzin" ? null : layout === "hifi" ? (
                 // The Hi-Fi layout's bar is a ladder of LEDs
                 <HifiLadder share={row.value / most} label={row.value_text} />
               ) : (

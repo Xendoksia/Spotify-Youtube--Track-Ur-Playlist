@@ -4,6 +4,7 @@ import '../data/mood.dart';
 import '../data/stats.dart';
 import '../l10n/strings.dart';
 import '../layouts/bilet.dart';
+import '../layouts/fanzin.dart';
 import '../layouts/hifi.dart';
 import '../layouts/jukebox.dart';
 import '../layouts/kaset.dart';
@@ -33,6 +34,7 @@ class SectionCard extends StatelessWidget {
     if (HifiColors.of(context) != null) return HifiSection(title: title, trailing: trailing, child: child);
     if (BiletColors.of(context) != null) return BiletSection(title: title, meta: meta, trailing: trailing, child: child);
     if (JukeboxColors.of(context) != null) return JukeboxSection(title: title, trailing: trailing, child: child);
+    if (FanzinColors.of(context) != null) return FanzinSection(title: title, trailing: trailing, child: child);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -95,6 +97,7 @@ class StatTile extends StatelessWidget {
     if (HifiColors.of(context) case final hifi?) return _hifi(context, hifi);
     if (BiletColors.of(context) case final bilet?) return _bilet(context, bilet);
     if (JukeboxColors.of(context) != null) return _jukebox(context);
+    if (FanzinColors.of(context) case final zine?) return _fanzin(context, zine);
     final content = Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Column(
@@ -146,6 +149,44 @@ class StatTile extends StatelessWidget {
 }
 
 extension on StatTile {
+  /// The Zine layout's tile: taped paper, its label cut out words, a big cut number underlined in marker
+  Widget _fanzin(BuildContext context, FanzinColors z) {
+    final style = TextStyle(fontFamily: cutFont, fontSize: 38, height: 1.05, color: z.ink);
+    Widget shown(String text) => FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(text, style: style, maxLines: 1, softWrap: false),
+        );
+    return TapedPaper(
+      seed: label,
+      tape: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CutWords(text: label, size: 12),
+            const SizedBox(height: 4),
+            if (count == null)
+              shown(value)
+            else
+              TweenAnimationBuilder<double>(
+                tween: Tween(end: count!.toDouble()),
+                duration: changeDuration,
+                curve: changeCurve,
+                builder: (context, value, _) => shown(format!(value.round())),
+              ),
+            FractionallySizedBox(
+              widthFactor: 0.72,
+              child: SizedBox(height: 9, child: CustomPaint(painter: MarkerLine(z.mood, seedOf(label)))),
+            ),
+            if (note != null) Text(note!, style: TextStyle(fontFamily: markerFont, fontSize: 13, color: z.muted)),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// The Jukebox layout's tile: lit glass in the page's color behind a chrome edge
   Widget _jukebox(BuildContext context) {
     const style = TextStyle(fontFamily: heavyFont, fontSize: 26, height: 1.2, color: Colors.white);
@@ -347,6 +388,7 @@ class RankedList extends StatelessWidget {
     final kaset = KasetColors.of(context);
     final hifi = HifiColors.of(context);
     final bilet = BiletColors.of(context);
+    final zine = FanzinColors.of(context) != null;
     final most = rows.isEmpty ? 1 : rows.first.plays;
     final row = rows[index];
     if (JukeboxColors.of(context) != null) return _jukeboxRow(context, row, index, palette, most);
@@ -358,6 +400,7 @@ class RankedList extends StatelessWidget {
         child: _row(context, row, index, palette, kaset, hifi, bilet, most),
       );
     }
+    if (zine) return _row(context, row, index, palette, kaset, hifi, bilet, most, zine: true);
     return _row(context, row, index, palette, kaset, hifi, bilet, most);
   }
 
@@ -394,7 +437,23 @@ class RankedList extends StatelessWidget {
   }
 
   Widget _row(BuildContext context, Ranked row, int index, Palette palette, KasetColors? kaset, HifiColors? hifi,
-      BiletColors? bilet, int most) {
+      BiletColors? bilet, int most, {bool zine = false}) {
+    final names = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(row.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: zine ? const TextStyle(fontWeight: FontWeight.w700) : null),
+        if (row.subtitle.isNotEmpty)
+          Text(
+            row.subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: palette.muted, fontSize: 13),
+          ),
+      ],
+    );
     return InkWell(
       key: ValueKey(row.key),
       onTap: onTap == null ? null : () => onTap!(row),
@@ -410,7 +469,9 @@ class RankedList extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (bilet != null)
+                  if (zine)
+                    Text('${index + firstRank}', style: const TextStyle(fontFamily: cutFont, fontSize: 20))
+                  else if (bilet != null)
                     Text('${index + firstRank}', style: TextStyle(fontFamily: slabFont, fontSize: 17, color: bilet.ink))
                   else if (hifi != null)
                     Text((index + firstRank).toString().padLeft(2, '0'),
@@ -431,18 +492,19 @@ class RankedList extends StatelessWidget {
               ),
             ),
             if (image != null) ...[image!(row), const SizedBox(width: 12)],
+            // The Zine layout's bar is a highlighter stroke behind the names
+            if (zine)
+              Expanded(
+                child: picture != null && colors == null
+                    ? _PictureBar(share: row.plays / most, name: row.key, picture: () => picture!(row), behind: names)
+                    : Highlighter(share: row.plays / most, color: colors?.$1 ?? palette.chart, seed: seedOf(row.key), child: names),
+              )
+            else
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(row.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  if (row.subtitle.isNotEmpty)
-                    Text(
-                      row.subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: palette.muted, fontSize: 13),
-                    ),
+                  names,
                   const SizedBox(height: 4),
                   if (picture != null && colors == null)
                     _PictureBar(
@@ -489,7 +551,10 @@ class _PictureBar extends StatefulWidget {
   /// The row's title and subtitle for the Jukebox layout's title strip, drawn in place of the bar
   final (String, String)? strip;
 
-  const _PictureBar({required this.share, required this.name, required this.picture, this.strip});
+  /// The row's names for the Zine layout's highlighter stroke behind them, drawn in place of the bar
+  final Widget? behind;
+
+  const _PictureBar({required this.share, required this.name, required this.picture, this.strip, this.behind});
 
   /// The colors found so far, by row (null for a picture without any), so a row shown again is colored at once
   static final _known = <String, Mood?>{};
@@ -519,6 +584,14 @@ class _PictureBarState extends State<_PictureBar> {
     final brightness = Theme.of(context).brightness;
     final known = _PictureBar._known.containsKey(widget.name);
     final colors = _PictureBar._known[widget.name];
+    if (widget.behind case final names?) {
+      return Highlighter(
+        share: widget.share,
+        color: colors == null ? palette.chart : colors.color(brightness),
+        seed: seedOf(widget.name),
+        child: names,
+      );
+    }
     if (widget.strip case (final title, final subtitle)) {
       return TitleStrip(
         title: title,
@@ -666,6 +739,53 @@ class HeroCard extends StatelessWidget {
     this.plays,
     this.second = 0,
   });
+
+  /// The number one in the Zine layout: taped paper, the picture as it is in a photocopied frame, the names in cut
+  /// letters and "#1" circled in marker in the corner
+  Widget _fanzin(BuildContext context, FanzinColors z) => TapedPaper(
+        seed: title,
+        child: InkWell(
+          onTap: onTap,
+          child: Stack(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 56, 16),
+                child: Row(
+                  children: [
+                    DecoratedBox(
+                      position: DecorationPosition.foreground,
+                      decoration: BoxDecoration(
+                        border: Border.all(color: z.ink, width: 2),
+                        shape: round ? BoxShape.circle : BoxShape.rectangle,
+                      ),
+                      child: SizedBox.square(dimension: 92, child: FittedBox(child: image)),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(caption.toLowerCase(), style: TextStyle(fontFamily: markerFont, fontSize: 14, color: z.muted)),
+                          Text(title.toUpperCase(),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontFamily: cutFont, fontSize: 26, height: 1.05, color: z.ink)),
+                          if (subtitle.isNotEmpty)
+                            Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                          Text(detail, style: const TextStyle(fontFamily: markerFont, fontSize: 14)),
+                          if (change case final moved?)
+                            Padding(padding: const EdgeInsets.only(top: 4), child: ChangePill(change: moved)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Positioned(top: 6, right: 10, child: CircledOne()),
+            ],
+          ),
+        ),
+      );
 
   /// The number one in the Jukebox layout under an arch: the song spinning as a 45, the artist in a chrome porthole
   Widget _jukebox(BuildContext context, JukeboxColors j) => Card(
@@ -840,6 +960,7 @@ class HeroCard extends StatelessWidget {
     if (HifiColors.of(context) case final f? when plays != null) return _hifi(context, f);
     if (BiletColors.of(context) != null && plays != null) return _bilet(context);
     if (JukeboxColors.of(context) case final j?) return _jukebox(context, j);
+    if (FanzinColors.of(context) case final z?) return _fanzin(context, z);
     return Card(
       clipBehavior: Clip.antiAlias,
       // The edge takes the color of the number one's cover, in a layout its own edge

@@ -291,7 +291,9 @@ class HifiDisplay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final f = HifiColors.of(context)!;
-    final glow = f.dark ? [Shadow(color: f.dispInk.withValues(alpha: 0.55), blurRadius: 7)] : null;
+    // The lit letters glow in the dark as a faint copy just behind them, no blur: a blurred shadow on every letter of
+    // every display held up the scrolling
+    final glow = f.dark ? [Shadow(color: f.dispInk.withValues(alpha: 0.35), offset: const Offset(0, 0.6))] : null;
     TextStyle style(double size, Color color, {List<Shadow>? shadows}) => TextStyle(
           fontFamily: dotFont,
           fontWeight: FontWeight.w800,
@@ -445,23 +447,47 @@ class HifiMeter extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 380),
         child: AspectRatio(
           aspectRatio: 280 / 150,
+          // The face and the base are drawn once and only the needle moves over them: drawing the face's texts on
+          // every frame of the swing held up the scrolling
           child: ClipRRect(
             borderRadius: BorderRadius.circular(6),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: -50, end: angle(plays)),
-              duration: const Duration(milliseconds: 1300),
-              curve: const Cubic(0.3, 1.4, 0.5, 1),
-              builder: (context, needle, _) => CustomPaint(
-                painter: _MeterPainter(
-                  f: f,
-                  scale: scale,
-                  second: second,
-                  needle: needle,
-                  label: label.toUpperCase(),
-                  secondLabel: secondLabel.toUpperCase(),
-                  playsLabel: playsLabel.toUpperCase(),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _MeterPainter(
+                      f: f,
+                      scale: scale,
+                      second: second,
+                      label: label.toUpperCase(),
+                      secondLabel: secondLabel.toUpperCase(),
+                      playsLabel: playsLabel.toUpperCase(),
+                    ),
+                  ),
                 ),
-              ),
+                RepaintBoundary(
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: -50, end: angle(plays)),
+                    duration: const Duration(milliseconds: 1300),
+                    curve: const Cubic(0.3, 1.4, 0.5, 1),
+                    builder: (context, needle, _) => CustomPaint(painter: _NeedlePainter(needle)),
+                  ),
+                ),
+                RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _MeterPainter(
+                      f: f,
+                      scale: scale,
+                      second: second,
+                      label: label.toUpperCase(),
+                      secondLabel: secondLabel.toUpperCase(),
+                      playsLabel: playsLabel.toUpperCase(),
+                      base: true,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -470,23 +496,48 @@ class HifiMeter extends StatelessWidget {
   }
 }
 
+/// The meter's needle, at [needle] degrees, between its face and its base
+class _NeedlePainter extends CustomPainter {
+  final double needle;
+
+  _NeedlePainter(this.needle);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 280);
+    final a = needle * math.pi / 180;
+    canvas.drawLine(
+      const Offset(140, 168),
+      Offset(140 + 122 * math.sin(a), 168 - 122 * math.cos(a)),
+      Paint()
+        ..color = const Color(0xFF1A1A1A)
+        ..strokeWidth = 1.6
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_NeedlePainter old) => old.needle != needle;
+}
+
+/// The meter's face with its scale, or with [base] the dark strip at its foot over the needle
 class _MeterPainter extends CustomPainter {
   final HifiColors f;
   final int scale;
   final int second;
-  final double needle;
   final String label;
   final String secondLabel;
   final String playsLabel;
+  final bool base;
 
   _MeterPainter({
     required this.f,
     required this.scale,
     required this.second,
-    required this.needle,
     required this.label,
     required this.secondLabel,
     required this.playsLabel,
+    this.base = false,
   });
 
   static const _cx = 140.0;
@@ -507,6 +558,13 @@ class _MeterPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.scale(size.width / 280);
+    if (base) {
+      canvas.drawRect(const Rect.fromLTWH(0, 124, 280, 26), Paint()..color = f.vuBase);
+      _text(canvas, playsLabel, const Offset(140, 137),
+          TextStyle(fontFamily: engraveFont, fontSize: 8, letterSpacing: 1.6, color: const Color(0xFFB9BEC6)));
+      canvas.restore();
+      return;
+    }
     double angle(num value) => -50 + 100 * math.min(value, scale) / scale;
     canvas.drawRect(const Rect.fromLTWH(0, 0, 280, 150), Paint()..color = f.vuFace);
     Rect circle(double r) => Rect.fromCircle(center: const Offset(_cx, _cy), radius: r);
@@ -536,19 +594,12 @@ class _MeterPainter extends CustomPainter {
     }
     _text(canvas, label, const Offset(140, 113),
         TextStyle(fontFamily: engraveFont, fontSize: 11, letterSpacing: 2.2, color: f.vuInk));
-    canvas.drawLine(const Offset(_cx, _cy), _point(_r + 4, needle), Paint()
-      ..color = const Color(0xFF1A1A1A)
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round);
-    canvas.drawRect(const Rect.fromLTWH(0, 124, 280, 26), Paint()..color = f.vuBase);
-    _text(canvas, playsLabel, const Offset(140, 137),
-        TextStyle(fontFamily: engraveFont, fontSize: 8, letterSpacing: 1.6, color: const Color(0xFFB9BEC6)));
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(_MeterPainter old) =>
-      old.needle != needle || old.f != f || old.scale != scale || old.second != second || old.label != label;
+      old.base != base || old.f != f || old.scale != scale || old.second != second || old.label != label;
 }
 
 /// The hours as an LED ring round a volume knob: six LEDs an hour lit as far as its plays, the shown hour's in the

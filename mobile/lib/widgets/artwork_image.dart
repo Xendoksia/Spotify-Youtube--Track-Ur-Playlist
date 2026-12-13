@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../data/artwork.dart';
+import '../layouts/fanzin.dart';
 import '../layouts/kaset.dart';
 import '../layouts/pixel.dart';
 import '../theme/palette.dart';
@@ -158,6 +159,19 @@ class _ArtworkImageState extends State<ArtworkImage> {
           ? PixelFrame(width: widget.size >= 70 ? pixelBlock : 2, child: image)
           : ClipRRect(borderRadius: BorderRadius.circular(widget.corner ?? widget.size * 0.12), child: image),
     );
+    // The Zine layout frames the pictures of a list in ink, the picture as it is
+    final zine = FanzinColors.of(context);
+    if (zine != null && widget.size < 70) {
+      final framed = DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          border: Border.all(color: zine.ink, width: 1.5),
+          shape: widget.round ? BoxShape.circle : BoxShape.rectangle,
+        ),
+        child: clipped,
+      );
+      return widget.hero == null ? framed : Hero(tag: widget.hero!, child: framed);
+    }
     // The Cassette layout sticks a list's small pictures on as tilted stickers with a white edge, the picture as it is
     final shown = KasetColors.of(context) != null && widget.size < 70
         ? Transform.rotate(

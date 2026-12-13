@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../data/mood.dart';
 import '../l10n/strings.dart';
 import '../layouts/bilet.dart';
+import '../layouts/fanzin.dart';
 import '../layouts/hifi.dart';
 import '../layouts/jukebox.dart';
 import '../layouts/kaset.dart';
@@ -80,6 +81,7 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
     final hifi = HifiColors.of(context);
     final bilet = BiletColors.of(context);
     final jukebox = JukeboxColors.of(context);
+    final zine = FanzinColors.of(context);
     final clock = Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 260),
@@ -108,7 +110,17 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                     Positioned.fill(
                       child: RepaintBoundary(
                         child: CustomPaint(
-                          painter: jukebox != null
+                          painter: zine != null
+                              ? ZineClockPainter(
+                                  hours: hours,
+                                  shown: shown,
+                                  z: zine,
+                                  note: context.t('layout.fanzin.note', {
+                                    'hour': '${shown.toString().padLeft(2, '0')}:00',
+                                    'count': context.number(hours[shown]),
+                                  }),
+                                )
+                              : jukebox != null
                               ? SunPainter(hours: hours, shown: shown, j: jukebox)
                               : bilet != null
                               ? StampPainter(
@@ -153,25 +165,28 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                         ),
                       ),
                     if (bilet == null)
-                    for (final hour in [0, 6, 12, 18])
+                    // The Zine layout writes its note at the foot, where the 12 would be
+                    for (final hour in zine != null ? const [0, 6, 18] : const [0, 6, 12, 18])
                       Align(
                         alignment: Alignment(
-                          math.sin(hour / 24 * 2 * math.pi) * (kaset != null ? 0.92 : 0.94),
-                          -math.cos(hour / 24 * 2 * math.pi) * (kaset != null ? 0.92 : 0.94),
+                          math.sin(hour / 24 * 2 * math.pi) * (zine != null ? 0.9 : kaset != null ? 0.92 : 0.94),
+                          -math.cos(hour / 24 * 2 * math.pi) * (zine != null ? 0.9 : kaset != null ? 0.92 : 0.94),
                         ),
                         child: Container(
                           color: pixel?.surface,
                           padding: pixel == null ? null : const EdgeInsets.symmetric(horizontal: 3),
                           child: Text(
                             hour.toString().padLeft(2, '0'),
-                            style: hifi != null
+                            style: zine != null
+                                ? TextStyle(fontFamily: markerFont, fontSize: 13, color: zine.muted)
+                                : hifi != null
                                 ? engraved(context, size: 8.5, color: hifi.muted)
                                 : TextStyle(fontSize: kaset != null ? 15 : 11, color: pixel?.ink ?? palette.muted),
                           ),
                         ),
                       ),
                     // The Hi-Fi layout's knob sits in the middle, its hour on the display under it
-                    if (hifi == null && bilet == null) Column(
+                    if (hifi == null && bilet == null && zine == null) Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(

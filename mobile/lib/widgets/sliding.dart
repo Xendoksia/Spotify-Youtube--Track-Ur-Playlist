@@ -5,6 +5,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../layouts/bilet.dart';
+import '../layouts/fanzin.dart';
 import '../layouts/hifi.dart';
 import '../layouts/jukebox.dart';
 import '../layouts/kaset.dart';
@@ -214,6 +215,8 @@ class SlidingNavigationBar extends StatelessWidget {
     final bilet = layout == 'bilet';
     // The Jukebox layout writes it in its script
     final jukebox = layout == 'jukebox';
+    // The Zine layout writes it in marker
+    final zine = layout == 'fanzin';
     final pixelEdge = Color.lerp(theme.colorScheme.onSurface, color ?? palette.chart, 0.35)!;
     return SafeArea(
       top: false,
@@ -275,10 +278,10 @@ class SlidingNavigationBar extends StatelessWidget {
                                 hifi || bilet ? item.label.toUpperCase() : item.label,
                                 maxLines: 1,
                                 style: TextStyle(
-                                  fontFamily: pixel ? pixelFont : kaset ? handFont : hifi ? engraveFont : bilet ? condFont : jukebox ? scriptFont : null,
+                                  fontFamily: pixel ? pixelFont : kaset ? handFont : hifi ? engraveFont : bilet ? condFont : jukebox ? scriptFont : zine ? markerFont : null,
                                   fontSize: kaset || bilet ? 16 : hifi ? 10 : 14,
                                   letterSpacing: hifi || bilet ? 1 : null,
-                                  fontWeight: kaset || hifi || jukebox ? FontWeight.w400 : bilet ? FontWeight.w700 : FontWeight.w600,
+                                  fontWeight: kaset || hifi || jukebox || zine ? FontWeight.w400 : bilet ? FontWeight.w700 : FontWeight.w600,
                                   color: theme.colorScheme.onSurface,
                                 ),
                               ),

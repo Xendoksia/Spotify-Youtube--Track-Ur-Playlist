@@ -116,6 +116,10 @@ flutter:
       fonts:
         - asset: assets/fonts/SairaExtraCondensed-700.ttf
           weight: 700
+    # The Zine layout's marker notes (layouts/fanzin.dart), its cut letters are Anton
+    - family: SedgwickAve
+      fonts:
+        - asset: assets/fonts/SedgwickAve-400.ttf
     # The Jukebox layout's script titles and narrow and heavy letters (layouts/jukebox.dart)
     - family: Shrikhand
       fonts:

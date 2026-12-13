@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../data/mood.dart';
 import '../../data/stats.dart';
 import '../../layouts/bilet.dart';
+import '../../layouts/fanzin.dart';
 import '../../layouts/hifi.dart';
 import '../../layouts/jukebox.dart';
 import '../../layouts/kaset.dart';
@@ -143,6 +144,7 @@ class ListeningChart extends StatelessWidget {
     final hifi = HifiColors.of(context);
     final bilet = BiletColors.of(context) != null;
     final jukebox = JukeboxColors.of(context) != null;
+    final zine = FanzinColors.of(context);
     const height = 180.0;
     // The plot's height under the day labels, and the room its tallest label needs over the bars
     const plot = height - 26;
@@ -219,7 +221,16 @@ class ListeningChart extends StatelessWidget {
                     ],
                   ),
                 );
-          BarChartRodData rod(double toY, Color color) => jukebox
+          BarChartRodData rod(double toY, Color color) => zine != null
+              // Inked columns
+              ? BarChartRodData(
+                  toY: toY,
+                  color: color,
+                  width: width,
+                  borderRadius: BorderRadius.zero,
+                  borderSide: BorderSide(color: zine.ink, width: 1.3),
+                )
+              : jukebox
               // A lit tube: light at its left edge, dark at its right, rounded at the top
               ? BarChartRodData(
                   toY: toY,

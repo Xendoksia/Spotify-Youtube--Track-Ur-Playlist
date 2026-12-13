@@ -6,6 +6,7 @@ import { Cassette, CassetteCard } from "../layouts/kaset";
 import { HifiMeter } from "../layouts/hifi";
 import { Ticket } from "../layouts/bilet";
 import { JukeboxPicture } from "../layouts/jukebox";
+import { CircledOne } from "../layouts/fanzin";
 import { runningTime } from "./BarList";
 import { useTexts } from "../i18n";
 
@@ -38,6 +39,22 @@ export default function Hero({ data, caption, empty, round, large = false, onCli
 }) {
   const layout = usePageLayout();
   const { t } = useTexts();
+  if (data && layout === "fanzin" && !large) {
+    // A cut out picture in its photocopied frame, the number one circled in marker
+    return (
+      <section className={`hero zine-hero${onClick ? " clickable" : ""}`} onClick={onClick}>
+        <Picture src={data.image} alt={data.title} round={round} className="hero-picture fz-x" />
+        <div className="hero-text">
+          <span className="hero-caption">{data.caption.toLocaleLowerCase()}</span>
+          <span className="hero-title">{data.title}</span>
+          <span className="hero-subtitle">{data.subtitle}</span>
+          <span className="hero-detail">{data.detail}</span>
+          {data.change !== undefined && <Change change={data.change} long />}
+        </div>
+        <CircledOne />
+      </section>
+    );
+  }
   if (data && layout === "jukebox" && !large) {
     // Under an arch: the song spinning as a 45, the artist in a chrome porthole
     return (

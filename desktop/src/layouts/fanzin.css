@@ -1,0 +1,374 @@
+/* The Zine layout (canvas "düzen temaları"): a nineties photocopied zine. Cards are cut paper taped on at a slight
+ * tilt, titles pasted together from cut out words, numbers big and condensed, notes in marker. The pictures stay as
+ * they are in a photocopied frame. Its words, marks and clock are drawn in fanzin.tsx. */
+
+@font-face {
+  font-family: "Sedgwick Ave";
+  src: url("../fonts/SedgwickAve-400.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+[data-layout="fanzin"] :is(.stats-page, .layout-page) {
+  --paper: #f7f7f4;
+  --ink: #121212;
+  --tape: rgb(232 226 205 / 0.78);
+  --cut: "Anton", Impact, sans-serif;
+  --marker: "Sedgwick Ave", "Segoe Print", cursive;
+  --blend: multiply;
+  --mood-l: 0.66;
+  --text: var(--ink);
+  --muted: #4a4a48;
+  --surface: var(--paper);
+  --raised: var(--paper);
+  --border: transparent;
+  --bg: #d7d6d1;
+  --grid: #a9a8a3;
+  --hover: rgb(0 0 0 / 0.04);
+  --series-other: var(--grid);
+  --added: #127a35;
+  --removed: #c4202e;
+  --shadow: 0 1px 1px rgb(0 0 0 / 0.18), 0 4px 10px rgb(0 0 0 / 0.12);
+  --wash-corner: var(--bg);
+  background-image: none;
+  background-color: var(--bg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-layout="fanzin"] :is(.stats-page, .layout-page) {
+    --paper: #161616;
+    --ink: #f1f1ec;
+    --tape: rgb(200 200 190 / 0.22);
+    --blend: screen;
+    --mood-l: 0.6;
+    --muted: #b7b7b1;
+    --bg: #050505;
+    --grid: #3c3c3a;
+    --added: #59d483;
+    --removed: #ff6a6a;
+    --shadow: 0 1px 1px rgb(0 0 0 / 0.5), 0 4px 10px rgb(0 0 0 / 0.4);
+  }
+}
+
+:root[data-theme="dark"][data-layout="fanzin"] :is(.stats-page, .layout-page) {
+  --paper: #161616;
+  --ink: #f1f1ec;
+  --tape: rgb(200 200 190 / 0.22);
+  --blend: screen;
+  --mood-l: 0.6;
+  --muted: #b7b7b1;
+  --bg: #050505;
+  --grid: #3c3c3a;
+  --added: #59d483;
+  --removed: #ff6a6a;
+  --shadow: 0 1px 1px rgb(0 0 0 / 0.5), 0 4px 10px rgb(0 0 0 / 0.4);
+}
+
+[data-layout="fanzin"] :is(.stats-page, .layout-page) .toolbar.stuck {
+  background-image: none;
+  background-color: var(--bg);
+}
+
+[data-layout="fanzin"] :is(.stats-page, .layout-page) :is(.backdrop-clip, .backdrop-vinyl, .hero-backdrop) {
+  display: none !important;
+}
+
+/* Cut paper taped on at a slight tilt */
+[data-layout="fanzin"] :is(.stats-page, .layout-page) :is(.tile, .card, .hero) {
+  position: relative;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: var(--paper);
+  rotate: var(--rot, 0deg);
+}
+
+[data-layout="fanzin"] :is(.stats-page, .layout-page) :is(.tile, .card, .hero):nth-child(4n + 1) { --rot: -0.8deg; }
+[data-layout="fanzin"] :is(.stats-page, .layout-page) :is(.tile, .card, .hero):nth-child(4n + 2) { --rot: 0.6deg; }
+[data-layout="fanzin"] :is(.stats-page, .layout-page) :is(.tile, .card, .hero):nth-child(4n + 3) { --rot: -0.4deg; }
+[data-layout="fanzin"] :is(.stats-page, .layout-page) :is(.tile, .card, .hero):nth-child(4n) { --rot: 0.9deg; }
+
+[data-layout="fanzin"] :is(.stats-page, .layout-page) :is(.hero, .card)::before,
+[data-layout="fanzin"] :is(.stats-page, .layout-page) :is(.hero, .card)::after {
+  content: "";
+  position: absolute;
+  top: -8px;
+  z-index: 2;
+  width: 58px;
+  height: 18px;
+  background: var(--tape);
+  pointer-events: none;
+}
+
+[data-layout="fanzin"] :is(.stats-page, .layout-page) :is(.hero, .card)::before {
+  left: 14px;
+  rotate: -6deg;
+}
+
+[data-layout="fanzin"] :is(.stats-page, .layout-page) :is(.hero, .card)::after {
+  right: 18px;
+  rotate: 5deg;
+}
+
+/* Words cut out and pasted (fanzin.tsx CutWords) */
+.cutw {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 3px;
+}
+
+.cutw span {
+  padding: 1px 6px 0;
+  font-family: "Anton", Impact, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.cutw .c0 {
+  background: var(--ink);
+  color: var(--paper);
+  rotate: -1.5deg;
+}
+
+.cutw .c1 {
+  background: var(--paper);
+  color: var(--ink);
+  outline: 1.5px solid var(--ink);
+  rotate: 1.2deg;
+}
+
+.cutw .c2 {
+  background: var(--mood);
+  color: #111;
+  rotate: -0.6deg;
+}
+
+[data-layout="fanzin"] :is(.stats-page, .layout-page) .card-title {
+  margin-bottom: 14px;
+  font-size: 15px;
+}
+
+[data-layout="fanzin"] :is(.stats-page, .layout-page) .card-title .icon {
+  display: none;
+}
+
+[data-layout="fanzin"] :is(.stats-page, .layout-page) :is(.card-summary, .list-more, .legend, .column-label, .tile-delta) {
+  font-family: var(--marker);
+}
+
+/* The period choice as cut out boxes, the chosen one inked and askew */
+[data-layout="fanzin"] :is(.stats-page, .layout-page) .segmented {
+  gap: 6px;
+  padding: 0;
+  background: none;
+}
+
+[data-layout="fanzin"] :is(.stats-page, .layout-page) .segmented button {
+  padding: 1px 9px 0;
+  border-radius: 0;
+  outline: 1.5px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--cut);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+[data-layout="fanzin"] :is(.stats-page, .layout-page) .segmented button.selected {
+  background: var(--ink);
+  color: var(--paper);
+  rotate: -2deg;
+}
+
+/* Big cut numbers underlined in marker */
+[data-layout="fanzin"] :is(.stats-page, .layout-page) .tile-label .cutw span {
+  font-size: 12px;
+}
+
+[data-layout="fanzin"] :is(.stats-page, .layout-page) .tile-value {
+  overflow: visible;
+  font-family: var(--cut);
+  font-weight: 400;
+  font-size: 38px;
+  line-height: 1.05;
+}
+
+.fz-under {
+  display: block;
+  width: 72%;
+  height: 9px;
+  margin-top: -2px;
+}
+
+.fz-under path {
+  fill: none;
+  stroke: var(--mood);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+}
+
+[data-layout="fanzin"] :is(.stats-page, .layout-page) .tile-delta {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* A number one: its picture in a photocopied frame, "#1" circled in its corner */
+[data-layout="fanzin"] :is(.stats-page, .layout-page) .hero.zine-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+}
+
+.fz-x {
+  flex: none;
+  width: 92px;
+  height: 92px;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  object-fit: cover;
+}
+
+.fz-x.round {
+  border-radius: 50%;
+}
+
+.zine-hero .hero-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-right: 48px;
+}
+
+.zine-hero .hero-caption {
+  color: var(--muted);
+  font: 400 14px var(--marker);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.zine-hero .hero-title {
+  font: 400 26px/1.05 var(--cut);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+.zine-hero .hero-subtitle {
+  font-weight: 700;
+}
+
+.zine-hero .hero-detail {
+  font: 400 14px var(--marker);
+}
+
+.fz-one {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 46px;
+  font: 22px var(--cut);
+  rotate: 8deg;
+}
+
+.fz-one svg {
+  position: absolute;
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  overflow: visible;
+}
+
+.fz-one path {
+  fill: none;
+  stroke: var(--mood);
+  stroke-width: 2.8;
+  stroke-linecap: round;
+}
+
+[data-layout="fanzin"] :is(.stats-page, .layout-page) .change {
+  border-radius: 0;
+  background: none;
+  font: 400 14px var(--marker);
+}
+
+/* The rows: cut numbers, framed pictures and a highlighter stroke behind the name (fanzin.tsx Highlighter) */
+[data-layout="fanzin"] :is(.stats-page, .layout-page) .rank {
+  color: var(--ink);
+  font: 20px var(--cut);
+}
+
+[data-layout="fanzin"] :is(.stats-page, .layout-page) .bar-picture {
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
+}
+
+[data-layout="fanzin"] :is(.stats-page, .layout-page) .bar-picture.round {
+  border-radius: 50%;
+}
+
+.fz-mark {
+  position: relative;
+  isolation: isolate;
+}
+
+.fz-swipe {
+  position: absolute;
+  left: -4px;
+  top: -1px;
+  z-index: -1;
+  height: calc(100% + 4px);
+  overflow: visible;
+}
+
+.fz-swipe path {
+  fill: var(--curve-1, var(--mood));
+  opacity: 0.55;
+}
+
+[data-layout="fanzin"] :is(.stats-page, .layout-page) .bar-title {
+  font-weight: 700;
+}
+
+[data-layout="fanzin"] :is(.stats-page, .layout-page) .bar-value {
+  font: 400 19px var(--cut);
+}
+
+/* The days drawn as inked columns on a marker baseline */
+[data-layout="fanzin"] :is(.stats-page, .layout-page) :is(.column-fill, .column:hover .column-fill) {
+  border-radius: 0;
+  background: var(--mood);
+  box-shadow: inset 0 0 0 1.3px var(--ink);
+}
+
+[data-layout="fanzin"] :is(.stats-page, .layout-page) :is(.column-fill.previous, .column:hover .column-fill.previous) {
+  background: var(--grid);
+}
+
+/* The hours drawn by hand (fanzin.tsx ZineClock) */
+.fz-clock {
+  display: block;
+  width: 100%;
+  max-width: 260px;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.fz-clock .w { fill: var(--mood); stroke: var(--ink); stroke-width: 1.3; stroke-linejoin: round; }
+.fz-clock .w.pk { fill: var(--ink); }
+.fz-clock .rim { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+.fz-clock .mk { font: 14px var(--marker); fill: var(--muted); text-anchor: middle; dominant-baseline: middle; }
+.fz-clock .note { font: 15px var(--marker); fill: var(--ink); }
+.fz-clock .arrow { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The navigation's names in marker */
+[data-layout="fanzin"] .sidebar .label {
+  font-family: "Sedgwick Ave", "Segoe Print", cursive;
+  font-size: 15px;
+}

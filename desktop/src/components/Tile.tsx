@@ -5,6 +5,7 @@ import { usePageLayout } from "../layouts";
 import { PixelMeter, previousShare } from "../layouts/pixel";
 import { HifiDisplay } from "../layouts/hifi";
 import { TicketStub } from "../layouts/bilet";
+import { CutWords, MarkerUnderline, seedOf } from "../layouts/fanzin";
 
 export interface TileData {
   name: string;
@@ -27,7 +28,7 @@ export default function Tile({ tile }: { tile: TileData }) {
     : tile.kind === "duration" ? (tile.value ? duration(shown) : tile.text) : number(shown);
   const body = (
     <>
-      <span className="tile-label">{tile.label}</span>
+      <span className="tile-label">{layout === "fanzin" ? <CutWords text={tile.label} /> : tile.label}</span>
       {layout === "hifi" ? (
         // The Hi-Fi layout shows the number on a display glass
         <HifiDisplay text={value} className={`tile-value${tile.kind === "text" ? " text" : ""}`} />
@@ -36,6 +37,7 @@ export default function Tile({ tile }: { tile: TileData }) {
           {value}
         </span>
       )}
+      {layout === "fanzin" && <MarkerUnderline seed={seedOf(tile.name)} />}
       {share !== null && <PixelMeter share={share} label={tile.delta?.text ?? ""} />}
       {tile.delta !== undefined && (
         <span className={`tile-delta delta-${tile.delta?.kind ?? "none"}`}>{tile.delta?.text ?? " "}</span>

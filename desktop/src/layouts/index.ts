@@ -9,6 +9,7 @@ import "./kaset.css";
 import "./hifi.css";
 import "./bilet.css";
 import "./jukebox.css";
+import "./fanzin.css";
 
 export const CLASSIC = "klasik";
 

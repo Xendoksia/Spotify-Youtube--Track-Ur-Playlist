@@ -11,6 +11,7 @@ import 'package:playlist_tracker/data/mood.dart';
 import 'package:playlist_tracker/data/repository.dart';
 import 'package:playlist_tracker/data/stats.dart';
 import 'package:playlist_tracker/layouts/bilet.dart';
+import 'package:playlist_tracker/layouts/fanzin.dart';
 import 'package:playlist_tracker/layouts/hifi.dart';
 import 'package:playlist_tracker/layouts/jukebox.dart';
 import 'package:playlist_tracker/layouts/kaset.dart';
@@ -48,6 +49,8 @@ Future<void> _loadFonts() async {
     (scriptFont, ['Shrikhand-400']),
     (heavyFont, ['ArchivoBlack-400']),
     (narrowFont, ['ArchivoNarrow-600', 'ArchivoNarrow-700']),
+    (cutFont, ['Anton']),
+    (markerFont, ['SedgwickAve-400']),
   ]) {
     final loader = FontLoader(family);
     for (final file in files) {
@@ -135,7 +138,7 @@ void main() {
     await _loadFonts();
   });
 
-  for (final (layout, brightness) in [for (final l in ['pixel', 'kaset', 'hifi', 'bilet', 'jukebox']) for (final b in Brightness.values) (l, b)]) {
+  for (final (layout, brightness) in [for (final l in ['pixel', 'kaset', 'hifi', 'bilet', 'jukebox', 'fanzin']) for (final b in Brightness.values) (l, b)]) {
     testWidgets('the $layout layout draws the statistics on a phone (${brightness.name})', (tester) async {
       SharedPreferences.setMockInitialValues({'LANGUAGE': 'tr'});
       final controller = AppController(Repository());
@@ -149,8 +152,11 @@ void main() {
       final hifi = HifiColors.from(mood, brightness);
       final bilet = BiletColors.from(mood, brightness);
       final jukebox = JukeboxColors.from(mood, brightness);
+      final zine = FanzinColors.from(mood, brightness);
       final page = layout == 'pixel'
           ? _page((child) => PixelPage(colors: pixel, child: child), pixel.peak, pixel.mid)
+          : layout == 'fanzin'
+          ? _page((child) => FanzinPage(colors: zine, child: child), zine.mood, zine.grid)
           : layout == 'jukebox'
           ? _page((child) => JukeboxPage(colors: jukebox, child: child), jukebox.mood, jukebox.mood2)
           : layout == 'bilet'
