@@ -14,8 +14,10 @@ class LayoutsTest(unittest.TestCase):
         with on_plan("premium"):
             self.assertEqual(settings.current_layout({}), "klasik")
             self.assertEqual(settings.current_layout({"LAYOUT": "nothing"}), "klasik")
-            unbuilt = next(layout for layout in settings.LAYOUTS if layout not in settings.READY_LAYOUTS)
-            self.assertEqual(settings.current_layout({"LAYOUT": unbuilt}), "klasik")
+            # A layout not built yet is not taken (all twelve are built now, so one is made unbuilt here)
+            with mock.patch.object(settings, "READY_LAYOUTS", ("klasik", "pixel")):
+                self.assertEqual(settings.current_layout({"LAYOUT": "plak"}), "klasik")
+            self.assertEqual(set(settings.READY_LAYOUTS), set(settings.LAYOUTS))
 
     def test_free_plan_shows_classic_and_keeps_the_choice(self):
         with mock.patch.object(settings, "READY_LAYOUTS", ("klasik", "pixel")):
