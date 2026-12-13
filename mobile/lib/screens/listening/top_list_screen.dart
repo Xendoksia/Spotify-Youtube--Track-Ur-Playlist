@@ -74,18 +74,18 @@ class _TopListScreenState extends State<TopListScreen> {
       album: row.album,
       name: row.title,
       size: size,
-      hero: heroTag(DetailKind.track, row.key, 1),
+      hero: heroTag(DetailKind.track, row.key, 2),
     ),
     ListKind.artists => ArtworkImage.artist(
       artist: row.artist,
       size: size,
-      hero: heroTag(DetailKind.artist, row.key, 1),
+      hero: heroTag(DetailKind.artist, row.key, 2),
     ),
     ListKind.albums => ArtworkImage.album(
       artist: row.artist,
       album: row.album,
       size: size,
-      hero: heroTag(DetailKind.album, row.key, 1),
+      hero: heroTag(DetailKind.album, row.key, 2),
     ),
   };
 
@@ -101,7 +101,7 @@ class _TopListScreenState extends State<TopListScreen> {
     image: _image,
     picture: _picture,
     round: _kind == ListKind.artists,
-    onTap: open ? (row) => openDetail(context, widget.store, DetailTarget.ranked(_detailKind, row)) : null,
+    onTap: open ? (row) => openDetail(context, widget.store, DetailTarget.ranked(_detailKind, row), depth: 2) : null,
   );
 
   @override
@@ -207,6 +207,7 @@ class _TopListScreenState extends State<TopListScreen> {
                                                   context,
                                                   widget.store,
                                                   DetailTarget.ranked(_detailKind, rows[place]),
+                                                  depth: 2,
                                                 ),
                                               ),
                                             ),

@@ -47,7 +47,7 @@ class _SearchScreenState extends State<SearchScreen> {
     _timer = Timer(pause, _run);
   }
 
-  void _open(DetailKind kind, Ranked row) => openDetail(context, widget.store, DetailTarget.ranked(kind, row));
+  void _open(DetailKind kind, Ranked row) => openDetail(context, widget.store, DetailTarget.ranked(kind, row), depth: 2);
 
   Widget _group(BuildContext context, String title, DetailKind kind, List<Ranked> rows) {
     final palette = Palette.of(context);
@@ -68,13 +68,13 @@ class _SearchScreenState extends State<SearchScreen> {
                 artist: row.artist,
                 album: row.album,
                 name: row.title,
-                hero: heroTag(kind, row.key, 1),
+                hero: heroTag(kind, row.key, 2),
               ),
-              DetailKind.artist => ArtworkImage.artist(artist: row.title, hero: heroTag(kind, row.key, 1)),
+              DetailKind.artist => ArtworkImage.artist(artist: row.title, hero: heroTag(kind, row.key, 2)),
               DetailKind.album => ArtworkImage.album(
                 artist: row.artist,
                 album: row.title,
-                hero: heroTag(kind, row.key, 1),
+                hero: heroTag(kind, row.key, 2),
               ),
             },
             title: Text(row.title, maxLines: 1, overflow: TextOverflow.ellipsis),

@@ -166,7 +166,8 @@ class _ArtworkImageState extends State<ArtworkImage> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 shape: widget.round ? BoxShape.circle : BoxShape.rectangle,
-                boxShadow: const [BoxShadow(color: Color(0x4D000000), blurRadius: 3, offset: Offset(0, 1))],
+                // A hard shadow, a blurred one under every sticker of a list held up the scrolling
+                boxShadow: const [BoxShadow(color: Color(0x33000000), offset: Offset(0, 1))],
               ),
               child: Padding(padding: const EdgeInsets.all(2), child: clipped),
             ),

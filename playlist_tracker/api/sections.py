@@ -296,7 +296,6 @@ def streak_card() -> dict:
     if genre:
         family, run = genre["family"], genre["days"]
         level = listening.streak_level(run)
-        next_level = listening.streak_next_level(run)
         part = {
             "family": family,
             "headline": t("stats.streak.genre", days=number(run), genre=t(f"stats.streak.genre.{family}")),
@@ -304,15 +303,18 @@ def streak_card() -> dict:
             "say": t(f"stats.streak.{family}.{level}.say") if level else None,
             "road": None,
         }
-        # The whole ladder of titles, and where the run is on it
+        # The whole ladder of titles and where the streak of days in a row is on it, as the big number over it
+        # counts that streak and not the genre's (a road at 10 under a 15 read as a day not filled)
+        days_level = listening.streak_level(days)
+        days_next = listening.streak_next_level(days)
         part["road"] = {"labels": [number(step) for step in listening.STREAK_LEVELS],
-                        "place": listening.streak_place(run), "next": level}
-        if next_level is None:
+                        "place": listening.streak_place(days), "next": days_level}
+        if days_next is None:
             part["next"] = t("stats.streak.top")
         else:
-            part["next"] = (t("stats.streak.first") if level == 0
-                            else t("stats.streak.next_tomorrow") if next_level - run == 1
-                            else t("stats.streak.next", days=number(next_level), left=number(next_level - run)))
+            part["next"] = (t("stats.streak.first") if days_level == 0
+                            else t("stats.streak.next_tomorrow") if days_next - days == 1
+                            else t("stats.streak.next", days=number(days_next), left=number(days_next - days)))
         card["genre"] = part
     return card
 

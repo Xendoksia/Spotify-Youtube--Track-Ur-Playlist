@@ -112,8 +112,8 @@ ThemeData biletTheme(ThemeData base, BiletColors b) {
     colorScheme: base.colorScheme.copyWith(onSurface: b.ink, surfaceContainer: b.stock),
     cardTheme: base.cardTheme.copyWith(
       color: b.stock,
-      elevation: 1,
-      shadowColor: Colors.black.withValues(alpha: 0.35),
+      // Flat: a shadow along every ticket's notched outline held up the scrolling
+      elevation: 0,
       shape: const SideNotchBorder(),
     ),
     extensions: [
@@ -650,7 +650,7 @@ class StampPainter extends CustomPainter {
     // Worn ink: small specks rubbed out of the stamp, the same each time
     final random = math.Random(4);
     final rub = Paint()..blendMode = BlendMode.dstOut;
-    for (var k = 0; k < 900; k++) {
+    for (var k = 0; k < 500; k++) {
       final at = Offset(random.nextDouble() * 260, random.nextDouble() * 260);
       canvas.drawCircle(at, 0.4 + random.nextDouble() * 1.1, rub..color = Colors.black.withValues(alpha: 0.5 + random.nextDouble() * 0.5));
     }

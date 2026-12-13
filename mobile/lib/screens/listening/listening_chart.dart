@@ -164,13 +164,41 @@ class ListeningChart extends StatelessWidget {
               : numbered
               ? most / (1 - room / plot)
               : most.toDouble();
-          // The Pixel layout's columns as stacks of blocks 6 px high, 2 apart
-          final unit = maxY * 8 / plot;
-          // The Cassette layout's columns shaded in ballpoint: an outline and a line every 4 px
-          final line = maxY * 4 / plot;
-          // The Hi-Fi layout's columns as a spectrum analyser: LEDs 3 px high, 2 apart, unlit up to the top, the top
-          // lit one in the page's second color
-          final led = maxY * 5 / plot;
+          // A layout's columns are one rod each with their pattern as a gradient of hard stops, [lit] px of
+          // [color] every [period] px from the bottom, the top one in [top]: as stacked pieces fl_chart clipped each
+          // of them (hundreds a month), which held up every frame a chart came on screen
+          BarChartRodData patterned(double toY, Color color, double period, double lit,
+              {Color? top, Color gap = Colors.transparent, BorderSide? side, BackgroundBarChartRodData? back}) {
+            final height = maxY == 0 ? 0.0 : toY / maxY * plot;
+            final colors = <Color>[];
+            final stops = <double>[];
+            if (height > 0) {
+              for (var from = 0.0; from < height; from += period) {
+                final last = from + period >= height;
+                final shade = last && top != null ? top : color;
+                final upto = math.min(from + lit, height);
+                colors.addAll([shade, shade]);
+                stops.addAll([from / height, upto / height]);
+                if (upto < height) {
+                  colors.addAll([gap, gap]);
+                  stops.addAll([upto / height, math.min(from + period, height) / height]);
+                }
+              }
+            }
+            return BarChartRodData(
+              toY: toY,
+              width: width,
+              borderRadius: BorderRadius.zero,
+              borderSide: side,
+              backDrawRodData: back,
+              color: colors.isEmpty ? Colors.transparent : null,
+              gradient: colors.isEmpty
+                  ? null
+                  : LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: colors, stops: stops),
+            );
+          }
+
+          // The Hi-Fi layout's unlit LEDs up to the top behind each column
           final unlit = hifi == null
               ? null
               : BackgroundBarChartRodData(
@@ -189,59 +217,19 @@ class ListeningChart extends StatelessWidget {
                     ],
                   ),
                 );
-          // The Ticket layout's columns as a roll of tickets, torn every 10 px
-          final ticket = maxY * 10 / plot;
           BarChartRodData rod(double toY, Color color) => bilet
-              ? BarChartRodData(
-                  toY: toY,
-                  color: Colors.transparent,
-                  width: width,
-                  borderRadius: BorderRadius.zero,
-                  rodStackItems: [
-                    for (var from = 0.0; from < toY; from += ticket)
-                      BarChartRodStackItem(from, math.min(from + ticket * 0.9, toY), color),
-                  ],
-                )
+              // A roll of tickets, torn every 10 px
+              ? patterned(toY, color, 10, 9)
               : hifi != null
-              ? BarChartRodData(
-                  toY: toY,
-                  color: Colors.transparent,
-                  width: width,
-                  borderRadius: BorderRadius.zero,
-                  backDrawRodData: unlit,
-                  rodStackItems: [
-                    for (var from = 0.0; from < toY; from += led)
-                      BarChartRodStackItem(
-                        from,
-                        math.min(from + led * 0.6, toY),
-                        from + led >= toY && color == bars ? hifi.mood2 : color,
-                      ),
-                  ],
-                )
+              // A spectrum analyser: LEDs 3 px high, 2 apart, the top one in the page's second color
+              ? patterned(toY, color, 5, 3, top: color == bars ? hifi.mood2 : null, back: unlit)
               : kaset
-              ? BarChartRodData(
-                  toY: toY,
-                  color: color.withValues(alpha: 0.06),
-                  width: width,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(2)),
-                  borderSide: BorderSide(color: color, width: 1.4),
-                  rodStackItems: [
-                    for (var from = 0.0; from < toY; from += line)
-                      BarChartRodStackItem(from, math.min(from + line * 0.38, toY), color),
-                  ],
-                )
-              : !pixel
-              ? BarChartRodData(toY: toY, color: color, width: width, borderRadius: radius)
-              : BarChartRodData(
-                  toY: toY,
-                  color: Colors.transparent,
-                  width: width,
-                  borderRadius: BorderRadius.zero,
-                  rodStackItems: [
-                    for (var from = 0.0; from < toY; from += unit)
-                      BarChartRodStackItem(from, math.min(from + unit * 0.75, toY), color),
-                  ],
-                );
+              // Shaded in ballpoint: a line every 4 px in an outline
+              ? patterned(toY, color, 4, 1.5, gap: color.withValues(alpha: 0.06), side: BorderSide(color: color, width: 1.4))
+              : pixel
+              // Blocks 6 px high, 2 apart
+              ? patterned(toY, color, 8, 6)
+              : BarChartRodData(toY: toY, color: color, width: width, borderRadius: radius);
           return BarChart(
             duration: changeDuration,
             curve: changeCurve,

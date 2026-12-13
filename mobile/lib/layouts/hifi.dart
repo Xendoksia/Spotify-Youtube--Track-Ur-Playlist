@@ -395,10 +395,9 @@ class _LadderPainter extends CustomPainter {
       final rect = RRect.fromRectAndRadius(
           Rect.fromLTWH(k * (width + gap), 0, width, size.height), const Radius.circular(1));
       final color = k < lit - 1 ? colors.$1 : k == lit - 1 ? colors.$2 : f.ledOff;
+      // A glow in the dark as a wider faint LED under it, no blur: a blur on every LED held up the scrolling
       if (f.dark && k < lit) {
-        canvas.drawRRect(rect, Paint()
-          ..color = colors.$1.withValues(alpha: 0.6)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2));
+        canvas.drawRRect(rect.inflate(1.5), Paint()..color = colors.$1.withValues(alpha: 0.3));
       }
       canvas.drawRRect(rect, Paint()..color = color);
     }

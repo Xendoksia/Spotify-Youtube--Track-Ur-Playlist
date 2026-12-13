@@ -392,13 +392,15 @@ class StreakCard extends StatelessWidget {
     );
   }
 
-  /// The genre's run: how long it has gone on with the genre's sigil, its message for the level reached, and the
-  /// road to the next message; on the day a new one opens it stands out
-  Widget _genre(BuildContext context, GenreStreak genre) {
+  /// The genre's run: how long it has gone on with the genre's sigil and its message for the level reached, and the
+  /// road of the streak of [days] in a row to its next message, as the big number over it counts that streak (a road
+  /// at the genre's 10 under a 15 read as a day not filled); on the day a new message opens it stands out
+  Widget _genre(BuildContext context, GenreStreak genre, int days) {
     final palette = Palette.of(context);
     final chart = MoodColor.of(context) ?? palette.chart;
     final level = streakLevel(genre.days);
-    final next = streakNextLevel(genre.days);
+    final daysLevel = streakLevel(days);
+    final next = streakNextLevel(days);
     final levelUp = genre.today && streakLevels.contains(genre.days);
     return Container(
       width: double.infinity,
@@ -442,18 +444,18 @@ class StreakCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          StreakRoad(days: genre.days),
+          StreakRoad(days: days),
           const SizedBox(height: 4),
           Text(
             next == null
                 ? context.t('stats.streak.top')
-                : level == 0
+                : daysLevel == 0
                     ? context.t('stats.streak.first')
-                    : next - genre.days == 1
+                    : next - days == 1
                         ? context.t('stats.streak.next_tomorrow')
                         : context.t('stats.streak.next', {
                             'days': context.number(next),
-                            'left': context.number(next - genre.days),
+                            'left': context.number(next - days),
                           }),
             style: TextStyle(color: palette.muted, fontSize: 13),
           ),
@@ -514,7 +516,7 @@ class StreakCard extends StatelessWidget {
           // Days in a row of one genre, apart
           if (genre != null) ...[
             const SizedBox(height: 16),
-            _genre(context, genre),
+            _genre(context, genre, days),
           ],
           const SizedBox(height: 8),
           // What carried the run
