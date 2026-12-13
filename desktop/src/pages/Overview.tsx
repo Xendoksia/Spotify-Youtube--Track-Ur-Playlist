@@ -147,6 +147,8 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
       hidden={hidden}
     >
       <div className="backdrop-vinyl" aria-hidden><div className="label" style={coverStyle} /></div>
+      {/* The Synthwave layout's striped sun and its grid to the horizon, shown only there (synth.css) */}
+      <div className="sw-deco" aria-hidden><div className="sw-bigsun" /><div className="sw-floor" /><div className="sw-horizon" /></div>
       <header className="toolbar" ref={toolbar}>
         {/* The record again, shown in the stuck toolbar where the page's own is under it */}
         <div className="backdrop-clip" aria-hidden>

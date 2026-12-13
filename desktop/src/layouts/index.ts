@@ -14,6 +14,8 @@ import "./pano.css";
 import "./yama.css";
 import "./tele.css";
 import "./caz.css";
+import "./synth.css";
+import "./plak.css";
 
 export const CLASSIC = "klasik";
 

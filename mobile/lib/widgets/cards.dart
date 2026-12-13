@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../data/mood.dart';
@@ -10,7 +12,9 @@ import '../layouts/hifi.dart';
 import '../layouts/jukebox.dart';
 import '../layouts/kaset.dart';
 import '../layouts/pano.dart';
+import '../layouts/plak.dart';
 import '../layouts/pixel.dart';
+import '../layouts/synth.dart';
 import '../layouts/tele.dart';
 import '../layouts/yama.dart';
 import '../theme/palette.dart';
@@ -41,6 +45,8 @@ class SectionCard extends StatelessWidget {
     if (FanzinColors.of(context) != null) return FanzinSection(title: title, trailing: trailing, child: child);
     if (PanoColors.of(context) != null) return PanoSection(title: title, trailing: trailing, child: child);
     if (TeleColors.of(context) != null) return TeleSection(title: title, trailing: trailing, child: child);
+    if (SynthColors.of(context) != null) return SynthSection(title: title, trailing: trailing, child: child);
+    if (PlakColors.of(context) != null) return PlakSection(title: title, trailing: trailing, child: child);
     if (CazColors.of(context) != null) return CazSection(title: title, trailing: trailing, child: child);
     if (YamaColors.of(context) != null) return YamaSection(title: title, trailing: trailing, child: child);
     return Card(
@@ -112,6 +118,8 @@ class StatTile extends StatelessWidget {
     if (FanzinColors.of(context) case final zine?) return _fanzin(context, zine);
     if (PanoColors.of(context) case final board?) return _pano(context, board);
     if (TeleColors.of(context) case final tt?) return _tele(context, tt);
+    if (SynthColors.of(context) case final synth?) return _synth(context, synth);
+    if (PlakColors.of(context) case final shop?) return _plak(context, shop);
     if (CazColors.of(context) case final jazz?) return _caz(context, jazz);
     if (YamaColors.of(context) case final yama?) return _yama(context, yama);
     final content = Padding(
@@ -165,6 +173,77 @@ class StatTile extends StatelessWidget {
 }
 
 extension on StatTile {
+  /// The Synthwave layout's tile: a panel with a neon top edge, the number in chrome
+  Widget _synth(BuildContext context, SynthColors s) {
+    Widget shown(String text) => FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(text, style: chrome(s, 26), maxLines: 1, softWrap: false),
+        );
+    // A rounded box takes one color of edge, so its neon top is a strip of its own inside it
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: s.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: s.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(height: 2, color: s.neon),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: wide(size: 9.5, color: s.muted)),
+                const SizedBox(height: 4),
+                if (count == null)
+                  shown(value)
+                else
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(end: count!.toDouble()),
+                    duration: changeDuration,
+                    curve: changeCurve,
+                    builder: (context, value, _) => shown(format!(value.round())),
+                  ),
+                if (note != null) Text(note!, style: TextStyle(fontSize: 12, color: s.muted)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The Record Shop layout's tile: a price tag, the number handwritten
+  Widget _plak(BuildContext context, PlakColors p) {
+    Widget shown(String text) => FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(text, style: shopHandwriting(size: 38, color: p.text), maxLines: 1, softWrap: false),
+        );
+    return PriceTag(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: sign(size: 10, color: p.text)),
+          if (count == null)
+            shown(value)
+          else
+            TweenAnimationBuilder<double>(
+              tween: Tween(end: count!.toDouble()),
+              duration: changeDuration,
+              curve: changeCurve,
+              builder: (context, value, _) => shown(format!(value.round())),
+            ),
+          if (note != null) Text(note!, style: shopHandwriting(color: p.muted, weight: FontWeight.w400)),
+        ],
+      ),
+    );
+  }
+
   /// The Teletext layout's tile: a cyan label, the number in double height in the page's teletext color
   Widget _tele(BuildContext context, TeleColors t) {
     Widget shown(String text) => DoubleHeight(text, style: tele(size: 26, color: t.tt));
@@ -444,6 +523,7 @@ class ShareBar extends StatelessWidget {
     if (BiletColors.of(context) != null) return BiletBar(share: share, colors: colors ?? (color, color));
     if (PanoColors.of(context) != null) return LampLine(share: share, colors: colors ?? (color, color));
     if (TeleColors.of(context) != null) return BlockBar(share: share, color: nearestTeletext(colors?.$1 ?? color));
+    if (SynthColors.of(context) != null) return NeonBar(share: share, colors: colors ?? (color, color));
     if (CazColors.of(context) != null) {
       return TweenAnimationBuilder<double>(
         tween: Tween(end: share),
@@ -610,7 +690,11 @@ class RankedList extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (TeleColors.of(context) != null)
+                  if (SynthColors.of(context) case final synth?)
+                    Text('${index + firstRank}', style: wide(size: 13, color: synth.neon, spacing: 0))
+                  else if (PlakColors.of(context) case final shop?)
+                    Text('${index + firstRank}', style: sign(size: 12, color: shop.muted))
+                  else if (TeleColors.of(context) != null)
                     Text('${index + firstRank}', style: tele(color: teleYellow))
                   else if (CazColors.of(context) case final jazz?)
                     Text('${index + firstRank}', style: tall(30, color: jazz.text))
@@ -640,7 +724,14 @@ class RankedList extends StatelessWidget {
                 ],
               ),
             ),
-            if (image != null) ...[image!(row), const SizedBox(width: 12)],
+            if (image != null) ...[
+              // The Record Shop layout's covers in a crate, the record's edge showing behind them
+              if (PlakColors.of(context) != null)
+                CrateCover(cover: image!(row), label: colors?.$1 ?? palette.chart)
+              else
+                image!(row),
+              const SizedBox(width: 12),
+            ],
             // The Zine layout's bar is a highlighter stroke behind the names
             if (zine)
               Expanded(
@@ -677,6 +768,8 @@ class RankedList extends StatelessWidget {
               children: [
                 if (PanoColors.of(context) != null)
                   Flaps(text: context.number(row.plays), size: 15)
+                else if (PlakColors.of(context) != null)
+                  PriceSticker(text: context.number(row.plays), color: colors?.$1 ?? palette.chart)
                 else if (TeleColors.of(context) != null)
                   Text(context.plays(row.plays), style: tele(color: teleGreen))
                 else if (CazColors.of(context) != null)
@@ -913,6 +1006,128 @@ class HeroCard extends StatelessWidget {
     this.plays,
     this.second = 0,
   });
+
+  /// The number one in the Synthwave layout before a small striped sun, its title in chrome
+  Widget _synth(BuildContext context, SynthColors s) => Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 112,
+                  height: 104,
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        left: 4,
+                        top: 0,
+                        width: 104,
+                        height: 104,
+                        child: CustomPaint(painter: _SmallSun(s)),
+                      ),
+                      Positioned(
+                        left: 24,
+                        bottom: 0,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            shape: round ? BoxShape.circle : BoxShape.rectangle,
+                            borderRadius: round ? null : BorderRadius.circular(4),
+                            boxShadow: [BoxShadow(color: s.neon, spreadRadius: 2), BoxShadow(color: s.neon.withValues(alpha: 0.5), blurRadius: 10)],
+                          ),
+                          child: SizedBox.square(dimension: 64, child: FittedBox(child: image)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 18),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(caption.toUpperCase(), style: wide(size: 9.5, color: s.muted)),
+                      const SizedBox(height: 2),
+                      Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: chrome(s, 18)),
+                      if (subtitle.isNotEmpty) Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text(detail, style: TextStyle(fontSize: 13, color: s.muted)),
+                      if (change case final moved?) Padding(padding: const EdgeInsets.only(top: 4), child: ChangePill(change: moved)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+  /// The number one in the Record Shop layout: the song half out of its sleeve with a shelf note, the artist behind a
+  /// divider with their initial
+  Widget _plak(BuildContext context, PlakColors p) {
+    final names = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(caption, style: sign(size: 10, color: p.muted)),
+        Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+        if (subtitle.isNotEmpty) Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+        if (round) Text(detail, style: TextStyle(fontSize: 13, color: p.muted)),
+        if (change case final moved?) Padding(padding: const EdgeInsets.only(top: 4), child: ChangePill(change: moved)),
+        if (!round)
+          Transform.rotate(
+            angle: -2 * math.pi / 180,
+            child: Container(
+              margin: const EdgeInsets.only(top: 6),
+              padding: const EdgeInsets.fromLTRB(10, 6, 10, 7),
+              decoration: BoxDecoration(
+                color: p.talk,
+                boxShadow: const [BoxShadow(color: Color(0x40000000), offset: Offset(0, 2), blurRadius: 3)],
+              ),
+              child: Text('${context.t('layout.plak.talk')}\n$detail', style: shopHandwriting(size: 19, color: const Color(0xFF2A2520))),
+            ),
+          ),
+      ],
+    );
+    return Material(
+      color: p.card,
+      borderRadius: BorderRadius.circular(10),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: round
+            ? IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      width: 64,
+                      alignment: Alignment.center,
+                      color: p.mood,
+                      child: Text(title.trim().isEmpty ? '' : title.trim().characters.first.toUpperCase(),
+                          style: sign(size: 44, color: Colors.white)),
+                    ),
+                    const SizedBox(width: 14),
+                    Center(child: SizedBox.square(dimension: 76, child: FittedBox(child: image))),
+                    const SizedBox(width: 14),
+                    Expanded(child: Padding(padding: const EdgeInsets.symmetric(vertical: 16), child: names)),
+                    const SizedBox(width: 12),
+                  ],
+                ),
+              )
+            : Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Sleeve(cover: image),
+                    const SizedBox(width: 14),
+                    Expanded(child: names),
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
 
   /// The number one in the Teletext layout as a page: the caption in a band, the picture as it is, the title in double
   /// height
@@ -1366,6 +1581,8 @@ class HeroCard extends StatelessWidget {
     if (FanzinColors.of(context) case final z?) return _fanzin(context, z);
     if (PanoColors.of(context) case final p? when plays != null) return _pano(context, p);
     if (TeleColors.of(context) != null) return _tele(context);
+    if (SynthColors.of(context) case final synth?) return _synth(context, synth);
+    if (PlakColors.of(context) case final shop?) return _plak(context, shop);
     if (CazColors.of(context) case final jazz?) return _caz(context, jazz);
     if (YamaColors.of(context) case final y?) return _yama(context, y);
     return Card(
@@ -1440,4 +1657,17 @@ class HeroCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The small striped sun behind the Synthwave layout's number ones
+class _SmallSun extends CustomPainter {
+  final SynthColors s;
+
+  _SmallSun(this.s);
+
+  @override
+  void paint(Canvas canvas, Size size) => paintStripedSun(canvas, Offset.zero & size, s.sunA, s.sunB, from: 0.48);
+
+  @override
+  bool shouldRepaint(_SmallSun old) => old.s != s;
 }

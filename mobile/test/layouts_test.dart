@@ -17,7 +17,9 @@ import 'package:playlist_tracker/layouts/hifi.dart';
 import 'package:playlist_tracker/layouts/jukebox.dart';
 import 'package:playlist_tracker/layouts/kaset.dart';
 import 'package:playlist_tracker/layouts/pano.dart';
+import 'package:playlist_tracker/layouts/plak.dart';
 import 'package:playlist_tracker/layouts/pixel.dart';
+import 'package:playlist_tracker/layouts/synth.dart';
 import 'package:playlist_tracker/layouts/tele.dart';
 import 'package:playlist_tracker/layouts/yama.dart';
 import 'package:playlist_tracker/screens/listening/listening_chart.dart';
@@ -62,6 +64,10 @@ Future<void> _loadFonts() async {
     (teleFont, ['VT323-400']),
     (tallFont, ['LeagueGothic-400']),
     (geoFont, ['Jost-400', 'Jost-600']),
+    (wideFont, ['Audiowide-400']),
+    (petchFont, ['ChakraPetch-400', 'ChakraPetch-600']),
+    (signFont, ['Bungee-400']),
+    (shopHand, ['Caveat']),
   ]) {
     final loader = FontLoader(family);
     for (final file in files) {
@@ -149,7 +155,7 @@ void main() {
     await _loadFonts();
   });
 
-  for (final (layout, brightness) in [for (final l in ['pixel', 'kaset', 'hifi', 'bilet', 'jukebox', 'fanzin', 'pano', 'yama', 'tele', 'caz']) for (final b in Brightness.values) (l, b)]) {
+  for (final (layout, brightness) in [for (final l in ['pixel', 'kaset', 'hifi', 'bilet', 'jukebox', 'fanzin', 'pano', 'yama', 'tele', 'caz', 'synth', 'plak']) for (final b in Brightness.values) (l, b)]) {
     testWidgets('the $layout layout draws the statistics on a phone (${brightness.name})', (tester) async {
       SharedPreferences.setMockInitialValues({'LANGUAGE': 'tr'});
       final controller = AppController(Repository());
@@ -168,8 +174,14 @@ void main() {
       final yama = YamaColors.from(mood, brightness);
       final teletext = TeleColors.from(mood);
       final jazz = CazColors.from(mood, brightness);
+      final synth = SynthColors.from(mood, brightness);
+      final shop = PlakColors.from(mood, brightness);
       final page = layout == 'pixel'
           ? _page((child) => PixelPage(colors: pixel, child: child), pixel.peak, pixel.mid)
+          : layout == 'synth'
+          ? _page((child) => SynthPage(colors: synth, child: child), synth.neon, synth.neon2)
+          : layout == 'plak'
+          ? _page((child) => PlakPage(colors: shop, child: child), shop.mood, shop.mood2)
           : layout == 'tele'
           ? _page((child) => TelePage(colors: teletext, child: child), teletext.tt, teleCyan)
           : layout == 'caz'

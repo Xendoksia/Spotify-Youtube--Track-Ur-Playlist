@@ -45,6 +45,44 @@ export default function Hero({ data, caption, empty, round, large = false, onCli
   const { t, number } = useTexts();
   const period = usePeriodTitle();
   const catalog = useCatalog();
+  if (data && layout === "synth" && !large) {
+    // Before a small striped sun
+    return (
+      <section className={`hero synth-hero${round ? " round" : ""}${onClick ? " clickable" : ""}`} onClick={onClick}>
+        <div className="sw-scene"><div className="sw-sun" /><Picture src={data.image} alt={data.title} round={round} className="hero-picture" /></div>
+        <div className="hero-text">
+          <span className="hero-caption">{data.caption}</span>
+          <span className="hero-title">{data.title}</span>
+          <span className="hero-subtitle">{data.subtitle}</span>
+          <span className="hero-detail">{data.detail}</span>
+          {data.change !== undefined && <Change change={data.change} long />}
+        </div>
+      </section>
+    );
+  }
+  if (data && layout === "plak" && !large) {
+    // The song half out of its sleeve with a shelf note beside it, the artist behind a divider with their initial
+    return (
+      <section className={`hero shop-hero${round ? " round" : ""}${onClick ? " clickable" : ""}`} onClick={onClick}>
+        {round ? (
+          <>
+            <span className="pd-letter" aria-hidden>{[...data.title.trim()][0]?.toLocaleUpperCase()}</span>
+            <Picture src={data.image} alt={data.title} round className="hero-picture" />
+          </>
+        ) : (
+          <div className="pd-sleeve"><span className="pd-disc" /><Picture src={data.image} alt={data.title} round={false} className="hero-picture" /></div>
+        )}
+        <div className="hero-text">
+          <span className="hero-caption">{data.caption}</span>
+          <span className="hero-title">{data.title}</span>
+          <span className="hero-subtitle">{data.subtitle}</span>
+          {round && <span className="hero-detail">{data.detail}</span>}
+          {data.change !== undefined && <Change change={data.change} long={round} />}
+          {!round && <span className="pd-talk">{t("layout.plak.talk")}<br />{data.detail}</span>}
+        </div>
+      </section>
+    );
+  }
   if (data && layout === "tele" && !large) {
     // A teletext page: the caption in a band, the title in double height
     return (

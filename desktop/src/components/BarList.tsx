@@ -40,7 +40,7 @@ export default function BarList({ rows, empty, round = false, column }: {
   const pictures = !jukebox && rows.some((row) => row.image);
   const changes = rows.some((row) => row.change !== undefined);
   // The Cassette layout lists running times under the plays, which need more room than the plays alone
-  const columns = [ranked && (jukebox ? "36px" : "24px"), pictures && "40px", "1fr", layout === "kaset" ? "auto" : "44px", changes && "46px"]
+  const columns = [ranked && (jukebox ? "36px" : "24px"), pictures && (layout === "plak" ? "58px" : "40px"), "1fr", layout === "kaset" ? "auto" : "44px", changes && "46px"]
     .filter(Boolean).join(" ");
   return (
     <ol className={`bar-list${pictures ? "" : " compact"}${round ? " round" : ""}`}>
@@ -58,7 +58,10 @@ export default function BarList({ rows, empty, round = false, column }: {
                   : layout === "hifi" && row.rank !== undefined ? String(row.rank).padStart(2, "0") : row.rank}
               </span>
             )}
-            {pictures && <Picture src={row.image ?? ""} alt={row.title} round={round} className="bar-picture" />}
+            {pictures && (layout === "plak"
+              // The Record Shop layout's covers in a crate, the record's edge showing behind them
+              ? <span className="pd-rec"><Picture src={row.image ?? ""} alt={row.title} round={round} className="bar-picture" /></span>
+              : <Picture src={row.image ?? ""} alt={row.title} round={round} className="bar-picture" />)}
             {jukebox ? <TitleStrip title={row.title} subtitle={row.subtitle} share={row.value / most} /> : <div className="bar-body">
               {layout === "fanzin" ? (
                 // The Zine layout's bar is a highlighter stroke behind the name

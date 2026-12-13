@@ -11,7 +11,9 @@ import '../layouts/hifi.dart';
 import '../layouts/jukebox.dart';
 import '../layouts/kaset.dart';
 import '../layouts/pano.dart';
+import '../layouts/plak.dart';
 import '../layouts/pixel.dart';
+import '../layouts/synth.dart';
 import '../layouts/tele.dart';
 import '../layouts/yama.dart';
 import '../theme/palette.dart';
@@ -98,6 +100,8 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
       );
     }
     final jazz = CazColors.of(context);
+    final synth = SynthColors.of(context);
+    final shop = PlakColors.of(context);
     // The Board layout's hours are a grid of cells, a cell tapped shown under it
     if (PanoColors.of(context) != null) {
       return BoardHours(
@@ -136,7 +140,11 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                     Positioned.fill(
                       child: RepaintBoundary(
                         child: CustomPaint(
-                          painter: jazz != null
+                          painter: synth != null
+                              ? SynthClockPainter(hours: hours, shown: shown, s: synth)
+                              : shop != null
+                              ? VinylClockPainter(hours: hours, shown: shown, p: shop)
+                              : jazz != null
                               ? JazzClockPainter(hours: hours, shown: shown, z: jazz)
                               : yama != null
                               ? PatchClockPainter(hours: hours, shown: shown, y: yama)
@@ -217,9 +225,19 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                           '${shown.toString().padLeft(2, '0')}:00',
                           style: TextStyle(
                             fontSize: jukebox != null ? 15 : kaset != null ? 19 : 22,
-                            fontFamily: jukebox != null ? heavyFont : yama != null ? varsityFont : jazz != null ? tallFont : null,
+                            fontFamily: jukebox != null
+                                ? heavyFont
+                                : yama != null
+                                ? varsityFont
+                                : jazz != null
+                                ? tallFont
+                                : synth != null
+                                ? wideFont
+                                : shop != null
+                                ? signFont
+                                : null,
                             fontWeight: kaset != null || jukebox != null ? FontWeight.w400 : FontWeight.w600,
-                            color: jukebox != null ? const Color(0xFF23262C) : text,
+                            color: jukebox != null || shop != null ? const Color(0xFF23262C) : text,
                             fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),

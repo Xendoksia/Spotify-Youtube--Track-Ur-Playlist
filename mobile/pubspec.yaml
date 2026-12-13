@@ -116,6 +116,19 @@ flutter:
       fonts:
         - asset: assets/fonts/SairaExtraCondensed-700.ttf
           weight: 700
+    # The Synthwave layout's wide titles and screen letters (layouts/synth.dart)
+    - family: Audiowide
+      fonts:
+        - asset: assets/fonts/Audiowide-400.ttf
+    - family: ChakraPetch
+      fonts:
+        - asset: assets/fonts/ChakraPetch-400.ttf
+        - asset: assets/fonts/ChakraPetch-600.ttf
+          weight: 600
+    # The Record Shop layout's signs (layouts/plak.dart), its handwriting is Caveat
+    - family: Bungee
+      fonts:
+        - asset: assets/fonts/Bungee-400.ttf
     # The Teletext layout's screen letters (layouts/tele.dart)
     - family: VT323
       fonts:

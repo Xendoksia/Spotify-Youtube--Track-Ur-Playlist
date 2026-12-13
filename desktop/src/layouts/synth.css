@@ -1,0 +1,356 @@
+/* The Synthwave layout (canvas "düzen temaları"): an eighties sunset. A striped sun and a neon grid to the horizon at
+ * the page's top, dark panels with a neon top edge, numbers in chrome, thin neon bars with a bright tip and glowing
+ * column tops, all from the page's color. Its clock is in synth.tsx. */
+
+@font-face {
+  font-family: "Audiowide";
+  src: url("../fonts/Audiowide-400.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Chakra Petch";
+  src: url("../fonts/ChakraPetch-400.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Chakra Petch";
+  src: url("../fonts/ChakraPetch-600.ttf") format("truetype");
+  font-weight: 600 700;
+  font-display: swap;
+}
+
+[data-layout="synth"] :is(.stats-page, .layout-page) {
+  --sh: var(--mood-h, 300);
+  --sun-a: oklch(0.88 0.13 calc(var(--sh) + 70));
+  --sun-b: oklch(0.62 0.21 calc(var(--sh) - 25));
+  --neon: oklch(0.56 0.18 var(--sh));
+  --neon-2: oklch(0.55 0.2 calc(var(--sh) + 110));
+  --wide: "Audiowide", sans-serif;
+  --chrome-txt: linear-gradient(var(--text) 0 44%, var(--neon) 52%, var(--text) 60%, color-mix(in oklab, var(--neon) 50%, var(--text)) 100%);
+  --mood-l: 0.58;
+  --text: oklch(0.25 0.09 calc(var(--sh) + 25));
+  --muted: oklch(0.45 0.08 calc(var(--sh) + 25));
+  --surface: oklch(0.975 0.02 calc(var(--sh) + 40));
+  --raised: var(--surface);
+  --border: oklch(0.56 0.18 var(--sh) / 0.35);
+  --bg: oklch(0.92 0.045 calc(var(--sh) + 50));
+  --grid: oklch(0.56 0.18 var(--sh) / 0.18);
+  --hover: oklch(0.56 0.18 var(--sh) / 0.08);
+  --series-other: var(--grid);
+  --added: #12803a;
+  --removed: #c8245a;
+  --shadow: 0 0 0 1px oklch(0.56 0.18 var(--sh) / 0.12), 0 10px 22px oklch(0.4 0.1 var(--sh) / 0.15);
+  --wash-corner: oklch(0.86 0.08 calc(var(--sh) + 60));
+  font-family: "Chakra Petch", "Segoe UI", sans-serif;
+  background-image: linear-gradient(oklch(0.86 0.08 calc(var(--sh) + 60)), var(--bg) 300px);
+  background-color: var(--bg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-layout="synth"] :is(.stats-page, .layout-page) {
+    --neon: oklch(0.8 0.16 var(--sh));
+    --neon-2: oklch(0.74 0.19 calc(var(--sh) + 110));
+    --chrome-txt: linear-gradient(#fff 0 42%, var(--neon) 50%, #fff 58%, color-mix(in oklab, var(--neon) 60%, white) 100%);
+    --mood-l: 0.78;
+    --text: #f4effd;
+    --muted: oklch(0.8 0.06 calc(var(--sh) + 40));
+    --surface: oklch(0.2 0.065 calc(var(--sh) + 25));
+    --border: oklch(0.8 0.16 var(--sh) / 0.35);
+    --bg: oklch(0.15 0.06 calc(var(--sh) + 25));
+    --grid: oklch(0.8 0.16 var(--sh) / 0.18);
+    --hover: oklch(0.8 0.16 var(--sh) / 0.08);
+    --added: #5dffa0;
+    --removed: #ff6f91;
+    --shadow: 0 0 0 1px oklch(0.8 0.16 var(--sh) / 0.12), 0 10px 26px rgb(0 0 0 / 0.4);
+    --wash-corner: oklch(0.2 0.09 calc(var(--sh) + 40));
+    background-image: linear-gradient(oklch(0.2 0.09 calc(var(--sh) + 40)), var(--bg) 300px);
+  }
+}
+
+:root[data-theme="dark"][data-layout="synth"] :is(.stats-page, .layout-page) {
+  --neon: oklch(0.8 0.16 var(--sh));
+  --neon-2: oklch(0.74 0.19 calc(var(--sh) + 110));
+  --chrome-txt: linear-gradient(#fff 0 42%, var(--neon) 50%, #fff 58%, color-mix(in oklab, var(--neon) 60%, white) 100%);
+  --mood-l: 0.78;
+  --text: #f4effd;
+  --muted: oklch(0.8 0.06 calc(var(--sh) + 40));
+  --surface: oklch(0.2 0.065 calc(var(--sh) + 25));
+  --border: oklch(0.8 0.16 var(--sh) / 0.35);
+  --bg: oklch(0.15 0.06 calc(var(--sh) + 25));
+  --grid: oklch(0.8 0.16 var(--sh) / 0.18);
+  --hover: oklch(0.8 0.16 var(--sh) / 0.08);
+  --added: #5dffa0;
+  --removed: #ff6f91;
+  --shadow: 0 0 0 1px oklch(0.8 0.16 var(--sh) / 0.12), 0 10px 26px rgb(0 0 0 / 0.4);
+  --wash-corner: oklch(0.2 0.09 calc(var(--sh) + 40));
+  background-image: linear-gradient(oklch(0.2 0.09 calc(var(--sh) + 40)), var(--bg) 300px);
+}
+
+[data-layout="synth"] :is(.stats-page, .layout-page) .toolbar.stuck {
+  background-image: none;
+  background-color: var(--bg);
+}
+
+[data-layout="synth"] :is(.stats-page, .layout-page) :is(.backdrop-clip, .backdrop-vinyl, .hero-backdrop) {
+  display: none !important;
+}
+
+/* The striped sun and the grid to the horizon behind the page's top */
+.sw-deco {
+  display: none;
+}
+
+[data-layout="synth"] .stats-page .sw-deco {
+  display: block;
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 0;
+  height: 320px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+[data-layout="synth"] .stats-page > :not(.sw-deco) {
+  position: relative;
+  z-index: 1;
+}
+
+[data-layout="synth"] .stats-page > .toolbar {
+  position: sticky;
+}
+
+.sw-bigsun {
+  position: absolute;
+  top: -78px;
+  right: 6%;
+  width: 230px;
+  height: 230px;
+  border-radius: 50%;
+  background: linear-gradient(var(--sun-a), var(--sun-b) 75%);
+  mask: linear-gradient(#000 0 55%, #0000 55% 59%, #000 59% 67%, #0000 67% 72%, #000 72% 79%, #0000 79% 85%, #000 85% 90%, #0000 90%);
+  opacity: 0.9;
+}
+
+.sw-floor {
+  position: absolute;
+  left: -30%;
+  right: -30%;
+  top: 74px;
+  height: 190px;
+  transform: perspective(260px) rotateX(64deg);
+  transform-origin: top;
+  background: repeating-linear-gradient(90deg, var(--neon) 0 1.5px, #0000 1.5px 46px),
+    repeating-linear-gradient(0deg, var(--neon) 0 1.5px, #0000 1.5px 26px);
+  mask: linear-gradient(#000, #0000 85%);
+  opacity: 0.55;
+}
+
+.sw-horizon {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 73px;
+  height: 2px;
+  background: var(--neon);
+  box-shadow: 0 0 12px var(--neon);
+  opacity: 0.8;
+}
+
+[data-layout="synth"] :is(.stats-page, .layout-page) :is(.tile, .card, .hero) {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+[data-layout="synth"] :is(.stats-page, .layout-page) .tile {
+  border-top: 2px solid var(--neon);
+}
+
+/* Wide letters for labels and titles, numbers in chrome */
+[data-layout="synth"] :is(.stats-page, .layout-page) :is(.tile-label, .hero-caption, .card-title, .list-more, .column-label, .legend) {
+  font-family: var(--wide);
+  font-weight: 400;
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+[data-layout="synth"] :is(.stats-page, .layout-page) .tile-label {
+  color: var(--muted);
+}
+
+[data-layout="synth"] :is(.stats-page, .layout-page) .card-title {
+  font-size: 12px;
+}
+
+[data-layout="synth"] :is(.stats-page, .layout-page) .card-title .icon {
+  color: var(--neon);
+}
+
+[data-layout="synth"] :is(.stats-page, .layout-page) :is(.tile-value, .synth-hero .hero-title) {
+  background: var(--chrome-txt);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-family: var(--wide);
+  font-weight: 400;
+}
+
+[data-layout="synth"] :is(.stats-page, .layout-page) .tile-value {
+  font-size: 26px;
+}
+
+/* The period choice as neon pills */
+[data-layout="synth"] :is(.stats-page, .layout-page) .segmented {
+  gap: 6px;
+  padding: 0;
+  background: none;
+}
+
+[data-layout="synth"] :is(.stats-page, .layout-page) .segmented button {
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--neon);
+  color: var(--text);
+  font-family: var(--wide);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+[data-layout="synth"] :is(.stats-page, .layout-page) .segmented button.selected {
+  background: var(--neon);
+  box-shadow: 0 0 12px var(--neon);
+  color: var(--bg);
+}
+
+/* The number ones before a small striped sun */
+[data-layout="synth"] :is(.stats-page, .layout-page) .hero.synth-hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 16px;
+}
+
+.sw-scene {
+  position: relative;
+  flex: none;
+  width: 112px;
+  height: 104px;
+}
+
+.sw-sun {
+  position: absolute;
+  left: 4px;
+  top: 0;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: linear-gradient(var(--sun-a), var(--sun-b) 80%);
+  mask: linear-gradient(#000 0 48%, #0000 48% 53%, #000 53% 62%, #0000 62% 67%, #000 67% 75%, #0000 75% 81%, #000 81% 87%, #0000 87%);
+}
+
+.sw-scene .hero-picture {
+  position: absolute;
+  left: 24px;
+  bottom: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px var(--neon), 0 0 14px var(--neon);
+}
+
+.sw-scene .hero-picture.round {
+  border-radius: 50%;
+}
+
+.synth-hero .hero-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.synth-hero .hero-title {
+  font-size: 18px;
+}
+
+/* The rows: neon numbers, thin bars in each row's color with a bright tip */
+[data-layout="synth"] :is(.stats-page, .layout-page) .rank {
+  color: var(--neon);
+  font-family: var(--wide);
+}
+
+[data-layout="synth"] :is(.stats-page, .layout-page) .bar-picture:not(.round) {
+  border-radius: 4px;
+}
+
+[data-layout="synth"] :is(.stats-page, .layout-page) .bar-track {
+  height: 3px;
+  overflow: visible;
+  background: var(--grid);
+}
+
+[data-layout="synth"] :is(.stats-page, .layout-page) :is(.bar-fill, .bar-row:hover .bar-fill, .bar-fill.colored) {
+  position: relative;
+  height: 3px;
+  background: var(--curve-1, var(--neon));
+  box-shadow: 0 0 6px var(--curve-1, var(--neon));
+  filter: none;
+}
+
+[data-layout="synth"] :is(.stats-page, .layout-page) .bar-fill::after {
+  content: "";
+  position: absolute;
+  right: -3px;
+  top: -2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--curve-2, var(--neon-2));
+  box-shadow: 0 0 8px var(--curve-1, var(--neon));
+}
+
+[data-layout="synth"] :is(.stats-page, .layout-page) .bar-value {
+  font-family: var(--wide);
+}
+
+/* The days as columns with glowing tops */
+[data-layout="synth"] :is(.stats-page, .layout-page) :is(.column-fill, .column:hover .column-fill) {
+  border-radius: 2px 2px 0 0;
+  background: linear-gradient(color-mix(in srgb, var(--neon) 55%, transparent), color-mix(in srgb, var(--neon) 8%, transparent));
+  box-shadow: inset 0 2px 0 var(--neon);
+}
+
+[data-layout="synth"] :is(.stats-page, .layout-page) :is(.column-fill.previous, .column:hover .column-fill.previous) {
+  background: var(--grid);
+  box-shadow: none;
+}
+
+/* The hours on a polar grid (synth.tsx SynthClock) */
+.sw-clock {
+  display: block;
+  width: 100%;
+  max-width: 250px;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.sw-clock .grid { fill: none; stroke: var(--grid); stroke-width: 1; }
+.sw-clock .sl { fill: color-mix(in srgb, var(--neon) 22%, transparent); stroke: var(--neon); stroke-width: 1.2; }
+.sw-clock .sl.pk { fill: var(--neon-2); stroke: var(--neon-2); }
+.sw-clock .c1 { font: 17px var(--wide); fill: var(--text); text-anchor: middle; }
+.sw-clock .c2 { font: 9px var(--wide); fill: var(--muted); text-anchor: middle; letter-spacing: 1px; }
+.sw-clock .mk { font: 10px var(--wide); fill: var(--muted); text-anchor: middle; dominant-baseline: middle; }
+
+/* The navigation in wide letters */
+[data-layout="synth"] .sidebar .label {
+  font-family: "Audiowide", sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}

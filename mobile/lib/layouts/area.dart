@@ -15,7 +15,9 @@ import 'jukebox.dart';
 import 'kaset.dart';
 import 'layouts.dart';
 import 'pano.dart';
+import 'plak.dart';
 import 'pixel.dart';
+import 'synth.dart';
 import 'tele.dart';
 import 'yama.dart';
 
@@ -48,6 +50,26 @@ class LayoutWash extends StatelessWidget {
     final layout = AppScope.of(context).shownLayout;
     final page = LayoutArea(layout: layout, child: child);
     final brightness = Theme.of(context).brightness;
+    if (layout == 'synth') {
+      return ValueListenableBuilder<Mood?>(
+        valueListenable: mood,
+        child: RepaintBoundary(child: page),
+        builder: (context, mood, child) {
+          final colors = SynthColors.from(mood, brightness);
+          return MoodColor(color: colors.neon, child: SynthPage(colors: colors, child: child!));
+        },
+      );
+    }
+    if (layout == 'plak') {
+      return ValueListenableBuilder<Mood?>(
+        valueListenable: mood,
+        child: RepaintBoundary(child: page),
+        builder: (context, mood, child) {
+          final colors = PlakColors.from(mood, brightness);
+          return MoodColor(color: colors.mood, child: PlakPage(colors: colors, child: child!));
+        },
+      );
+    }
     if (layout == 'tele') {
       return ValueListenableBuilder<Mood?>(
         valueListenable: mood,

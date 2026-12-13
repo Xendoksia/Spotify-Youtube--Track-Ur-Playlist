@@ -1,0 +1,379 @@
+/* The Record Shop layout (canvas "düzen temaları", Plak dükkânı): a record shop's crates on wooden shelves. Tiles are
+ * price tags with a punched hole, cards dividers with a tab, numbers handwritten, plays on round price stickers in
+ * each row's color, and a shelf note beside the number one. The pictures stay as they are. Its clock is in plak.tsx. */
+
+@font-face {
+  font-family: "Bungee";
+  src: url("../fonts/Bungee-400.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+[data-layout="plak"] :is(.stats-page, .layout-page) {
+  --wood-a: oklch(0.74 0.07 62);
+  --wood-b: oklch(0.68 0.075 58);
+  --wood-line: oklch(0.6 0.07 55);
+  --card: #f8f7f3;
+  --talk: oklch(0.95 0.07 calc(var(--mood-h2, calc(var(--mood-h, 230) + 55)) + 70));
+  --sign: "Bungee", Impact, sans-serif;
+  --hand: "Caveat", "Segoe Print", cursive;
+  --on-wood: #2a1a0e;
+  --mood-l: 0.58;
+  --text: #1c1a18;
+  --muted: #5b5650;
+  --surface: var(--card);
+  --raised: var(--card);
+  --border: transparent;
+  --bg: var(--wood-a);
+  --grid: #d9d5cc;
+  --hover: rgb(0 0 0 / 0.04);
+  --series-other: var(--grid);
+  --added: #157a36;
+  --removed: #be2430;
+  --shadow: 0 2px 2px rgb(40 20 0 / 0.18), 0 8px 16px -6px rgb(40 20 0 / 0.35);
+  --wash-corner: var(--wood-a);
+  background-image: repeating-linear-gradient(180deg, var(--wood-a) 0 46px, var(--wood-b) 46px 48px, var(--wood-line) 48px 49px);
+  background-color: var(--wood-a);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-layout="plak"] :is(.stats-page, .layout-page) {
+    --wood-a: oklch(0.27 0.035 50);
+    --wood-b: oklch(0.24 0.03 48);
+    --wood-line: oklch(0.18 0.02 45);
+    --card: #1d1b19;
+    --talk: oklch(0.88 0.08 calc(var(--mood-h2, calc(var(--mood-h, 230) + 55)) + 70));
+    --on-wood: #f2e7da;
+    --mood-l: 0.66;
+    --text: #f2efe9;
+    --muted: #b9b3aa;
+    --grid: #34302b;
+    --hover: rgb(255 255 255 / 0.04);
+    --added: #5fd387;
+    --removed: #ff7276;
+  }
+}
+
+:root[data-theme="dark"][data-layout="plak"] :is(.stats-page, .layout-page) {
+  --wood-a: oklch(0.27 0.035 50);
+  --wood-b: oklch(0.24 0.03 48);
+  --wood-line: oklch(0.18 0.02 45);
+  --card: #1d1b19;
+  --talk: oklch(0.88 0.08 calc(var(--mood-h2, calc(var(--mood-h, 230) + 55)) + 70));
+  --on-wood: #f2e7da;
+  --mood-l: 0.66;
+  --text: #f2efe9;
+  --muted: #b9b3aa;
+  --grid: #34302b;
+  --hover: rgb(255 255 255 / 0.04);
+  --added: #5fd387;
+  --removed: #ff7276;
+}
+
+[data-layout="plak"] :is(.stats-page, .layout-page) .toolbar.stuck {
+  background-image: none;
+  background-color: var(--wood-a);
+}
+
+[data-layout="plak"] :is(.stats-page, .layout-page) :is(.backdrop-clip, .backdrop-vinyl, .hero-backdrop) {
+  display: none !important;
+}
+
+[data-layout="plak"] .stats-page .toolbar {
+  color: var(--on-wood);
+}
+
+/* Signs for labels, handwriting for numbers and notes */
+[data-layout="plak"] :is(.stats-page, .layout-page) :is(.tile-label, .hero-caption, .list-more, .legend) {
+  font-family: var(--sign);
+  font-weight: 400;
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+}
+
+[data-layout="plak"] :is(.stats-page, .layout-page) :is(.tile-delta, .column-label, .card-summary) {
+  font-family: var(--hand);
+  font-size: 16px;
+}
+
+/* The period choice as cards in the crate, the chosen one pulled out askew */
+[data-layout="plak"] :is(.stats-page, .layout-page) .segmented {
+  gap: 6px;
+  padding: 0;
+  background: none;
+}
+
+[data-layout="plak"] :is(.stats-page, .layout-page) .segmented button {
+  padding: 5px 10px;
+  border-radius: 4px;
+  background: var(--card);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+  color: var(--text);
+  font-family: var(--sign);
+  font-size: 11px;
+}
+
+[data-layout="plak"] :is(.stats-page, .layout-page) .segmented button.selected {
+  background: var(--mood);
+  color: #fff;
+  rotate: -3deg;
+}
+
+/* The tiles as price tags with a punched hole */
+[data-layout="plak"] :is(.stats-page, .layout-page) .tiles {
+  filter: drop-shadow(0 2px 2px rgb(40 20 0 / 0.25));
+}
+
+[data-layout="plak"] :is(.stats-page, .layout-page) .tile {
+  position: relative;
+  padding: 10px 12px 10px 30px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--card);
+  box-shadow: none;
+  clip-path: polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 50%);
+}
+
+[data-layout="plak"] :is(.stats-page, .layout-page) .tile::before {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--wood-a);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.5);
+}
+
+[data-layout="plak"] :is(.stats-page, .layout-page) .tile-value {
+  color: var(--text);
+  font: 700 38px/0.95 var(--hand);
+}
+
+/* Cards as dividers with a tab carrying their title */
+[data-layout="plak"] :is(.stats-page, .layout-page) :is(.card, .hero) {
+  border: 0;
+  background: var(--card);
+}
+
+[data-layout="plak"] :is(.stats-page, .layout-page) .card {
+  position: relative;
+  margin-top: 26px;
+  border-radius: 0 10px 10px 10px;
+  overflow: visible;
+}
+
+[data-layout="plak"] :is(.stats-page, .layout-page) .card-title {
+  position: absolute;
+  top: -27px;
+  left: 0;
+  height: 27px;
+  margin: 0;
+  padding: 5px 16px 0;
+  border-radius: 10px 10px 0 0;
+  background: var(--card);
+  color: var(--text);
+  font: 400 12px var(--sign);
+  white-space: nowrap;
+}
+
+[data-layout="plak"] :is(.stats-page, .layout-page) .card-title .icon {
+  display: none;
+}
+
+[data-layout="plak"] :is(.stats-page, .layout-page) .card > .card-summary {
+  margin-top: 0;
+}
+
+/* The number ones: the song half out of its sleeve with a shelf note, the artist behind a divider with their initial */
+[data-layout="plak"] :is(.stats-page, .layout-page) .hero.shop-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  overflow: visible;
+}
+
+.pd-sleeve {
+  position: relative;
+  flex: none;
+  width: 148px;
+  height: 104px;
+}
+
+.pd-disc {
+  position: absolute;
+  left: 44px;
+  top: 2px;
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #e6e6e6 0 3px, var(--mood) 3.5px 29%, #0000 29.5%),
+    repeating-radial-gradient(circle, #141414 0 1.5px, #252525 1.5px 2.5px);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.4);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pd-disc {
+    animation: pd-slide 0.8s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  }
+}
+
+@keyframes pd-slide {
+  from {
+    transform: translateX(-44px) rotate(-120deg);
+  }
+}
+
+.pd-sleeve .hero-picture {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 104px;
+  height: 104px;
+  border-radius: 0;
+  box-shadow: 2px 3px 8px rgb(0 0 0 / 0.35);
+}
+
+.shop-hero .hero-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.shop-hero .hero-caption {
+  color: var(--muted);
+}
+
+.shop-hero .hero-title {
+  font-weight: 800;
+  font-size: 18px;
+}
+
+.pd-talk {
+  margin-top: 6px;
+  padding: 6px 10px 7px;
+  background: var(--talk);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.25);
+  color: #2a2520;
+  font: 700 19px/1.05 var(--hand);
+  rotate: -2deg;
+}
+
+[data-layout="plak"] :is(.stats-page, .layout-page) .hero.shop-hero.round {
+  padding-left: 0;
+}
+
+.pd-letter {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: stretch;
+  width: 64px;
+  margin: -16px 0;
+  border-radius: 10px 0 0 10px;
+  background: var(--mood);
+  color: #fff;
+  font: 400 44px var(--sign);
+}
+
+.shop-hero.round .hero-picture {
+  flex: none;
+  width: 76px;
+  height: 76px;
+}
+
+/* The rows: covers in a crate with the record's edge showing, plays on round price stickers */
+.pd-rec {
+  position: relative;
+  display: block;
+  width: 58px;
+  height: 42px;
+}
+
+.pd-rec::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  top: 1px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--curve-1, var(--mood)) 0 22%, #0000 23%),
+    repeating-radial-gradient(circle, #151515 0 1.2px, #262626 1.2px 2px);
+}
+
+.pd-rec .bar-picture {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  border-radius: 0;
+  box-shadow: 1px 2px 4px rgb(0 0 0 / 0.35);
+}
+
+.pd-rec .bar-picture.round {
+  border-radius: 50%;
+}
+
+[data-layout="plak"] :is(.stats-page, .layout-page) .rank {
+  color: var(--muted);
+  font: 12px var(--sign);
+}
+
+[data-layout="plak"] :is(.stats-page, .layout-page) :is(.bar-track, .bar-fill) {
+  height: 5px;
+}
+
+[data-layout="plak"] :is(.stats-page, .layout-page) .bar-value {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--curve-1, var(--mood));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3), inset 0 0 0 2px rgb(255 255 255 / 0.35);
+  color: #fff;
+  font: 400 13px var(--sign);
+  rotate: -10deg;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.3);
+}
+
+[data-layout="plak"] :is(.stats-page, .layout-page) .bar-time {
+  display: none;
+}
+
+/* The days on the shelf */
+[data-layout="plak"] :is(.stats-page, .layout-page) :is(.column-fill, .column:hover .column-fill) {
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--mood) 80%, white), var(--mood));
+}
+
+[data-layout="plak"] :is(.stats-page, .layout-page) :is(.column-fill.previous, .column:hover .column-fill.previous) {
+  background: var(--grid);
+}
+
+/* The hours on a record (plak.tsx VinylClock) */
+.pd-vinyl {
+  display: block;
+  width: 100%;
+  max-width: 250px;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.pd-vinyl .disc { fill: #121212; }
+.pd-vinyl .groove { fill: none; stroke: #2a2a2a; stroke-width: 0.8; }
+.pd-vinyl .sl { fill: var(--mood); }
+.pd-vinyl .label { fill: var(--mood-2); }
+.pd-vinyl .c1 { font: 15px var(--sign); fill: #111; text-anchor: middle; }
+.pd-vinyl .c2 { font: 700 13px var(--hand); fill: #222; text-anchor: middle; }
+.pd-vinyl .mk { font: 15px var(--hand); fill: var(--muted); text-anchor: middle; dominant-baseline: middle; }
+
+/* The navigation on signs */
+[data-layout="plak"] .sidebar .label {
+  font-family: "Bungee", Impact, sans-serif;
+  font-size: 12px;
+}

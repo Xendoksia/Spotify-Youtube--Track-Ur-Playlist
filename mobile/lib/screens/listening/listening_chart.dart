@@ -12,7 +12,9 @@ import '../../layouts/hifi.dart';
 import '../../layouts/jukebox.dart';
 import '../../layouts/kaset.dart';
 import '../../layouts/pano.dart';
+import '../../layouts/plak.dart';
 import '../../layouts/pixel.dart';
+import '../../layouts/synth.dart';
 import '../../layouts/tele.dart';
 import '../../layouts/yama.dart';
 import '../../theme/palette.dart';
@@ -151,6 +153,8 @@ class ListeningChart extends StatelessWidget {
     final zine = FanzinColors.of(context);
     final board = PanoColors.of(context) != null;
     final teletext = TeleColors.of(context) != null;
+    final synth = SynthColors.of(context) != null;
+    final shop = PlakColors.of(context) != null;
     final jazz = CazColors.of(context) != null;
     final yama = YamaColors.of(context) != null;
     const height = 180.0;
@@ -229,7 +233,31 @@ class ListeningChart extends StatelessWidget {
                     ],
                   ),
                 );
-          BarChartRodData rod(double toY, Color color) => teletext
+          BarChartRodData rod(double toY, Color color) => synth
+              // A column fading down from a glowing top line 2 px high
+              ? BarChartRodData(
+                  toY: toY,
+                  width: width,
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(2)),
+                  gradient: () {
+                    final top = maxY == 0 || toY == 0 ? 1.0 : (1 - 2 / (toY / maxY * plot)).clamp(0.0, 1.0);
+                    return LinearGradient(
+                      begin: Alignment.bottomCenter,
+                      end: Alignment.topCenter,
+                      colors: [color.withValues(alpha: 0.08), color.withValues(alpha: 0.55), color, color],
+                      stops: [0, top, top, 1],
+                    );
+                  }(),
+                )
+              : shop
+              // Records on the shelf: light at the left
+              ? BarChartRodData(
+                  toY: toY,
+                  width: width,
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
+                  gradient: LinearGradient(colors: [Color.lerp(color, Colors.white, 0.2)!, color]),
+                )
+              : teletext
               // Separated blocks
               ? patterned(toY, color, 7, 5)
               : jazz
