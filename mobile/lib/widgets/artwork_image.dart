@@ -134,21 +134,6 @@ class _ArtworkImageState extends State<ArtworkImage> {
       ),
     );
     final pixel = PixelColors.of(context);
-    // The Pixel layout cuts covers down to a few pixels and leaves the artists' round photos as they are
-    if (pixel != null && _url != null && !widget.round) {
-      // The Pixel layout's picture: decoded a few pixels a side and drawn back up without smoothing
-      final cells = pixelCells(widget.size);
-      final tiny = Image(
-        image: ResizeImage(CachedNetworkImageProvider(_url!), width: cells, height: cells),
-        fit: BoxFit.fill,
-        filterQuality: FilterQuality.none,
-        gaplessPlayback: true,
-        errorBuilder: (_, _, _) => placeholder,
-      );
-      final shaped = PixelFrame(width: widget.size >= 70 ? pixelBlock : 2, child: tiny);
-      final box = SizedBox.square(dimension: widget.size, child: shaped);
-      return widget.hero == null ? box : Hero(tag: widget.hero!, child: box);
-    }
     // Decoded at full size (Deezer's are 500 px) for small and big alike, so the big one is already in memory
     final image = _url == null
         ? placeholder
@@ -163,6 +148,9 @@ class _ArtworkImageState extends State<ArtworkImage> {
       dimension: widget.size,
       child: widget.round
           ? ClipOval(child: image)
+          // The Pixel layout leaves the picture as it is, square in its two pixel frame
+          : pixel != null
+          ? PixelFrame(width: widget.size >= 70 ? pixelBlock : 2, child: image)
           : ClipRRect(borderRadius: BorderRadius.circular(widget.corner ?? widget.size * 0.12), child: image),
     );
     return widget.hero == null ? clipped : Hero(tag: widget.hero!, child: clipped);

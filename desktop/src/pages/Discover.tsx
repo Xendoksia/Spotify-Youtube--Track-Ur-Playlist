@@ -389,7 +389,7 @@ export default function Discover({ hidden, openArtist }: { hidden: boolean; open
   const [top, ...rest] = data?.artists ?? [];
   const empty = data && !data.artists.length && !data.new_songs.length && !data.known_songs.length;
   return (
-    <div className="page discover" hidden={hidden}>
+    <div className="page discover layout-page" hidden={hidden}>
       <header className="discover-head">
         <div>
           <h1>{t("discover.heading")}</h1>

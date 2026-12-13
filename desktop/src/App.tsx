@@ -19,7 +19,8 @@ import Help from "./pages/Help";
 import Offer from "./pages/Offer";
 import { refreshTitleColor, TitleColor } from "./titleColor";
 import Settings, { NarrowContext, OpenSettingsContext } from "./pages/Settings";
-import { showBackdrop, showLayout } from "./layouts";
+import { showBackdrop, showLayout, useLayout } from "./layouts";
+import { PixelIcon } from "./layouts/pixel";
 
 type Section = "listening" | "releases" | "discover" | "friends" | "account" | "settings" | "help" | "premium";
 
@@ -52,6 +53,8 @@ export default function App() {
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [section, setSection] = useState<Section>(START_SECTION ?? "listening");
+  // The navigation drawn in the chosen layout (its icons)
+  const layout = useLayout();
   const openSettings = useCallback(() => setSection("settings"), []);
   useEffect(refreshTitleColor, [section]);
   // The account page's "Friends and privacy" opens the Friends section on its form
@@ -181,7 +184,7 @@ export default function App() {
                 title={narrow ? label : undefined}
                 onClick={() => item.name === "settings" ? openSettings() : setSection(item.name)}
               >
-                <Icon name={item.icon} />
+                {layout === "pixel" ? <PixelIcon name={item.icon} /> : <Icon name={item.icon} />}
                 <span className="label">{label}</span>
               </button>
             );

@@ -4,6 +4,8 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../layouts/pixel.dart';
+import '../state/app_controller.dart';
 import '../theme/palette.dart';
 
 const _slide = Duration(milliseconds: 320);
@@ -162,7 +164,10 @@ class BarItem {
   final IconData selectedIcon;
   final String label;
 
-  const BarItem(this.icon, this.selectedIcon, this.label);
+  /// The icon's name in a layout that draws its own (layouts/pixel.dart pixelIcons)
+  final String name;
+
+  const BarItem(this.icon, this.selectedIcon, this.label, [this.name = '']);
 }
 
 /// The bottom bar: a capsule floating above the page's foot, the chosen page's icon widening into a pill with its
@@ -194,6 +199,9 @@ class SlidingNavigationBar extends StatelessWidget {
     final edge = color == null ? palette.border : Color.lerp(palette.border, color, 0.45)!;
     // Five tabs (with Friends) sit closer, so the chosen one's label still fits a 360 wide phone
     final crowded = items.length > 4;
+    // The Pixel layout draws the bar square, in a pixel frame, with pixel icons and letters
+    final pixel = context.dependOnInheritedWidgetOfExactType<AppScope>()?.notifier?.shownLayout == 'pixel';
+    final pixelEdge = Color.lerp(theme.colorScheme.onSurface, color ?? palette.chart, 0.35)!;
     return SafeArea(
       top: false,
       child: Padding(
@@ -201,12 +209,18 @@ class SlidingNavigationBar extends StatelessWidget {
         child: Container(
           height: 64,
           padding: const EdgeInsets.symmetric(horizontal: 8),
-          decoration: BoxDecoration(
-            color: surface,
-            borderRadius: BorderRadius.circular(32),
-            border: Border.all(color: edge),
-            boxShadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 24, offset: Offset(0, 8))],
-          ),
+          decoration: pixel
+              ? ShapeDecoration(
+                  color: surface,
+                  shape: PixelBorder(color: pixelEdge, inner: edge),
+                  shadows: const [BoxShadow(color: Color(0x59000000), blurRadius: 24, offset: Offset(0, 8))],
+                )
+              : BoxDecoration(
+                  color: surface,
+                  borderRadius: BorderRadius.circular(32),
+                  border: Border.all(color: edge),
+                  boxShadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 24, offset: Offset(0, 8))],
+                ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -225,7 +239,7 @@ class SlidingNavigationBar extends StatelessWidget {
                       padding: EdgeInsets.symmetric(horizontal: i == selected ? (crowded ? 12 : 16) : (crowded ? 8 : 13)),
                       decoration: BoxDecoration(
                         color: i == selected ? pill : pill.withValues(alpha: 0),
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: BorderRadius.circular(pixel ? 0 : 24),
                         border: Border.all(color: i == selected ? edge : edge.withValues(alpha: 0)),
                       ),
                       child: AnimatedSize(
@@ -234,17 +248,21 @@ class SlidingNavigationBar extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              i == selected ? item.selectedIcon : item.icon,
-                              color: i == selected ? color ?? palette.chart : palette.muted,
-                              size: 22,
-                            ),
+                            if (pixel)
+                              PixelIcon(name: item.name, color: i == selected ? color ?? palette.chart : palette.muted)
+                            else
+                              Icon(
+                                i == selected ? item.selectedIcon : item.icon,
+                                color: i == selected ? color ?? palette.chart : palette.muted,
+                                size: 22,
+                              ),
                             if (i == selected) ...[
                               const SizedBox(width: 8),
                               Text(
                                 item.label,
                                 maxLines: 1,
                                 style: TextStyle(
+                                  fontFamily: pixel ? pixelFont : null,
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
                                   color: theme.colorScheme.onSurface,

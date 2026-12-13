@@ -1,6 +1,6 @@
 /// The Pixel layout (canvas "düzen temaları", Piksel), as the desktop app's layouts/pixel.css and pixel.tsx: an
 /// eight-bit game's dialog boxes on a four-tone ground made from the page's color, with a dithered band at the top,
-/// covers cut down to a few pixels, health bars, the tiles' ten squares against the previous period and the hours
+/// health bars, the tiles' ten squares against the previous period and the hours
 /// as rays of blocks round a pixel clock face.
 library;
 
@@ -243,60 +243,6 @@ class _FramePainter extends CustomPainter {
   bool shouldRepaint(_FramePainter old) => old.color != color || old.width != width;
 }
 
-/// A stepped circle of [cells] pixels across, for round pictures
-class PixelCircle extends CustomClipper<Path> {
-  final int cells;
-
-  const PixelCircle(this.cells);
-
-  @override
-  Path getClip(Size size) {
-    final cell = size.width / cells;
-    final middle = cells / 2;
-    final path = Path();
-    for (var y = 0; y < cells; y++) {
-      for (var x = 0; x < cells; x++) {
-        if (math.sqrt(math.pow(x + 0.5 - middle, 2) + math.pow(y + 0.5 - middle, 2)) <= middle) {
-          path.addRect(Rect.fromLTWH(x * cell, y * cell, cell + 0.5, cell + 0.5));
-        }
-      }
-    }
-    return path;
-  }
-
-  @override
-  bool shouldReclip(PixelCircle old) => old.cells != cells;
-}
-
-/// A stepped circle's edge, one pixel of [cells] wide, round a round picture
-class PixelRing extends CustomPainter {
-  final int cells;
-  final Color color;
-
-  const PixelRing(this.cells, this.color);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final cell = size.width / cells;
-    final middle = cells / 2;
-    final paint = Paint()..color = color;
-    for (var y = 0; y < cells; y++) {
-      for (var x = 0; x < cells; x++) {
-        final distance = math.sqrt(math.pow(x + 0.5 - middle, 2) + math.pow(y + 0.5 - middle, 2));
-        if (distance <= middle && distance > middle - 1.15) {
-          canvas.drawRect(Rect.fromLTWH(x * cell, y * cell, cell + 0.3, cell + 0.3), paint);
-        }
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(PixelRing old) => old.cells != cells || old.color != color;
-}
-
-/// How many pixels a side a picture is cut down to: big ones show a little more
-int pixelCells(double size) => size >= 70 ? 16 : 10;
-
 /// A share as a health bar: a dark frame, a light inside and the fill cut every eight pixels
 class PixelBar extends StatelessWidget {
   final double share;
@@ -494,4 +440,52 @@ class PixelSection extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The navigation's icons drawn on a 12×12 grid ("#" a lit pixel), the same as the desktop app's (pixel.tsx)
+const pixelIcons = {
+  'stats': ['............', '..........##', '..........##', '......##..##', '......##..##', '..##..##..##',
+      '..##..##..##', '..##..##..##', '..##..##..##', '..##..##..##', '############', '............'],
+  'disc': ['....####....', '..##....##..', '.#........#.', '.#..####..#.', '#..#....#..#', '#..#.##.#..#',
+      '#..#.##.#..#', '#..#....#..#', '.#..####..#.', '.#........#.', '..##....##..', '....####....'],
+  'discover': ['.....##.....', '.....##.....', '.....##.....', '....####....', '..########..', '############',
+      '############', '..########..', '....####....', '.....##.....', '.....##.....', '.....##.....'],
+  'friends': ['............', '..##.....##.', '.####...####', '.####...####', '..##.....##.', '............',
+      '.####...####', '######.#####', '######.#####', '######.#####', '............', '............'],
+  'account': ['....####....', '...######...', '...######...', '...######...', '....####....', '............',
+      '..########..', '.##########.', '############', '############', '############', '............'],
+};
+
+/// A navigation icon as pixels
+class PixelIcon extends StatelessWidget {
+  final String name;
+  final Color color;
+  final double size;
+
+  const PixelIcon({super.key, required this.name, required this.color, this.size = 20});
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox.square(dimension: size, child: CustomPaint(painter: _IconPainter(pixelIcons[name] ?? const [], color)));
+}
+
+class _IconPainter extends CustomPainter {
+  final List<String> rows;
+  final Color color;
+
+  _IconPainter(this.rows, this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cell = size.width / 12;
+    final paint = Paint()..color = color;
+    for (final (y, row) in rows.indexed) {
+      for (var x = 0; x < row.length; x++) {
+        if (row[x] == '#') canvas.drawRect(Rect.fromLTWH(x * cell, y * cell, cell + 0.2, cell + 0.2), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_IconPainter old) => old.rows != rows || old.color != color;
 }

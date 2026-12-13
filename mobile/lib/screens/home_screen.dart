@@ -13,6 +13,7 @@ import '../data/now_playing.dart';
 import '../data/week_note.dart';
 import '../data/plan.dart';
 import '../data/social.dart';
+import '../layouts/area.dart';
 import '../state/app_controller.dart';
 import '../state/data_store.dart';
 import '../widgets/mini_player.dart';
@@ -43,6 +44,9 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
 
   /// The statistics page's color, which the bottom bar takes while that page is shown
   final _mood = ValueNotifier<Mood?>(null);
+
+  /// No page color, for the pages a layout dresses without one
+  final _plain = ValueNotifier<Mood?>(null);
 
   /// Sends the phone's plays while the app is open; they are also sent on every refresh
   Timer? _sending;
@@ -228,6 +232,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     _fade.dispose();
     _shown.dispose();
     _mood.dispose();
+    _plain.dispose();
     super.dispose();
   }
 
@@ -235,8 +240,9 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   Widget build(BuildContext context) {
     final pages = [
       ListeningScreen(store: _store, onRefresh: refresh, mood: _mood),
-      ReleasesScreen(store: _store, onRefresh: refresh, active: _page == 1),
-      DiscoverScreen(store: _store, onRefresh: refresh, active: _page == 2),
+      // The feed and Discover are dressed in the layout too, on its ground without a page color
+      LayoutWash(mood: _plain, child: ReleasesScreen(store: _store, onRefresh: refresh, active: _page == 1)),
+      LayoutWash(mood: _plain, child: DiscoverScreen(store: _store, onRefresh: refresh, active: _page == 2)),
       FriendsScreen(store: _store, active: _page == 3),
       AccountScreen(store: _store, nowPlaying: _nowPlaying),
     ];
@@ -268,11 +274,11 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 _shown.forward(from: 0);
               },
               items: [
-                BarItem(Icons.bar_chart_outlined, Icons.bar_chart, context.t('nav.listening')),
-                BarItem(Icons.album_outlined, Icons.album, context.t('nav.releases')),
-                BarItem(Icons.explore_outlined, Icons.explore, context.t('nav.discover')),
-                BarItem(Icons.group_outlined, Icons.group, context.t('nav.friends')),
-                BarItem(Icons.person_outline, Icons.person, context.t('nav.account')),
+                BarItem(Icons.bar_chart_outlined, Icons.bar_chart, context.t('nav.listening'), 'stats'),
+                BarItem(Icons.album_outlined, Icons.album, context.t('nav.releases'), 'disc'),
+                BarItem(Icons.explore_outlined, Icons.explore, context.t('nav.discover'), 'discover'),
+                BarItem(Icons.group_outlined, Icons.group, context.t('nav.friends'), 'friends'),
+                BarItem(Icons.person_outline, Icons.person, context.t('nav.account'), 'account'),
               ],
             ),
           ),

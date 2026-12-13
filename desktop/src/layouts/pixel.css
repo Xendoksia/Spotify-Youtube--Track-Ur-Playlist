@@ -1,6 +1,6 @@
 /* The Pixel layout (canvas "düzen temaları"): an eight-bit game's dialog boxes on a four-tone ground made from the
- * page's color, with a dithered band at the top. Its covers, tile meters and clock are drawn in pixel.tsx. Only the
- * pages inside LayoutArea take it (.stats-page: the statistics, the detail pages and the top lists). */
+ * page's color, with a dithered band at the top. Its tile meters and clock are drawn in pixel.tsx. Only the
+ * pages it dresses take it: the statistics, the detail pages, the top lists, Discover and the feed. */
 
 @font-face {
   font-family: "Pixelify Sans";
@@ -23,7 +23,7 @@
   font-display: swap;
 }
 
-[data-layout="pixel"] .stats-page {
+[data-layout="pixel"] :is(.stats-page, .layout-page) {
   --ph: var(--mood-h, 230);
   --pc: var(--mood-c, 0.08);
   --px0: oklch(0.955 0.03 var(--ph));
@@ -63,7 +63,7 @@
 }
 
 /* Two rows of each dither step: the patterns above repeat across, these give each its second row */
-[data-layout="pixel"] .stats-page::before {
+[data-layout="pixel"] :is(.stats-page, .layout-page)::before {
   content: "";
   position: absolute;
   inset: 0 0 auto;
@@ -80,7 +80,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"])[data-layout="pixel"] .stats-page {
+  :root:not([data-theme="light"])[data-layout="pixel"] :is(.stats-page, .layout-page) {
     --px0: oklch(0.17 0.04 var(--ph));
     --px1: oklch(0.32 0.07 var(--ph));
     --px3: oklch(0.95 0.03 var(--ph));
@@ -96,7 +96,7 @@
   }
 }
 
-:root[data-theme="dark"][data-layout="pixel"] .stats-page {
+:root[data-theme="dark"][data-layout="pixel"] :is(.stats-page, .layout-page) {
   --px0: oklch(0.17 0.04 var(--ph));
   --px1: oklch(0.32 0.07 var(--ph));
   --px3: oklch(0.95 0.03 var(--ph));
@@ -112,35 +112,35 @@
 }
 
 /* No rounded corner anywhere: pixels are square */
-[data-layout="pixel"] .stats-page *,
-[data-layout="pixel"] .stats-page *::before,
-[data-layout="pixel"] .stats-page *::after {
+[data-layout="pixel"] :is(.stats-page, .layout-page) *,
+[data-layout="pixel"] :is(.stats-page, .layout-page) *::before,
+[data-layout="pixel"] :is(.stats-page, .layout-page) *::after {
   border-radius: 0 !important;
 }
 
 /* The artists' round photos stay round and as they are */
-[data-layout="pixel"] .stats-page .picture.round {
+[data-layout="pixel"] :is(.stats-page, .layout-page) .picture.round {
   border-radius: 50% !important;
 }
 
-[data-layout="pixel"] .stats-page svg {
+[data-layout="pixel"] :is(.stats-page, .layout-page) svg {
   shape-rendering: crispEdges;
 }
 
-[data-layout="pixel"] .stats-page .toolbar.stuck {
+[data-layout="pixel"] :is(.stats-page, .layout-page) .toolbar.stuck {
   background-image: none;
   background-color: var(--px0);
   box-shadow: 0 var(--b) 0 0 var(--px1);
 }
 
-[data-layout="pixel"] .stats-page .backdrop-clip,
-[data-layout="pixel"] .stats-page .backdrop-vinyl,
-[data-layout="pixel"] .stats-page .hero-backdrop {
+[data-layout="pixel"] :is(.stats-page, .layout-page) .backdrop-clip,
+[data-layout="pixel"] :is(.stats-page, .layout-page) .backdrop-vinyl,
+[data-layout="pixel"] :is(.stats-page, .layout-page) .hero-backdrop {
   display: none !important;
 }
 
 /* Dialog boxes: a frame of four bars a pixel block thick, its corners left out, and a light line inside */
-[data-layout="pixel"] .stats-page :is(.tile, .card, .hero) {
+[data-layout="pixel"] :is(.stats-page, .layout-page) :is(.tile, .card, .hero) {
   border: 0;
   background: var(--px-surface);
   box-shadow:
@@ -152,12 +152,12 @@
 }
 
 /* The title as a dark tab over the box's top edge */
-[data-layout="pixel"] .stats-page .card {
+[data-layout="pixel"] :is(.stats-page, .layout-page) .card {
   position: relative;
   padding-top: 26px;
 }
 
-[data-layout="pixel"] .stats-page .card-title {
+[data-layout="pixel"] :is(.stats-page, .layout-page) .card-title {
   position: absolute;
   top: -13px;
   left: 12px;
@@ -173,28 +173,28 @@
   white-space: nowrap;
 }
 
-[data-layout="pixel"] .stats-page .card-title .icon {
+[data-layout="pixel"] :is(.stats-page, .layout-page) .card-title .icon {
   color: var(--px0);
 }
 
-[data-layout="pixel"] .stats-page .card-title .card-actions {
+[data-layout="pixel"] :is(.stats-page, .layout-page) .card-title .card-actions {
   text-transform: none;
 }
 
-[data-layout="pixel"] .stats-page :is(.tile-label, .hero-caption, .tile-delta, .card-summary, .column-label, .legend) {
+[data-layout="pixel"] :is(.stats-page, .layout-page) :is(.tile-label, .hero-caption, .tile-delta, .card-summary, .column-label, .legend) {
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
-[data-layout="pixel"] .stats-page .tile-label {
+[data-layout="pixel"] :is(.stats-page, .layout-page) .tile-label {
   font-size: 11px;
 }
 
-[data-layout="pixel"] .stats-page .tile-delta {
+[data-layout="pixel"] :is(.stats-page, .layout-page) .tile-delta {
   font-size: 10px;
 }
 
-[data-layout="pixel"] .stats-page .tile-value {
+[data-layout="pixel"] :is(.stats-page, .layout-page) .tile-value {
   font-weight: 600;
 }
 
@@ -218,19 +218,19 @@
 }
 
 /* Buttons and the period choice as small pixel buttons, the chosen one dark with a blinking cursor */
-[data-layout="pixel"] .stats-page :is(.button, .icon-button, .field) {
+[data-layout="pixel"] :is(.stats-page, .layout-page) :is(.button, .icon-button, .field) {
   border-color: var(--px-edge);
   box-shadow: none;
 }
 
-[data-layout="pixel"] .stats-page .segmented {
+[data-layout="pixel"] :is(.stats-page, .layout-page) .segmented {
   gap: 8px;
   padding: 0;
   background: none;
   box-shadow: none;
 }
 
-[data-layout="pixel"] .stats-page .segmented button {
+[data-layout="pixel"] :is(.stats-page, .layout-page) .segmented button {
   margin: 2px;
   padding: 6px 10px;
   background: var(--px-surface);
@@ -240,12 +240,12 @@
   box-shadow: 0 -2px 0 0 var(--px-edge), 0 2px 0 0 var(--px-edge), -2px 0 0 0 var(--px-edge), 2px 0 0 0 var(--px-edge);
 }
 
-[data-layout="pixel"] .stats-page .segmented button.selected {
+[data-layout="pixel"] :is(.stats-page, .layout-page) .segmented button.selected {
   background: var(--px3);
   color: var(--px0);
 }
 
-[data-layout="pixel"] .stats-page .segmented button.selected::before {
+[data-layout="pixel"] :is(.stats-page, .layout-page) .segmented button.selected::before {
   content: "";
   display: inline-block;
   width: 5px;
@@ -262,25 +262,13 @@
   }
 }
 
-/* Covers cut down to a few pixels (pixel.tsx PixelPicture), square ones in a two pixel frame */
-.pixel-picture {
-  display: block;
-  image-rendering: pixelated;
-  color: var(--px-edge);
-  background: none;
-  object-fit: fill;
-}
-
-.pixel-picture:not(.round) {
+/* Covers as they are, square in a two pixel frame, and the artists' photos round */
+[data-layout="pixel"] :is(.stats-page, .layout-page) .picture:not(.round) {
   box-shadow: 0 -2px 0 0 var(--px-edge), 0 2px 0 0 var(--px-edge), -2px 0 0 0 var(--px-edge), 2px 0 0 0 var(--px-edge);
 }
 
-[data-layout="pixel"] .stats-page .hero-picture.pixel-picture:not(.round) {
-  box-shadow: 0 calc(-1 * var(--b)) 0 0 var(--px-edge), 0 var(--b) 0 0 var(--px-edge), calc(-1 * var(--b)) 0 0 0 var(--px-edge), var(--b) 0 0 0 var(--px-edge);
-}
-
 /* Bars as health bars: a dark frame, a light inside and the fill cut every eight pixels */
-[data-layout="pixel"] .stats-page .bar-track {
+[data-layout="pixel"] :is(.stats-page, .layout-page) .bar-track {
   height: 10px;
   margin: 7px 2px 2px;
   overflow: visible;
@@ -288,35 +276,35 @@
   box-shadow: 0 -2px 0 0 var(--px-edge), 0 2px 0 0 var(--px-edge), -2px 0 0 0 var(--px-edge), 2px 0 0 0 var(--px-edge);
 }
 
-[data-layout="pixel"] .stats-page .bar-fill,
-[data-layout="pixel"] .stats-page .bar-row:hover .bar-fill {
+[data-layout="pixel"] :is(.stats-page, .layout-page) .bar-fill,
+[data-layout="pixel"] :is(.stats-page, .layout-page) .bar-row:hover .bar-fill {
   background: repeating-linear-gradient(90deg, #0000 0 6px, var(--px0) 6px 8px), var(--chart);
 }
 
-[data-layout="pixel"] .stats-page .bar-fill.colored,
-[data-layout="pixel"] .stats-page .bar-row:hover .bar-fill.colored {
+[data-layout="pixel"] :is(.stats-page, .layout-page) .bar-fill.colored,
+[data-layout="pixel"] :is(.stats-page, .layout-page) .bar-row:hover .bar-fill.colored {
   background: repeating-linear-gradient(90deg, #0000 0 6px, var(--px0) 6px 8px), linear-gradient(90deg, var(--curve-2), var(--curve-1));
 }
 
 /* Columns as stacks of blocks */
-[data-layout="pixel"] .stats-page .column-fill,
-[data-layout="pixel"] .stats-page .column:hover .column-fill {
+[data-layout="pixel"] :is(.stats-page, .layout-page) .column-fill,
+[data-layout="pixel"] :is(.stats-page, .layout-page) .column:hover .column-fill {
   background: repeating-linear-gradient(to top, var(--chart) 0 6px, #0000 6px 8px);
 }
 
-[data-layout="pixel"] .stats-page .column-fill.previous,
-[data-layout="pixel"] .stats-page .column:hover .column-fill.previous {
+[data-layout="pixel"] :is(.stats-page, .layout-page) .column-fill.previous,
+[data-layout="pixel"] :is(.stats-page, .layout-page) .column:hover .column-fill.previous {
   background: repeating-linear-gradient(to top, var(--series-other) 0 6px, #0000 6px 8px);
 }
 
 /* A change as a square badge with crisp arrows */
-[data-layout="pixel"] .stats-page .change {
+[data-layout="pixel"] :is(.stats-page, .layout-page) .change {
   height: 18px;
   padding: 0 5px;
   font-size: 10px;
 }
 
-[data-layout="pixel"] .stats-page .change svg {
+[data-layout="pixel"] :is(.stats-page, .layout-page) .change svg {
   stroke-linecap: square;
   stroke-linejoin: miter;
   stroke-width: 2.4px;
@@ -375,7 +363,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  [data-layout="pixel"] .stats-page .px-meter i.on {
+  [data-layout="pixel"] :is(.stats-page, .layout-page) .px-meter i.on {
     animation: px-on 0.06s steps(1) both;
     animation-delay: calc(var(--k) * 60ms);
   }
@@ -388,7 +376,23 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-layout="pixel"] .stats-page .segmented button.selected::before {
+  [data-layout="pixel"] :is(.stats-page, .layout-page) .segmented button.selected::before {
     animation: none;
   }
+}
+
+/* The navigation in pixels: its icons drawn on a grid (pixel.tsx PixelIcon), square items and the pixel letters */
+[data-layout="pixel"] .sidebar {
+  font-family: "Pixelify Sans", "Segoe UI", sans-serif;
+}
+
+[data-layout="pixel"] .sidebar :is(.nav-item, .marker) {
+  border-radius: 0;
+}
+
+.pixel-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: currentColor;
 }

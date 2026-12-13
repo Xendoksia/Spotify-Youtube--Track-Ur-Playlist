@@ -1,56 +1,9 @@
-/** The Pixel layout's own drawings (canvas "düzen temaları", Piksel): covers cut down to a few pixels, the tiles'
+/** The Pixel layout's own drawings (canvas "düzen temaları", Piksel): the tiles'
  * bar of ten squares against the previous period, and the hours as rays of blocks round a pixel clock face. The
  * rest of the layout is its stylesheet (pixel.css). The phone draws the same (layouts/pixel.dart). */
 
 import { useEffect, useRef } from "react";
-import { imageUrl } from "../api";
 import { useTexts } from "../i18n";
-
-/** How many pixels a side the cover is cut down to: big ones show a little more */
-const BIG = 16;
-const SMALL = 10;
-
-/** A cover or photo cut down to a few pixels and drawn back up without smoothing, round ones as a stepped circle
- * with a one pixel edge. The picture comes from the backend and is only drawn, never read back. */
-export function PixelPicture({ src, round, className, big }: { src: string; round: boolean; className: string; big: boolean }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const size = big ? BIG : SMALL;
-  useEffect(() => {
-    const image = new Image();
-    image.onload = () => {
-      const target = canvas.current;
-      const context = target?.getContext("2d");
-      if (!target || !context) return;
-      // Down in two steps, so the few pixels left are the picture's average rather than a few of its dots
-      const half = document.createElement("canvas");
-      half.width = half.height = size * 4;
-      const step = half.getContext("2d")!;
-      step.imageSmoothingQuality = "high";
-      const side = Math.min(image.naturalWidth, image.naturalHeight);
-      step.drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2, side, side, 0, 0,
-        half.width, half.height);
-      context.clearRect(0, 0, size, size);
-      context.imageSmoothingQuality = "high";
-      context.drawImage(half, 0, 0, size, size);
-      if (!round) return;
-      const ink = getComputedStyle(target).color;
-      const middle = size / 2;
-      context.fillStyle = ink;
-      for (let y = 0; y < size; y++) {
-        for (let x = 0; x < size; x++) {
-          const distance = Math.hypot(x + 0.5 - middle, y + 0.5 - middle);
-          if (distance > middle) context.clearRect(x, y, 1, 1);
-          else if (distance > middle - 1.15) context.fillRect(x, y, 1, 1);
-        }
-      }
-    };
-    image.src = imageUrl(src);
-    return () => {
-      image.onload = null;
-    };
-  }, [src, round, size]);
-  return <canvas ref={canvas} width={size} height={size} className={`picture pixel-picture${round ? " round" : ""} ${className}`} />;
-}
 
 /** A tile's change against the previous period ("▼ 3%" or "▲ %12") as how full the period is of the previous one */
 export function previousShare(text: string, kind: string): number | null {
@@ -123,5 +76,35 @@ export function PixelClock({ values, peakLabel }: { values: number[]; peakLabel:
         <span key={mark} className={`px-clock-mark at-${mark}`}>{String(mark).padStart(2, "0")}</span>
       ))}
     </div>
+  );
+}
+
+/** The navigation's icons drawn on a 12×12 grid ("#" a lit pixel), the same as the phone's (layouts/pixel.dart) */
+const PIXEL_ICONS: Record<string, string[]> = {
+  stats: ["............", "..........##", "..........##", "......##..##", "......##..##", "..##..##..##",
+    "..##..##..##", "..##..##..##", "..##..##..##", "..##..##..##", "############", "............"],
+  disc: ["....####....", "..##....##..", ".#........#.", ".#..####..#.", "#..#....#..#", "#..#.##.#..#",
+    "#..#.##.#..#", "#..#....#..#", ".#..####..#.", ".#........#.", "..##....##..", "....####...."],
+  discover: [".....##.....", ".....##.....", ".....##.....", "....####....", "..########..", "############",
+    "############", "..########..", "....####....", ".....##.....", ".....##.....", ".....##....."],
+  friends: ["............", "..##.....##.", ".####...####", ".####...####", "..##.....##.", "............",
+    ".####...####", "######.#####", "######.#####", "######.#####", "............", "............"],
+  account: ["....####....", "...######...", "...######...", "...######...", "....####....", "............",
+    "..########..", ".##########.", "############", "############", "############", "............"],
+  help: ["...######...", "..##....##..", "..##....##..", "........##..", ".......##...", "......##....",
+    ".....##.....", ".....##.....", "............", ".....##.....", ".....##.....", "............"],
+  settings: [".....##.....", ".##..##..##.", ".##########.", "..###..###..", ".###....###.", "####....####",
+    "####....####", ".###....###.", "..###..###..", ".##########.", ".##..##..##.", ".....##....."],
+};
+
+/** A navigation icon as pixels, or null for a name without one */
+export function PixelIcon({ name }: { name: string }) {
+  const rows = PIXEL_ICONS[name];
+  if (!rows) return null;
+  const path = rows.flatMap((row, y) => [...row].map((cell, x) => (cell === "#" ? `M${x} ${y}h1v1h-1z` : ""))).join("");
+  return (
+    <svg className="icon pixel-icon" viewBox="0 0 12 12" shapeRendering="crispEdges" aria-hidden>
+      <path d={path} />
+    </svg>
   );
 }

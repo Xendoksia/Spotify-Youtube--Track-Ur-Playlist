@@ -385,7 +385,7 @@ export default function Releases({ hidden, openArtist }: { hidden: boolean; open
   }), [load]);
 
   return (
-    <div className="page releases" hidden={hidden}>
+    <div className="page releases layout-page" hidden={hidden}>
       <header className="discover-head">
         <div>
           <h1>{t("nav.releases")}</h1>
