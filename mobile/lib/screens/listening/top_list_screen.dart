@@ -8,6 +8,7 @@ import '../../data/mood.dart';
 import '../../data/plan.dart';
 import '../../data/stats.dart';
 import '../../l10n/strings.dart';
+import '../../layouts/area.dart';
 import '../../state/app_controller.dart';
 import '../../state/data_store.dart';
 import '../../theme/palette.dart';
@@ -23,6 +24,9 @@ enum ListKind { tracks, artists, albums }
 /// The whole top list a top list card opens, as the desktop app's pages/TopList.tsx: up to [listCount] songs,
 /// artists or albums of a period, each opening its page. Without Premium the first few show and the rest stay
 /// blurred in their places under a lock card.
+/// No page color: the whole list is dressed on the layout's own ground
+final _plain = ValueNotifier<Mood?>(null);
+
 class TopListScreen extends StatefulWidget {
   final DataStore store;
   final ListKind kind;
@@ -102,127 +106,136 @@ class _TopListScreenState extends State<TopListScreen> {
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(context.t('list.title'))),
-      body: ListenableBuilder(
-        listenable: widget.store,
-        builder: (context, _) {
-          final now = DateTime.now();
-          final range = _picked ?? periodRange(_period, _offset, now);
-          // Without Premium the statistics reach the last 12 months
-          final floor = historyFloor(AppScope.of(context).limits.historyDays, now);
-          final plays = playsIn(withinReach(widget.store.plays, floor), range);
-          const count = TopListScreen.listCount;
-          final rows = switch (_kind) {
-            ListKind.tracks => topTracks(plays, limit: count),
-            ListKind.artists => topArtists(plays, limit: count),
-            ListKind.albums => topAlbums(plays, limit: count),
-          };
-          final shown = AppScope.of(context).limits.topRows;
-          final open = shown != null && shown < rows.length ? shown : rows.length;
-          final first = rows.length >= 3 ? 3 : 0;
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-            children: [
-              PeriodBar(
-                period: _period,
-                offset: _offset,
-                range: range,
-                floor: floor,
-                picked: _picked,
-                canPick: AppScope.of(context).limits.customRange,
-                onPick: (days) => setState(() => _picked = days),
-                onPeriod: (period) => setState(() {
-                  _period = period;
-                  _offset = 0;
-                  _picked = null;
-                }),
-                onOffset: (offset) => setState(() => _offset = offset),
-              ),
-              const SizedBox(height: 8),
-              SegmentedButton<ListKind>(
-                showSelectedIcon: false,
-                segments: [
-                  for (final kind in ListKind.values)
-                    ButtonSegment(
-                      value: kind,
-                      label: Text(context.t('list.kind.${kind.name}'), maxLines: 1, softWrap: false),
-                    ),
-                ],
-                selected: {_kind},
-                onSelectionChanged: (chosen) => setState(() => _kind = chosen.first),
-              ),
-              const SizedBox(height: 12),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: rows.isEmpty
-                      ? Text(context.t('stats.empty'), style: TextStyle(color: palette.muted))
-                      : Column(
-                          children: [
-                            // The first three stand on a podium, the list goes on under it
-                            if (rows.length >= 3) ...[
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  for (final (index, place) in const [1, 0, 2].indexed) ...[
-                                    if (index > 0) const SizedBox(width: 8),
-                                    Expanded(
-                                      child: _PodiumStep(
-                                        row: rows[place],
-                                        rank: place + 1,
-                                        image: _image(rows[place], place == 0 ? 88 : 68),
-                                        picture: () => _picture(rows[place]),
-                                        onTap: () => openDetail(
-                                          context,
-                                          widget.store,
-                                          DetailTarget.ranked(_detailKind, rows[place]),
+    // Dressed in the chosen layout as the statistics it comes from, on its ground without a page color
+    return LayoutWash(
+      mood: _plain,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(backgroundColor: Colors.transparent, title: Text(context.t('list.title'))),
+        body: ListenableBuilder(
+          listenable: widget.store,
+          builder: (context, _) {
+            final now = DateTime.now();
+            final range = _picked ?? periodRange(_period, _offset, now);
+            // Without Premium the statistics reach the last 12 months
+            final floor = historyFloor(AppScope.of(context).limits.historyDays, now);
+            final plays = playsIn(withinReach(widget.store.plays, floor), range);
+            const count = TopListScreen.listCount;
+            final rows = switch (_kind) {
+              ListKind.tracks => topTracks(plays, limit: count),
+              ListKind.artists => topArtists(plays, limit: count),
+              ListKind.albums => topAlbums(plays, limit: count),
+            };
+            final shown = AppScope.of(context).limits.topRows;
+            final open = shown != null && shown < rows.length ? shown : rows.length;
+            final first = rows.length >= 3 ? 3 : 0;
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+              children: [
+                PeriodBar(
+                  period: _period,
+                  offset: _offset,
+                  range: range,
+                  floor: floor,
+                  picked: _picked,
+                  canPick: AppScope.of(context).limits.customRange,
+                  onPick: (days) => setState(() => _picked = days),
+                  onPeriod: (period) => setState(() {
+                    _period = period;
+                    _offset = 0;
+                    _picked = null;
+                  }),
+                  onOffset: (offset) => setState(() => _offset = offset),
+                ),
+                const SizedBox(height: 8),
+                SegmentedButton<ListKind>(
+                  showSelectedIcon: false,
+                  segments: [
+                    for (final kind in ListKind.values)
+                      ButtonSegment(
+                        value: kind,
+                        label: Text(context.t('list.kind.${kind.name}'), maxLines: 1, softWrap: false),
+                      ),
+                  ],
+                  selected: {_kind},
+                  onSelectionChanged: (chosen) => setState(() => _kind = chosen.first),
+                ),
+                const SizedBox(height: 12),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: rows.isEmpty
+                        ? Text(context.t('stats.empty'), style: TextStyle(color: palette.muted))
+                        : Column(
+                            children: [
+                              // The first three stand on a podium, the list goes on under it
+                              if (rows.length >= 3) ...[
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    for (final (index, place) in const [1, 0, 2].indexed) ...[
+                                      if (index > 0) const SizedBox(width: 8),
+                                      Expanded(
+                                        child: _PodiumStep(
+                                          row: rows[place],
+                                          rank: place + 1,
+                                          image: _image(rows[place], place == 0 ? 88 : 68),
+                                          picture: () => _picture(rows[place]),
+                                          onTap: () => openDetail(
+                                            context,
+                                            widget.store,
+                                            DetailTarget.ranked(_detailKind, rows[place]),
+                                          ),
                                         ),
                                       ),
-                                    ),
+                                    ],
                                   ],
-                                ],
-                              ),
-                              const SizedBox(height: 16),
-                            ],
-                            _list(rows.sublist(first, open), first + 1),
-                            if (open < rows.length)
-                              Stack(
-                                children: [
-                                  // The rest blurred in their places, a lock over them
-                                  // Room for the lock card however few rows are locked
-                                  ConstrainedBox(
-                                    constraints: const BoxConstraints(minHeight: 260),
-                                    child: IgnorePointer(
-                                      child: ExcludeSemantics(
-                                        child: Opacity(
-                                          opacity: 0.7,
-                                          child: ImageFiltered(
-                                            imageFilter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
-                                            child: _list(
-                                                rows.sublist(open, math.min(rows.length, open + TopListScreen.blurredRows)),
+                                ),
+                                const SizedBox(height: 16),
+                              ],
+                              _list(rows.sublist(first, open), first + 1),
+                              if (open < rows.length)
+                                Stack(
+                                  children: [
+                                    // The rest blurred in their places, a lock over them
+                                    // Room for the lock card however few rows are locked
+                                    ConstrainedBox(
+                                      constraints: const BoxConstraints(minHeight: 260),
+                                      child: IgnorePointer(
+                                        child: ExcludeSemantics(
+                                          child: Opacity(
+                                            opacity: 0.7,
+                                            child: ImageFiltered(
+                                              imageFilter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
+                                              child: _list(
+                                                rows.sublist(
+                                                  open,
+                                                  math.min(rows.length, open + TopListScreen.blurredRows),
+                                                ),
                                                 open + 1,
-                                                open: false),
+                                                open: false,
+                                              ),
+                                            ),
                                           ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                                  Positioned(
-                                    top: 16,
-                                    left: 0,
-                                    right: 0,
-                                    child: _Unlock(kind: _kind, locked: rows.length - open, last: rows.length),
-                                  ),
-                                ],
-                              ),
-                          ],
-                        ),
+                                    Positioned(
+                                      top: 16,
+                                      left: 0,
+                                      right: 0,
+                                      child: _Unlock(kind: _kind, locked: rows.length - open, last: rows.length),
+                                    ),
+                                  ],
+                                ),
+                            ],
+                          ),
+                  ),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -310,8 +323,7 @@ class ListMoreButton extends StatelessWidget {
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
           onPressed: () => Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (_) =>
-                  TopListScreen(store: store, kind: kind, period: period, offset: offset, picked: picked),
+              builder: (_) => TopListScreen(store: store, kind: kind, period: period, offset: offset, picked: picked),
             ),
           ),
           child: Row(

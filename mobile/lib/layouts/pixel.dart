@@ -40,9 +40,17 @@ class PixelColors extends ThemeExtension<PixelColors> {
     required this.peak,
   });
 
+  /// The colors made so far, by the page color's hue in steps of 10 degrees: a new period with a cover of nearly the
+  /// same color keeps the same colors and theme, so the whole page is not rebuilt for it
+  static final _made = <String, PixelColors>{};
+
   factory PixelColors.from(Mood? mood, Brightness brightness) {
-    final h = mood?.hue ?? 230;
-    final c = mood?.chroma ?? 0.08;
+    final h = ((mood?.hue ?? 230) / 10).round() * 10.0;
+    final c = ((mood?.chroma ?? 0.08) * 50).round() / 50;
+    return _made.putIfAbsent('$h $c ${brightness.name}', () => PixelColors._make(h, c, brightness));
+  }
+
+  factory PixelColors._make(double h, double c, Brightness brightness) {
     final ink = oklchColor(brightness == Brightness.dark ? 0.95 : 0.28, brightness == Brightness.dark ? 0.03 : 0.07, h);
     return brightness == Brightness.dark
         ? PixelColors(
@@ -192,9 +200,16 @@ class PixelPage extends StatelessWidget {
 
   const PixelPage({super.key, required this.colors, required this.child});
 
+  /// The theme made for each set of colors, so a rebuild with the same colors gives the same theme and nothing under
+  /// it is rebuilt for it
+  static final _themes = Expando<(ThemeData, ThemeData)>();
+
   @override
   Widget build(BuildContext context) {
-    final theme = pixelTheme(Theme.of(context), colors);
+    final base = Theme.of(context);
+    final made = _themes[colors];
+    final theme = made != null && identical(made.$1, base) ? made.$2 : pixelTheme(base, colors);
+    _themes[colors] = (base, theme);
     return CustomPaint(
       painter: PixelGround(colors),
       child: Theme(

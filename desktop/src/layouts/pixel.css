@@ -253,7 +253,6 @@
   margin-right: 5px;
   background: currentColor;
   clip-path: polygon(0 0, 100% 50%, 0 100%);
-  animation: px-blink 1s steps(1) infinite;
 }
 
 @keyframes px-blink {
