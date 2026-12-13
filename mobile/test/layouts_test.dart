@@ -155,7 +155,7 @@ void main() {
     await _loadFonts();
   });
 
-  for (final (layout, brightness) in [for (final l in ['pixel', 'kaset', 'hifi', 'bilet', 'jukebox', 'fanzin', 'pano', 'yama', 'tele', 'caz', 'synth', 'plak']) for (final b in Brightness.values) (l, b)]) {
+  for (final (layout, brightness) in [for (final l in ['pixel', 'kaset', 'hifi', 'bilet', 'jukebox', 'fanzin', 'pano', 'tele', 'caz', 'synth', 'plak']) for (final b in Brightness.values) (l, b)]) {
     testWidgets('the $layout layout draws the statistics on a phone (${brightness.name})', (tester) async {
       SharedPreferences.setMockInitialValues({'LANGUAGE': 'tr'});
       final controller = AppController(Repository());
