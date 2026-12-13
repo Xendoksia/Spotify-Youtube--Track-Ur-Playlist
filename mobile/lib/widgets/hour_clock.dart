@@ -126,15 +126,7 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                           painter: yama != null
                               ? PatchClockPainter(hours: hours, shown: shown, y: yama)
                               : zine != null
-                              ? ZineClockPainter(
-                                  hours: hours,
-                                  shown: shown,
-                                  z: zine,
-                                  note: context.t('layout.fanzin.note', {
-                                    'hour': '${shown.toString().padLeft(2, '0')}:00',
-                                    'count': context.number(hours[shown]),
-                                  }),
-                                )
+                              ? ZineClockPainter(hours: hours, shown: shown, z: zine)
                               : jukebox != null
                               ? SunPainter(hours: hours, shown: shown, j: jukebox)
                               : bilet != null
@@ -230,6 +222,22 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
         ),
       ),
     );
+    // The Zine layout's note under its drawing, where the arrow starts, clear of the rim
+    if (zine != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          clock,
+          Text(
+            context.t('layout.fanzin.note', {
+              'hour': '${shown.toString().padLeft(2, '0')}:00',
+              'count': context.number(hours[shown]),
+            }),
+            style: TextStyle(fontFamily: markerFont, fontSize: 15, color: zine.ink),
+          ),
+        ],
+      );
+    }
     if (hifi == null) return clock;
     return Column(
       children: [

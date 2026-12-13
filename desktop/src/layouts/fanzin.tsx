@@ -69,7 +69,7 @@ export function Highlighter({ seed, share, children }: { seed: number; share: nu
 }
 
 /** The hours drawn by hand: a wobbly rim, a wedge for each hour as far out as its plays, the busiest inked, and an
- * arrow from a note at the bottom to it */
+ * arrow to it from a note under the rim */
 export function ZineClock({ values }: { values: number[] }) {
   const { t, number } = useTexts();
   const c = 130;
@@ -93,7 +93,7 @@ export function ZineClock({ values }: { values: number[] }) {
   const tip = [c + 116 * Math.sin(pointer), c - 116 * Math.cos(pointer)];
   const hour = `${String(peak).padStart(2, "0")}:00`;
   return (
-    <svg className="fz-clock" viewBox="-16 -16 292 300" role="img" aria-label={`${hour}, ${number(most)}`}>
+    <svg className="fz-clock" viewBox="-16 -16 292 320" role="img" aria-label={`${hour}, ${number(most)}`}>
       <path className="rim" d={rim} />
       {wedges}
       {/* No 12 at the foot, where the note is written */}
@@ -102,8 +102,8 @@ export function ZineClock({ values }: { values: number[] }) {
           {String(mark).padStart(2, "0")}
         </text>
       ))}
-      <path className="arrow" d={`M44,238 C24,192 ${tip[0] - 30},${tip[1] + 50} ${tip[0].toFixed(1)},${(tip[1] + 6).toFixed(1)} M${(tip[0] - 7).toFixed(1)},${(tip[1] + 3).toFixed(1)} L${tip[0].toFixed(1)},${(tip[1] + 6).toFixed(1)} L${(tip[0] - 1).toFixed(1)},${(tip[1] + 13).toFixed(1)}`} />
-      <text className="note" x="4" y="252">{t("layout.fanzin.note", { hour, count: number(most) })}</text>
+      <path className="arrow" d={`M30,276 C14,214 ${tip[0] - 30},${tip[1] + 50} ${tip[0].toFixed(1)},${(tip[1] + 6).toFixed(1)} M${(tip[0] - 7).toFixed(1)},${(tip[1] + 3).toFixed(1)} L${tip[0].toFixed(1)},${(tip[1] + 6).toFixed(1)} L${(tip[0] - 1).toFixed(1)},${(tip[1] + 13).toFixed(1)}`} />
+      <text className="note" x="4" y="296">{t("layout.fanzin.note", { hour, count: number(most) })}</text>
     </svg>
   );
 }

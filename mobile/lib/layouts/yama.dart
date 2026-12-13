@@ -187,19 +187,32 @@ class _StitchPainter extends CustomPainter {
   static const inset = 8.0;
   static const radius = 10.0;
 
+  /// The stitches made so far, by the patch's size: every dash of one patch in one path, worked out once, so a patch
+  /// is drawn with a single stroke instead of measuring its outline again on every frame
+  static final _made = <Size, Path>{};
+
+  static Path _stitches(Size size) => _made.putIfAbsent(size, () {
+        final outline = Path()
+          ..addRRect(RRect.fromRectAndRadius((Offset.zero & size).deflate(inset), const Radius.circular(radius)));
+        final dashes = Path();
+        for (final metric in outline.computeMetrics()) {
+          for (var at = 0.0; at < metric.length; at += 7) {
+            dashes.addPath(metric.extractPath(at, math.min(at + 4, metric.length)), Offset.zero);
+          }
+        }
+        if (_made.length > 64) _made.clear();
+        return dashes;
+      });
+
   @override
   void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..addRRect(RRect.fromRectAndRadius((Offset.zero & size).deflate(inset), Radius.circular(radius)));
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6;
-    for (final metric in path.computeMetrics()) {
-      for (var at = 0.0; at < metric.length; at += 7) {
-        canvas.drawPath(metric.extractPath(at, math.min(at + 4, metric.length)), paint);
-      }
-    }
+    canvas.drawPath(
+      _stitches(size),
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6,
+    );
   }
 
   @override
@@ -226,7 +239,17 @@ class Patch extends StatelessWidget {
           const BoxShadow(color: Color(0x33000000), offset: Offset(0, 7), spreadRadius: 4),
         ],
       ),
-      child: CustomPaint(foregroundPainter: _StitchPainter(y.text.withValues(alpha: 0.42)), child: child),
+      // The stitch in a layer of its own, so what moves on the patch does not draw it again
+      child: Stack(
+        children: [
+          child,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: RepaintBoundary(child: CustomPaint(painter: _StitchPainter(y.text.withValues(alpha: 0.42)))),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -398,10 +421,11 @@ class _RoundStitch extends CustomPainter {
     final center = size.center(Offset.zero);
     final r = radius * s;
     final dashes = (2 * math.pi * r / 7).floor();
+    final path = Path();
     for (var k = 0; k < dashes; k++) {
-      final a = k / dashes * 2 * math.pi;
-      canvas.drawArc(Rect.fromCircle(center: center, radius: r), a, 4 / r, false, paint);
+      path.addArc(Rect.fromCircle(center: center, radius: r), k / dashes * 2 * math.pi, 4 / r);
     }
+    canvas.drawPath(path, paint);
   }
 
   @override
@@ -469,9 +493,11 @@ class PatchClockPainter extends CustomPainter {
       ..strokeWidth = 1.4;
     void dashed(double r) {
       final dashes = (2 * math.pi * r / 7).floor();
+      final path = Path();
       for (var k = 0; k < dashes; k++) {
-        canvas.drawArc(Rect.fromCircle(center: c, radius: r), k / dashes * 2 * math.pi, 4 / r, false, stitch);
+        path.addArc(Rect.fromCircle(center: c, radius: r), k / dashes * 2 * math.pi, 4 / r);
       }
+      canvas.drawPath(path, stitch);
     }
 
     dashed(118);

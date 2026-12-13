@@ -356,14 +356,13 @@ class _SwipePainter extends CustomPainter {
 }
 
 /// The hours drawn by hand: a wobbly rim, a wedge for each hour as far out as its plays, the shown one inked, and an
-/// arrow from a [note] at the bottom to it
+/// arrow to it from the foot, where its note is written under the drawing (HourClock)
 class ZineClockPainter extends CustomPainter {
   final List<int> hours;
   final int shown;
   final FanzinColors z;
-  final String note;
 
-  ZineClockPainter({required this.hours, required this.shown, required this.z, required this.note});
+  ZineClockPainter({required this.hours, required this.shown, required this.z});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -404,21 +403,16 @@ class ZineClockPainter extends CustomPainter {
     final pointer = (shown + 0.5) * step;
     final tip = Offset(c.dx + 116 * math.sin(pointer), c.dy - 116 * math.cos(pointer));
     final arrow = Path()
-      ..moveTo(44, 238)
-      ..cubicTo(24, 192, tip.dx - 30, tip.dy + 50, tip.dx, tip.dy + 6)
+      ..moveTo(30, 268)
+      ..cubicTo(14, 210, tip.dx - 30, tip.dy + 50, tip.dx, tip.dy + 6)
       ..moveTo(tip.dx - 7, tip.dy + 3)
       ..lineTo(tip.dx, tip.dy + 6)
       ..lineTo(tip.dx - 1, tip.dy + 13);
     canvas.drawPath(arrow, ink..strokeWidth = 1.8);
-    final text = TextPainter(
-      text: TextSpan(text: note, style: TextStyle(fontFamily: markerFont, fontSize: 15, color: z.ink)),
-      textDirection: TextDirection.ltr,
-    )..layout(maxWidth: 270);
-    text.paint(canvas, Offset(4, 252 - text.height * 0.8));
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(ZineClockPainter old) =>
-      old.shown != shown || old.hours != hours || old.z != z || old.note != note;
+      old.shown != shown || old.hours != hours || old.z != z;
 }
