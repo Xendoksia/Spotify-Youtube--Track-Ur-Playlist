@@ -195,8 +195,12 @@ class HifiPage extends StatelessWidget {
     final made = _themes[colors];
     final theme = made != null && identical(made.$1, base) ? made.$2 : hifiTheme(base, colors);
     _themes[colors] = (base, theme);
+    // The ground is the same frame after frame: kept as a picture the screen caches, so scrolling does not draw
+    // its texture again on every frame
     return CustomPaint(
       painter: _BrushedPainter(colors),
+      isComplex: true,
+      willChange: false,
       child: Theme(data: theme, child: DefaultTextStyle.merge(style: TextStyle(color: colors.text), child: child)),
     );
   }

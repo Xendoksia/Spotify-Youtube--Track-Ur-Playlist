@@ -199,8 +199,8 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                     for (final hour in zine != null ? const [0, 6, 18] : const [0, 6, 12, 18])
                       Align(
                         alignment: Alignment(
-                          math.sin(hour / 24 * 2 * math.pi) * (yama != null ? 0.78 : zine != null ? 0.9 : kaset != null ? 0.92 : 0.94),
-                          -math.cos(hour / 24 * 2 * math.pi) * (yama != null ? 0.78 : zine != null ? 0.9 : kaset != null ? 0.92 : 0.94),
+                          math.sin(hour / 24 * 2 * math.pi) * (jazz != null ? 0.97 : yama != null ? 0.78 : zine != null ? 0.9 : kaset != null ? 0.92 : 0.94),
+                          -math.cos(hour / 24 * 2 * math.pi) * (jazz != null ? 0.97 : yama != null ? 0.78 : zine != null ? 0.9 : kaset != null ? 0.92 : 0.94),
                         ),
                         child: Container(
                           color: pixel?.surface,
@@ -221,10 +221,11 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                     if (hifi == null && bilet == null && zine == null) Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        // The Jazz layout's hole holds only the hour, tall, as the desktop app's
                         Text(
-                          '${shown.toString().padLeft(2, '0')}:00',
+                          jazz != null ? shown.toString().padLeft(2, '0') : '${shown.toString().padLeft(2, '0')}:00',
                           style: TextStyle(
-                            fontSize: jukebox != null ? 15 : kaset != null ? 19 : 22,
+                            fontSize: jazz != null ? 30 : jukebox != null ? 15 : kaset != null ? 19 : 22,
                             fontFamily: jukebox != null
                                 ? heavyFont
                                 : yama != null
@@ -243,7 +244,7 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                         ),
                         Text(
                           _touched == null ? context.t('stats.clock.peak') : context.plays(hours[shown]),
-                          style: TextStyle(fontSize: kaset != null || jukebox != null ? 9 : 11, color: jukebox != null ? const Color(0xFF3A3F47) : kaset?.pencil ?? palette.muted),
+                          style: TextStyle(fontSize: jazz != null ? 7 : kaset != null || jukebox != null ? 9 : 11, color: jukebox != null ? const Color(0xFF3A3F47) : kaset?.pencil ?? palette.muted),
                         ),
                       ],
                     ),

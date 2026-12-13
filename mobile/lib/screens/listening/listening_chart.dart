@@ -188,6 +188,23 @@ class ListeningChart extends StatelessWidget {
             final height = maxY == 0 ? 0.0 : toY / maxY * plot;
             final colors = <Color>[];
             final stops = <double>[];
+            // Without a top of its own, one piece and its gap repeated up the column
+            if (height > 0 && top == null) {
+              return BarChartRodData(
+                toY: toY,
+                width: width,
+                borderRadius: BorderRadius.zero,
+                borderSide: side,
+                backDrawRodData: back,
+                gradient: LinearGradient(
+                  begin: Alignment.bottomCenter,
+                  end: Alignment(0, 1 - 2 * period / height),
+                  tileMode: TileMode.repeated,
+                  colors: [color, color, gap, gap],
+                  stops: [0, lit / period, lit / period, 1],
+                ),
+              );
+            }
             if (height > 0) {
               for (var from = 0.0; from < height; from += period) {
                 final last = from + period >= height;
@@ -220,17 +237,13 @@ class ListeningChart extends StatelessWidget {
               : BackgroundBarChartRodData(
                   show: true,
                   toY: maxY,
+                  // One LED and its gap, repeated up the column: four stops instead of four for every LED
                   gradient: LinearGradient(
                     begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    colors: [
-                      for (var k = 0; k < plot ~/ 5; k++) ...[hifi.ledOff, hifi.ledOff, Colors.transparent, Colors.transparent],
-                    ],
-                    stops: [
-                      for (var k = 0; k < plot ~/ 5; k++) ...[
-                        k * 5 / plot, (k * 5 + 3) / plot, (k * 5 + 3) / plot, (k + 1) * 5 / plot,
-                      ],
-                    ],
+                    end: Alignment(0, 1 - 2 * 5 / plot),
+                    tileMode: TileMode.repeated,
+                    colors: [hifi.ledOff, hifi.ledOff, Colors.transparent, Colors.transparent],
+                    stops: const [0, 0.6, 0.6, 1],
                   ),
                 );
           BarChartRodData rod(double toY, Color color) => synth
