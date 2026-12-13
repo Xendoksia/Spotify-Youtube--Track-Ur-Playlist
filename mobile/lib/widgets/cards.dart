@@ -11,6 +11,7 @@ import '../layouts/fantazi.dart';
 import '../layouts/fanzin.dart';
 import '../layouts/hifi.dart';
 import '../layouts/jukebox.dart';
+import '../layouts/kart.dart';
 import '../layouts/kaset.dart';
 import '../layouts/pano.dart';
 import '../layouts/plak.dart';
@@ -47,6 +48,7 @@ class SectionCard extends StatelessWidget {
     if (FanzinColors.of(context) != null) return FanzinSection(title: title, trailing: trailing, child: child);
     if (PanoColors.of(context) != null) return PanoSection(title: title, trailing: trailing, child: child);
     if (TeleColors.of(context) != null) return TeleSection(title: title, trailing: trailing, child: child);
+    if (KartColors.of(context) != null) return KartSection(title: title, trailing: trailing, child: child);
     if (UzayColors.of(context) != null) return UzaySection(title: title, trailing: trailing, child: child);
     if (FantaziColors.of(context) != null) return FantaziSection(title: title, trailing: trailing, child: child);
     if (SynthColors.of(context) != null) return SynthSection(title: title, trailing: trailing, child: child);
@@ -122,6 +124,7 @@ class StatTile extends StatelessWidget {
     if (FanzinColors.of(context) case final zine?) return _fanzin(context, zine);
     if (PanoColors.of(context) case final board?) return _pano(context, board);
     if (TeleColors.of(context) case final tt?) return _tele(context, tt);
+    if (KartColors.of(context) case final table?) return _kart(context, table);
     if (UzayColors.of(context) case final space?) return _uzay(context, space);
     if (FantaziColors.of(context) case final book?) return _fantazi(context, book);
     if (SynthColors.of(context) case final synth?) return _synth(context, synth);
@@ -179,6 +182,36 @@ class StatTile extends StatelessWidget {
 }
 
 extension on StatTile {
+  /// The Card game layout's tile: a card frame with a gem in the page's color on its corner
+  Widget _kart(BuildContext context, KartColors k) {
+    Widget shown(String text) => FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(text, style: TextStyle(fontFamily: tableFont, fontSize: 26, fontWeight: FontWeight.w600, color: k.text), maxLines: 1, softWrap: false),
+        );
+    return KartFrame(
+      gem: true,
+      padding: const EdgeInsets.fromLTRB(14, 12, 30, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: cardName(size: 13, color: k.gold)),
+          const SizedBox(height: 4),
+          if (count == null)
+            shown(value)
+          else
+            TweenAnimationBuilder<double>(
+              tween: Tween(end: count!.toDouble()),
+              duration: changeDuration,
+              curve: changeCurve,
+              builder: (context, value, _) => shown(format!(value.round())),
+            ),
+          if (note != null) Text(note!, style: TextStyle(fontSize: 12, color: k.muted)),
+        ],
+      ),
+    );
+  }
+
   /// The Space opera layout's tile: a console panel, the number in screen letters, a row of lights under it
   Widget _uzay(BuildContext context, UzayColors s) {
     Widget shown(String text) => FittedBox(
@@ -768,7 +801,9 @@ class RankedList extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (UzayColors.of(context) case final space?)
+                  if (KartColors.of(context) case final table?)
+                    RankGem(rank: index + firstRank, color: colors?.$1 ?? table.gem)
+                  else if (UzayColors.of(context) case final space?)
                     Text((index + firstRank).toString().padLeft(2, '0'), style: tech(size: 13, color: space.rank))
                   else if (FantaziColors.of(context) case final book?)
                     // Red Roman numerals while they stay short
@@ -860,6 +895,8 @@ class RankedList extends StatelessWidget {
                   Flaps(text: context.number(row.plays), size: 15)
                 else if (PlakColors.of(context) != null)
                   PriceSticker(text: context.number(row.plays), color: colors?.$1 ?? palette.chart)
+                else if (KartColors.of(context) case final table?)
+                  Text('×${context.number(row.plays)}', style: TextStyle(fontFamily: tableFont, fontSize: 15, fontWeight: FontWeight.w700, color: table.gold))
                 else if (TeleColors.of(context) != null)
                   Text(context.plays(row.plays), style: tele(color: teleGreen))
                 else if (CazColors.of(context) != null)
@@ -1111,6 +1148,44 @@ class HeroCard extends StatelessWidget {
     ),
     null => null,
   };
+
+  /// The number one in the Card game layout as a trading card: the song legendary, the artist epic
+  Widget _kart(BuildContext context, KartColors k) {
+    final parts = detail.split('·');
+    return InkWell(
+      onTap: onTap,
+      child: KartFrame(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        child: Row(
+          children: [
+            TradingCard(
+              image: image,
+              title: title,
+              type: context.t(round ? 'layout.kart.artist' : 'layout.kart.track'),
+              time: parts.length > 1 ? parts.last.trim() : '',
+              plays: plays ?? 0,
+              epic: round,
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(caption, style: cardName(size: 12.5, color: k.gold)),
+                  const SizedBox(height: 2),
+                  Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: cardName(size: 21, color: k.text).copyWith(height: 1.1)),
+                  if (subtitle.isNotEmpty) Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(detail, style: TextStyle(fontSize: 13, color: k.muted)),
+                  Rarity(text: context.t(round ? 'layout.kart.epic' : 'layout.kart.legend'), epic: round),
+                  ?_moved(context, k.muted),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   /// The number one in the Space opera layout: the song over a hologram projector, the artist a ringed planet
   Widget _uzay(BuildContext context, UzayColors s) => InkWell(
@@ -1753,6 +1828,7 @@ class HeroCard extends StatelessWidget {
     if (FanzinColors.of(context) case final z?) return _fanzin(context, z);
     if (PanoColors.of(context) case final p? when plays != null) return _pano(context, p);
     if (TeleColors.of(context) != null) return _tele(context);
+    if (KartColors.of(context) case final table?) return _kart(context, table);
     if (UzayColors.of(context) case final space?) return _uzay(context, space);
     if (FantaziColors.of(context) case final book?) return _fantazi(context, book);
     if (SynthColors.of(context) case final synth?) return _synth(context, synth);

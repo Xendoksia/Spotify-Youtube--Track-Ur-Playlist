@@ -18,6 +18,7 @@ import "./synth.css";
 import "./plak.css";
 import "./uzay.css";
 import "./fantazi.css";
+import "./kart.css";
 
 export const CLASSIC = "klasik";
 

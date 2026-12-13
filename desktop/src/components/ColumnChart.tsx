@@ -1,6 +1,7 @@
 import { useTexts } from "../i18n";
 import { usePageLayout } from "../layouts";
 import { MountainRange } from "../layouts/fantazi";
+import { CardStacks } from "../layouts/kart";
 
 export interface Bucket {
   label: string;
@@ -28,6 +29,8 @@ export default function ColumnChart({ buckets, empty, comparison, values = false
   if (!most) return <p className="empty chart-empty">{empty}</p>;
   // The High fantasy layout's days are a mountain range
   if (layout === "fantazi") return <MountainRange buckets={buckets} />;
+  // The Card game layout's days are stacks of cards
+  if (layout === "kart") return <CardStacks buckets={buckets} />;
   // The Space opera layout locks on the busiest column
   const peak = layout === "uzay" ? buckets.findIndex((bucket) => bucket.value === Math.max(...buckets.map((b) => b.value))) : -1;
   const every = buckets.length > 16 ? Math.ceil(buckets.length / 12) : 1;

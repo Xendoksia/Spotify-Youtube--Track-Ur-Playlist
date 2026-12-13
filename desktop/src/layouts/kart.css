@@ -1,0 +1,389 @@
+/* The Card game layout (canvas "dört tema", Kart oyunu): a collectible card game's table. Felt in the page's color,
+ * card frames edged in gold with a gem on the tiles, the lists a deck list with the rank on a gem in each row's color
+ * and the plays as ×N. The trading cards, card stacks and gem wheel are in kart.tsx. */
+
+@font-face {
+  font-family: "Marcellus SC";
+  src: url("../fonts/MarcellusSC-400.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Signika";
+  src: url("../fonts/Signika-400.ttf") format("truetype");
+  font-weight: 400 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Signika";
+  src: url("../fonts/Signika-600.ttf") format("truetype");
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Signika";
+  src: url("../fonts/Signika-700.ttf") format("truetype");
+  font-weight: 700 800;
+  font-display: swap;
+}
+
+[data-layout="kart"] :is(.stats-page, .layout-page) {
+  --kh: var(--mood-h, 160);
+  --felt: oklch(0.9 0.03 var(--kh));
+  --felt-2: oklch(0.84 0.035 var(--kh));
+  --face: #f4ecd9;
+  --face-ink: #2a221b;
+  --frame: #2a2420;
+  --gold: #8a6a1a;
+  --gilt: #e2b54b;
+  --card-gem: oklch(0.55 calc(var(--mood-c, 0.08) * 1.1 + 0.04) var(--kh));
+  --mood-l: 0.52;
+  --text: #2a221b;
+  --muted: #6c6152;
+  --surface: #fbf7ee;
+  --raised: #fbf7ee;
+  --border: rgb(150 110 30 / 0.5);
+  --bg: var(--felt-2);
+  --grid: rgb(42 34 27 / 0.12);
+  --hover: rgb(42 34 27 / 0.05);
+  --added: #2c7a3a;
+  --removed: #b4321f;
+  --chart: var(--card-gem);
+  --chart-hover: var(--card-gem);
+  --shadow: 0 6px 14px rgb(40 30 10 / 0.16);
+  --wash-corner: var(--felt);
+  font-family: "Signika", "Segoe UI", sans-serif;
+  background-image: radial-gradient(120% 80% at 50% 20%, var(--felt), var(--felt-2) 70%);
+  background-size: auto;
+  background-repeat: no-repeat;
+  background-color: var(--felt-2);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-layout="kart"] :is(.stats-page, .layout-page) {
+    --felt: oklch(0.27 0.045 var(--kh));
+    --felt-2: oklch(0.22 0.04 var(--kh));
+    --gold: #e2b54b;
+    --card-gem: oklch(0.7 calc(var(--mood-c, 0.08) * 1.1 + 0.04) var(--kh));
+    --mood-l: 0.7;
+    --text: #f2ead8;
+    --muted: #b9ae98;
+    --surface: #1c1b20;
+    --raised: #1c1b20;
+    --border: rgb(226 181 75 / 0.5);
+    --grid: rgb(242 234 216 / 0.12);
+    --hover: rgb(242 234 216 / 0.05);
+    --added: #8ee39a;
+    --removed: #ff8f80;
+    --shadow: 0 8px 18px rgb(0 0 0 / 0.45);
+  }
+}
+
+:root[data-theme="dark"][data-layout="kart"] :is(.stats-page, .layout-page) {
+  --felt: oklch(0.27 0.045 var(--kh));
+  --felt-2: oklch(0.22 0.04 var(--kh));
+  --gold: #e2b54b;
+  --card-gem: oklch(0.7 calc(var(--mood-c, 0.08) * 1.1 + 0.04) var(--kh));
+  --mood-l: 0.7;
+  --text: #f2ead8;
+  --muted: #b9ae98;
+  --surface: #1c1b20;
+  --raised: #1c1b20;
+  --border: rgb(226 181 75 / 0.5);
+  --grid: rgb(242 234 216 / 0.12);
+  --hover: rgb(242 234 216 / 0.05);
+  --added: #8ee39a;
+  --removed: #ff8f80;
+  --shadow: 0 8px 18px rgb(0 0 0 / 0.45);
+}
+
+[data-layout="kart"] :is(.stats-page, .layout-page) .toolbar.stuck {
+  background-image: none;
+  background-color: var(--felt-2);
+}
+
+[data-layout="kart"] :is(.stats-page, .layout-page) :is(.backdrop-clip, .backdrop-vinyl, .hero-backdrop) {
+  display: none !important;
+}
+
+[data-layout="kart"] :is(.stats-page, .layout-page) .period-title {
+  color: var(--gold);
+  font: 400 26px "Marcellus SC", serif;
+}
+
+[data-layout="kart"] :is(.stats-page, .layout-page) .segmented {
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.12);
+}
+
+[data-layout="kart"] :is(.stats-page, .layout-page) .segmented button {
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+[data-layout="kart"] :is(.stats-page, .layout-page) .segmented button.selected {
+  background: var(--gilt);
+  color: #2a221b;
+}
+
+/* Card frames: a gold edge inside a thin gap */
+[data-layout="kart"] :is(.stats-page, .layout-page) :is(.tile, .card, .hero) {
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 4px color-mix(in srgb, var(--gilt) 35%, transparent), var(--shadow);
+}
+
+[data-layout="kart"] :is(.stats-page, .layout-page) .tile {
+  position: relative;
+}
+
+/* A gem in the page's color on each tile's corner */
+[data-layout="kart"] :is(.stats-page, .layout-page) .tile::after {
+  content: "";
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--card-gem) 55%, white), var(--card-gem));
+  box-shadow: 0 0 0 1.5px var(--gilt);
+}
+
+[data-layout="kart"] :is(.stats-page, .layout-page) :is(.tile-label, .hero-caption, .card-title) {
+  color: var(--gold);
+  font-family: "Marcellus SC", serif;
+  font-weight: 400;
+}
+
+[data-layout="kart"] :is(.stats-page, .layout-page) .card-title {
+  font-size: 17px;
+}
+
+[data-layout="kart"] :is(.stats-page, .layout-page) .card-title .icon {
+  color: var(--gold);
+}
+
+[data-layout="kart"] :is(.stats-page, .layout-page) .tile-value {
+  font-weight: 600;
+}
+
+/* The number ones as trading cards (kart.tsx TradingCard) */
+[data-layout="kart"] :is(.stats-page, .layout-page) .hero.kart-hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 16px 18px;
+}
+
+.kart-hero .hero-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kart-hero .hero-title {
+  font: 400 24px/1.1 "Marcellus SC", serif;
+}
+
+.kt-card {
+  position: relative;
+  flex: none;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 3px;
+  width: 116px;
+  height: 162px;
+  padding: 5px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--r1), var(--r2) 50%, var(--r1));
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.4);
+}
+
+.kt-card.legend { --r1: #f0b43c; --r2: #8a5a10; }
+.kt-card.epic { --r1: #b27ae6; --r2: #4b1f78; }
+
+/* The foil's sheen crossing the card once when it comes */
+.kt-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.35) 45%, transparent 60%);
+  background-size: 250% 100%;
+  background-position: -50% 0;
+  mix-blend-mode: overlay;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kt-card::after {
+    animation: kt-foil 1.6s ease-out 0.2s both;
+  }
+}
+
+@keyframes kt-foil {
+  from { background-position: 100% 0; }
+}
+
+.kt-card .nm {
+  overflow: hidden;
+  padding: 2px 5px;
+  border-radius: 3px;
+  background: var(--face);
+  color: var(--face-ink);
+  font: 400 10px/1.15 "Marcellus SC", serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kt-card .art {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #111;
+}
+
+.kt-card .art .hero-picture {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.kt-card .art.round .hero-picture {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+}
+
+.kt-card .box {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 5px;
+  border-radius: 3px;
+  background: var(--face);
+  color: var(--face-ink);
+  padding-right: 30px;
+  font: 600 9px/1.25 "Signika", sans-serif;
+}
+
+.kt-card .pw {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  min-width: 26px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 10px;
+  background: var(--frame);
+  box-shadow: 0 0 0 1.5px var(--gilt);
+  color: var(--gilt);
+  font: 700 11px/20px "Signika", sans-serif;
+  text-align: center;
+}
+
+.kt-rar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--rc);
+  font: 600 12.5px "Signika", sans-serif;
+}
+
+.kt-rar::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  background: var(--rc);
+}
+
+.kt-rar.legend { --rc: #d8901e; }
+.kt-rar.epic { --rc: #9b5fd8; }
+
+/* The lists as a deck list: the rank on a gem in the row's own color, the plays as ×N */
+[data-layout="kart"] :is(.stats-page, .layout-page) .rank {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--curve-1, var(--card-gem)) 50%, white), var(--curve-1, var(--card-gem)) 70%);
+  box-shadow: 0 0 0 1.5px var(--gilt);
+  color: #fff;
+  font: 700 12px "Signika", sans-serif;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.5);
+}
+
+[data-layout="kart"] :is(.stats-page, .layout-page) .bar-picture:not(.round) {
+  border-radius: 4px;
+}
+
+[data-layout="kart"] :is(.stats-page, .layout-page) .bar-value {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+[data-layout="kart"] :is(.stats-page, .layout-page) .bar-value::before {
+  content: "×";
+  margin-right: 1px;
+  opacity: 0.7;
+}
+
+[data-layout="kart"] :is(.stats-page, .layout-page) .list-more {
+  color: var(--gold);
+}
+
+/* Columns elsewhere (the detail pages): face down cards */
+[data-layout="kart"] :is(.stats-page, .layout-page) :is(.column-fill, .column:hover .column-fill) {
+  border-radius: 3px;
+  background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--card-gem) 70%, #2a2420) 0 3px, var(--face) 3px 4px);
+}
+
+/* The days as stacks of cards (kart.tsx CardStacks) */
+.kt-stack-box {
+  width: 100%;
+}
+
+.kt-stack {
+  display: block;
+  overflow: hidden;
+}
+
+.kt-stack .cd { fill: var(--face); stroke: #6b5a3a; stroke-width: 0.5; }
+.kt-stack .cd.back { fill: color-mix(in srgb, var(--card-gem) 60%, #2a2420); stroke: var(--gilt); }
+.kt-stack .zero { fill: var(--grid); }
+.kt-stack .gd { stroke: var(--border); stroke-width: 1; }
+.kt-stack .star { fill: var(--gilt); }
+.kt-stack .tag { font: 700 12px "Signika", sans-serif; fill: var(--gold); }
+.kt-stack .day { font: 600 11px "Signika", sans-serif; fill: var(--muted); text-anchor: middle; }
+
+/* The hours as a wheel of gems (kart.tsx GemWheel) */
+.kt-wheel {
+  display: block;
+  width: 100%;
+  max-width: 262px;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.kt-wheel .rim { fill: none; stroke: var(--border); stroke-width: 1.5; }
+.kt-wheel .gem { fill: color-mix(in srgb, var(--card-gem) 70%, var(--surface)); stroke: var(--gilt); stroke-width: 1; }
+.kt-wheel .gem.off { fill: var(--grid); stroke: var(--border); }
+.kt-wheel .gem.pk { fill: var(--gilt); stroke: #fff6d8; stroke-width: 1.5; }
+.kt-wheel .c1 { font: 700 22px "Signika", sans-serif; fill: var(--text); text-anchor: middle; }
+.kt-wheel .c2 { font: 400 11px "Marcellus SC", serif; fill: var(--gold); text-anchor: middle; }
+.kt-wheel .mk { font: 600 11px "Signika", sans-serif; fill: var(--muted); text-anchor: middle; dominant-baseline: middle; }
+
+[data-layout="kart"] .sidebar .label {
+  font-family: "Marcellus SC", serif;
+  font-size: 14px;
+}

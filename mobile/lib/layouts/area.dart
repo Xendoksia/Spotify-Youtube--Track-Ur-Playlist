@@ -10,6 +10,7 @@ import '../state/app_controller.dart';
 import 'bilet.dart';
 import 'caz.dart';
 import 'fantazi.dart';
+import 'kart.dart';
 import 'fanzin.dart';
 import 'hifi.dart';
 import 'jukebox.dart';
@@ -59,6 +60,16 @@ class LayoutWash extends StatelessWidget {
         builder: (context, mood, child) {
           final colors = UzayColors.from(mood, brightness);
           return MoodColor(color: colors.bracket, child: UzayPage(colors: colors, child: child!));
+        },
+      );
+    }
+    if (layout == 'kart') {
+      return ValueListenableBuilder<Mood?>(
+        valueListenable: mood,
+        child: RepaintBoundary(child: page),
+        builder: (context, mood, child) {
+          final colors = KartColors.from(mood, brightness);
+          return MoodColor(color: colors.gem, child: KartPage(colors: colors, child: child!));
         },
       );
     }

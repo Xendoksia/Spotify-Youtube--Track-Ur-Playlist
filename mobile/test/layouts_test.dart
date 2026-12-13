@@ -21,6 +21,7 @@ import 'package:playlist_tracker/layouts/plak.dart';
 import 'package:playlist_tracker/layouts/pixel.dart';
 import 'package:playlist_tracker/layouts/synth.dart';
 import 'package:playlist_tracker/layouts/fantazi.dart';
+import 'package:playlist_tracker/layouts/kart.dart';
 import 'package:playlist_tracker/layouts/uzay.dart';
 import 'package:playlist_tracker/layouts/tele.dart';
 import 'package:playlist_tracker/layouts/yama.dart';
@@ -76,6 +77,8 @@ Future<void> _loadFonts() async {
     (capsFont, ['AlegreyaSC-500', 'AlegreyaSC-700']),
     (quillFont, ['Fondamento-400italic']),
     (runeFont, ['NotoSansRunic-400']),
+    (cardFont, ['MarcellusSC-400']),
+    (tableFont, ['Signika-400', 'Signika-600', 'Signika-700']),
   ]) {
     final loader = FontLoader(family);
     for (final file in files) {
@@ -163,7 +166,7 @@ void main() {
     await _loadFonts();
   });
 
-  for (final (layout, brightness) in [for (final l in ['pixel', 'kaset', 'hifi', 'bilet', 'jukebox', 'fanzin', 'pano', 'tele', 'caz', 'synth', 'plak', 'uzay', 'fantazi']) for (final b in Brightness.values) (l, b)]) {
+  for (final (layout, brightness) in [for (final l in ['pixel', 'kaset', 'hifi', 'bilet', 'jukebox', 'fanzin', 'pano', 'tele', 'caz', 'synth', 'plak', 'uzay', 'fantazi', 'kart']) for (final b in Brightness.values) (l, b)]) {
     testWidgets('the $layout layout draws the statistics on a phone (${brightness.name})', (tester) async {
       SharedPreferences.setMockInitialValues({'LANGUAGE': 'tr'});
       final controller = AppController(Repository());
@@ -186,8 +189,11 @@ void main() {
       final shop = PlakColors.from(mood, brightness);
       final space = UzayColors.from(mood, brightness);
       final book = FantaziColors.from(mood, brightness);
+      final table = KartColors.from(mood, brightness);
       fantaziPlaces.value = const ['Aralık Denizi', 'Kestrel Bay Dağları', 'Velvet Static Ormanı', 'Northern Arcs Gölü', 'Juniper Lane Kıyısı'];
-      final page = layout == 'uzay'
+      final page = layout == 'kart'
+          ? _page((child) => KartPage(colors: table, child: child), table.gem, gilt)
+          : layout == 'uzay'
           ? _page((child) => UzayPage(colors: space, child: child), space.bracket, space.holo)
           : layout == 'fantazi'
           ? _page((child) => FantaziPage(colors: book, child: child), book.tint, book.seal2)

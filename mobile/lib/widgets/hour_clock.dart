@@ -14,6 +14,7 @@ import '../layouts/pano.dart';
 import '../layouts/plak.dart';
 import '../layouts/fantazi.dart';
 import '../layouts/uzay.dart';
+import '../layouts/kart.dart';
 import '../layouts/pixel.dart';
 import '../layouts/synth.dart';
 import '../layouts/tele.dart';
@@ -106,6 +107,7 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
     final shop = PlakColors.of(context);
     final space = UzayColors.of(context);
     final book = FantaziColors.of(context);
+    final table = KartColors.of(context);
     // The Board layout's hours are a grid of cells, a cell tapped shown under it
     if (PanoColors.of(context) != null) {
       return BoardHours(
@@ -144,7 +146,9 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                     Positioned.fill(
                       child: RepaintBoundary(
                         child: CustomPaint(
-                          painter: space != null
+                          painter: table != null
+                              ? GemWheelPainter(hours: hours, shown: shown, k: table)
+                              : space != null
                               ? RadarPainter(hours: hours, shown: shown, s: space)
                               : book != null
                               ? CompassPainter(hours: hours, shown: shown, f: book)
@@ -248,6 +252,8 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                                 ? wideFont
                                 : space != null
                                 ? techFont
+                                : table != null
+                                ? tableFont
                                 : shop != null
                                 ? signFont
                                 : null,

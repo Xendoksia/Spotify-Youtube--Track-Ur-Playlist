@@ -14,6 +14,7 @@ import { usePeriodTitle } from "../layouts/bilet";
 import { runningTime } from "./BarList";
 import { Hologram, Planet } from "../layouts/uzay";
 import { GiltFrame, Medallion } from "../layouts/fantazi";
+import { Rarity, TradingCard } from "../layouts/kart";
 import { useTexts } from "../i18n";
 
 export interface HeroData {
@@ -61,6 +62,22 @@ export default function Hero({ data, caption, empty, round, large = false, onCli
           <span className="hero-title">{data.title}</span>
           <span className="hero-subtitle">{data.subtitle}</span>
           <span className="hero-detail">{data.detail}</span>
+          {data.change !== undefined && <Change change={data.change} long />}
+        </div>
+      </section>
+    );
+  }
+  if (data && layout === "kart" && !large) {
+    // The Card game layout's number ones as trading cards: the song legendary, the artist epic
+    return (
+      <section className={`hero kart-hero${round ? " round" : ""}${onClick ? " clickable" : ""}`} onClick={onClick}>
+        <TradingCard image={data.image} title={data.title} round={round} time={runningTime(data.detail)} plays={data.plays} />
+        <div className="hero-text">
+          <span className="hero-caption">{data.caption}</span>
+          <span className="hero-title">{data.title}</span>
+          <span className="hero-subtitle">{data.subtitle}</span>
+          <span className="hero-detail">{data.detail}</span>
+          <Rarity round={round} />
           {data.change !== undefined && <Change change={data.change} long />}
         </div>
       </section>

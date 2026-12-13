@@ -116,6 +116,31 @@ flutter:
       fonts:
         - asset: assets/fonts/SairaExtraCondensed-700.ttf
           weight: 700
+    # The Card game layout's card names and table letters (layouts/kart.dart)
+    - family: MarcellusSC
+      fonts:
+        - asset: assets/fonts/MarcellusSC-400.ttf
+    - family: Signika
+      fonts:
+        - asset: assets/fonts/Signika-400.ttf
+        - asset: assets/fonts/Signika-600.ttf
+          weight: 600
+        - asset: assets/fonts/Signika-700.ttf
+          weight: 700
+    # The Cyberpunk layout's neon sign, screen numbers and letters (layouts/siber.dart)
+    - family: Monoton
+      fonts:
+        - asset: assets/fonts/Monoton-400.ttf
+    - family: Tektur
+      fonts:
+        - asset: assets/fonts/Tektur-700.ttf
+          weight: 700
+    - family: Rajdhani
+      fonts:
+        - asset: assets/fonts/Rajdhani-500.ttf
+          weight: 500
+        - asset: assets/fonts/Rajdhani-700.ttf
+          weight: 700
     # The Space opera layout's crawl and screen letters (layouts/uzay.dart)
     - family: NewsCycle
       fonts:

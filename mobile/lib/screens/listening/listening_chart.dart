@@ -15,6 +15,7 @@ import '../../layouts/pano.dart';
 import '../../layouts/plak.dart';
 import '../../layouts/fantazi.dart';
 import '../../layouts/uzay.dart';
+import '../../layouts/kart.dart';
 import '../../layouts/pixel.dart';
 import '../../layouts/synth.dart';
 import '../../layouts/tele.dart';
@@ -164,6 +165,14 @@ class ListeningChart extends StatelessWidget {
     // The High fantasy layout's days are a mountain range, without the previous period
     if (book != null) {
       return MountainRange(
+        values: [for (final bucket in buckets) _value(bucket)],
+        labels: [for (final (index, bucket) in buckets.indexed) _labelled(index) ? _label(context, bucket.start) : null],
+        peakLabel: (index, value) => '${_label(context, buckets[index].start)} · ${context.number(value)}',
+      );
+    }
+    // The Card game layout's days are stacks of cards
+    if (KartColors.of(context) != null) {
+      return CardStacks(
         values: [for (final bucket in buckets) _value(bucket)],
         labels: [for (final (index, bucket) in buckets.indexed) _labelled(index) ? _label(context, bucket.start) : null],
         peakLabel: (index, value) => '${_label(context, buckets[index].start)} · ${context.number(value)}',
