@@ -118,6 +118,11 @@
   border-radius: 0 !important;
 }
 
+/* The artists' round photos stay round and as they are */
+[data-layout="pixel"] .stats-page .picture.round {
+  border-radius: 50% !important;
+}
+
 [data-layout="pixel"] .stats-page svg {
   shape-rendering: crispEdges;
 }

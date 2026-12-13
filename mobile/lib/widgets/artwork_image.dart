@@ -134,7 +134,8 @@ class _ArtworkImageState extends State<ArtworkImage> {
       ),
     );
     final pixel = PixelColors.of(context);
-    if (pixel != null && _url != null) {
+    // The Pixel layout cuts covers down to a few pixels and leaves the artists' round photos as they are
+    if (pixel != null && _url != null && !widget.round) {
       // The Pixel layout's picture: decoded a few pixels a side and drawn back up without smoothing
       final cells = pixelCells(widget.size);
       final tiny = Image(
@@ -144,12 +145,7 @@ class _ArtworkImageState extends State<ArtworkImage> {
         gaplessPlayback: true,
         errorBuilder: (_, _, _) => placeholder,
       );
-      final shaped = widget.round
-          ? CustomPaint(
-              foregroundPainter: PixelRing(cells, pixel.edge),
-              child: ClipPath(clipper: PixelCircle(cells), child: tiny),
-            )
-          : PixelFrame(width: widget.size >= 70 ? pixelBlock : 2, child: tiny);
+      final shaped = PixelFrame(width: widget.size >= 70 ? pixelBlock : 2, child: tiny);
       final box = SizedBox.square(dimension: widget.size, child: shaped);
       return widget.hero == null ? box : Hero(tag: widget.hero!, child: box);
     }

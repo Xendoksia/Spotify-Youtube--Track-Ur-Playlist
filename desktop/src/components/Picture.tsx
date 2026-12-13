@@ -20,8 +20,9 @@ export default function Picture({ src, alt, round = false, className = "", eager
   }, [src]);
   const shape = `picture ${round ? "round" : ""} ${className}`;
   if (failed) return <span className={`${shape} placeholder`}>{alt.trim().charAt(0).toUpperCase()}</span>;
-  if (layout === "pixel" && src) {
-    return <PixelPicture src={second && fallback ? fallback : src} round={round} className={className}
+  // The Pixel layout cuts covers down to a few pixels and leaves the artists' round photos as they are
+  if (layout === "pixel" && src && !round) {
+    return <PixelPicture src={second && fallback ? fallback : src} round={false} className={className}
                          big={/hero|large|detail/.test(className)} />;
   }
   return (
