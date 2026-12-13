@@ -16,6 +16,8 @@ import "./tele.css";
 import "./caz.css";
 import "./synth.css";
 import "./plak.css";
+import "./uzay.css";
+import "./fantazi.css";
 
 export const CLASSIC = "klasik";
 

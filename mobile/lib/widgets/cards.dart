@@ -7,6 +7,7 @@ import '../data/stats.dart';
 import '../l10n/strings.dart';
 import '../layouts/bilet.dart';
 import '../layouts/caz.dart';
+import '../layouts/fantazi.dart';
 import '../layouts/fanzin.dart';
 import '../layouts/hifi.dart';
 import '../layouts/jukebox.dart';
@@ -16,6 +17,7 @@ import '../layouts/plak.dart';
 import '../layouts/pixel.dart';
 import '../layouts/synth.dart';
 import '../layouts/tele.dart';
+import '../layouts/uzay.dart';
 import '../layouts/yama.dart';
 import '../theme/palette.dart';
 import 'format.dart';
@@ -45,6 +47,8 @@ class SectionCard extends StatelessWidget {
     if (FanzinColors.of(context) != null) return FanzinSection(title: title, trailing: trailing, child: child);
     if (PanoColors.of(context) != null) return PanoSection(title: title, trailing: trailing, child: child);
     if (TeleColors.of(context) != null) return TeleSection(title: title, trailing: trailing, child: child);
+    if (UzayColors.of(context) != null) return UzaySection(title: title, trailing: trailing, child: child);
+    if (FantaziColors.of(context) != null) return FantaziSection(title: title, trailing: trailing, child: child);
     if (SynthColors.of(context) != null) return SynthSection(title: title, trailing: trailing, child: child);
     if (PlakColors.of(context) != null) return PlakSection(title: title, trailing: trailing, child: child);
     if (CazColors.of(context) != null) return CazSection(title: title, trailing: trailing, child: child);
@@ -118,6 +122,8 @@ class StatTile extends StatelessWidget {
     if (FanzinColors.of(context) case final zine?) return _fanzin(context, zine);
     if (PanoColors.of(context) case final board?) return _pano(context, board);
     if (TeleColors.of(context) case final tt?) return _tele(context, tt);
+    if (UzayColors.of(context) case final space?) return _uzay(context, space);
+    if (FantaziColors.of(context) case final book?) return _fantazi(context, book);
     if (SynthColors.of(context) case final synth?) return _synth(context, synth);
     if (PlakColors.of(context) case final shop?) return _plak(context, shop);
     if (CazColors.of(context) case final jazz?) return _caz(context, jazz);
@@ -173,6 +179,76 @@ class StatTile extends StatelessWidget {
 }
 
 extension on StatTile {
+  /// The Space opera layout's tile: a console panel, the number in screen letters, a row of lights under it
+  Widget _uzay(BuildContext context, UzayColors s) {
+    Widget shown(String text) => FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(text, style: tech(size: 26, color: s.text), maxLines: 1, softWrap: false),
+        );
+    final share = note == null ? null : previousShare(note!);
+    return UzayPanel(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: caps(color: s.holo)),
+          const SizedBox(height: 4),
+          if (count == null)
+            shown(value)
+          else
+            TweenAnimationBuilder<double>(
+              tween: Tween(end: count!.toDouble()),
+              duration: changeDuration,
+              curve: changeCurve,
+              builder: (context, value, _) => shown(format!(value.round())),
+            ),
+          if (share != null) ConsoleLights(share: share),
+          if (note != null) Text(note!, style: tech(size: 11.5, color: s.muted)),
+        ],
+      ),
+    );
+  }
+
+  /// The High fantasy layout's tile: a map legend, its label in red small capitals over the number in the book's
+  /// old style figures
+  Widget _fantazi(BuildContext context, FantaziColors f) {
+    Widget shown(String text) => FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            text,
+            style: TextStyle(fontFamily: bookFont, fontSize: 31, height: 1.1, fontWeight: FontWeight.w500, color: f.ink),
+            maxLines: 1,
+            softWrap: false,
+          ),
+        );
+    return FantaziFrame(
+      padding: const EdgeInsets.fromLTRB(12, 15, 12, 13),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: smallCaps(size: 12.5, color: f.rubric)),
+          const SizedBox(height: 2),
+          if (count == null)
+            shown(value)
+          else
+            TweenAnimationBuilder<double>(
+              tween: Tween(end: count!.toDouble()),
+              duration: changeDuration,
+              curve: changeCurve,
+              builder: (context, value, _) => shown(format!(value.round())),
+            ),
+          if (note != null)
+            Text(
+              note!,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontFamily: bookFont, fontStyle: FontStyle.italic, fontSize: 13.5, color: f.ink2),
+            ),
+        ],
+      ),
+    );
+  }
+
   /// The Synthwave layout's tile: a panel with a neon top edge, the number in chrome
   Widget _synth(BuildContext context, SynthColors s) {
     Widget shown(String text) => FittedBox(
@@ -523,6 +599,8 @@ class ShareBar extends StatelessWidget {
     if (BiletColors.of(context) != null) return BiletBar(share: share, colors: colors ?? (color, color));
     if (PanoColors.of(context) != null) return LampLine(share: share, colors: colors ?? (color, color));
     if (TeleColors.of(context) != null) return BlockBar(share: share, color: nearestTeletext(colors?.$1 ?? color));
+    if (UzayColors.of(context) != null) return BladeBar(share: share, colors: colors ?? (color, color));
+    if (FantaziColors.of(context) != null) return PennantBar(share: share, colors: colors ?? (color, color));
     if (SynthColors.of(context) != null) return NeonBar(share: share, colors: colors ?? (color, color));
     if (CazColors.of(context) != null) {
       return TweenAnimationBuilder<double>(
@@ -690,7 +768,19 @@ class RankedList extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (SynthColors.of(context) case final synth?)
+                  if (UzayColors.of(context) case final space?)
+                    Text((index + firstRank).toString().padLeft(2, '0'), style: tech(size: 13, color: space.rank))
+                  else if (FantaziColors.of(context) case final book?)
+                    // Red Roman numerals while they stay short
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        index + firstRank <= romanRanks ? roman(index + firstRank) : '${index + firstRank}',
+                        style: smallCaps(size: 14, color: book.rubric, weight: FontWeight.w700, spacing: 0.02),
+                      ),
+                    )
+                  else if (SynthColors.of(context) case final synth?)
                     Text('${index + firstRank}', style: wide(size: 13, color: synth.neon, spacing: 0))
                   else if (PlakColors.of(context) case final shop?)
                     Text('${index + firstRank}', style: sign(size: 12, color: shop.muted))
@@ -1006,6 +1096,88 @@ class HeroCard extends StatelessWidget {
     this.plays,
     this.second = 0,
   });
+
+  /// A number one's move under its names: the pill and what it means
+  Widget? _moved(BuildContext context, Color muted, {TextStyle? style}) => switch (change) {
+    final moved? => Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        children: [
+          ChangePill(change: moved),
+          const SizedBox(width: 8),
+          Expanded(child: Text(changeNote(context, moved, 1), maxLines: 2, style: style ?? TextStyle(color: muted, fontSize: 12))),
+        ],
+      ),
+    ),
+    null => null,
+  };
+
+  /// The number one in the Space opera layout: the song over a hologram projector, the artist a ringed planet
+  Widget _uzay(BuildContext context, UzayColors s) => InkWell(
+        onTap: onTap,
+        child: UzayPanel(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Row(
+            children: [
+              round ? Planet(image: image) : Hologram(image: image),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(caption.toUpperCase(), style: caps(color: s.holo)),
+                    const SizedBox(height: 3),
+                    Text(title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontFamily: crawlFont, fontWeight: FontWeight.w700, fontSize: 19, height: 1.15, color: s.text)),
+                    if (subtitle.isNotEmpty) Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, color: s.text)),
+                    Text(detail, style: tech(size: 12, color: s.muted)),
+                    ?_moved(context, s.muted),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  /// The number one in the High fantasy layout: the song in a gilt frame under the page's wax seal, the artist in a
+  /// medallion lettered in runes
+  Widget _fantazi(BuildContext context, FantaziColors f) => InkWell(
+        onTap: onTap,
+        child: FantaziFrame(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+          child: Row(
+            children: [
+              round
+                  ? Medallion(image: image, name: title)
+                  : Padding(padding: const EdgeInsets.only(right: 6, bottom: 6), child: GiltFrame(image: image)),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(caption, style: smallCaps(size: 12.5, color: f.rubric)),
+                    const SizedBox(height: 2),
+                    Text(title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: smallCaps(size: 20, weight: FontWeight.w700, color: f.ink, spacing: 0.01, name: true).copyWith(height: 1.12)),
+                    if (subtitle.isNotEmpty)
+                      Text(subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontFamily: bookFont, fontStyle: FontStyle.italic, fontSize: 15.5, color: f.ink)),
+                    Text(detail, style: TextStyle(fontFamily: bookFont, fontSize: 14.5, color: f.ink2)),
+                    ?_moved(context, f.ink2, style: TextStyle(fontFamily: bookFont, fontStyle: FontStyle.italic, fontSize: 13, color: f.ink2)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
 
   /// The number one in the Synthwave layout before a small striped sun, its title in chrome
   Widget _synth(BuildContext context, SynthColors s) => Card(
@@ -1581,6 +1753,8 @@ class HeroCard extends StatelessWidget {
     if (FanzinColors.of(context) case final z?) return _fanzin(context, z);
     if (PanoColors.of(context) case final p? when plays != null) return _pano(context, p);
     if (TeleColors.of(context) != null) return _tele(context);
+    if (UzayColors.of(context) case final space?) return _uzay(context, space);
+    if (FantaziColors.of(context) case final book?) return _fantazi(context, book);
     if (SynthColors.of(context) case final synth?) return _synth(context, synth);
     if (PlakColors.of(context) case final shop?) return _plak(context, shop);
     if (CazColors.of(context) case final jazz?) return _caz(context, jazz);

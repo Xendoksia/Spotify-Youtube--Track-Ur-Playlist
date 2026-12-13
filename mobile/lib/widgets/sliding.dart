@@ -14,6 +14,8 @@ import '../layouts/pano.dart';
 import '../layouts/plak.dart';
 import '../layouts/pixel.dart';
 import '../layouts/synth.dart';
+import '../layouts/fantazi.dart';
+import '../layouts/uzay.dart';
 import '../layouts/tele.dart';
 import '../layouts/yama.dart';
 import '../state/app_controller.dart';
@@ -232,6 +234,9 @@ class SlidingNavigationBar extends StatelessWidget {
     // The Synthwave layout in wide letters, the Record Shop layout on its signs
     final synth = layout == 'synth';
     final shop = layout == 'plak';
+    // The Space opera layout in the crawl's capitals, the High fantasy layout in the book's small capitals
+    final space = layout == 'uzay';
+    final book = layout == 'fantazi';
     final pixelEdge = Color.lerp(theme.colorScheme.onSurface, color ?? palette.chart, 0.35)!;
     return SafeArea(
       top: false,
@@ -290,13 +295,13 @@ class SlidingNavigationBar extends StatelessWidget {
                             if (i == selected) ...[
                               const SizedBox(width: 8),
                               Text(
-                                hifi || bilet || board || patch || synth ? item.label.toUpperCase() : jazz ? item.label.toLowerCase() : item.label,
+                                hifi || bilet || board || patch || synth || space ? item.label.toUpperCase() : jazz ? item.label.toLowerCase() : item.label,
                                 maxLines: 1,
                                 style: TextStyle(
-                                  fontFamily: pixel ? pixelFont : kaset ? handFont : hifi ? engraveFont : bilet ? condFont : jukebox ? scriptFont : zine ? markerFont : board ? flapFont : patch ? varsityFont : teletext ? teleFont : jazz ? geoFont : synth ? wideFont : shop ? signFont : null,
-                                  fontSize: kaset || bilet || board ? 16 : hifi ? 10 : patch || synth || shop ? 12 : teletext ? 19 : 14,
+                                  fontFamily: pixel ? pixelFont : kaset ? handFont : hifi ? engraveFont : bilet ? condFont : jukebox ? scriptFont : zine ? markerFont : board ? flapFont : patch ? varsityFont : teletext ? teleFont : jazz ? geoFont : synth ? wideFont : shop ? signFont : space ? crawlFont : book ? capsFont : null,
+                                  fontSize: kaset || bilet || board ? 16 : hifi ? 10 : patch || synth || shop || space ? 12 : teletext ? 19 : book ? 15 : 14,
                                   letterSpacing: hifi || bilet ? 1 : null,
-                                  fontWeight: kaset || hifi || jukebox || zine || patch || synth || shop ? FontWeight.w400 : bilet ? FontWeight.w700 : board ? FontWeight.w800 : FontWeight.w600,
+                                  fontWeight: space ? FontWeight.w700 : kaset || hifi || jukebox || zine || patch || synth || shop || book ? FontWeight.w400 : bilet ? FontWeight.w700 : board ? FontWeight.w800 : FontWeight.w600,
                                   color: theme.colorScheme.onSurface,
                                 ),
                               ),

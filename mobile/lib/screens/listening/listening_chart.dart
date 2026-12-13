@@ -13,6 +13,8 @@ import '../../layouts/jukebox.dart';
 import '../../layouts/kaset.dart';
 import '../../layouts/pano.dart';
 import '../../layouts/plak.dart';
+import '../../layouts/fantazi.dart';
+import '../../layouts/uzay.dart';
 import '../../layouts/pixel.dart';
 import '../../layouts/synth.dart';
 import '../../layouts/tele.dart';
@@ -157,11 +159,24 @@ class ListeningChart extends StatelessWidget {
     final shop = PlakColors.of(context) != null;
     final jazz = CazColors.of(context) != null;
     final yama = YamaColors.of(context) != null;
+    final space = UzayColors.of(context);
+    final book = FantaziColors.of(context);
+    // The High fantasy layout's days are a mountain range, the previous period's a faint ridge behind
+    if (book != null) {
+      return MountainRange(
+        values: [for (final bucket in buckets) _value(bucket)],
+        previous: previous == null ? null : [for (var index = 0; index < buckets.length; index++) previousValue(index)],
+        labels: [for (final (index, bucket) in buckets.indexed) _labelled(index) ? _label(context, bucket.start) : null],
+        peakLabel: (index, value) => '${_label(context, buckets[index].start)} · ${context.number(value)}',
+      );
+    }
+    // The Space opera layout locks on the busiest day in yellow
+    final busiest = buckets.fold<int>(0, (m, b) => _value(b) > m ? _value(b) : m);
     const height = 180.0;
     // The plot's height under the day labels, and the room its tallest label needs over the bars
     const plot = height - 26;
     final room = stacked ? 28.0 : 14.0;
-    final chart = SizedBox(
+    Widget chart = SizedBox(
       height: height,
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -246,7 +261,20 @@ class ListeningChart extends StatelessWidget {
                     stops: const [0, 0.6, 0.6, 1],
                   ),
                 );
-          BarChartRodData rod(double toY, Color color) => synth
+          BarChartRodData rod(double toY, Color color) => space != null
+              // Wireframe columns on the targeting display, the previous period's dim
+              ? () {
+                  final peak = color == bars && toY > 0 && toY == busiest;
+                  final line = peak ? crawlYellow : color == bars ? space.screenMood : const Color(0x598FD8FF);
+                  return BarChartRodData(
+                    toY: toY,
+                    width: width,
+                    borderRadius: BorderRadius.zero,
+                    color: peak ? crawlYellow.withValues(alpha: 0.72) : line.withValues(alpha: color == bars ? 0.16 : 0.05),
+                    borderSide: BorderSide(color: line, width: 1),
+                  );
+                }()
+              : synth
               // A column fading down from a glowing top line 2 px high
               ? BarChartRodData(
                   toY: toY,
@@ -348,7 +376,7 @@ class ListeningChart extends StatelessWidget {
                             meta: meta,
                             child: Text(
                               context.number(value.round()),
-                              style: TextStyle(fontSize: 11, color: palette.muted),
+                              style: TextStyle(fontSize: 11, color: space != null ? screenMuted : palette.muted),
                             ),
                           ),
                         ),
@@ -363,7 +391,7 @@ class ListeningChart extends StatelessWidget {
                         meta: meta,
                         child: Text(
                           _label(context, buckets[index].start),
-                          style: TextStyle(fontSize: 11, color: palette.muted),
+                          style: TextStyle(fontSize: 11, color: space != null ? screenMuted : palette.muted),
                         ),
                       );
                     },
@@ -411,6 +439,7 @@ class ListeningChart extends StatelessWidget {
       ),
     );
     final names = legend;
+    if (space != null) chart = TargetingScreen(child: chart);
     if (previous == null || names == null) return chart;
     Widget swatch(Color color, String name) => Row(
       mainAxisSize: MainAxisSize.min,

@@ -9,6 +9,7 @@ import '../data/mood.dart';
 import '../state/app_controller.dart';
 import 'bilet.dart';
 import 'caz.dart';
+import 'fantazi.dart';
 import 'fanzin.dart';
 import 'hifi.dart';
 import 'jukebox.dart';
@@ -19,6 +20,7 @@ import 'plak.dart';
 import 'pixel.dart';
 import 'synth.dart';
 import 'tele.dart';
+import 'uzay.dart';
 import 'yama.dart';
 
 /// The layout of the page a part is on, for the parts a layout draws in its own way: Classic outside the pages a
@@ -50,6 +52,26 @@ class LayoutWash extends StatelessWidget {
     final layout = AppScope.of(context).shownLayout;
     final page = LayoutArea(layout: layout, child: child);
     final brightness = Theme.of(context).brightness;
+    if (layout == 'uzay') {
+      return ValueListenableBuilder<Mood?>(
+        valueListenable: mood,
+        child: RepaintBoundary(child: page),
+        builder: (context, mood, child) {
+          final colors = UzayColors.from(mood, brightness);
+          return MoodColor(color: colors.bracket, child: UzayPage(colors: colors, child: child!));
+        },
+      );
+    }
+    if (layout == 'fantazi') {
+      return ValueListenableBuilder<Mood?>(
+        valueListenable: mood,
+        child: RepaintBoundary(child: page),
+        builder: (context, mood, child) {
+          final colors = FantaziColors.from(mood, brightness);
+          return MoodColor(color: colors.tint, child: FantaziPage(colors: colors, child: child!));
+        },
+      );
+    }
     if (layout == 'synth') {
       return ValueListenableBuilder<Mood?>(
         valueListenable: mood,

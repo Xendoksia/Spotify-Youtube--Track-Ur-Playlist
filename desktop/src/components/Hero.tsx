@@ -12,6 +12,8 @@ import { RoundPatch } from "../layouts/yama";
 import { useCatalog } from "../layouts/caz";
 import { usePeriodTitle } from "../layouts/bilet";
 import { runningTime } from "./BarList";
+import { Hologram, Planet } from "../layouts/uzay";
+import { GiltFrame, Medallion } from "../layouts/fantazi";
 import { useTexts } from "../i18n";
 
 export interface HeroData {
@@ -45,6 +47,25 @@ export default function Hero({ data, caption, empty, round, large = false, onCli
   const { t, number } = useTexts();
   const period = usePeriodTitle();
   const catalog = useCatalog();
+  if (data && (layout === "uzay" || layout === "fantazi") && !large) {
+    // The Space opera layout's song over a hologram projector and artist as a ringed planet, the High fantasy
+    // layout's song in a gilt frame under a wax seal and artist in a medallion of runes
+    const picture = layout === "uzay"
+      ? (round ? <Planet image={data.image} title={data.title} /> : <Hologram image={data.image} title={data.title} />)
+      : (round ? <Medallion image={data.image} title={data.title} /> : <GiltFrame image={data.image} title={data.title} />);
+    return (
+      <section className={`hero ${layout}-hero${round ? " round" : ""}${onClick ? " clickable" : ""}`} onClick={onClick}>
+        {picture}
+        <div className="hero-text">
+          <span className="hero-caption">{data.caption}</span>
+          <span className="hero-title">{data.title}</span>
+          <span className="hero-subtitle">{data.subtitle}</span>
+          <span className="hero-detail">{data.detail}</span>
+          {data.change !== undefined && <Change change={data.change} long />}
+        </div>
+      </section>
+    );
+  }
   if (data && layout === "synth" && !large) {
     // Before a small striped sun
     return (

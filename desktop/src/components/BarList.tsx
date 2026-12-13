@@ -7,6 +7,7 @@ import { HifiLadder } from "../layouts/hifi";
 import { TitleStrip } from "../layouts/jukebox";
 import { Highlighter, seedOf } from "../layouts/fanzin";
 import { Flaps } from "../layouts/pano";
+import { roman, ROMAN_RANKS } from "../layouts/fantazi";
 
 export interface BarRow {
   key: string;
@@ -40,7 +41,7 @@ export default function BarList({ rows, empty, round = false, column }: {
   const pictures = !jukebox && rows.some((row) => row.image);
   const changes = rows.some((row) => row.change !== undefined);
   // The Cassette layout lists running times under the plays, which need more room than the plays alone
-  const columns = [ranked && (jukebox ? "36px" : "24px"), pictures && (layout === "plak" ? "58px" : "40px"), "1fr", layout === "kaset" ? "auto" : "44px", changes && "46px"]
+  const columns = [ranked && (jukebox || layout === "fantazi" ? "36px" : "24px"), pictures && (layout === "plak" ? "58px" : "40px"), "1fr", layout === "kaset" ? "auto" : "44px", changes && "46px"]
     .filter(Boolean).join(" ");
   return (
     <ol className={`bar-list${pictures ? "" : " compact"}${round ? " round" : ""}`}>
@@ -55,7 +56,9 @@ export default function BarList({ rows, empty, round = false, column }: {
             {ranked && (
               <span className="rank">
                 {layout === "pano" && row.rank !== undefined ? <Flaps text={String(row.rank).padStart(2, "0")} />
-                  : layout === "hifi" && row.rank !== undefined ? String(row.rank).padStart(2, "0") : row.rank}
+                  : (layout === "hifi" || layout === "uzay") && row.rank !== undefined ? String(row.rank).padStart(2, "0")
+                  // The High fantasy layout's ranks in Roman numerals while they stay short
+                  : layout === "fantazi" && row.rank !== undefined && row.rank <= ROMAN_RANKS ? roman(row.rank) : row.rank}
               </span>
             )}
             {pictures && (layout === "plak"

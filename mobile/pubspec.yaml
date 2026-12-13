@@ -116,6 +116,36 @@ flutter:
       fonts:
         - asset: assets/fonts/SairaExtraCondensed-700.ttf
           weight: 700
+    # The Space opera layout's crawl and screen letters (layouts/uzay.dart)
+    - family: NewsCycle
+      fonts:
+        - asset: assets/fonts/NewsCycle-400.ttf
+        - asset: assets/fonts/NewsCycle-700.ttf
+          weight: 700
+    - family: Oxanium
+      fonts:
+        - asset: assets/fonts/Oxanium-600.ttf
+          weight: 600
+    # The High fantasy layout's book letters, small capitals, the map's hand and the runes (layouts/fantazi.dart)
+    - family: Alegreya
+      fonts:
+        - asset: assets/fonts/Alegreya-400.ttf
+        - asset: assets/fonts/Alegreya-500.ttf
+          weight: 500
+        - asset: assets/fonts/Alegreya-400italic.ttf
+          style: italic
+    - family: AlegreyaSC
+      fonts:
+        - asset: assets/fonts/AlegreyaSC-500.ttf
+          weight: 500
+        - asset: assets/fonts/AlegreyaSC-700.ttf
+          weight: 700
+    - family: Fondamento
+      fonts:
+        - asset: assets/fonts/Fondamento-400italic.ttf
+    - family: NotoSansRunic
+      fonts:
+        - asset: assets/fonts/NotoSansRunic-400.ttf
     # The Synthwave layout's wide titles and screen letters (layouts/synth.dart)
     - family: Audiowide
       fonts:

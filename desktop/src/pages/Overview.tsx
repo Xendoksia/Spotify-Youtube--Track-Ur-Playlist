@@ -23,6 +23,9 @@ import { ListVisit } from "./TopList";
 import { PeriodProgressContext, periodProgress } from "../layouts/kaset";
 import { PeriodTitleContext } from "../layouts/bilet";
 import { CatalogContext, catalogOf } from "../layouts/caz";
+import { Crawl, episodeOf, shortTitle } from "../layouts/uzay";
+import { MapGround } from "../layouts/fantazi";
+import { usePageLayout } from "../layouts";
 import {
   Collage, Discoveries, Diversity, Genres, GenresData, GenreShift, Milestones, MusicAge, SectionsData, Streak, YearAgo,
 } from "./Sections";
@@ -134,6 +137,7 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
 
   const empty = t("stats.empty");
   const mood = data?.mood;
+  const layout = usePageLayout();
   const toolbar = useWashUnder();
   useEffect(refreshTitleColor, [mood, hidden]);
   // The number one cover, for the record backdrop's middle (styles.css H)
@@ -149,6 +153,14 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
       <div className="backdrop-vinyl" aria-hidden><div className="label" style={coverStyle} /></div>
       {/* The Synthwave layout's striped sun and its grid to the horizon, shown only there (synth.css) */}
       <div className="sw-deco" aria-hidden><div className="sw-bigsun" /><div className="sw-floor" /><div className="sw-horizon" /></div>
+      {/* The High fantasy layout's map, held behind the page while it scrolls (fantazi.css) */}
+      {layout === "fantazi" && (
+        <div className="fz-ground" aria-hidden>
+          <MapGround mood={mood ? `${mood.hue} ${mood.chroma}` : ""}
+                     places={[data?.track_hero ? shortTitle(data.track_hero.title) : "", data?.artist_hero?.title ?? "",
+                       ...(data?.top_artists ?? []).slice(0, 3).map((row) => row.title)]} />
+        </div>
+      )}
       <header className="toolbar" ref={toolbar}>
         {/* The record again, shown in the stuck toolbar where the page's own is under it */}
         <div className="backdrop-clip" aria-hidden>
@@ -198,6 +210,13 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
         <PeriodTitleContext.Provider value={data.title}>
         <CatalogContext.Provider value={catalogOf(period, offset)}>
         <div className="overview">
+          {layout === "uzay" && (
+            // The Space opera layout's crawl, in again for each period
+            <Crawl play={`${period}:${offset}`} episode={episodeOf(period, offset)}
+                   plays={data.tiles.find((tile) => tile.name === "plays")?.value ?? 0}
+                   tracks={data.tiles.find((tile) => tile.name === "tracks")?.value ?? 0}
+                   artist={data.artist_hero} track={data.track_hero} />
+          )}
           <div className="tiles">
             {data.tiles.map((tile) => <Tile key={tile.name} tile={tile} />)}
           </div>

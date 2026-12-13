@@ -1,0 +1,692 @@
+/* The Space opera layout (canvas "destan temaları", Uzay operası): the opening of a space saga. In the dark the page
+ * is space and the panels dark steel, in the light a white ship's corridor with the crawl seen through a window.
+ * Panels carry targeting brackets in the page's color, bars are blades of light in each row's colors, the days a
+ * dark targeting display. Its crawl, hologram, planet and radar are in uzay.tsx. */
+
+@font-face {
+  font-family: "News Cycle";
+  src: url("../fonts/NewsCycle-400.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "News Cycle";
+  src: url("../fonts/NewsCycle-700.ttf") format("truetype");
+  font-weight: 600 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Oxanium";
+  src: url("../fonts/Oxanium-600.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+[data-layout="uzay"] :is(.stats-page, .layout-page) {
+  --uh: var(--mood-h, 230);
+  --uc: calc(var(--mood-c, 0.08) * 1.1 + 0.03);
+  --void: #04060b;
+  --screen: #03050a;
+  --steel: #f8f9fb;
+  --steel-2: #ffffff;
+  --holo: #1c78b8;
+  --crawl: oklch(0.87 0.155 92);
+  --brk: oklch(0.52 var(--uc) var(--uh));
+  --scr-mood: oklch(0.8 var(--uc) var(--uh));
+  --scr-line: rgb(143 216 255 / 0.16);
+  --rank: oklch(0.55 0.12 80);
+  --sans: "News Cycle", "Segoe UI", sans-serif;
+  --tech: "Oxanium", "Segoe UI", sans-serif;
+  --mood-l: 0.55;
+  --text: #18202a;
+  --muted: #566273;
+  --surface: var(--steel);
+  --raised: var(--steel-2);
+  --border: #c4ccd6;
+  --bg: #e3e7ec;
+  --grid: #d1d7df;
+  --hover: rgb(28 120 184 / 0.06);
+  --series-other: #c9d0d9;
+  --added: #1b8547;
+  --removed: #c23a2c;
+  --chart: var(--brk);
+  --chart-hover: var(--brk);
+  --shadow: 0 1px 0 #fff inset, 0 6px 16px rgb(40 60 90 / 0.1);
+  --wash-corner: #eef1f4;
+  font-family: var(--sans);
+  /* A white corridor: wall panels and their seams */
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 239px, rgb(140 152 168 / 0.3) 239px 240px),
+    repeating-linear-gradient(0deg, transparent 0 179px, rgb(140 152 168 / 0.3) 179px 180px),
+    linear-gradient(#eef1f4, #e0e5ea 720px);
+  background-size: auto;
+  background-repeat: repeat;
+  background-color: #e0e5ea;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-layout="uzay"] :is(.stats-page, .layout-page) {
+    --steel: #0d121a;
+    --steel-2: #151b25;
+    --holo: #8fd8ff;
+    --brk: oklch(0.8 var(--uc) var(--uh));
+    --rank: var(--crawl);
+    --mood-l: 0.78;
+    --text: #e6edf6;
+    --muted: #8e9cb0;
+    --border: rgb(150 205 255 / 0.2);
+    --bg: var(--void);
+    --grid: rgb(150 205 255 / 0.14);
+    --hover: rgb(143 216 255 / 0.06);
+    --series-other: rgb(150 205 255 / 0.22);
+    --added: #5fe08f;
+    --removed: #ff6b5e;
+    --shadow: 0 10px 24px rgb(0 0 0 / 0.45);
+    --wash-corner: var(--void);
+    background-image: var(--uz-stars);
+    background-size: 300px 300px;
+    background-color: var(--void);
+  }
+}
+
+:root[data-theme="dark"][data-layout="uzay"] :is(.stats-page, .layout-page) {
+  --steel: #0d121a;
+  --steel-2: #151b25;
+  --holo: #8fd8ff;
+  --brk: oklch(0.8 var(--uc) var(--uh));
+  --rank: var(--crawl);
+  --mood-l: 0.78;
+  --text: #e6edf6;
+  --muted: #8e9cb0;
+  --border: rgb(150 205 255 / 0.2);
+  --bg: var(--void);
+  --grid: rgb(150 205 255 / 0.14);
+  --hover: rgb(143 216 255 / 0.06);
+  --series-other: rgb(150 205 255 / 0.22);
+  --added: #5fe08f;
+  --removed: #ff6b5e;
+  --shadow: 0 10px 24px rgb(0 0 0 / 0.45);
+  --wash-corner: var(--void);
+  background-image: var(--uz-stars);
+  background-size: 300px 300px;
+  background-color: var(--void);
+}
+
+/* Space: one tile of stars, repeated down the page */
+[data-layout="uzay"] {
+  --uz-stars:
+    radial-gradient(1.5px 1.5px at 150px 211px, rgb(255 255 255 / 0.9), transparent),
+    radial-gradient(1.2px 1.2px at 275px 147px, rgb(255 255 255 / 0.35), transparent),
+    radial-gradient(1px 1px at 66px 219px, rgb(190 220 255 / 0.5), transparent),
+    radial-gradient(0.6px 0.6px at 60px 147px, rgb(190 220 255 / 0.5), transparent),
+    radial-gradient(1.5px 1.5px at 165px 107px, rgb(255 255 255 / 0.75), transparent),
+    radial-gradient(1px 1px at 42px 82px, rgb(190 220 255 / 0.9), transparent),
+    radial-gradient(0.6px 0.6px at 74px 77px, rgb(255 255 255 / 0.35), transparent),
+    radial-gradient(1.5px 1.5px at 127px 97px, rgb(255 255 255 / 0.5), transparent),
+    radial-gradient(1px 1px at 185px 117px, rgb(255 255 255 / 0.5), transparent),
+    radial-gradient(0.8px 0.8px at 115px 226px, rgb(255 255 255 / 0.35), transparent),
+    radial-gradient(0.7px 0.7px at 245px 97px, rgb(255 255 255 / 0.6), transparent),
+    radial-gradient(1.5px 1.5px at 195px 178px, rgb(255 232 186 / 0.9), transparent),
+    radial-gradient(0.6px 0.6px at 3px 200px, rgb(255 255 255 / 0.6), transparent),
+    radial-gradient(1.2px 1.2px at 180px 284px, rgb(255 255 255 / 0.6), transparent),
+    radial-gradient(1.2px 1.2px at 284px 278px, rgb(255 255 255 / 0.5), transparent),
+    radial-gradient(1.2px 1.2px at 151px 13px, rgb(190 220 255 / 0.6), transparent),
+    radial-gradient(1.5px 1.5px at 7px 228px, rgb(255 255 255 / 0.75), transparent),
+    radial-gradient(1.5px 1.5px at 156px 240px, rgb(190 220 255 / 0.35), transparent),
+    radial-gradient(0.7px 0.7px at 19px 294px, rgb(255 255 255 / 0.9), transparent),
+    radial-gradient(1.5px 1.5px at 49px 101px, rgb(255 255 255 / 0.75), transparent),
+    radial-gradient(1px 1px at 212px 147px, rgb(190 220 255 / 0.6), transparent),
+    radial-gradient(1.2px 1.2px at 45px 244px, rgb(255 255 255 / 0.6), transparent),
+    radial-gradient(0.6px 0.6px at 15px 179px, rgb(255 255 255 / 0.5), transparent),
+    radial-gradient(0.8px 0.8px at 212px 253px, rgb(255 255 255 / 0.5), transparent),
+    radial-gradient(1px 1px at 114px 291px, rgb(255 255 255 / 0.35), transparent),
+    radial-gradient(0.8px 0.8px at 285px 131px, rgb(255 255 255 / 0.5), transparent);
+}
+
+[data-layout="uzay"] :is(.stats-page, .layout-page) ::selection {
+  background: color-mix(in srgb, var(--crawl) 45%, transparent);
+}
+
+[data-layout="uzay"] :is(.stats-page, .layout-page) .toolbar.stuck {
+  background-image: none;
+  background-color: var(--bg);
+}
+
+[data-layout="uzay"] :is(.stats-page, .layout-page) :is(.backdrop-clip, .backdrop-vinyl, .hero-backdrop) {
+  display: none !important;
+}
+
+/* The opening crawl: the period's summary sliding into the stars (uzay.tsx Crawl) */
+.uz-crawlbox {
+  position: relative;
+  height: 236px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: radial-gradient(90% 120% at 88% 0, color-mix(in oklab, oklch(0.6 var(--uc) var(--uh)) 26%, transparent), transparent 70%);
+}
+
+.uz-sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.uz-fade {
+  position: absolute;
+  inset: 0;
+  perspective: 440px;
+  perspective-origin: 50% 0;
+  mask-image: linear-gradient(transparent 0, #000 24%);
+}
+
+.uz-crawl {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  width: min(600px, 86%);
+  translate: -50% 0;
+  transform: rotateX(24deg);
+  transform-origin: 50% 100%;
+  color: var(--crawl);
+  font: 700 19.5px/1.38 "News Cycle", sans-serif;
+  text-align: justify;
+}
+
+.uz-crawl small {
+  display: block;
+  text-align: center;
+  font-size: 15px;
+  letter-spacing: 0.14em;
+}
+
+.uz-crawl b {
+  display: block;
+  margin: 3px 0 12px;
+  text-align: center;
+  font-size: 34px;
+  line-height: 1.05;
+  letter-spacing: 0.08em;
+}
+
+.uz-crawl p {
+  margin: 0;
+}
+
+/* In the light the crawl is seen through a window in the corridor's wall */
+[data-layout="uzay"] :is(.stats-page, .layout-page) .uz-crawlbox {
+  border: 6px solid #fafbfc;
+  border-radius: 28px;
+  background-color: var(--void);
+  box-shadow: 0 0 0 1px #bcc4ce, inset 0 0 0 1px #000, inset 0 12px 30px rgb(0 0 0 / 0.7), 0 10px 22px rgb(40 60 90 / 0.16);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-layout="uzay"] :is(.stats-page, .layout-page) .uz-crawlbox {
+    border: 0;
+    border-radius: 6px;
+    background-color: transparent;
+    box-shadow: none;
+  }
+}
+
+:root[data-theme="dark"][data-layout="uzay"] :is(.stats-page, .layout-page) .uz-crawlbox {
+  border: 0;
+  border-radius: 6px;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .uz-crawl {
+    animation: uz-crawl 5s cubic-bezier(0.16, 0.55, 0.25, 1) 0.8s both;
+  }
+
+  [data-layout="uzay"] .uz-holo .hero-picture {
+    animation: uz-flick 0.9s steps(1) 0.25s both;
+  }
+
+  [data-layout="uzay"] .uz-radar .sweep {
+    animation: uz-sweep 1.7s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s both;
+  }
+}
+
+@keyframes uz-crawl {
+  from { transform: rotateX(24deg) translateY(135%); }
+}
+
+@keyframes uz-flick {
+  0% { opacity: 0; }
+  20% { opacity: 0.7; }
+  30% { opacity: 0.1; }
+  45% { opacity: 0.9; }
+  55% { opacity: 0.35; }
+  70%, 100% { opacity: 1; }
+}
+
+@keyframes uz-sweep {
+  from { transform: rotate(-360deg); }
+}
+
+/* The period keys */
+[data-layout="uzay"] :is(.stats-page, .layout-page) .segmented {
+  gap: 5px;
+  padding: 0;
+  background: none;
+}
+
+[data-layout="uzay"] :is(.stats-page, .layout-page) .segmented button {
+  padding: 7px 11px 6px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: var(--steel-2);
+  color: var(--muted);
+  font: 700 10.5px var(--sans);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+[data-layout="uzay"] :is(.stats-page, .layout-page) .segmented button.selected {
+  border-color: var(--brk);
+  background: var(--brk);
+  color: #fff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-layout="uzay"] :is(.stats-page, .layout-page) .segmented button.selected {
+    color: var(--void);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--brk) 50%, transparent);
+  }
+}
+
+:root[data-theme="dark"][data-layout="uzay"] :is(.stats-page, .layout-page) .segmented button.selected {
+  color: var(--void);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--brk) 50%, transparent);
+}
+
+[data-layout="uzay"] :is(.stats-page, .layout-page) :is(.icon-button, .card-title .icon) {
+  color: var(--holo);
+}
+
+[data-layout="uzay"] :is(.stats-page, .layout-page) .period-title {
+  font: 700 22px var(--sans);
+  letter-spacing: 0.04em;
+}
+
+/* Console panels: steel, a faint light along the top and targeting brackets in the corners */
+[data-layout="uzay"] :is(.stats-page, .layout-page) :is(.tile, .card, .hero) {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: linear-gradient(rgb(255 255 255 / 0.035), transparent 46%), var(--steel);
+}
+
+[data-layout="uzay"] :is(.stats-page, .layout-page) :is(.tile, .card, .hero)::after {
+  --b: var(--brk);
+  --l: 9px;
+  --w: 1.5px;
+  content: "";
+  position: absolute;
+  inset: 4px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--b), var(--b)) left top / var(--l) var(--w),
+    linear-gradient(var(--b), var(--b)) left top / var(--w) var(--l),
+    linear-gradient(var(--b), var(--b)) right top / var(--l) var(--w),
+    linear-gradient(var(--b), var(--b)) right top / var(--w) var(--l),
+    linear-gradient(var(--b), var(--b)) left bottom / var(--l) var(--w),
+    linear-gradient(var(--b), var(--b)) left bottom / var(--w) var(--l),
+    linear-gradient(var(--b), var(--b)) right bottom / var(--l) var(--w),
+    linear-gradient(var(--b), var(--b)) right bottom / var(--w) var(--l);
+  background-repeat: no-repeat;
+}
+
+[data-layout="uzay"] :is(.stats-page, .layout-page) :is(.tile-label, .hero-caption, .card-title, .list-more, .legend) {
+  color: var(--holo);
+  font: 700 10.5px var(--sans);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+[data-layout="uzay"] :is(.stats-page, .layout-page) .card-title {
+  font-size: 11.5px;
+  letter-spacing: 0.18em;
+}
+
+[data-layout="uzay"] :is(.stats-page, .layout-page) .card-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  margin-left: 4px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--holo) 55%, transparent), transparent);
+}
+
+[data-layout="uzay"] :is(.stats-page, .layout-page) .tile-value {
+  font-family: var(--tech);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+[data-layout="uzay"] :is(.stats-page, .layout-page) :is(.tile-delta, .hero-detail, .bar-value, .column-label, .column-value) {
+  font-family: var(--tech);
+}
+
+/* Ten console lights under a tile's number (uzay.tsx ConsoleLights) */
+.uz-bank {
+  display: flex;
+  gap: 3px;
+  margin: 7px 0 5px;
+}
+
+.uz-bank i {
+  flex: 1;
+  height: 5px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--text) 13%, transparent);
+}
+
+.uz-bank i.on {
+  background: var(--brk);
+}
+
+.uz-bank i.over {
+  background: var(--crawl);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .uz-bank i.on {
+    box-shadow: 0 0 5px color-mix(in srgb, var(--brk) 60%, transparent);
+  }
+}
+
+:root[data-theme="dark"] .uz-bank i.on {
+  box-shadow: 0 0 5px color-mix(in srgb, var(--brk) 60%, transparent);
+}
+
+/* The number ones: the song over a hologram projector, the artist a ringed planet */
+[data-layout="uzay"] :is(.stats-page, .layout-page) .hero.uzay-hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 16px 18px;
+}
+
+.uzay-hero .hero-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.uzay-hero .hero-title {
+  font: 700 21px/1.15 var(--sans);
+}
+
+.uz-holo {
+  position: relative;
+  flex: none;
+  width: 112px;
+  height: 128px;
+}
+
+.uz-holo .hero-picture {
+  position: absolute;
+  left: 16px;
+  top: 0;
+  width: 80px;
+  height: 80px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--holo) 85%, transparent), 0 0 18px color-mix(in srgb, var(--holo) 45%, transparent);
+}
+
+.uz-beam {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 80px;
+  bottom: 7px;
+  clip-path: polygon(0 0, 100% 0, 63% 100%, 37% 100%);
+  background:
+    repeating-linear-gradient(transparent 0 2px, color-mix(in srgb, var(--holo) 16%, transparent) 2px 3px),
+    linear-gradient(to top, color-mix(in srgb, var(--holo) 52%, transparent), color-mix(in srgb, var(--holo) 6%, transparent));
+}
+
+.uz-emit {
+  position: absolute;
+  left: 32px;
+  right: 32px;
+  bottom: 1px;
+  height: 11px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #ffffff, #9fd3f2 40%, #8d97a4 78%, #59626e);
+  box-shadow: 0 -2px 10px color-mix(in srgb, var(--holo) 60%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .uz-emit {
+    background: radial-gradient(closest-side, #effaff, var(--holo) 40%, #33485c 78%, #18202b);
+  }
+}
+
+:root[data-theme="dark"] .uz-emit {
+  background: radial-gradient(closest-side, #effaff, var(--holo) 40%, #33485c 78%, #18202b);
+}
+
+.uz-planet {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 124px;
+  height: 116px;
+}
+
+.uz-planet .hero-picture {
+  position: relative;
+  z-index: 1;
+  width: 88px;
+  height: 88px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--holo) 45%, transparent), 0 8px 22px rgb(0 0 0 / 0.45);
+}
+
+.uz-ring {
+  position: absolute;
+  left: -8px;
+  top: -8px;
+  width: calc(100% + 16px);
+  height: calc(100% + 16px);
+  overflow: visible;
+}
+
+.uz-ring.front {
+  z-index: 2;
+}
+
+.uz-ring path {
+  fill: none;
+  stroke: var(--holo);
+  stroke-width: 1.7;
+}
+
+.uz-ring:not(.front) path {
+  opacity: 0.5;
+}
+
+.uz-ring .moon {
+  fill: var(--crawl);
+}
+
+/* Rank changes as console lights */
+[data-layout="uzay"] :is(.stats-page, .layout-page) .change {
+  gap: 3px;
+  padding: 0;
+  background: none;
+  font-family: var(--tech);
+}
+
+[data-layout="uzay"] :is(.stats-page, .layout-page) .change::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  margin-right: 1px;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+/* The rows: ranks in yellow, bars as blades of light in each row's colors with a small hilt */
+[data-layout="uzay"] :is(.stats-page, .layout-page) .rank {
+  color: var(--rank);
+  font-family: var(--tech);
+  font-weight: 600;
+}
+
+[data-layout="uzay"] :is(.stats-page, .layout-page) .bar-picture:not(.round) {
+  border-radius: 3px;
+}
+
+[data-layout="uzay"] :is(.stats-page, .layout-page) .bar-track {
+  position: relative;
+  height: 4px;
+  margin-top: 8px;
+  padding-left: 15px;
+  overflow: visible;
+  border-radius: 0;
+  background: none;
+}
+
+[data-layout="uzay"] :is(.stats-page, .layout-page) .bar-track::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -2.5px;
+  width: 15px;
+  height: 9px;
+  border-radius: 1.5px;
+  background:
+    linear-gradient(90deg, transparent 0 11px, #3d444e 11px 12.5px, transparent 12.5px),
+    repeating-linear-gradient(90deg, #4f5762 0 1.2px, transparent 1.2px 2.6px) 2px 0 / 8px 100% no-repeat,
+    linear-gradient(#eef2f6, #a3acb8 45%, #59616c);
+}
+
+[data-layout="uzay"] :is(.stats-page, .layout-page) :is(.bar-fill, .bar-row:hover .bar-fill, .bar-fill.colored) {
+  height: 4px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(color-mix(in oklab, var(--curve-1, var(--brk)) 30%, #fff), color-mix(in oklab, var(--curve-1, var(--brk)) 10%, #fff) 50%,
+    color-mix(in oklab, var(--curve-1, var(--brk)) 30%, #fff));
+  box-shadow: 0 0 0 1px var(--curve-1, var(--brk)), 0 0 7px color-mix(in srgb, var(--curve-1, var(--brk)) 55%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-layout="uzay"] :is(.stats-page, .layout-page) :is(.bar-fill, .bar-row:hover .bar-fill, .bar-fill.colored) {
+    background: linear-gradient(#fff 0 25%, color-mix(in oklab, var(--curve-2, var(--brk)) 25%, #fff) 50%, #fff 75%);
+    box-shadow: 0 0 2px 1px var(--curve-1, var(--brk)), 0 0 9px 2px color-mix(in srgb, var(--curve-1, var(--brk)) 65%, transparent);
+  }
+}
+
+:root[data-theme="dark"][data-layout="uzay"] :is(.stats-page, .layout-page) :is(.bar-fill, .bar-row:hover .bar-fill, .bar-fill.colored) {
+  background: linear-gradient(#fff 0 25%, color-mix(in oklab, var(--curve-2, var(--brk)) 25%, #fff) 50%, #fff 75%);
+  box-shadow: 0 0 2px 1px var(--curve-1, var(--brk)), 0 0 9px 2px color-mix(in srgb, var(--curve-1, var(--brk)) 65%, transparent);
+}
+
+/* The days on a dark targeting display: wireframe columns in the page's color, the busiest locked in yellow */
+[data-layout="uzay"] :is(.stats-page, .layout-page) .columns {
+  padding: 26px 8px 2px;
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 29px, var(--scr-line) 29px 30px) 0 -1px,
+    var(--screen);
+  box-shadow: inset 0 0 0 1px rgb(143 216 255 / 0.2), inset 0 0 26px rgb(0 0 0 / 0.8);
+}
+
+[data-layout="uzay"] :is(.stats-page, .layout-page) .column-space {
+  border-bottom: 1px solid rgb(143 216 255 / 0.4);
+  border-radius: 0;
+}
+
+[data-layout="uzay"] :is(.stats-page, .layout-page) .column:hover .column-space {
+  background: rgb(143 216 255 / 0.06);
+}
+
+[data-layout="uzay"] :is(.stats-page, .layout-page) :is(.column-fill, .column:hover .column-fill) {
+  position: relative;
+  border: 1px solid var(--scr-mood);
+  border-bottom: 0;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--scr-mood) 16%, transparent);
+}
+
+[data-layout="uzay"] :is(.stats-page, .layout-page) :is(.column-fill.previous, .column:hover .column-fill.previous) {
+  border: 1px dashed rgb(143 216 255 / 0.35);
+  border-bottom: 0;
+  background: none;
+}
+
+[data-layout="uzay"] :is(.stats-page, .layout-page) .column.peak .column-fill:not(.previous) {
+  border-color: var(--crawl);
+  background: color-mix(in srgb, var(--crawl) 72%, transparent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--crawl) 45%, transparent);
+}
+
+[data-layout="uzay"] :is(.stats-page, .layout-page) .column.peak .column-fill:not(.previous)::before {
+  --b: var(--crawl);
+  --l: 5px;
+  --w: 1.2px;
+  content: "";
+  position: absolute;
+  inset: -5px -5px -1px;
+  background:
+    linear-gradient(var(--b), var(--b)) left top / var(--l) var(--w), linear-gradient(var(--b), var(--b)) left top / var(--w) var(--l),
+    linear-gradient(var(--b), var(--b)) right top / var(--l) var(--w), linear-gradient(var(--b), var(--b)) right top / var(--w) var(--l);
+  background-repeat: no-repeat;
+}
+
+.column-lock {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  translate: -50% 0;
+  color: var(--crawl);
+  font: 600 10px var(--tech);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+[data-layout="uzay"] :is(.stats-page, .layout-page) :is(.column-label, .column-value) {
+  color: #8ea2b9;
+}
+
+[data-layout="uzay"] :is(.stats-page, .layout-page) .swatch.previous {
+  background: rgb(143 216 255 / 0.35);
+}
+
+/* The hours on a radar scope (uzay.tsx RadarClock) */
+.uz-radar {
+  display: block;
+  width: 100%;
+  max-width: 262px;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.uz-radar .scope { fill: var(--screen); stroke: rgb(143 216 255 / 0.35); stroke-width: 1.2; }
+.uz-radar .rg { fill: none; stroke: var(--scr-line); stroke-width: 1; }
+.uz-radar .tk { stroke: rgb(143 216 255 / 0.45); stroke-width: 1.2; }
+.uz-radar .tr { fill: #8fd8ff; }
+.uz-radar .arm { stroke: #c9eeff; stroke-width: 1.6; }
+.uz-radar .sweep { transform-origin: 130px 130px; }
+.uz-radar .sl { fill: color-mix(in srgb, var(--scr-mood) 24%, transparent); stroke: var(--scr-mood); stroke-width: 1.1; }
+.uz-radar .sl.pk { fill: var(--crawl); stroke: var(--crawl); }
+.uz-radar .hub { fill: var(--screen); stroke: rgb(143 216 255 / 0.35); stroke-width: 1; }
+.uz-radar .c1 { font: 600 16px var(--tech); fill: #e2eefb; text-anchor: middle; }
+.uz-radar .c2 { font: 600 8.5px var(--tech); fill: #8ea2b9; text-anchor: middle; letter-spacing: 1px; }
+.uz-radar .mk { font: 600 10.5px var(--tech); fill: var(--muted); text-anchor: middle; dominant-baseline: middle; }
+
+/* The navigation in the crawl's letters */
+[data-layout="uzay"] .sidebar .label {
+  font-family: "News Cycle", sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}

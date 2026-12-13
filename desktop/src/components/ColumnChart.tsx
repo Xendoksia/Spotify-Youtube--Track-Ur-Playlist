@@ -1,4 +1,6 @@
 import { useTexts } from "../i18n";
+import { usePageLayout } from "../layouts";
+import { MountainRange } from "../layouts/fantazi";
 
 export interface Bucket {
   label: string;
@@ -20,9 +22,14 @@ export default function ColumnChart({ buckets, empty, comparison, values = false
   values?: boolean;
 }) {
   const { number } = useTexts();
+  const layout = usePageLayout();
   const previous = comparison?.previous ?? [];
   const most = Math.max(...buckets.map((bucket) => bucket.value), ...previous.map((bucket) => bucket?.value ?? 0), 0);
   if (!most) return <p className="empty chart-empty">{empty}</p>;
+  // The High fantasy layout's days are a mountain range
+  if (layout === "fantazi") return <MountainRange buckets={buckets} comparison={comparison} />;
+  // The Space opera layout locks on the busiest column
+  const peak = layout === "uzay" ? buckets.findIndex((bucket) => bucket.value === Math.max(...buckets.map((b) => b.value))) : -1;
   const every = buckets.length > 16 ? Math.ceil(buckets.length / 12) : 1;
   const numbered = values && buckets.length <= 12;
   const columns = (
@@ -30,7 +37,7 @@ export default function ColumnChart({ buckets, empty, comparison, values = false
       {buckets.map((bucket, index) => {
         const before = previous[index];
         return (
-          <div key={index} className="column"
+          <div key={index} className={`column${index === peak ? " peak" : ""}`}
                title={before ? `${bucket.tooltip}\n\n${comparison!.legend.previous}\n${before.tooltip}` : bucket.tooltip}>
             <div className="column-space">
               {comparison && (
@@ -40,6 +47,7 @@ export default function ColumnChart({ buckets, empty, comparison, values = false
               )}
               <div className="column-fill" style={{ height: `${(bucket.value * 100) / most}%` }}>
                 {numbered && <span className="column-value">{number(bucket.value)}</span>}
+                {index === peak && !numbered && <span className="column-lock">{bucket.label} · {number(bucket.value)}</span>}
               </div>
             </div>
             <span className="column-label">{index % every === 0 ? bucket.label : ""}</span>

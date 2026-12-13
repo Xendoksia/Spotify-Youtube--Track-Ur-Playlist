@@ -20,6 +20,8 @@ import 'package:playlist_tracker/layouts/pano.dart';
 import 'package:playlist_tracker/layouts/plak.dart';
 import 'package:playlist_tracker/layouts/pixel.dart';
 import 'package:playlist_tracker/layouts/synth.dart';
+import 'package:playlist_tracker/layouts/fantazi.dart';
+import 'package:playlist_tracker/layouts/uzay.dart';
 import 'package:playlist_tracker/layouts/tele.dart';
 import 'package:playlist_tracker/layouts/yama.dart';
 import 'package:playlist_tracker/screens/listening/listening_chart.dart';
@@ -68,6 +70,12 @@ Future<void> _loadFonts() async {
     (petchFont, ['ChakraPetch-400', 'ChakraPetch-600']),
     (signFont, ['Bungee-400']),
     (shopHand, ['Caveat']),
+    (crawlFont, ['NewsCycle-400', 'NewsCycle-700']),
+    (techFont, ['Oxanium-600']),
+    (bookFont, ['Alegreya-400', 'Alegreya-500', 'Alegreya-400italic']),
+    (capsFont, ['AlegreyaSC-500', 'AlegreyaSC-700']),
+    (quillFont, ['Fondamento-400italic']),
+    (runeFont, ['NotoSansRunic-400']),
   ]) {
     final loader = FontLoader(family);
     for (final file in files) {
@@ -81,7 +89,7 @@ const _hours = [10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 19, 29, 28, 10, 33, 81, 68,
 const _days = [24, 48, 4, 32, 47, 1, 20, 12, 15, 41, 54, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
 /// The statistics' top in a layout at the phone's width: tiles, the number one, a list, the days and the hours
-Widget _page(Widget Function(Widget child) dress, Color peak, Color mid) {
+Widget _page(Widget Function(Widget child) dress, Color peak, Color mid, {bool crawl = false}) {
   final rows = [
     const Ranked('a', 'Glass Harbor', 'Velvet Static', 15, 45),
     const Ranked('b', 'Ember Lines', 'Northern Arcs', 14, 44),
@@ -92,6 +100,15 @@ Widget _page(Widget Function(Widget child) dress, Color peak, Color mid) {
       builder: (context) => ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (crawl) ...[
+            const UzayCrawl(
+              play: 'month:0',
+              episode: 'BÖLÜM XII',
+              title: 'SLOW ORBIT',
+              text: '378 kez çaldın ve 165 farklı şarkı yörüngene girdi. Kestrel Bay 41 çalmayla galaksinin en parlak yıldızı oldu. Slow Orbit 5 sıra tırmanıp bir numaraya yerleşti.',
+            ),
+            const SizedBox(height: 12),
+          ],
           Row(
             children: [
               Expanded(child: StatTile.count(label: 'Çalma', count: 378, format: (v) => '$v', note: '▼ %3  önceki aya göre')),
@@ -155,7 +172,7 @@ void main() {
     await _loadFonts();
   });
 
-  for (final (layout, brightness) in [for (final l in ['pixel', 'kaset', 'hifi', 'bilet', 'jukebox', 'fanzin', 'pano', 'tele', 'caz', 'synth', 'plak']) for (final b in Brightness.values) (l, b)]) {
+  for (final (layout, brightness) in [for (final l in ['pixel', 'kaset', 'hifi', 'bilet', 'jukebox', 'fanzin', 'pano', 'tele', 'caz', 'synth', 'plak', 'uzay', 'fantazi']) for (final b in Brightness.values) (l, b)]) {
     testWidgets('the $layout layout draws the statistics on a phone (${brightness.name})', (tester) async {
       SharedPreferences.setMockInitialValues({'LANGUAGE': 'tr'});
       final controller = AppController(Repository());
@@ -176,7 +193,14 @@ void main() {
       final jazz = CazColors.from(mood, brightness);
       final synth = SynthColors.from(mood, brightness);
       final shop = PlakColors.from(mood, brightness);
-      final page = layout == 'pixel'
+      final space = UzayColors.from(mood, brightness);
+      final book = FantaziColors.from(mood, brightness);
+      fantaziPlaces.value = const ['Aralık Denizi', 'Kestrel Bay Dağları', 'Velvet Static Ormanı', 'Northern Arcs Gölü', 'Juniper Lane Kıyısı'];
+      final page = layout == 'uzay'
+          ? _page((child) => UzayPage(colors: space, child: child), space.bracket, space.holo, crawl: true)
+          : layout == 'fantazi'
+          ? _page((child) => FantaziPage(colors: book, child: child), book.tint, book.seal2)
+          : layout == 'pixel'
           ? _page((child) => PixelPage(colors: pixel, child: child), pixel.peak, pixel.mid)
           : layout == 'synth'
           ? _page((child) => SynthPage(colors: synth, child: child), synth.neon, synth.neon2)

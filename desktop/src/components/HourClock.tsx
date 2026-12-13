@@ -14,6 +14,8 @@ import { TeleHours } from "../layouts/tele";
 import { JazzClock } from "../layouts/caz";
 import { SynthClock } from "../layouts/synth";
 import { VinylClock } from "../layouts/plak";
+import { RadarClock } from "../layouts/uzay";
+import { CompassRose } from "../layouts/fantazi";
 
 const SIZE = 260;
 const CENTER = SIZE / 2;
@@ -39,6 +41,8 @@ export default function HourClock({ buckets, empty }: { buckets: Bucket[]; empty
   if (layout === "pixel") return <PixelClock values={buckets.map((bucket) => bucket.value)} peakLabel={t("stats.clock.peak")} />;
   if (layout === "synth") return <SynthClock values={buckets.map((bucket) => bucket.value)} />;
   if (layout === "plak") return <VinylClock values={buckets.map((bucket) => bucket.value)} />;
+  if (layout === "uzay") return <RadarClock values={buckets.map((bucket) => bucket.value)} />;
+  if (layout === "fantazi") return <CompassRose values={buckets.map((bucket) => bucket.value)} />;
   if (layout === "tele") return <TeleHours values={buckets.map((bucket) => bucket.value)} peakLabel={t("stats.clock.peak")} />;
   if (layout === "caz") return <JazzClock values={buckets.map((bucket) => bucket.value)} peakLabel={t("stats.clock.peak")} />;
   if (layout === "pano") return <BoardHours values={buckets.map((bucket) => bucket.value)} peakLabel={t("stats.clock.peak")} />;

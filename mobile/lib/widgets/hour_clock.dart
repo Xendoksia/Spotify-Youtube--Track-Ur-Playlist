@@ -12,6 +12,8 @@ import '../layouts/jukebox.dart';
 import '../layouts/kaset.dart';
 import '../layouts/pano.dart';
 import '../layouts/plak.dart';
+import '../layouts/fantazi.dart';
+import '../layouts/uzay.dart';
 import '../layouts/pixel.dart';
 import '../layouts/synth.dart';
 import '../layouts/tele.dart';
@@ -102,6 +104,8 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
     final jazz = CazColors.of(context);
     final synth = SynthColors.of(context);
     final shop = PlakColors.of(context);
+    final space = UzayColors.of(context);
+    final book = FantaziColors.of(context);
     // The Board layout's hours are a grid of cells, a cell tapped shown under it
     if (PanoColors.of(context) != null) {
       return BoardHours(
@@ -140,7 +144,11 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                     Positioned.fill(
                       child: RepaintBoundary(
                         child: CustomPaint(
-                          painter: synth != null
+                          painter: space != null
+                              ? RadarPainter(hours: hours, shown: shown, s: space)
+                              : book != null
+                              ? CompassPainter(hours: hours, shown: shown, f: book)
+                              : synth != null
                               ? SynthClockPainter(hours: hours, shown: shown, s: synth)
                               : shop != null
                               ? VinylClockPainter(hours: hours, shown: shown, p: shop)
@@ -207,7 +215,11 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                           padding: pixel == null ? null : const EdgeInsets.symmetric(horizontal: 3),
                           child: Text(
                             hour.toString().padLeft(2, '0'),
-                            style: yama != null
+                            style: space != null
+                                ? tech(size: 11, color: space.muted)
+                                : book != null
+                                ? TextStyle(fontFamily: capsFont, fontSize: 12.5, color: book.ink, fontFeatures: const [FontFeature.liningFigures()])
+                                : yama != null
                                 ? varsity(context, size: 12, color: yama.muted)
                                 : zine != null
                                 ? TextStyle(fontFamily: markerFont, fontSize: 13, color: zine.muted)
@@ -218,7 +230,7 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                         ),
                       ),
                     // The Hi-Fi layout's knob sits in the middle, its hour on the display under it
-                    if (hifi == null && bilet == null && zine == null) Column(
+                    if (hifi == null && bilet == null && zine == null && book == null) Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         // The Jazz layout's hole holds only the hour, tall, as the desktop app's
@@ -234,17 +246,19 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                                 ? tallFont
                                 : synth != null
                                 ? wideFont
+                                : space != null
+                                ? techFont
                                 : shop != null
                                 ? signFont
                                 : null,
                             fontWeight: kaset != null || jukebox != null ? FontWeight.w400 : FontWeight.w600,
-                            color: jukebox != null || shop != null ? const Color(0xFF23262C) : text,
+                            color: jukebox != null || shop != null ? const Color(0xFF23262C) : space != null ? screenText : text,
                             fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                         Text(
                           _touched == null ? context.t('stats.clock.peak') : context.plays(hours[shown]),
-                          style: TextStyle(fontSize: jazz != null ? 7 : kaset != null || jukebox != null ? 9 : 11, color: jukebox != null ? const Color(0xFF3A3F47) : kaset?.pencil ?? palette.muted),
+                          style: TextStyle(fontSize: jazz != null ? 7 : kaset != null || jukebox != null ? 9 : 11, color: jukebox != null ? const Color(0xFF3A3F47) : space != null ? screenMuted : kaset?.pencil ?? palette.muted),
                         ),
                       ],
                     ),
@@ -268,6 +282,23 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
               'count': context.number(hours[shown]),
             }),
             style: TextStyle(fontFamily: markerFont, fontSize: 15, color: zine.ink),
+          ),
+        ],
+      );
+    }
+    // The High fantasy layout's busiest hour in the map's hand under its compass rose
+    if (book != null) {
+      return Column(
+        children: [
+          clock,
+          const SizedBox(height: 4),
+          Text(
+            context.t('layout.fantazi.note', {
+              'hour': '${shown.toString().padLeft(2, '0')}:00',
+              'count': context.number(hours[shown]),
+            }),
+            textAlign: TextAlign.center,
+            style: quill(size: 14.5, color: book.rubric),
           ),
         ],
       );

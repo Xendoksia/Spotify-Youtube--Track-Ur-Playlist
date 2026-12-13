@@ -7,6 +7,7 @@ import { HifiDisplay } from "../layouts/hifi";
 import { TicketStub } from "../layouts/bilet";
 import { CutWords, MarkerUnderline, seedOf } from "../layouts/fanzin";
 import { Flaps } from "../layouts/pano";
+import { ConsoleLights } from "../layouts/uzay";
 
 export interface TileData {
   name: string;
@@ -24,7 +25,7 @@ export default function Tile({ tile }: { tile: TileData }) {
   const { number, duration } = useTexts();
   const shown = useCountUp(tile.kind === "text" ? 0 : tile.value);
   const layout = usePageLayout();
-  const share = layout === "pixel" && tile.delta ? previousShare(tile.delta.text, tile.delta.kind) : null;
+  const share = (layout === "pixel" || layout === "uzay") && tile.delta ? previousShare(tile.delta.text, tile.delta.kind) : null;
   const value = tile.kind === "text" ? tile.text
     : tile.kind === "duration" ? (tile.value ? duration(shown) : tile.text) : number(shown);
   const body = (
@@ -47,7 +48,10 @@ export default function Tile({ tile }: { tile: TileData }) {
         </span>
       )}
       {layout === "fanzin" && <MarkerUnderline seed={seedOf(tile.name)} />}
-      {share !== null && <PixelMeter share={share} label={tile.delta?.text ?? ""} />}
+      {share !== null && (layout === "uzay"
+        // The Space opera layout's row of console lights
+        ? <ConsoleLights share={share} label={tile.delta?.text ?? ""} />
+        : <PixelMeter share={share} label={tile.delta?.text ?? ""} />)}
       {tile.delta !== undefined && (
         <span className={`tile-delta delta-${tile.delta?.kind ?? "none"}`}>{tile.delta?.text ?? " "}</span>
       )}
