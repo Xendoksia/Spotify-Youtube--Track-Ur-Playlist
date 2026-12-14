@@ -8,6 +8,7 @@ import '../l10n/strings.dart';
 import '../layouts/bilet.dart';
 import '../layouts/buyu.dart';
 import '../layouts/caz.dart';
+import '../layouts/cini.dart';
 import '../layouts/fantazi.dart';
 import '../layouts/fanzin.dart';
 import '../layouts/hifi.dart';
@@ -21,6 +22,7 @@ import '../layouts/pixel.dart';
 import '../layouts/siber.dart';
 import '../layouts/synth.dart';
 import '../layouts/tele.dart';
+import '../layouts/ukiyo.dart';
 import '../layouts/uzay.dart';
 import '../layouts/yama.dart';
 import '../theme/palette.dart';
@@ -53,6 +55,8 @@ class SectionCard extends StatelessWidget {
     if (TeleColors.of(context) != null) return TeleSection(title: title, trailing: trailing, child: child);
     if (KartColors.of(context) != null) return KartSection(title: title, trailing: trailing, child: child);
     if (SiberColors.of(context) != null) return SiberSection(title: title, trailing: trailing, child: child);
+    if (CiniColors.of(context) != null) return CiniSection(title: title, trailing: trailing, child: child);
+    if (UkiyoColors.of(context) != null) return UkiyoSection(title: title, trailing: trailing, child: child);
     if (BuyuColors.of(context) != null) return BuyuSection(title: title, trailing: trailing, child: child);
     if (MangaColors.of(context) != null) return MangaSection(title: title, trailing: trailing, child: child);
     if (UzayColors.of(context) != null) return UzaySection(title: title, trailing: trailing, child: child);
@@ -97,13 +101,17 @@ class StatTile extends StatelessWidget {
   /// The value per day (or month) of the period, drawn as a line under it
   final List<TrendPoint>? trend;
 
-  const StatTile({super.key, required this.label, required this.value, this.note, this.place = 0})
+  const StatTile({super.key, required this.label, required this.value, this.note, this.place = 0, this.name = ''})
     : count = null,
       format = null,
       trend = null;
 
   /// The tile's place in its row of tiles, which some layouts color by (the Jazz layout's blocks)
   final int place;
+
+  /// What the tile counts (plays, time, tracks, artists, first, last), which the Woodblock print layout writes in
+  /// Japanese
+  final String name;
 
   const StatTile.count({
     super.key,
@@ -113,6 +121,7 @@ class StatTile extends StatelessWidget {
     this.note,
     this.trend,
     this.place = 0,
+    this.name = '',
   }) : value = '';
 
   @override
@@ -132,6 +141,8 @@ class StatTile extends StatelessWidget {
     if (TeleColors.of(context) case final tt?) return _tele(context, tt);
     if (KartColors.of(context) case final table?) return _kart(context, table);
     if (SiberColors.of(context) case final city?) return _siber(context, city);
+    if (CiniColors.of(context) case final tiles?) return _cini(context, tiles);
+    if (UkiyoColors.of(context) case final print?) return _ukiyo(context, print);
     if (BuyuColors.of(context) case final hall?) return _buyu(context, hall);
     if (MangaColors.of(context) case final page?) return _manga(context, page);
     if (UzayColors.of(context) case final space?) return _uzay(context, space);
@@ -191,6 +202,48 @@ class StatTile extends StatelessWidget {
 }
 
 extension on StatTile {
+  /// The Tiles and marbling layout's tile: a glazed tile, its label in small capitals over the number in kufi letters
+  Widget _cini(BuildContext context, CiniColors k) => GlazedTile(
+    child: Column(
+      children: [
+        Text(label.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+            style: TextStyle(fontFamily: amiriFont, fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: k.cobalt)),
+        const SizedBox(height: 2),
+        _counted((text) => FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1, softWrap: false, style: kufi(size: 27, color: k.ink)))),
+        if (note != null)
+          Text(note!, maxLines: 2, textAlign: TextAlign.center, style: TextStyle(fontFamily: amiriFont, fontSize: 12.5, color: k.muted, height: 1.2)),
+      ],
+    ),
+  );
+
+  /// The Woodblock print layout's tile: a shoji screen, its word in Japanese on a vermilion slip in the corner
+  Widget _ukiyo(BuildContext context, UkiyoColors u) => ShojiFrame(
+    padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: sawarabiFont, fontSize: 13, color: u.muted)),
+              const SizedBox(height: 2),
+              _counted(
+                (text) => FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(text, maxLines: 1, softWrap: false, style: hina(size: 28, color: u.sumi)),
+                ),
+              ),
+              if (note != null) Text(note!, maxLines: 2, style: TextStyle(fontFamily: sawarabiFont, fontSize: 12, color: u.muted, height: 1.2)),
+            ],
+          ),
+        ),
+        if (kanji[name] case final word?) ...[const SizedBox(width: 6), KanjiSlip(text: word)],
+      ],
+    ),
+  );
+
   Widget _counted(Widget Function(String text) shown) => count == null
       ? shown(value)
       : TweenAnimationBuilder<double>(
@@ -721,6 +774,8 @@ class ShareBar extends StatelessWidget {
     if (TeleColors.of(context) != null) return BlockBar(share: share, color: nearestTeletext(colors?.$1 ?? color));
     if (UzayColors.of(context) != null) return BladeBar(share: share, colors: colors ?? (color, color));
     if (SiberColors.of(context) case final city?) return DataBar(share: share, colors: colors ?? (color, city.neonB));
+    if (CiniColors.of(context) != null) return TileStrip(share: share, color: colors?.$1 ?? color);
+    if (UkiyoColors.of(context) != null) return KasuriBar(share: share, colors: colors ?? (color, color));
     if (BuyuColors.of(context) case final hall?) return ScoreTube(share: share, colors: colors ?? (color, hall.gold));
     if (MangaColors.of(context) != null) return ToneBar(share: share, color: colors?.$1 ?? color);
     if (FantaziColors.of(context) != null) return PennantBar(share: share, colors: colors ?? (color, color));
@@ -899,6 +954,10 @@ class RankedList extends StatelessWidget {
                     Text('${index + firstRank}', style: glitch(size: 14, color: city.neonA))
                   else if (BuyuColors.of(context) case final hall?)
                     Text('${index + firstRank}', style: gothic(size: 17, color: hall.gold))
+                  else if (CiniColors.of(context) != null)
+                    RankLozenge(rank: index + firstRank)
+                  else if (UkiyoColors.of(context) case final print?)
+                    Text('${index + firstRank}', style: hina(size: 18, color: print.shu))
                   else if (MangaColors.of(context) != null)
                     RankDisc(rank: index + firstRank)
                   else if (FantaziColors.of(context) case final book?)
@@ -997,6 +1056,10 @@ class RankedList extends StatelessWidget {
                   Text(context.number(row.plays), style: glitch(size: 15, color: city.text))
                 else if (MangaColors.of(context) case final page?)
                   Text(context.number(row.plays), style: heavy(size: 14, color: page.ink))
+                else if (CiniColors.of(context) case final tiles?)
+                  Text(context.number(row.plays), style: kufi(size: 15, color: tiles.ink))
+                else if (UkiyoColors.of(context) case final print?)
+                  Text(context.number(row.plays), style: hina(size: 16, color: print.sumi))
                 else if (TeleColors.of(context) != null)
                   Text(context.plays(row.plays), style: tele(color: teleGreen))
                 else if (CazColors.of(context) != null)
@@ -1286,6 +1349,63 @@ class HeroCard extends StatelessWidget {
       ),
     );
   }
+
+  /// The number one in the Tiles and marbling layout: the song in a pointed window arch, the artist in a shemse
+  Widget _cini(BuildContext context, CiniColors k) => InkWell(
+        onTap: onTap,
+        child: CiniFrame(
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+          child: Row(
+            children: [
+              round ? Shemse(image: image) : ArchWindow(image: image),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(caption.toUpperCase(), style: TextStyle(fontFamily: amiriFont, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.9, color: k.turq)),
+                    const SizedBox(height: 2),
+                    Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: kufi(size: 20, color: k.ink)),
+                    if (subtitle.isNotEmpty)
+                      Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: amiriFont, fontSize: 15, color: k.ink)),
+                    Text(detail, style: TextStyle(fontFamily: amiriFont, fontSize: 13.5, color: k.muted)),
+                    ?_moved(context, k.muted),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  /// The number one in the Woodblock print layout: the song a print with a cherry sprig and the seal 一番, the
+  /// artist on an open fan
+  Widget _ukiyo(BuildContext context, UkiyoColors u) => InkWell(
+        onTap: onTap,
+        child: ShojiFrame(
+          padding: EdgeInsets.fromLTRB(round ? 12 : 26, 24, 16, 20),
+          child: Row(
+            children: [
+              round ? Fan(image: image) : Print(image: image),
+              SizedBox(width: round ? 14 : 22),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(caption, style: TextStyle(fontFamily: sawarabiFont, fontSize: 12.5, letterSpacing: 0.6, color: u.shu)),
+                    const SizedBox(height: 2),
+                    Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: hina(size: 21, color: u.sumi)),
+                    if (subtitle.isNotEmpty)
+                      Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: sawarabiFont, fontSize: 14.5, color: u.sumi)),
+                    Text(detail, style: TextStyle(fontFamily: sawarabiFont, fontSize: 13, color: u.muted)),
+                    ?_moved(context, u.muted),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
 
   /// The number one in the Wizard school layout: the song a portrait in a gilt frame, the artist on a newspaper's
   /// front page
@@ -2033,6 +2153,8 @@ class HeroCard extends StatelessWidget {
     if (TeleColors.of(context) != null) return _tele(context);
     if (KartColors.of(context) case final table?) return _kart(context, table);
     if (SiberColors.of(context) case final city?) return _siber(context, city);
+    if (CiniColors.of(context) case final tiles?) return _cini(context, tiles);
+    if (UkiyoColors.of(context) case final print?) return _ukiyo(context, print);
     if (BuyuColors.of(context) case final hall?) return _buyu(context, hall);
     if (MangaColors.of(context) case final page?) return _manga(context, page);
     if (UzayColors.of(context) case final space?) return _uzay(context, space);

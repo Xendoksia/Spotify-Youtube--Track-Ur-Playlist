@@ -9,6 +9,7 @@ import { CutWords, MarkerUnderline, seedOf } from "../layouts/fanzin";
 import { Flaps } from "../layouts/pano";
 import { ConsoleLights } from "../layouts/uzay";
 import { hexOf } from "../layouts/siber";
+import { KANJI } from "../layouts/ukiyo";
 
 export interface TileData {
   name: string;
@@ -31,6 +32,8 @@ export default function Tile({ tile }: { tile: TileData }) {
     : tile.kind === "duration" ? (tile.value ? duration(shown) : tile.text) : number(shown);
   const body = (
     <>
+      {/* The Woodblock print layout's word for the tile in Japanese on a vermilion slip */}
+      {layout === "ukiyo" && KANJI[tile.name] && <span className="uk-kanji" aria-hidden>{KANJI[tile.name]}</span>}
       <span className="tile-label">{layout === "fanzin" ? <CutWords text={tile.label} /> : tile.label}</span>
       {layout === "tele" ? (
         // The Teletext layout's numbers in double height

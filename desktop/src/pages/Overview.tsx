@@ -28,6 +28,8 @@ import { MapGround } from "../layouts/fantazi";
 import { CityGround } from "../layouts/siber";
 import { HallGround } from "../layouts/buyu";
 import { LinesGround } from "../layouts/manga";
+import { EbruGround } from "../layouts/cini";
+import { PrintGround } from "../layouts/ukiyo";
 import { usePageLayout } from "../layouts";
 import {
   Collage, Discoveries, Diversity, Genres, GenresData, GenreShift, Milestones, MusicAge, SectionsData, Streak, YearAgo,
@@ -169,6 +171,9 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
       {/* The Wizard school layout's starry ceiling, the Manga layout's focus lines (buyu.css, manga.css) */}
       {layout === "buyu" && <div className="bu-ground" aria-hidden><HallGround /></div>}
       {layout === "manga" && <div className="mg-ground" aria-hidden><LinesGround /></div>}
+      {/* The Tiles and marbling layout's ebru, the Woodblock print layout's sky, mountain and cherry branches */}
+      {layout === "cini" && <div className="ci-ground" aria-hidden><EbruGround mood={mood ? `${mood.hue} ${mood.chroma}` : ""} /></div>}
+      {layout === "ukiyo" && <div className="uk-ground" aria-hidden><PrintGround mood={mood ? `${mood.hue} ${mood.chroma}` : ""} /></div>}
       <header className="toolbar" ref={toolbar}>
         {/* The record again, shown in the stuck toolbar where the page's own is under it */}
         <div className="backdrop-clip" aria-hidden>

@@ -10,6 +10,7 @@ import '../state/app_controller.dart';
 import 'bilet.dart';
 import 'buyu.dart';
 import 'caz.dart';
+import 'cini.dart';
 import 'fantazi.dart';
 import 'kart.dart';
 import 'fanzin.dart';
@@ -24,6 +25,7 @@ import 'pixel.dart';
 import 'siber.dart';
 import 'synth.dart';
 import 'tele.dart';
+import 'ukiyo.dart';
 import 'uzay.dart';
 import 'yama.dart';
 
@@ -63,6 +65,26 @@ class LayoutWash extends StatelessWidget {
         builder: (context, mood, child) {
           final colors = UzayColors.from(mood, brightness);
           return MoodColor(color: colors.bracket, child: UzayPage(colors: colors, child: child!));
+        },
+      );
+    }
+    if (layout == 'cini') {
+      return ValueListenableBuilder<Mood?>(
+        valueListenable: mood,
+        child: RepaintBoundary(child: page),
+        builder: (context, mood, child) {
+          final colors = CiniColors.from(mood, brightness);
+          return MoodColor(color: colors.mood, child: CiniPage(colors: colors, child: child!));
+        },
+      );
+    }
+    if (layout == 'ukiyo') {
+      return ValueListenableBuilder<Mood?>(
+        valueListenable: mood,
+        child: RepaintBoundary(child: page),
+        builder: (context, mood, child) {
+          final colors = UkiyoColors.from(mood, brightness);
+          return MoodColor(color: colors.wave, child: UkiyoPage(colors: colors, child: child!));
         },
       );
     }

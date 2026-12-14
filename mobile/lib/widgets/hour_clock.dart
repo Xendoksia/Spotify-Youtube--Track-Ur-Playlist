@@ -17,6 +17,8 @@ import '../layouts/uzay.dart';
 import '../layouts/kart.dart';
 import '../layouts/siber.dart';
 import '../layouts/buyu.dart';
+import '../layouts/cini.dart';
+import '../layouts/ukiyo.dart';
 import '../layouts/manga.dart';
 import '../layouts/pixel.dart';
 import '../layouts/synth.dart';
@@ -113,6 +115,8 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
     final table = KartColors.of(context);
     final city = SiberColors.of(context);
     final hall = BuyuColors.of(context);
+    final tiles = CiniColors.of(context);
+    final print = UkiyoColors.of(context);
     final page = MangaColors.of(context);
     // The Board layout's hours are a grid of cells, a cell tapped shown under it
     if (PanoColors.of(context) != null) {
@@ -152,7 +156,11 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                     Positioned.fill(
                       child: RepaintBoundary(
                         child: CustomPaint(
-                          painter: hall != null
+                          painter: tiles != null
+                              ? ShemseClockPainter(hours: hours, shown: shown, k: tiles)
+                              : print != null
+                              ? JanomePainter(hours: hours, shown: shown, u: print)
+                              : hall != null
                               ? AstroPainter(hours: hours, shown: shown, b: hall)
                               : page != null
                               ? SpeedPainter(hours: hours, shown: shown, m: page)
@@ -237,6 +245,10 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                                 ? TextStyle(fontFamily: dataFont, fontSize: 11.5, fontWeight: FontWeight.w700, color: city.muted)
                                 : hall != null
                                 ? gothic(size: 15, color: hall.gold)
+                                : tiles != null
+                                ? kufi(size: 12, color: tiles.muted)
+                                : print != null
+                                ? hina(size: 13, color: print.muted)
                                 : page != null
                                 ? TextStyle(fontFamily: roundFont, fontSize: 12, fontWeight: FontWeight.w700, color: page.ink)
                                 : book != null
@@ -259,7 +271,7 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                         Text(
                           jazz != null ? shown.toString().padLeft(2, '0') : '${shown.toString().padLeft(2, '0')}:00',
                           style: TextStyle(
-                            fontSize: jazz != null ? 30 : jukebox != null ? 15 : page != null ? 16 : kaset != null || city != null ? 19 : 22,
+                            fontSize: jazz != null ? 30 : jukebox != null ? 15 : page != null ? 16 : kaset != null || city != null || tiles != null || print != null ? 19 : 22,
                             fontFamily: jukebox != null
                                 ? heavyFont
                                 : yama != null
@@ -276,17 +288,22 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                                 ? tubeFont
                                 : page != null
                                 ? inkFont
+                                : tiles != null
+                                ? kufiFont
+                                : print != null
+                                ? hinaFont
                                 : shop != null
                                 ? signFont
                                 : null,
-                            fontWeight: kaset != null || jukebox != null || city != null || page != null ? FontWeight.w400 : FontWeight.w600,
+                            fontWeight: kaset != null || jukebox != null || city != null || page != null || print != null ? FontWeight.w400 : FontWeight.w600,
+                            fontVariations: tiles != null ? const [FontVariation('wght', 600)] : null,
                             color: jukebox != null || shop != null ? const Color(0xFF23262C) : space != null ? screenText : text,
                             fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                         Text(
                           _touched == null ? context.t('stats.clock.peak') : context.plays(hours[shown]),
-                          style: TextStyle(fontSize: jazz != null ? 7 : kaset != null || jukebox != null || page != null ? 9 : 11, color: jukebox != null ? const Color(0xFF3A3F47) : space != null ? screenMuted : city?.neonB ?? kaset?.pencil ?? palette.muted),
+                          style: TextStyle(fontSize: jazz != null ? 7 : kaset != null || jukebox != null || page != null || print != null ? 9 : 11, color: jukebox != null ? const Color(0xFF3A3F47) : space != null ? screenMuted : city?.neonB ?? tiles?.cobalt ?? print?.shu ?? kaset?.pencil ?? palette.muted),
                         ),
                       ],
                     ),

@@ -1,0 +1,447 @@
+/* The Woodblock print layout (canvas "çini ve baskı", Ahşap baskı): an Edo woodblock print and a street. By day a
+ * print on paper, at night the same street under the moon. The month hangs on a shop's split curtain (noren) with a
+ * crest of waves, panels are shoji screens in dark wooden frames, tiles carry their word in Japanese on a vermilion
+ * slip, bars are dyed as kasuri. Its sky, print, fan, waves and umbrella are in ukiyo.tsx. */
+
+@font-face {
+  font-family: "Hina Mincho";
+  src: url("../fonts/HinaMincho-400.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Sawarabi Mincho";
+  src: url("../fonts/SawarabiMincho-400.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+[data-layout="ukiyo"] :is(.stats-page, .layout-page) {
+  --washi: #f3ead6;
+  --washi-2: #fbf6ea;
+  --sumi: #1f1a17;
+  --ai: #24406b;
+  --shu: #c8432b;
+  --ochre: #c79a3e;
+  --wood: #6b4a2b;
+  --sakura: #f4a3bb;
+  --lattice: rgb(107 74 43 / 0.13);
+  --uk-dark: 0;
+  --uk-mood: oklch(0.6 calc(var(--mood-c, 0.08) + 0.03) var(--mood-h, 230));
+  --uk-wave: oklch(0.5 calc(var(--mood-c, 0.08) + 0.04) var(--mood-h, 230));
+  --mood-l: 0.5;
+  --text: var(--sumi);
+  --muted: #6b6257;
+  --surface: var(--washi-2);
+  --raised: var(--washi-2);
+  --border: var(--wood);
+  --bg: #efe5cf;
+  --grid: rgb(36 64 107 / 0.14);
+  --hover: rgb(36 64 107 / 0.06);
+  --series-other: rgb(36 64 107 / 0.22);
+  --added: #3c7a4a;
+  --removed: #b9381f;
+  --chart: var(--uk-wave);
+  --chart-hover: var(--uk-wave);
+  --shadow: 0 6px 14px rgb(60 40 20 / 0.12);
+  --wash-corner: #efe5cf;
+  font-family: "Sawarabi Mincho", serif;
+  background-image: linear-gradient(#ebe0c6, #efe5cf 600px);
+  background-size: auto;
+  background-repeat: no-repeat;
+  background-color: #efe5cf;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-layout="ukiyo"] :is(.stats-page, .layout-page) {
+    --washi: #1b2537;
+    --washi-2: #222e43;
+    --sumi: #f1e8d4;
+    --ai: #8fb0d8;
+    --shu: #e8705a;
+    --ochre: #d9ae55;
+    --wood: #8a6440;
+    --sakura: #e59ab0;
+    --lattice: rgb(241 232 212 / 0.07);
+    --uk-dark: 1;
+    --uk-mood: oklch(0.62 calc(var(--mood-c, 0.08) + 0.03) var(--mood-h, 230));
+    --uk-wave: oklch(0.7 calc(var(--mood-c, 0.08) + 0.04) var(--mood-h, 230));
+    --mood-l: 0.7;
+    --muted: #aeb4bd;
+    --bg: #111826;
+    --grid: rgb(143 176 216 / 0.18);
+    --hover: rgb(143 176 216 / 0.08);
+    --series-other: rgb(143 176 216 / 0.25);
+    --added: #86d29a;
+    --removed: #f08a72;
+    --shadow: 0 10px 22px rgb(0 0 0 / 0.4);
+    --wash-corner: #111826;
+    background-image: linear-gradient(#0e1523, #111826 600px);
+    background-color: #111826;
+  }
+}
+
+:root[data-theme="dark"][data-layout="ukiyo"] :is(.stats-page, .layout-page) {
+  --washi: #1b2537;
+  --washi-2: #222e43;
+  --sumi: #f1e8d4;
+  --ai: #8fb0d8;
+  --shu: #e8705a;
+  --ochre: #d9ae55;
+  --wood: #8a6440;
+  --sakura: #e59ab0;
+  --lattice: rgb(241 232 212 / 0.07);
+  --uk-dark: 1;
+  --uk-mood: oklch(0.62 calc(var(--mood-c, 0.08) + 0.03) var(--mood-h, 230));
+  --uk-wave: oklch(0.7 calc(var(--mood-c, 0.08) + 0.04) var(--mood-h, 230));
+  --mood-l: 0.7;
+  --muted: #aeb4bd;
+  --bg: #111826;
+  --grid: rgb(143 176 216 / 0.18);
+  --hover: rgb(143 176 216 / 0.08);
+  --series-other: rgb(143 176 216 / 0.25);
+  --added: #86d29a;
+  --removed: #f08a72;
+  --shadow: 0 10px 22px rgb(0 0 0 / 0.4);
+  --wash-corner: #111826;
+  background-image: linear-gradient(#0e1523, #111826 600px);
+  background-color: #111826;
+}
+
+[data-layout="ukiyo"] :is(.stats-page, .layout-page) .toolbar.stuck {
+  background-image: none;
+  background-color: var(--bg);
+}
+
+[data-layout="ukiyo"] :is(.stats-page, .layout-page) :is(.backdrop-clip, .backdrop-vinyl, .hero-backdrop) {
+  display: none !important;
+}
+
+/* The print behind the page's top (ukiyo.tsx PrintGround) */
+.uk-ground {
+  display: none;
+}
+
+[data-layout="ukiyo"] .stats-page > .uk-ground {
+  display: block;
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 0;
+  height: 320px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+[data-layout="ukiyo"] .stats-page > :not(.uk-ground) {
+  position: relative;
+  z-index: 1;
+}
+
+[data-layout="ukiyo"] .stats-page > .toolbar {
+  position: sticky;
+  z-index: 2;
+}
+
+[data-layout="ukiyo"] .stats-page > .toolbar:not(.stuck) {
+  background: none;
+}
+
+.uk-sky {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The month on a shop's split curtain (noren) hung from a wooden rod, a crest of three waves in a ring on it */
+[data-layout="ukiyo"] .stats-page .period-title {
+  position: relative;
+  padding: 9px 20px 15px 46px;
+  color: #f6efdf;
+  font: 400 23px "Hina Mincho", serif;
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='10.5' fill='none' stroke='%23f6efdf' stroke-width='1.6'/><path d='M5 14.5c1.5-2.2 3.5-2.2 5 0s3.5 2.2 5 0 3.5-2.2 4.5 0M5.5 10c1.4-2 3.2-2 4.6 0s3.2 2 4.6 0 3.2-2 4 0' fill='none' stroke='%23f6efdf' stroke-width='1.4' stroke-linecap='round'/></svg>") 16px 9px / 22px 22px no-repeat,
+    linear-gradient(#24406b, #24406b) top / 100% 46% no-repeat,
+    linear-gradient(90deg, #24406b 0 32.6%, transparent 32.6% 33.6%, #24406b 33.6% 66.4%, transparent 66.4% 67.4%, #24406b 67.4%) bottom / 100% 54% no-repeat;
+}
+
+[data-layout="ukiyo"] .stats-page .period-title::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  right: -8px;
+  top: -5px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--wood);
+}
+
+[data-layout="ukiyo"] .layout-page .period-title {
+  font: 400 24px "Hina Mincho", serif;
+}
+
+[data-layout="ukiyo"] :is(.stats-page, .layout-page) .segmented {
+  gap: 2px;
+  padding: 0;
+  background: none;
+}
+
+[data-layout="ukiyo"] :is(.stats-page, .layout-page) .segmented button {
+  padding: 4px 9px;
+  border-radius: 0;
+  color: var(--muted);
+  font: 400 14px "Sawarabi Mincho", serif;
+}
+
+[data-layout="ukiyo"] :is(.stats-page, .layout-page) .segmented button.selected {
+  background: var(--shu);
+  color: #fbf6ea;
+}
+
+[data-layout="ukiyo"] :is(.stats-page, .layout-page) :is(.toolbar .icon-button, .detail-toolbar .icon-button) {
+  color: var(--sumi);
+}
+
+/* Panels as shoji screens: a dark wooden frame, paper inside, the faint lattice of its slats */
+[data-layout="ukiyo"] :is(.stats-page, .layout-page) :is(.tile, .card, .hero) {
+  position: relative;
+  border: 3px solid var(--wood);
+  border-radius: 0;
+  background:
+    linear-gradient(90deg, var(--lattice) 1.5px, transparent 1.5px) -1px 0 / 25% 100%,
+    linear-gradient(var(--lattice) 1.5px, transparent 1.5px) 0 -1px / 100% 54px,
+    var(--washi-2);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wood) 40%, transparent), var(--shadow);
+}
+
+/* A tile's word in Japanese on a vermilion slip (ukiyo.tsx KANJI) */
+.uk-kanji {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  padding: 4px 2px;
+  border-radius: 1px;
+  background: var(--shu);
+  color: #fbf6ea;
+  font: 400 12px/1.05 "Hina Mincho", serif;
+  letter-spacing: 1px;
+  writing-mode: vertical-rl;
+}
+
+[data-layout="ukiyo"] :is(.stats-page, .layout-page) .tile {
+  padding-right: 36px;
+}
+
+[data-layout="ukiyo"] :is(.stats-page, .layout-page) .tile-label {
+  color: var(--muted);
+  font: 400 13px "Sawarabi Mincho", serif;
+}
+
+[data-layout="ukiyo"] :is(.stats-page, .layout-page) .tile-value {
+  font: 400 30px "Hina Mincho", serif;
+}
+
+[data-layout="ukiyo"] :is(.stats-page, .layout-page) .card-title {
+  font: 400 18px "Hina Mincho", serif;
+}
+
+[data-layout="ukiyo"] :is(.stats-page, .layout-page) .card-title .icon {
+  color: var(--shu);
+}
+
+/* The number ones: the song a print with a cherry sprig and its seal, the artist on an open fan */
+[data-layout="ukiyo"] :is(.stats-page, .layout-page) .hero.ukiyo-hero {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 18px 20px;
+}
+
+.ukiyo-hero .hero-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ukiyo-hero .hero-caption {
+  color: var(--shu);
+  font: 400 12.5px "Sawarabi Mincho", serif;
+  letter-spacing: 0.06em;
+}
+
+.ukiyo-hero .hero-title {
+  font: 400 22px/1.2 "Hina Mincho", serif;
+}
+
+.uk-print {
+  position: relative;
+  flex: none;
+  padding: 7px 7px 16px;
+  border: 1px solid var(--wood);
+  background: var(--washi);
+  box-shadow: 3px 2px 0 color-mix(in srgb, var(--ai) 30%, transparent);
+}
+
+.uk-print .hero-picture {
+  display: block;
+  width: 80px;
+  height: 80px;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.uk-seal {
+  position: absolute;
+  right: -10px;
+  bottom: -8px;
+  padding: 4px 3px;
+  border-radius: 2px;
+  background: var(--shu);
+  color: #fbf6ea;
+  font: 400 14px/1.05 "Hina Mincho", serif;
+  writing-mode: vertical-rl;
+  transform: rotate(-5deg);
+  box-shadow: inset 0 0 0 2px rgb(251 246 234 / 0.3);
+}
+
+.uk-sprig {
+  position: absolute;
+  left: -26px;
+  top: -24px;
+  z-index: 1;
+  width: 80px;
+  height: 60px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.uk-sprig .br { fill: none; stroke: #4a2f1e; stroke-width: 2.6; stroke-linecap: round; }
+.uk-sprig .fl { fill: var(--sakura); stroke: #fff; stroke-width: 0.9; }
+.uk-sprig .fl.b { fill: #fde4ec; }
+.uk-sprig .ey { fill: #d9708c; }
+.uk-sprig .bud { fill: var(--shu); }
+
+.uk-fan {
+  position: relative;
+  flex: none;
+  width: 132px;
+  height: 90px;
+}
+
+.uk-fan > span {
+  position: absolute;
+  inset: 0;
+}
+
+.uk-fan .hero-picture {
+  position: absolute;
+  left: -12px;
+  top: 6px;
+  width: 156px;
+  height: 78px;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.uk-fan svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.uk-fan .edge { fill: none; stroke: var(--sumi); stroke-width: 1.5; stroke-linejoin: round; }
+.uk-fan .fold { stroke: #fbf6ea; stroke-width: 1; opacity: 0.45; }
+.uk-fan .guard { stroke: var(--wood); stroke-width: 3.5; stroke-linecap: round; }
+.uk-fan .pin { fill: var(--shu); }
+
+/* The rows: ranks in vermilion, the bars dyed as kasuri with the white marks of the resist */
+[data-layout="ukiyo"] :is(.stats-page, .layout-page) .rank {
+  color: var(--shu);
+  font: 400 18px "Hina Mincho", serif;
+}
+
+[data-layout="ukiyo"] :is(.stats-page, .layout-page) .bar-picture {
+  border-radius: 0;
+  box-shadow: 0 0 0 1.5px var(--wood);
+}
+
+[data-layout="ukiyo"] :is(.stats-page, .layout-page) .bar-picture.round {
+  border-radius: 50%;
+}
+
+[data-layout="ukiyo"] :is(.stats-page, .layout-page) .bar-track {
+  height: 8px;
+  border-radius: 0;
+  background: var(--grid);
+}
+
+[data-layout="ukiyo"] :is(.stats-page, .layout-page) :is(.bar-fill, .bar-row:hover .bar-fill, .bar-fill.colored) {
+  height: 8px;
+  border-radius: 0;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 7px, rgb(255 255 255 / 0.62) 7px 10px, transparent 10px 13px) center / 100% 3px no-repeat,
+    linear-gradient(90deg, var(--curve-2, var(--uk-wave)), var(--curve-1, var(--uk-wave)));
+}
+
+[data-layout="ukiyo"] :is(.stats-page, .layout-page) .bar-value {
+  font: 400 16px "Hina Mincho", serif;
+}
+
+[data-layout="ukiyo"] :is(.stats-page, .layout-page) .list-more {
+  color: var(--shu);
+}
+
+/* Columns elsewhere (the detail pages): indigo cloth with kasuri marks */
+[data-layout="ukiyo"] :is(.stats-page, .layout-page) :is(.column-fill, .column:hover .column-fill) {
+  border-radius: 0;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 7px, rgb(255 255 255 / 0.5) 7px 10px, transparent 10px 13px) center / 3px 100% no-repeat,
+    var(--uk-wave);
+}
+
+/* The days as waves (ukiyo.tsx Waves) */
+.uk-waves-box {
+  width: 100%;
+}
+
+.uk-waves {
+  display: block;
+  overflow: visible;
+}
+
+.uk-waves .mountain { fill: color-mix(in srgb, var(--ai) 22%, transparent); }
+.uk-waves .snow { fill: var(--washi-2); }
+.uk-waves .wave { fill: var(--ai); stroke: var(--sumi); stroke-width: 0.8; }
+.uk-waves .wave.pk { fill: var(--uk-wave); }
+.uk-waves .foam { fill: none; stroke: #fbf6ea; stroke-width: 1.3; stroke-linecap: round; opacity: 0.8; }
+.uk-waves .claw { fill: #fbf6ea; stroke: var(--sumi); stroke-width: 0.5; }
+.uk-waves .rip { fill: none; stroke: var(--ai); stroke-width: 1.2; opacity: 0.6; }
+.uk-waves .sea { fill: var(--washi); stroke: var(--ai); stroke-width: 0.9; }
+.uk-waves .tag { font: 400 13px "Hina Mincho", serif; fill: var(--shu); }
+.uk-waves .day { font: 400 11px "Sawarabi Mincho", serif; fill: var(--muted); text-anchor: middle; }
+
+/* The hours as a janome umbrella (ukiyo.tsx Janome) */
+.uk-kasa {
+  display: block;
+  width: 100%;
+  max-width: 262px;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.uk-kasa .canopy { fill: color-mix(in srgb, var(--shu) 16%, var(--washi-2)); stroke: var(--sumi); stroke-width: 1.6; }
+.uk-kasa .pn.a { fill: var(--ai); }
+.uk-kasa .pn.b { fill: var(--ochre); }
+.uk-kasa .pn.pk { fill: var(--shu); }
+.uk-kasa .janome { fill: none; stroke: #fbf6ea; stroke-width: 5; opacity: 0.82; }
+.uk-kasa .rib { stroke: var(--wood); stroke-width: 0.8; opacity: 0.85; }
+.uk-kasa .tip { fill: var(--wood); }
+.uk-kasa .hub { fill: var(--washi-2); stroke: var(--wood); stroke-width: 2.4; }
+.uk-kasa .c1 { font: 400 19px "Hina Mincho", serif; fill: var(--sumi); text-anchor: middle; }
+.uk-kasa .c2 { font: 400 9px "Sawarabi Mincho", serif; fill: var(--shu); text-anchor: middle; }
+.uk-kasa .mk { font: 400 13px "Hina Mincho", serif; fill: var(--muted); text-anchor: middle; dominant-baseline: middle; }
+
+[data-layout="ukiyo"] .sidebar .label {
+  font-family: "Hina Mincho", serif;
+  font-size: 13.5px;
+}

@@ -18,6 +18,8 @@ import '../../layouts/uzay.dart';
 import '../../layouts/kart.dart';
 import '../../layouts/siber.dart';
 import '../../layouts/buyu.dart';
+import '../../layouts/cini.dart';
+import '../../layouts/ukiyo.dart';
 import '../../layouts/manga.dart';
 import '../../layouts/pixel.dart';
 import '../../layouts/synth.dart';
@@ -168,6 +170,21 @@ class ListeningChart extends StatelessWidget {
     // The High fantasy layout's days are a mountain range, without the previous period
     if (book != null) {
       return MountainRange(
+        values: [for (final bucket in buckets) _value(bucket)],
+        labels: [for (final (index, bucket) in buckets.indexed) _labelled(index) ? _label(context, bucket.start) : null],
+        peakLabel: (index, value) => '${_label(context, buckets[index].start)} · ${context.number(value)}',
+      );
+    }
+    // The Tiles and marbling layout's days are a wall of tiles, the Woodblock print layout's waves
+    if (CiniColors.of(context) != null) {
+      return TileWall(
+        values: [for (final bucket in buckets) _value(bucket)],
+        labels: [for (final (index, bucket) in buckets.indexed) _labelled(index) ? _label(context, bucket.start) : null],
+        peakLabel: (index, value) => '${_label(context, buckets[index].start)} · ${context.number(value)}',
+      );
+    }
+    if (UkiyoColors.of(context) != null) {
+      return Waves(
         values: [for (final bucket in buckets) _value(bucket)],
         labels: [for (final (index, bucket) in buckets.indexed) _labelled(index) ? _label(context, bucket.start) : null],
         peakLabel: (index, value) => '${_label(context, buckets[index].start)} · ${context.number(value)}',

@@ -25,6 +25,8 @@ import 'package:playlist_tracker/layouts/kart.dart';
 import 'package:playlist_tracker/layouts/siber.dart';
 import 'package:playlist_tracker/layouts/buyu.dart';
 import 'package:playlist_tracker/layouts/manga.dart';
+import 'package:playlist_tracker/layouts/cini.dart';
+import 'package:playlist_tracker/layouts/ukiyo.dart';
 import 'package:playlist_tracker/layouts/uzay.dart';
 import 'package:playlist_tracker/layouts/tele.dart';
 import 'package:playlist_tracker/layouts/yama.dart';
@@ -89,6 +91,10 @@ Future<void> _loadFonts() async {
     (spectralFont, ['Spectral-400', 'Spectral-600', 'Spectral-400italic']),
     (inkFont, ['DelaGothicOne-400']),
     (roundFont, ['MPLUSRounded1c-500', 'MPLUSRounded1c-700']),
+    (kufiFont, ['ReemKufi-Variable']),
+    (amiriFont, ['Amiri-400', 'Amiri-700']),
+    (hinaFont, ['HinaMincho-400']),
+    (sawarabiFont, ['SawarabiMincho-400']),
   ]) {
     final loader = FontLoader(family);
     for (final file in files) {
@@ -115,9 +121,9 @@ Widget _page(Widget Function(Widget child) dress, Color peak, Color mid) {
         children: [
           Row(
             children: [
-              Expanded(child: StatTile.count(label: 'Çalma', count: 378, format: (v) => '$v', note: '▼ %3  önceki aya göre')),
+              Expanded(child: StatTile.count(label: 'Çalma', name: 'plays', count: 378, format: (v) => '$v', note: '▼ %3  önceki aya göre')),
               const SizedBox(width: 10),
-              Expanded(child: StatTile.count(label: 'Farklı şarkı', count: 165, format: (v) => '$v', note: '▲ %17  önceki aya göre')),
+              Expanded(child: StatTile.count(label: 'Farklı şarkı', name: 'tracks', place: 2, count: 165, format: (v) => '$v', note: '▲ %17  önceki aya göre')),
             ],
           ),
           const SizedBox(height: 12),
@@ -176,7 +182,7 @@ void main() {
     await _loadFonts();
   });
 
-  for (final (layout, brightness) in [for (final l in ['pixel', 'kaset', 'hifi', 'bilet', 'jukebox', 'fanzin', 'pano', 'tele', 'caz', 'synth', 'plak', 'uzay', 'fantazi', 'kart', 'siber', 'buyu', 'manga']) for (final b in Brightness.values) (l, b)]) {
+  for (final (layout, brightness) in [for (final l in ['pixel', 'kaset', 'hifi', 'bilet', 'jukebox', 'fanzin', 'pano', 'tele', 'caz', 'synth', 'plak', 'uzay', 'fantazi', 'kart', 'siber', 'buyu', 'manga', 'cini', 'ukiyo']) for (final b in Brightness.values) (l, b)]) {
     testWidgets('the $layout layout draws the statistics on a phone (${brightness.name})', (tester) async {
       SharedPreferences.setMockInitialValues({'LANGUAGE': 'tr'});
       final controller = AppController(Repository());
@@ -203,8 +209,14 @@ void main() {
       final city = SiberColors.from(mood, brightness);
       final hall = BuyuColors.from(mood, brightness);
       final inked = MangaColors.from(mood, brightness);
+      final tiles = CiniColors.from(mood, brightness);
+      final print = UkiyoColors.from(mood, brightness);
       fantaziPlaces.value = const ['Aralık Denizi', 'Kestrel Bay Dağları', 'Velvet Static Ormanı', 'Northern Arcs Gölü', 'Juniper Lane Kıyısı'];
-      final page = layout == 'buyu'
+      final page = layout == 'cini'
+          ? _page((child) => CiniPage(colors: tiles, child: child), tiles.mood, tiles.turq)
+          : layout == 'ukiyo'
+          ? _page((child) => UkiyoPage(colors: print, child: child), print.wave, print.ochre)
+          : layout == 'buyu'
           ? _page((child) => BuyuPage(colors: hall, child: child), hall.mood, hall.gold)
           : layout == 'manga'
           ? _page((child) => MangaPage(colors: inked, child: child), inked.spot, inked.ink)

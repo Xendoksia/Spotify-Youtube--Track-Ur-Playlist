@@ -22,6 +22,8 @@ import "./kart.css";
 import "./siber.css";
 import "./buyu.css";
 import "./manga.css";
+import "./cini.css";
+import "./ukiyo.css";
 
 export const CLASSIC = "klasik";
 

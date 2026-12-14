@@ -163,6 +163,22 @@ flutter:
           weight: 500
         - asset: assets/fonts/MPLUSRounded1c-700.ttf
           weight: 700
+    # The Tiles and marbling layout's kufi letters (a variable font, as it is) and book letters (layouts/cini.dart)
+    - family: ReemKufi
+      fonts:
+        - asset: assets/fonts/ReemKufi-Variable.ttf
+    - family: Amiri
+      fonts:
+        - asset: assets/fonts/Amiri-400.ttf
+        - asset: assets/fonts/Amiri-700.ttf
+          weight: 700
+    # The Woodblock print layout's print letters with its kanji, and its text letters (layouts/ukiyo.dart)
+    - family: HinaMincho
+      fonts:
+        - asset: assets/fonts/HinaMincho-400.ttf
+    - family: SawarabiMincho
+      fonts:
+        - asset: assets/fonts/SawarabiMincho-400.ttf
     # The Space opera layout's crawl and screen letters (layouts/uzay.dart)
     - family: NewsCycle
       fonts:

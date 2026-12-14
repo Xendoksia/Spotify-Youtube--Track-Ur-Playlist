@@ -560,6 +560,7 @@ class _ListeningScreenState extends State<ListeningScreen> {
     });
     return StatTile.count(
       place: order.indexOf(label),
+      name: label.split('.').last,
       label: context.t(label),
       count: value,
       format: format,

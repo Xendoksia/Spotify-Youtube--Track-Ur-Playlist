@@ -18,6 +18,8 @@ import { Rarity, TradingCard } from "../layouts/kart";
 import { IdCard, NeonSign } from "../layouts/siber";
 import { GiltPortrait, NightPost } from "../layouts/buyu";
 import { FocusLines, MangaPicture } from "../layouts/manga";
+import { ArchWindow, Shemse } from "../layouts/cini";
+import { Fan, Print } from "../layouts/ukiyo";
 import { useTexts } from "../i18n";
 
 export interface HeroData {
@@ -60,6 +62,25 @@ export default function Hero({ data, caption, empty, round, large = false, onCli
       : layout === "siber"
         ? (round ? <IdCard image={data.image} title={data.title} /> : <NeonSign image={data.image} title={data.title} />)
         : (round ? <Medallion image={data.image} title={data.title} /> : <GiltFrame image={data.image} title={data.title} />);
+    return (
+      <section className={`hero ${layout}-hero${round ? " round" : ""}${onClick ? " clickable" : ""}`} onClick={onClick}>
+        {picture}
+        <div className="hero-text">
+          <span className="hero-caption">{data.caption}</span>
+          <span className="hero-title">{data.title}</span>
+          <span className="hero-subtitle">{data.subtitle}</span>
+          <span className="hero-detail">{data.detail}</span>
+          {data.change !== undefined && <Change change={data.change} long />}
+        </div>
+      </section>
+    );
+  }
+  if (data && (layout === "cini" || layout === "ukiyo") && !large) {
+    // The Tiles and marbling layout's song in a pointed window arch and artist in a shemse, the Woodblock print
+    // layout's song as a print with a cherry sprig and its seal and artist on an open fan
+    const picture = layout === "cini"
+      ? (round ? <Shemse image={data.image} title={data.title} /> : <ArchWindow image={data.image} title={data.title} />)
+      : (round ? <Fan image={data.image} title={data.title} /> : <Print image={data.image} title={data.title} />);
     return (
       <section className={`hero ${layout}-hero${round ? " round" : ""}${onClick ? " clickable" : ""}`} onClick={onClick}>
         {picture}
