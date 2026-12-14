@@ -199,20 +199,21 @@ export function SpeedClock({ values }: { values: number[] }) {
   const peak = values.indexOf(most);
   const step = (2 * Math.PI) / values.length;
   const at = (r: number, a: number) => [c + r * Math.sin(a), c - r * Math.cos(a)];
-  const shout = Array.from({ length: 22 }, (_, k) => {
-    const a = (k / 22) * Math.PI * 2, r = k % 2 ? 30 : 42;
-    return `${(c + r * Math.cos(a)).toFixed(1)},${(c + r * 0.8 * Math.sin(a)).toFixed(1)}`;
+  // The balloon wide enough that the hour and its words stay inside its points
+  const shout = Array.from({ length: 24 }, (_, k) => {
+    const a = (k / 24) * Math.PI * 2, r = k % 2 ? 42 : 53;
+    return `${(c + r * Math.cos(a)).toFixed(1)},${(c + r * 0.82 * Math.sin(a)).toFixed(1)}`;
   }).join(" ");
   return (
     <svg className="mg-clock" viewBox="-14 -14 288 288" role="img" aria-label={`${String(peak).padStart(2, "0")}:00, ${number(most)}`}>
       {values.map((value, hour) => {
-        const a = (hour + 0.5) * step, [x0, y0] = at(46, a), [x1, y1] = at(46 + (value ? (70 * value) / most : 6), a);
+        const a = (hour + 0.5) * step, [x0, y0] = at(58, a), [x1, y1] = at(58 + (value ? (54 * value) / most : 6), a);
         return <line key={hour} className={`ln${hour === peak ? " pk" : ""}`} x1={x0} y1={y0} x2={x1} y2={y1}
                      style={{ strokeWidth: value ? 2 + (7 * value) / most : 1.2 }} />;
       })}
       <polygon className="shout" points={shout} />
-      <text className="c1" x={c} y={c + 6}>{`${String(peak).padStart(2, "0")}:00`}</text>
-      <text className="c2" x={c} y={c + 21}>{`${t("layout.bilet.stamp_plays", { count: number(most) })}!`}</text>
+      <text className="c1" x={c} y={c + 4}>{`${String(peak).padStart(2, "0")}:00`}</text>
+      <text className="c2" x={c} y={c + 18}>{`${t("layout.bilet.stamp_plays", { count: number(most) })}!`}</text>
       {[0, 6, 12, 18].map((hour) => {
         const [x, y] = at(130, hour * step);
         return <text key={hour} className="mk" x={x} y={y}>{String(hour).padStart(2, "0")}</text>;

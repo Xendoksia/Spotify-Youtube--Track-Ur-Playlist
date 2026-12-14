@@ -389,8 +389,8 @@
 .mg-clock .ln { stroke: var(--ink); stroke-linecap: round; }
 .mg-clock .ln.pk { stroke: var(--spot); }
 .mg-clock .shout { fill: var(--paper); stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
-.mg-clock .c1 { font: 400 22px "Dela Gothic One", sans-serif; fill: var(--ink); text-anchor: middle; }
-.mg-clock .c2 { font: 700 10px "M PLUS Rounded 1c", sans-serif; fill: var(--ink); text-anchor: middle; }
+.mg-clock .c1 { font: 400 18px "Dela Gothic One", sans-serif; fill: var(--ink); text-anchor: middle; }
+.mg-clock .c2 { font: 700 9.5px "M PLUS Rounded 1c", sans-serif; fill: var(--ink); text-anchor: middle; }
 .mg-clock .mk { font: 700 12px "M PLUS Rounded 1c", sans-serif; fill: var(--ink); text-anchor: middle; dominant-baseline: middle; }
 
 [data-layout="manga"] .sidebar .label {

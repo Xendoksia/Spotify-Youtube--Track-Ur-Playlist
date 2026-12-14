@@ -630,18 +630,19 @@ class SpeedPainter extends CustomPainter {
     for (final (hour, value) in hours.indexed) {
       final a = (hour + 0.5) * step;
       canvas.drawLine(
-        at(46, a),
-        at(46 + (value > 0 ? 62 * value / most : 6), a),
+        at(58, a),
+        at(58 + (value > 0 ? 44 * value / most : 6), a),
         Paint()
           ..color = hour == shown ? m.spot : m.ink
           ..strokeCap = StrokeCap.round
           ..strokeWidth = value > 0 ? 2 + 7 * value / most : 1.2,
       );
     }
+    // The balloon wide enough that the hour and its words stay inside its points
     final balloon = Path();
-    for (var k = 0; k < 22; k++) {
-      final a = k / 22 * math.pi * 2, r = k.isOdd ? 30.0 : 42.0;
-      final point = c + Offset(r * math.cos(a), r * 0.8 * math.sin(a));
+    for (var k = 0; k < 24; k++) {
+      final a = k / 24 * math.pi * 2, r = k.isOdd ? 42.0 : 53.0;
+      final point = c + Offset(r * math.cos(a), r * 0.82 * math.sin(a));
       k == 0 ? balloon.moveTo(point.dx, point.dy) : balloon.lineTo(point.dx, point.dy);
     }
     balloon.close();
