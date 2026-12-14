@@ -34,6 +34,41 @@ void main() {
     expect(catalogNames('Simon & Garfunkel', 'The Boxer'), ('Simon & Garfunkel', 'The Boxer'));
   });
 
+  test('version words are the same however spelled, as the desktop app\'s', () {
+    expect(versions('Numb (Slowed + Reverb)'), {'slowed', 'reverb'});
+    expect(versions('Numb (Sped-Up)'), versions('Numb (speed up)'));
+    expect(versions('Numb (Official Video) [Remastered]'), isEmpty);
+  });
+
+  test('a remix is only the remix Deezer has, not the song it remixes', () {
+    final results = [
+      {'artist': {'name': 'Linkin Park'}, 'title': 'Numb'},
+    ];
+    expect(isThisSong('Linkin Park', 'Numb', results), isTrue);
+    expect(thisSong('Linkin Park', 'Numb', results, wantedVersions: {'remix'}), isNull);
+    expect(thisSong('Linkin Park', 'Numb', [
+      {'artist': {'name': 'Linkin Park'}, 'title': 'Numb (Pxndo Remix)'},
+    ], wantedVersions: {'remix'}), isNotNull);
+  });
+
+  test('artists a title names together count only when Deezer credits them all', () {
+    final numb = {
+      'title': 'Numb',
+      'contributors': [
+        {'name': 'Linkin Park'},
+      ],
+    };
+    expect(creditsAll(numb, ['Eminem']), isFalse);
+    final duet = {
+      'title': 'Monster',
+      'contributors': [
+        {'name': 'Starset'},
+        {'name': 'Breaking Benjamin'},
+      ],
+    };
+    expect(creditsAll(duet, ['Breaking Benjamin']), isTrue);
+  });
+
   test('a fan upload names its song in the title, both ways round, but a cover does not', () {
     expect(titleSongs('「Homura (炎 ) - LiSA」KAN/ENG/ROMAJI LYRICS (Demon Slayer the movie: Mugen Train theme)'), [
       ('Homura', 'LiSA'),

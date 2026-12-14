@@ -149,6 +149,18 @@ _VIDEO_SEPARATORS = re.compile(r",|&| x | feat\.? | ft\.? ", flags=re.IGNORECASE
 # Someone else singing or playing the song: its title names the real song, which must not be counted for it
 _NOT_THE_SONG = re.compile(r"\b(cover|karaoke|reaction|tutorial)\b", flags=re.IGNORECASE)
 
+# Words that make a video another version of the song it names: a remix, a sped up or slowed upload, a live or
+# acoustic take. It counts only when Deezer has that version too, as "Linkin Park - Numb (Pxndo Remix)" is not Numb
+_VERSION = re.compile(r"\b(remix|rmx|bootleg|flip|rework|vip|nightcore|sped[\s-]?up|speed[\s-]?up|slowed|reverb|8d|"
+                      r"bass[\s-]?boost(?:ed)?|instrumental|live|acoustic)\b", flags=re.IGNORECASE)
+_VERSION_SPELLINGS = {"speedup": "spedup", "bassboosted": "bassboost"}
+
+
+def _versions(text: str) -> set[str]:
+    """The version words a title carries, the same however they are spelled ("Sped Up", "speed-up")."""
+    words = (re.sub(r"[\s-]", "", word.lower()) for word in _VERSION.findall(text or ""))
+    return {_VERSION_SPELLINGS.get(word, word) for word in words}
+
 
 def _title_songs(name: str) -> list[tuple[str, str]]:
     """The artist and title a video's title names when a fan channel uploaded it: "LiSA - Homura (Lyrics)" or
@@ -178,31 +190,54 @@ def _title_part(part: str) -> str:
 
 
 def _song_key(artist: str, name: str) -> str:
-    return key(artist) + "|" + key(_plain_title(name))
+    # A remix keeps a key of its own, or it would take the answer found for the song it remixes
+    return key(artist) + "|" + key(_plain_title(name)) + "|" + ",".join(sorted(_versions(name)))
+
+
+def _credits(result: dict, others: list[str]) -> bool:
+    """Whether Deezer credits a song with the other artists a video's title names with its artist, among its
+    contributors or in its title: "Linkin Park & Eminem - NUMB" is a mashup, as Deezer's Numb is Linkin Park's
+    alone."""
+    if not result.get("id"):
+        return False
+    answer = _get(f"{SEARCH_URL}/track/{result['id']}")
+    if "error" in answer:
+        raise LookupError(answer["error"])
+    names = {key(person.get("name", "")) for person in answer.get("contributors") or []}
+    title = key(result.get("title") or "")
+    return all(key(other) in names or key(other) in title for other in others)
 
 
 def in_catalog(artist: str, name: str) -> bool | None:
     """Whether a song is a real release, found at Deezer under its artist and title (without version notes): what a
     video app plays must be, or it is not recorded. When the artist is a fan channel, the artist and title written
-    in the video's title are tried too. None when Deezer could not be asked (offline), so the caller decides; the
-    phone's data/catalog.dart asks the same."""
+    in the video's title are tried too. A remix, live or sped up take counts only when Deezer has that version, and
+    artists the video's title names together only when Deezer credits them all. None when Deezer could not be asked
+    (offline), so the caller decides; the phone's data/catalog.dart asks the same."""
     song = _song_key(artist, name)
     if song in _catalog:
         return _catalog[song]
-    # (who to search, the titles to search, whether it comes from the video's title)
-    tries = [(who, _title_forms(name), False) for who in name_variants(artist)]
-    tries += [(who, _title_forms(title), True) for found_artist, title in _title_songs(name)
+    # (who to search, the titles to search, the artist the video's title names when the song comes from there)
+    tries = [(who, _title_forms(name), None) for who in name_variants(artist)]
+    tries += [(who, _title_forms(title), found_artist) for found_artist, title in _title_songs(name)
               for who in name_variants(found_artist)]
     try:
         found = False
         # The exact search finds nothing now and then where a plain one does, as for the covers
         for who, titles, from_title in tries:
             wanted = {key(title) for title in titles}
+            # Without the artist's own words, so the band Live is not taken for a live take
+            versions = _versions(name) - _versions(from_title or artist)
+            # Searched under its first artist, a song the video's title names with others must credit them too
+            others = [part.strip() for part in _VIDEO_SEPARATORS.split(from_title)
+                      if part.strip() and key(part) != key(who)] if from_title and who != from_title else []
             for title in titles:
                 for query in (f'artist:"{who}" track:"{title}"', f"{who} {title}"):
                     match = next((result for result in _search("/search", query)
                                   if key((result.get("artist") or {}).get("name", "")) == key(who)
-                                  and wanted & {key(form) for form in _title_forms(result.get("title") or "")}), None)
+                                  and wanted & {key(form) for form in _title_forms(result.get("title") or "")}
+                                  and versions <= _versions(result.get("title") or "")
+                                  and (not others or _credits(result, others))), None)
                     if match:
                         found = True
                         if from_title:

@@ -66,6 +66,49 @@ class CatalogTest(unittest.TestCase):
                                if "Linkin" in query else []):
             self.assertIs(artwork.in_catalog("Some Singer", "Linkin Park - Numb (Cover)"), False)
 
+    def test_a_fan_upload_of_the_song_still_counts_as_it(self):
+        with mock.patch.object(artwork, "_search", side_effect=lambda path, query: answers(("Linkin Park", "Numb"))
+                               if "Linkin" in query else []):
+            self.assertIs(artwork.in_catalog("7clouds", "Linkin Park - Numb (Lyrics)"), True)
+        self.assertEqual(artwork.catalog_names("7clouds", "Linkin Park - Numb (Lyrics)"), ("Linkin Park", "Numb"))
+
+    def test_a_remix_deezer_does_not_have_is_not_the_song(self):
+        with mock.patch.object(artwork, "_search", side_effect=lambda path, query: answers(("Linkin Park", "Numb"))
+                               if "Linkin" in query else []):
+            self.assertIs(artwork.in_catalog("Echale Mojo Remix", "Linkin Park - Numb (Pxndo & Echale Mojo Remix)"),
+                          False)
+            self.assertIs(artwork.in_catalog("Linkin Park", "Numb (Pxndo & Echale Mojo Remix)"), False)
+            # The song itself under the same channel keeps its own answer
+            self.assertIs(artwork.in_catalog("Linkin Park", "Numb"), True)
+
+    def test_a_remix_deezer_has_counts_as_that_remix(self):
+        with mock.patch.object(artwork, "_search", side_effect=lambda path, query: answers(
+                ("Linkin Park", "Numb"), ("Linkin Park", "Numb (Pxndo Remix)")) if "Linkin" in query else []):
+            self.assertIs(artwork.in_catalog("Pxndo", "Linkin Park - Numb (Pxndo Remix)"), True)
+        self.assertEqual(artwork.catalog_names("Pxndo", "Linkin Park - Numb (Pxndo Remix)"),
+                         ("Linkin Park", "Numb (Pxndo Remix)"))
+
+    def test_a_band_named_like_a_version_is_not_taken_for_one(self):
+        with mock.patch.object(artwork, "_search", side_effect=lambda path, query: answers(("Live", "Lightning Crashes"))
+                               if "Lightning" in query else []):
+            self.assertIs(artwork.in_catalog("7clouds", "Live - Lightning Crashes (Lyrics)"), True)
+
+    def test_version_words_are_the_same_however_spelled(self):
+        self.assertEqual(artwork._versions("Numb (Slowed + Reverb)"), {"slowed", "reverb"})
+        self.assertEqual(artwork._versions("Numb (Sped-Up)"), artwork._versions("Numb (speed up)"))
+        self.assertEqual(artwork._versions("Numb (Official Video) [Remastered]"), set())
+
+    def test_two_artists_in_a_title_count_only_when_deezer_credits_both(self):
+        song = [{"id": 1, "artist": {"name": "Linkin Park"}, "title": "Numb"}]
+        with mock.patch.object(artwork, "_search", side_effect=lambda path, query: song if "Linkin" in query else []), \
+                mock.patch.object(artwork, "_get", return_value={"contributors": [{"name": "Linkin Park"}]}):
+            self.assertIs(artwork.in_catalog("Mashup Channel", "Linkin Park & Eminem - NUMB (2022)"), False)
+        duet = [{"id": 2, "artist": {"name": "Starset"}, "title": "Monster"}]
+        with mock.patch.object(artwork, "_search", side_effect=lambda path, query: duet if "Starset" in query else []), \
+                mock.patch.object(artwork, "_get", return_value={"contributors": [{"name": "Starset"},
+                                                                                  {"name": "Breaking Benjamin"}]}):
+            self.assertIs(artwork.in_catalog("Some Channel", "Starset & Breaking Benjamin - Monster (Lyrics)"), True)
+
     def test_offline_is_not_known_and_an_answer_is_kept(self):
         with mock.patch.object(artwork, "_search", side_effect=OSError("offline")):
             self.assertIsNone(artwork.in_catalog("A", "B"))
