@@ -16,6 +16,8 @@ import { Hologram, Planet } from "../layouts/uzay";
 import { GiltFrame, Medallion } from "../layouts/fantazi";
 import { Rarity, TradingCard } from "../layouts/kart";
 import { IdCard, NeonSign } from "../layouts/siber";
+import { GiltPortrait, NightPost } from "../layouts/buyu";
+import { FocusLines, MangaPicture } from "../layouts/manga";
 import { useTexts } from "../i18n";
 
 export interface HeroData {
@@ -61,6 +63,25 @@ export default function Hero({ data, caption, empty, round, large = false, onCli
     return (
       <section className={`hero ${layout}-hero${round ? " round" : ""}${onClick ? " clickable" : ""}`} onClick={onClick}>
         {picture}
+        <div className="hero-text">
+          <span className="hero-caption">{data.caption}</span>
+          <span className="hero-title">{data.title}</span>
+          <span className="hero-subtitle">{data.subtitle}</span>
+          <span className="hero-detail">{data.detail}</span>
+          {data.change !== undefined && <Change change={data.change} long />}
+        </div>
+      </section>
+    );
+  }
+  if (data && (layout === "buyu" || layout === "manga") && !large) {
+    // The Wizard school layout's song as a portrait in a gilt frame and artist on a newspaper's front page, the
+    // Manga layout's number ones drawn at with focus lines and their sound effects
+    return (
+      <section className={`hero ${layout}-hero${round ? " round" : ""}${onClick ? " clickable" : ""}`} onClick={onClick}>
+        {layout === "manga" && <FocusLines seed={round ? 5 : 3} cx={round ? 70 : 66} cy={80} inner={round ? 52 : 56} />}
+        {layout === "buyu"
+          ? (round ? <NightPost image={data.image} title={data.title} /> : <GiltPortrait image={data.image} title={data.title} />)
+          : <MangaPicture image={data.image} title={data.title} round={round} />}
         <div className="hero-text">
           <span className="hero-caption">{data.caption}</span>
           <span className="hero-title">{data.title}</span>

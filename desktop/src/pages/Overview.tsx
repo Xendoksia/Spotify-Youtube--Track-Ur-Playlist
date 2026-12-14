@@ -26,6 +26,8 @@ import { CatalogContext, catalogOf } from "../layouts/caz";
 import { shortTitle } from "../layouts/uzay";
 import { MapGround } from "../layouts/fantazi";
 import { CityGround } from "../layouts/siber";
+import { HallGround } from "../layouts/buyu";
+import { LinesGround } from "../layouts/manga";
 import { usePageLayout } from "../layouts";
 import {
   Collage, Discoveries, Diversity, Genres, GenresData, GenreShift, Milestones, MusicAge, SectionsData, Streak, YearAgo,
@@ -164,6 +166,9 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
       )}
       {/* The Cyberpunk layout's rainy neon city behind the page's top (siber.css) */}
       {layout === "siber" && <div className="sb-ground" aria-hidden><CityGround mood={mood ? `${mood.hue} ${mood.chroma}` : ""} /></div>}
+      {/* The Wizard school layout's starry ceiling, the Manga layout's focus lines (buyu.css, manga.css) */}
+      {layout === "buyu" && <div className="bu-ground" aria-hidden><HallGround /></div>}
+      {layout === "manga" && <div className="mg-ground" aria-hidden><LinesGround /></div>}
       <header className="toolbar" ref={toolbar}>
         {/* The record again, shown in the stuck toolbar where the page's own is under it */}
         <div className="backdrop-clip" aria-hidden>

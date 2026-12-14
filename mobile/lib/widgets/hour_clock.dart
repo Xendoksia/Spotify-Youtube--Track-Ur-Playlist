@@ -16,6 +16,8 @@ import '../layouts/fantazi.dart';
 import '../layouts/uzay.dart';
 import '../layouts/kart.dart';
 import '../layouts/siber.dart';
+import '../layouts/buyu.dart';
+import '../layouts/manga.dart';
 import '../layouts/pixel.dart';
 import '../layouts/synth.dart';
 import '../layouts/tele.dart';
@@ -110,6 +112,8 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
     final book = FantaziColors.of(context);
     final table = KartColors.of(context);
     final city = SiberColors.of(context);
+    final hall = BuyuColors.of(context);
+    final page = MangaColors.of(context);
     // The Board layout's hours are a grid of cells, a cell tapped shown under it
     if (PanoColors.of(context) != null) {
       return BoardHours(
@@ -148,7 +152,11 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                     Positioned.fill(
                       child: RepaintBoundary(
                         child: CustomPaint(
-                          painter: city != null
+                          painter: hall != null
+                              ? AstroPainter(hours: hours, shown: shown, b: hall)
+                              : page != null
+                              ? SpeedPainter(hours: hours, shown: shown, m: page)
+                              : city != null
                               ? NeonRingPainter(hours: hours, shown: shown, s: city)
                               : table != null
                               ? GemWheelPainter(hours: hours, shown: shown, k: table)
@@ -227,6 +235,10 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                                 ? tech(size: 11, color: space.muted)
                                 : city != null
                                 ? TextStyle(fontFamily: dataFont, fontSize: 11.5, fontWeight: FontWeight.w700, color: city.muted)
+                                : hall != null
+                                ? gothic(size: 15, color: hall.gold)
+                                : page != null
+                                ? TextStyle(fontFamily: roundFont, fontSize: 12, fontWeight: FontWeight.w700, color: page.ink)
                                 : book != null
                                 ? TextStyle(fontFamily: capsFont, fontSize: 12.5, color: book.ink, fontFeatures: const [FontFeature.liningFigures()])
                                 : yama != null
@@ -240,14 +252,14 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                         ),
                       ),
                     // The Hi-Fi layout's knob sits in the middle, its hour on the display under it
-                    if (hifi == null && bilet == null && zine == null && book == null) Column(
+                    if (hifi == null && bilet == null && zine == null && book == null && hall == null) Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         // The Jazz layout's hole holds only the hour, tall, as the desktop app's
                         Text(
                           jazz != null ? shown.toString().padLeft(2, '0') : '${shown.toString().padLeft(2, '0')}:00',
                           style: TextStyle(
-                            fontSize: jazz != null ? 30 : jukebox != null ? 15 : kaset != null || city != null ? 19 : 22,
+                            fontSize: jazz != null ? 30 : jukebox != null ? 15 : page != null ? 16 : kaset != null || city != null ? 19 : 22,
                             fontFamily: jukebox != null
                                 ? heavyFont
                                 : yama != null
@@ -262,17 +274,19 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
                                 ? tableFont
                                 : city != null
                                 ? tubeFont
+                                : page != null
+                                ? inkFont
                                 : shop != null
                                 ? signFont
                                 : null,
-                            fontWeight: kaset != null || jukebox != null || city != null ? FontWeight.w400 : FontWeight.w600,
+                            fontWeight: kaset != null || jukebox != null || city != null || page != null ? FontWeight.w400 : FontWeight.w600,
                             color: jukebox != null || shop != null ? const Color(0xFF23262C) : space != null ? screenText : text,
                             fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                         Text(
                           _touched == null ? context.t('stats.clock.peak') : context.plays(hours[shown]),
-                          style: TextStyle(fontSize: jazz != null ? 7 : kaset != null || jukebox != null ? 9 : 11, color: jukebox != null ? const Color(0xFF3A3F47) : space != null ? screenMuted : city?.neonB ?? kaset?.pencil ?? palette.muted),
+                          style: TextStyle(fontSize: jazz != null ? 7 : kaset != null || jukebox != null || page != null ? 9 : 11, color: jukebox != null ? const Color(0xFF3A3F47) : space != null ? screenMuted : city?.neonB ?? kaset?.pencil ?? palette.muted),
                         ),
                       ],
                     ),
@@ -296,6 +310,23 @@ class _HourClockState extends State<HourClock> with SingleTickerProviderStateMix
               'count': context.number(hours[shown]),
             }),
             style: TextStyle(fontFamily: markerFont, fontSize: 15, color: zine.ink),
+          ),
+        ],
+      );
+    }
+    // The Wizard school layout's busiest hour in italics under its astronomical clock
+    if (hall != null) {
+      return Column(
+        children: [
+          clock,
+          const SizedBox(height: 4),
+          Text(
+            context.t('layout.fantazi.note', {
+              'hour': '${shown.toString().padLeft(2, '0')}:00',
+              'count': context.number(hours[shown]),
+            }),
+            textAlign: TextAlign.center,
+            style: TextStyle(fontFamily: spectralFont, fontSize: 14, fontStyle: FontStyle.italic, color: hall.muted),
           ),
         ],
       );

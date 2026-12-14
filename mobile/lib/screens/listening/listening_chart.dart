@@ -17,6 +17,8 @@ import '../../layouts/fantazi.dart';
 import '../../layouts/uzay.dart';
 import '../../layouts/kart.dart';
 import '../../layouts/siber.dart';
+import '../../layouts/buyu.dart';
+import '../../layouts/manga.dart';
 import '../../layouts/pixel.dart';
 import '../../layouts/synth.dart';
 import '../../layouts/tele.dart';
@@ -169,6 +171,21 @@ class ListeningChart extends StatelessWidget {
         values: [for (final bucket in buckets) _value(bucket)],
         labels: [for (final (index, bucket) in buckets.indexed) _labelled(index) ? _label(context, bucket.start) : null],
         peakLabel: (index, value) => '${_label(context, buckets[index].start)} · ${context.number(value)}',
+      );
+    }
+    // The Wizard school layout's days are candles, the Manga layout's screen toned columns
+    if (BuyuColors.of(context) != null) {
+      return Candles(
+        values: [for (final bucket in buckets) _value(bucket)],
+        labels: [for (final (index, bucket) in buckets.indexed) _labelled(index) ? _label(context, bucket.start) : null],
+        peakLabel: (index, value) => '${_label(context, buckets[index].start)} · ${context.number(value)}',
+      );
+    }
+    if (MangaColors.of(context) != null) {
+      return MangaColumns(
+        values: [for (final bucket in buckets) _value(bucket)],
+        labels: [for (final (index, bucket) in buckets.indexed) _labelled(index) ? _label(context, bucket.start) : null],
+        peakValue: (value) => context.number(value),
       );
     }
     // The Cyberpunk layout's days are towers on a wet street

@@ -23,6 +23,8 @@ import 'package:playlist_tracker/layouts/synth.dart';
 import 'package:playlist_tracker/layouts/fantazi.dart';
 import 'package:playlist_tracker/layouts/kart.dart';
 import 'package:playlist_tracker/layouts/siber.dart';
+import 'package:playlist_tracker/layouts/buyu.dart';
+import 'package:playlist_tracker/layouts/manga.dart';
 import 'package:playlist_tracker/layouts/uzay.dart';
 import 'package:playlist_tracker/layouts/tele.dart';
 import 'package:playlist_tracker/layouts/yama.dart';
@@ -83,6 +85,10 @@ Future<void> _loadFonts() async {
     (tubeFont, ['Monoton-400']),
     (glitchFont, ['Tektur-700']),
     (dataFont, ['Rajdhani-500', 'Rajdhani-700']),
+    (gothicFont, ['GrenzeGotisch-600']),
+    (spectralFont, ['Spectral-400', 'Spectral-600', 'Spectral-400italic']),
+    (inkFont, ['DelaGothicOne-400']),
+    (roundFont, ['MPLUSRounded1c-500', 'MPLUSRounded1c-700']),
   ]) {
     final loader = FontLoader(family);
     for (final file in files) {
@@ -170,7 +176,7 @@ void main() {
     await _loadFonts();
   });
 
-  for (final (layout, brightness) in [for (final l in ['pixel', 'kaset', 'hifi', 'bilet', 'jukebox', 'fanzin', 'pano', 'tele', 'caz', 'synth', 'plak', 'uzay', 'fantazi', 'kart', 'siber']) for (final b in Brightness.values) (l, b)]) {
+  for (final (layout, brightness) in [for (final l in ['pixel', 'kaset', 'hifi', 'bilet', 'jukebox', 'fanzin', 'pano', 'tele', 'caz', 'synth', 'plak', 'uzay', 'fantazi', 'kart', 'siber', 'buyu', 'manga']) for (final b in Brightness.values) (l, b)]) {
     testWidgets('the $layout layout draws the statistics on a phone (${brightness.name})', (tester) async {
       SharedPreferences.setMockInitialValues({'LANGUAGE': 'tr'});
       final controller = AppController(Repository());
@@ -195,8 +201,14 @@ void main() {
       final book = FantaziColors.from(mood, brightness);
       final table = KartColors.from(mood, brightness);
       final city = SiberColors.from(mood, brightness);
+      final hall = BuyuColors.from(mood, brightness);
+      final inked = MangaColors.from(mood, brightness);
       fantaziPlaces.value = const ['Aralık Denizi', 'Kestrel Bay Dağları', 'Velvet Static Ormanı', 'Northern Arcs Gölü', 'Juniper Lane Kıyısı'];
-      final page = layout == 'siber'
+      final page = layout == 'buyu'
+          ? _page((child) => BuyuPage(colors: hall, child: child), hall.mood, hall.gold)
+          : layout == 'manga'
+          ? _page((child) => MangaPage(colors: inked, child: child), inked.spot, inked.ink)
+          : layout == 'siber'
           ? _page((child) => SiberPage(colors: city, child: child), city.sign, city.neonB)
           : layout == 'kart'
           ? _page((child) => KartPage(colors: table, child: child), table.gem, gilt)

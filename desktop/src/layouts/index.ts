@@ -20,6 +20,8 @@ import "./uzay.css";
 import "./fantazi.css";
 import "./kart.css";
 import "./siber.css";
+import "./buyu.css";
+import "./manga.css";
 
 export const CLASSIC = "klasik";
 

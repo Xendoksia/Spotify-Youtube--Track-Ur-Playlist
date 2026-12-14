@@ -141,6 +141,28 @@ flutter:
           weight: 500
         - asset: assets/fonts/Rajdhani-700.ttf
           weight: 700
+    # The Wizard school layout's black letter and book letters (layouts/buyu.dart)
+    - family: GrenzeGotisch
+      fonts:
+        - asset: assets/fonts/GrenzeGotisch-600.ttf
+          weight: 600
+    - family: Spectral
+      fonts:
+        - asset: assets/fonts/Spectral-400.ttf
+        - asset: assets/fonts/Spectral-600.ttf
+          weight: 600
+        - asset: assets/fonts/Spectral-400italic.ttf
+          style: italic
+    # The Manga layout's heavy letters with its sound effects, and its rounded letters (layouts/manga.dart)
+    - family: DelaGothicOne
+      fonts:
+        - asset: assets/fonts/DelaGothicOne-400.ttf
+    - family: MPLUSRounded1c
+      fonts:
+        - asset: assets/fonts/MPLUSRounded1c-500.ttf
+          weight: 500
+        - asset: assets/fonts/MPLUSRounded1c-700.ttf
+          weight: 700
     # The Space opera layout's crawl and screen letters (layouts/uzay.dart)
     - family: NewsCycle
       fonts:

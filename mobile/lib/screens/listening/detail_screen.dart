@@ -128,11 +128,11 @@ class _DetailScreenState extends State<DetailScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: StatTile(label: context.t('stats.plays'), value: context.number(detail.plays)),
+                      child: StatTile(label: context.t('stats.plays'), value: context.number(detail.plays), place: 0),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: StatTile(label: context.t('stats.time'), value: context.minutes(detail.minutes)),
+                      child: StatTile(label: context.t('stats.time'), value: context.minutes(detail.minutes), place: 1),
                     ),
                   ],
                 ),
@@ -140,11 +140,11 @@ class _DetailScreenState extends State<DetailScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: StatTile(label: context.t('detail.first'), value: context.date(detail.first)),
+                      child: StatTile(label: context.t('detail.first'), value: context.date(detail.first), place: 2),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: StatTile(label: context.t('detail.last'), value: context.date(detail.last)),
+                      child: StatTile(label: context.t('detail.last'), value: context.date(detail.last), place: 3),
                     ),
                   ],
                 ),

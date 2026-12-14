@@ -3,6 +3,8 @@ import { usePageLayout } from "../layouts";
 import { MountainRange } from "../layouts/fantazi";
 import { CardStacks } from "../layouts/kart";
 import { Skyline } from "../layouts/siber";
+import { Candles } from "../layouts/buyu";
+import { MangaColumns } from "../layouts/manga";
 
 export interface Bucket {
   label: string;
@@ -34,6 +36,9 @@ export default function ColumnChart({ buckets, empty, comparison, values = false
   if (layout === "kart") return <CardStacks buckets={buckets} />;
   // The Cyberpunk layout's days are towers on a wet street
   if (layout === "siber") return <Skyline buckets={buckets} />;
+  // The Wizard school layout's days are candles, the Manga layout's screen toned columns
+  if (layout === "buyu") return <Candles buckets={buckets} />;
+  if (layout === "manga") return <MangaColumns buckets={buckets} />;
   // The Space opera layout locks on the busiest column
   const peak = layout === "uzay" ? buckets.findIndex((bucket) => bucket.value === Math.max(...buckets.map((b) => b.value))) : -1;
   const every = buckets.length > 16 ? Math.ceil(buckets.length / 12) : 1;

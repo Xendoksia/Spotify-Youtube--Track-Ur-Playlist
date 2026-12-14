@@ -1,0 +1,483 @@
+/* The Wizard school layout (canvas "dört tema", Büyücülük okulu): a school's great hall. At night the hall under its
+ * starry ceiling, by day the same hall at dusk with a lavender sky and ivory panels in gold. The tiles are four
+ * banners in four colors with their signs (a star, a moon, a key, a leaf), the cards framed in gold, the bars score
+ * tubes of glass with stones in each row's color. Its ceiling, portrait, newspaper, candles and astronomical clock
+ * are in buyu.tsx. No book or film names, crests, characters or film fonts. */
+
+@font-face {
+  font-family: "Grenze Gotisch";
+  src: url("../fonts/GrenzeGotisch-600.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Spectral";
+  src: url("../fonts/Spectral-400.ttf") format("truetype");
+  font-weight: 400 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Spectral";
+  src: url("../fonts/Spectral-600.ttf") format("truetype");
+  font-weight: 600 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Spectral";
+  src: url("../fonts/Spectral-400italic.ttf") format("truetype");
+  font-weight: 400 800;
+  font-style: italic;
+  font-display: swap;
+}
+
+[data-layout="buyu"] :is(.stats-page, .layout-page) {
+  --bh: var(--mood-h, 290);
+  --gold: #9c7419;
+  --gold-2: #6b4f12;
+  --hall: #fbf6ec;
+  --hall-2: #fffdf8;
+  --hall-dark: 0;
+  --title: #4a2f6b;
+  --bm: oklch(0.5 calc(var(--mood-c, 0.08) + 0.03) var(--bh));
+  --mood-l: 0.5;
+  --text: #2a1f35;
+  --muted: #66597a;
+  --surface: var(--hall);
+  --raised: var(--hall-2);
+  --border: rgb(156 116 25 / 0.55);
+  --bg: #d8cfe6;
+  --grid: rgb(90 70 120 / 0.16);
+  --hover: rgb(90 70 120 / 0.06);
+  --series-other: rgb(90 70 120 / 0.22);
+  --added: #2c6b33;
+  --removed: #a8261c;
+  --chart: var(--bm);
+  --chart-hover: var(--bm);
+  --shadow: 0 8px 18px rgb(60 40 90 / 0.16);
+  --wash-corner: #d8cfe6;
+  font-family: "Spectral", Georgia, serif;
+  background-image: linear-gradient(#b9a9d3, #d8cfe6 360px, #e9e3f1 720px);
+  background-size: auto;
+  background-repeat: no-repeat;
+  background-color: #e9e3f1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-layout="buyu"] :is(.stats-page, .layout-page) {
+    --gold: #d9b45a;
+    --gold-2: #8a6a26;
+    --hall: #1d1626;
+    --hall-2: #251c31;
+    --hall-dark: 1;
+    --title: #d9b45a;
+    --bm: oklch(0.7 calc(var(--mood-c, 0.08) + 0.03) var(--bh));
+    --mood-l: 0.7;
+    --text: #f1e7d0;
+    --muted: #b7a88c;
+    --border: rgb(217 180 90 / 0.45);
+    --bg: #120c1c;
+    --grid: rgb(217 180 90 / 0.16);
+    --hover: rgb(217 180 90 / 0.06);
+    --series-other: rgb(217 180 90 / 0.22);
+    --added: #7fd18e;
+    --removed: #ff8b7a;
+    --shadow: 0 10px 24px rgb(0 0 0 / 0.5);
+    --wash-corner: #120c1c;
+    background-image: linear-gradient(#1a1230, #120c1c 460px);
+    background-color: #120c1c;
+  }
+}
+
+:root[data-theme="dark"][data-layout="buyu"] :is(.stats-page, .layout-page) {
+  --gold: #d9b45a;
+  --gold-2: #8a6a26;
+  --hall: #1d1626;
+  --hall-2: #251c31;
+  --hall-dark: 1;
+  --title: #d9b45a;
+  --bm: oklch(0.7 calc(var(--mood-c, 0.08) + 0.03) var(--bh));
+  --mood-l: 0.7;
+  --text: #f1e7d0;
+  --muted: #b7a88c;
+  --border: rgb(217 180 90 / 0.45);
+  --bg: #120c1c;
+  --grid: rgb(217 180 90 / 0.16);
+  --hover: rgb(217 180 90 / 0.06);
+  --series-other: rgb(217 180 90 / 0.22);
+  --added: #7fd18e;
+  --removed: #ff8b7a;
+  --shadow: 0 10px 24px rgb(0 0 0 / 0.5);
+  --wash-corner: #120c1c;
+  background-image: linear-gradient(#1a1230, #120c1c 460px);
+  background-color: #120c1c;
+}
+
+[data-layout="buyu"] :is(.stats-page, .layout-page) .toolbar.stuck {
+  background-image: none;
+  background-color: var(--bg);
+}
+
+[data-layout="buyu"] :is(.stats-page, .layout-page) :is(.backdrop-clip, .backdrop-vinyl, .hero-backdrop) {
+  display: none !important;
+}
+
+/* The ceiling behind the page's top (buyu.tsx HallGround) */
+.bu-ground {
+  display: none;
+}
+
+[data-layout="buyu"] .stats-page > .bu-ground {
+  display: block;
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 0;
+  height: 360px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+[data-layout="buyu"] .stats-page > :not(.bu-ground) {
+  position: relative;
+  z-index: 1;
+}
+
+[data-layout="buyu"] .stats-page > .toolbar {
+  position: sticky;
+  z-index: 2;
+}
+
+[data-layout="buyu"] .stats-page > .toolbar:not(.stuck) {
+  background: none;
+}
+
+.bu-sky {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+[data-layout="buyu"] :is(.stats-page, .layout-page) .period-title {
+  color: var(--title);
+  font: 600 30px "Grenze Gotisch", serif;
+  letter-spacing: 0.01em;
+}
+
+/* The period keys: words, the chosen one underlined in gold */
+[data-layout="buyu"] :is(.stats-page, .layout-page) .segmented {
+  gap: 2px;
+  padding: 0;
+  background: none;
+}
+
+[data-layout="buyu"] :is(.stats-page, .layout-page) .segmented button {
+  padding: 4px 10px;
+  border-radius: 0;
+  color: var(--muted);
+  font: 600 14px "Spectral", serif;
+}
+
+[data-layout="buyu"] :is(.stats-page, .layout-page) .segmented button.selected {
+  background: none;
+  color: var(--text);
+  box-shadow: inset 0 -2px 0 var(--gold);
+}
+
+[data-layout="buyu"] :is(.stats-page, .layout-page) :is(.toolbar .icon-button, .detail-toolbar .icon-button) {
+  color: var(--gold);
+}
+
+/* Cards: a gold rule inside a thin gap */
+[data-layout="buyu"] :is(.stats-page, .layout-page) :is(.card, .hero) {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: linear-gradient(var(--hall-2), var(--hall));
+  box-shadow: inset 0 0 0 4px var(--hall), inset 0 0 0 5px color-mix(in srgb, var(--gold) 45%, transparent), var(--shadow);
+}
+
+[data-layout="buyu"] :is(.stats-page, .layout-page) .card-title {
+  justify-content: center;
+  color: var(--gold);
+  font: 600 19px "Grenze Gotisch", serif;
+}
+
+[data-layout="buyu"] :is(.stats-page, .layout-page) .card-title .icon {
+  display: none;
+}
+
+/* The tiles as four banners hung from a gold rod, each in its color with its sign */
+[data-layout="buyu"] :is(.stats-page, .layout-page) .tiles {
+  gap: 8px;
+}
+
+[data-layout="buyu"] :is(.stats-page, .layout-page) .tile {
+  --b1: #7a1420;
+  --b2: #e9c46a;
+  --sign: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 2l2.9 6.5 7.1.6-5.4 4.7 1.6 7L12 17l-6.2 3.8 1.6-7L2 9.1l7.1-.6z'/></svg>");
+  position: relative;
+  align-items: center;
+  padding: 22px 10px 30px;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(var(--b1), color-mix(in oklab, var(--b1) 70%, black));
+  box-shadow: none;
+  color: #f6ecd6;
+  text-align: center;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 16px), 0 100%);
+}
+
+[data-layout="buyu"] :is(.stats-page, .layout-page) .tile:nth-child(4n + 2) {
+  --b1: #1a4d2e;
+  --b2: #d4dbe0;
+  --sign: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M15 3a9 9 0 1 0 6 15.5A8 8 0 0 1 15 3z'/></svg>");
+}
+
+[data-layout="buyu"] :is(.stats-page, .layout-page) .tile:nth-child(4n + 3) {
+  --b1: #1b2f5e;
+  --b2: #d4a06a;
+  --sign: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M8 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm4.5 4.5L21 19l-1.5 1.5-1.5-1.5-1.5 1.5-1.5-1.5 1.5-1.5-3.5-3.5z'/></svg>");
+}
+
+[data-layout="buyu"] :is(.stats-page, .layout-page) .tile:nth-child(4n) {
+  --b1: #9a700f;
+  --b2: #1d1608;
+  --sign: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 2C6 7 5 13 8 17c1.5 2 3 3 4 5 1-2 2.5-3 4-5 3-4 2-10-4-15zm0 5v13'/></svg>");
+}
+
+/* The rod across the banner's top */
+[data-layout="buyu"] :is(.stats-page, .layout-page) .tile::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 8px;
+  background: linear-gradient(#e9c873, #8a6a26);
+}
+
+/* The banner's sign over its label */
+[data-layout="buyu"] :is(.stats-page, .layout-page) .tile::after {
+  content: "";
+  order: -1;
+  width: 18px;
+  height: 18px;
+  margin-bottom: 2px;
+  background: var(--b2);
+  mask: var(--sign) center / contain no-repeat;
+}
+
+[data-layout="buyu"] :is(.stats-page, .layout-page) .tile-label {
+  color: var(--b2);
+  font: 600 12.5px "Spectral", serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+[data-layout="buyu"] :is(.stats-page, .layout-page) .tile-value {
+  color: #fff7e6;
+  font: 600 27px "Grenze Gotisch", serif;
+}
+
+[data-layout="buyu"] :is(.stats-page, .layout-page) .tile-delta {
+  color: rgb(255 246 225 / 0.8);
+  font-style: italic;
+}
+
+[data-layout="buyu"] :is(.stats-page, .layout-page) .tile .sparkline {
+  display: none;
+}
+
+/* The number ones: the song a portrait in a gilt frame, the artist on a newspaper's front page */
+[data-layout="buyu"] :is(.stats-page, .layout-page) .hero.buyu-hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 18px;
+}
+
+.buyu-hero .hero-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.buyu-hero .hero-caption {
+  color: var(--gold);
+  font: 600 12px "Spectral", serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.buyu-hero .hero-title {
+  font: 600 25px/1.05 "Grenze Gotisch", serif;
+}
+
+.buyu-hero .hero-subtitle {
+  font-style: italic;
+}
+
+.bu-frame {
+  flex: none;
+  padding: 7px;
+  border-radius: 3px;
+  background: linear-gradient(135deg, #f3d98c, #8a6a26 35%, #f0d47f 55%, #7a5a18);
+  box-shadow: 0 0 0 1px #3a2a08, 0 6px 14px rgb(0 0 0 / 0.35), inset 0 0 0 2px rgb(255 240 200 / 0.35);
+}
+
+.bu-frame .hero-picture {
+  display: block;
+  width: 80px;
+  height: 96px;
+  border-radius: 0;
+  box-shadow: inset 0 0 0 1px #000, 0 0 0 1px #3a2a08;
+}
+
+.bu-paper {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 118px;
+  padding: 6px 7px 7px;
+  background: #efe6cf;
+  box-shadow: 0 4px 10px rgb(0 0 0 / 0.3);
+  color: #2b2418;
+  transform: rotate(-2deg);
+}
+
+.bu-paper .mast {
+  width: 100%;
+  padding-bottom: 2px;
+  border-bottom: 3px double #2b2418;
+  font: 600 13px/1.1 "Grenze Gotisch", serif;
+  text-align: center;
+}
+
+.bu-paper .hero-picture {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  box-shadow: none;
+}
+
+.bu-paper .head {
+  font: 600 11px/1.1 "Grenze Gotisch", serif;
+  text-align: center;
+}
+
+/* The rows: gold ranks, the bars score tubes of glass with stones in the row's colors */
+[data-layout="buyu"] :is(.stats-page, .layout-page) .rank {
+  color: var(--gold);
+  font: 600 17px "Grenze Gotisch", serif;
+}
+
+[data-layout="buyu"] :is(.stats-page, .layout-page) .bar-picture:not(.round) {
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+[data-layout="buyu"] :is(.stats-page, .layout-page) .bar-track {
+  height: 10px;
+  padding: 2px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 55%, transparent);
+}
+
+[data-layout="buyu"] :is(.stats-page, .layout-page) :is(.bar-fill, .bar-row:hover .bar-fill, .bar-fill.colored) {
+  height: 6px;
+  border-radius: 4px;
+  background:
+    radial-gradient(circle at 3px 3px, var(--curve-2, var(--gold)) 1.4px, transparent 1.6px) 0 0 / 6px 6px,
+    var(--curve-1, var(--bm));
+}
+
+[data-layout="buyu"] :is(.stats-page, .layout-page) .bar-value {
+  font-weight: 600;
+}
+
+[data-layout="buyu"] :is(.stats-page, .layout-page) .list-more {
+  color: var(--gold);
+  font-style: italic;
+}
+
+[data-layout="buyu"] :is(.stats-page, .layout-page) .change {
+  font-family: "Spectral", serif;
+}
+
+/* Columns elsewhere (the detail pages): candles of wax */
+[data-layout="buyu"] :is(.stats-page, .layout-page) :is(.column-fill, .column:hover .column-fill) {
+  border-radius: 1px;
+  background: linear-gradient(90deg, #e9dcb9, #f6eed8 45%, #d6c59c);
+}
+
+[data-layout="buyu"] :is(.stats-page, .layout-page) :is(.column-label, .column-value) {
+  font-style: italic;
+}
+
+/* The days as candles (buyu.tsx Candles) */
+.bu-candles-box {
+  width: 100%;
+}
+
+.bu-candles {
+  display: block;
+  overflow: visible;
+}
+
+.bu-candles .wax { fill: #f3ead2; stroke: #c9b78e; stroke-width: 0.6; }
+.bu-candles .wax.pk { fill: color-mix(in oklab, var(--bm) 40%, #f3ead2); }
+.bu-candles .halo { fill: #ffcf6b; opacity: 0.2; }
+.bu-candles .wick { stroke: #3b2a1a; stroke-width: 1; }
+.bu-candles .gd { stroke: var(--gold); stroke-width: 1.2; }
+.bu-candles .stub { fill: #8f826b; }
+.bu-candles .tag { font: 600 13px "Grenze Gotisch", serif; fill: var(--gold); }
+.bu-candles .day { font: italic 11px "Spectral", serif; fill: var(--muted); text-anchor: middle; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .bu-candles .flame {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: bu-flicker 2.4s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes bu-flicker {
+  0% { transform: scale(1, 1); }
+  40% { transform: scale(0.92, 1.08); }
+  100% { transform: scale(1.05, 0.95); }
+}
+
+/* The hours on an astronomical clock (buyu.tsx AstroClock) */
+.bu-astro {
+  display: block;
+  width: 100%;
+  max-width: 262px;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.bu-astro .rim { fill: none; stroke: var(--gold); stroke-width: 1.4; }
+.bu-astro .rim2 { fill: none; stroke: var(--gold); stroke-width: 0.7; opacity: 0.7; }
+.bu-astro .band { fill: none; stroke: color-mix(in srgb, var(--bm) 35%, transparent); stroke-width: 14; }
+.bu-astro .ray { fill: color-mix(in srgb, var(--gold) 55%, transparent); stroke: var(--gold); stroke-width: 0.6; }
+.bu-astro .ray.pk { fill: var(--bm); stroke: var(--bm); }
+.bu-astro .hub { fill: var(--hall); stroke: var(--gold); stroke-width: 1.2; }
+.bu-astro .moon { fill: var(--gold); }
+.bu-astro .num { font: 600 9px "Spectral", serif; fill: var(--muted); text-anchor: middle; dominant-baseline: middle; }
+.bu-astro .mk { font: 600 15px "Grenze Gotisch", serif; fill: var(--gold); text-anchor: middle; dominant-baseline: middle; }
+
+.bu-note {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font: italic 14px "Spectral", serif;
+  text-align: center;
+}
+
+[data-layout="buyu"] .sidebar .label {
+  font-family: "Spectral", serif;
+  font-weight: 600;
+  font-size: 13.5px;
+}

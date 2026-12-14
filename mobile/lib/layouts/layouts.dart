@@ -7,12 +7,12 @@ const classicLayout = 'klasik';
 
 const layoutIds = [
   classicLayout, 'pixel', 'kaset', 'hifi', 'bilet', 'jukebox', 'fanzin', 'pano', 'tele', 'caz', 'synth', 'plak', 'uzay',
-  'fantazi', 'kart', 'siber',
+  'fantazi', 'kart', 'siber', 'buyu', 'manga',
 ];
 
 /// Built already
 const readyLayouts = {classicLayout, 'pixel', 'kaset', 'hifi', 'bilet', 'jukebox', 'fanzin', 'pano', 'tele', 'caz', 'synth', 'plak',
-  'uzay', 'fantazi', 'kart', 'siber'};
+  'uzay', 'fantazi', 'kart', 'siber', 'buyu', 'manga'};
 
 /// The synced setting, as on the desktop app
 const layoutSetting = 'LAYOUT';

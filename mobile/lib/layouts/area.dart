@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../data/mood.dart';
 import '../state/app_controller.dart';
 import 'bilet.dart';
+import 'buyu.dart';
 import 'caz.dart';
 import 'fantazi.dart';
 import 'kart.dart';
@@ -16,6 +17,7 @@ import 'hifi.dart';
 import 'jukebox.dart';
 import 'kaset.dart';
 import 'layouts.dart';
+import 'manga.dart';
 import 'pano.dart';
 import 'plak.dart';
 import 'pixel.dart';
@@ -61,6 +63,26 @@ class LayoutWash extends StatelessWidget {
         builder: (context, mood, child) {
           final colors = UzayColors.from(mood, brightness);
           return MoodColor(color: colors.bracket, child: UzayPage(colors: colors, child: child!));
+        },
+      );
+    }
+    if (layout == 'buyu') {
+      return ValueListenableBuilder<Mood?>(
+        valueListenable: mood,
+        child: RepaintBoundary(child: page),
+        builder: (context, mood, child) {
+          final colors = BuyuColors.from(mood, brightness);
+          return MoodColor(color: colors.mood, child: BuyuPage(colors: colors, child: child!));
+        },
+      );
+    }
+    if (layout == 'manga') {
+      return ValueListenableBuilder<Mood?>(
+        valueListenable: mood,
+        child: RepaintBoundary(child: page),
+        builder: (context, mood, child) {
+          final colors = MangaColors.from(mood, brightness);
+          return MoodColor(color: colors.spot, child: MangaPage(colors: colors, child: child!));
         },
       );
     }

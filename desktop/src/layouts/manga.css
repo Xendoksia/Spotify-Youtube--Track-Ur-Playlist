@@ -1,0 +1,400 @@
+/* The Manga layout (canvas "dört tema", Manga): a manga page in black and white, the page's color its only color as on
+ * a color page. Panels in thick ink, two tiles cut on the slant, screen tone dots, labels in caption boxes. At night
+ * the page is printed inverted, as a manga's night scenes. Its focus lines, sound effects, toned columns and speed
+ * line clock are in manga.tsx. No series names, characters or logos, the sound effects are part of the language. */
+
+@font-face {
+  font-family: "Dela Gothic One";
+  src: url("../fonts/DelaGothicOne-400.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "M PLUS Rounded 1c";
+  src: url("../fonts/MPLUSRounded1c-500.ttf") format("truetype");
+  font-weight: 400 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "M PLUS Rounded 1c";
+  src: url("../fonts/MPLUSRounded1c-700.ttf") format("truetype");
+  font-weight: 600 800;
+  font-display: swap;
+}
+
+[data-layout="manga"] :is(.stats-page, .layout-page) {
+  --paper: #fbfaf6;
+  --ink: #111111;
+  --tone: rgb(17 17 17 / 0.55);
+  --spot: oklch(0.6 calc(var(--mood-c, 0.08) * 1.3 + 0.1) var(--mood-h, 20));
+  --mood-l: 0.6;
+  --text: var(--ink);
+  --muted: #555555;
+  --surface: var(--paper);
+  --raised: var(--paper);
+  --border: var(--ink);
+  --bg: var(--paper);
+  --grid: rgb(17 17 17 / 0.2);
+  --hover: rgb(17 17 17 / 0.05);
+  --series-other: rgb(17 17 17 / 0.25);
+  --added: var(--ink);
+  --removed: var(--ink);
+  --chart: var(--spot);
+  --chart-hover: var(--spot);
+  --shadow: none;
+  --wash-corner: var(--paper);
+  font-family: "M PLUS Rounded 1c", "Segoe UI", sans-serif;
+  font-weight: 500;
+  background: var(--paper);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-layout="manga"] :is(.stats-page, .layout-page) {
+    --paper: #101010;
+    --ink: #f4f2ec;
+    --tone: rgb(244 242 236 / 0.5);
+    --spot: oklch(0.72 calc(var(--mood-c, 0.08) * 1.3 + 0.1) var(--mood-h, 20));
+    --mood-l: 0.72;
+    --muted: #b5b2aa;
+    --grid: rgb(244 242 236 / 0.22);
+    --hover: rgb(244 242 236 / 0.06);
+    --series-other: rgb(244 242 236 / 0.25);
+  }
+}
+
+:root[data-theme="dark"][data-layout="manga"] :is(.stats-page, .layout-page) {
+  --paper: #101010;
+  --ink: #f4f2ec;
+  --tone: rgb(244 242 236 / 0.5);
+  --spot: oklch(0.72 calc(var(--mood-c, 0.08) * 1.3 + 0.1) var(--mood-h, 20));
+  --mood-l: 0.72;
+  --muted: #b5b2aa;
+  --grid: rgb(244 242 236 / 0.22);
+  --hover: rgb(244 242 236 / 0.06);
+  --series-other: rgb(244 242 236 / 0.25);
+}
+
+[data-layout="manga"] :is(.stats-page, .layout-page) .toolbar.stuck {
+  background-image: none;
+  background-color: var(--paper);
+}
+
+[data-layout="manga"] :is(.stats-page, .layout-page) :is(.backdrop-clip, .backdrop-vinyl, .hero-backdrop) {
+  display: none !important;
+}
+
+/* The focus lines behind the page's top (manga.tsx LinesGround) */
+.mg-ground {
+  display: none;
+}
+
+[data-layout="manga"] .stats-page > .mg-ground {
+  display: block;
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 0;
+  height: 300px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+[data-layout="manga"] .stats-page > :not(.mg-ground) {
+  position: relative;
+  z-index: 1;
+}
+
+[data-layout="manga"] .stats-page > .toolbar {
+  position: sticky;
+  z-index: 2;
+}
+
+[data-layout="manga"] .stats-page > .toolbar:not(.stuck) {
+  background: none;
+}
+
+.mg-lines {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The period's name in a box, a little crooked */
+[data-layout="manga"] :is(.stats-page, .layout-page) .period-title {
+  padding: 2px 10px;
+  border: 3px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 24px "Dela Gothic One", sans-serif;
+  transform: rotate(-1.5deg);
+}
+
+[data-layout="manga"] :is(.stats-page, .layout-page) .segmented {
+  gap: 4px;
+  padding: 0;
+  background: none;
+}
+
+[data-layout="manga"] :is(.stats-page, .layout-page) .segmented button {
+  padding: 3px 9px;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 13px "M PLUS Rounded 1c", sans-serif;
+}
+
+[data-layout="manga"] :is(.stats-page, .layout-page) .segmented button.selected {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+[data-layout="manga"] :is(.stats-page, .layout-page) :is(.toolbar .icon-button, .detail-toolbar .icon-button, .card-title .icon) {
+  color: var(--ink);
+}
+
+/* Panels in thick ink */
+[data-layout="manga"] :is(.stats-page, .layout-page) :is(.tile, .card, .hero) {
+  border: 3px solid var(--ink);
+  border-radius: 0;
+  background: var(--paper);
+  box-shadow: none;
+}
+
+[data-layout="manga"] :is(.stats-page, .layout-page) .card-title {
+  font: 400 17px "Dela Gothic One", sans-serif;
+}
+
+/* The tiles: screen tone fading in from the right, two of them cut on the slant as a page's panels are */
+[data-layout="manga"] :is(.stats-page, .layout-page) .tile {
+  position: relative;
+  background:
+    linear-gradient(110deg, var(--paper) 45%, color-mix(in srgb, var(--paper) 30%, transparent) 100%),
+    radial-gradient(circle, var(--tone) 1px, transparent 1.3px) 0 0 / 5px 5px,
+    var(--paper);
+}
+
+[data-layout="manga"] :is(.stats-page, .layout-page) .tiles .tile:nth-child(4n + 2) {
+  padding-left: 22px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 9% 100%);
+}
+
+[data-layout="manga"] :is(.stats-page, .layout-page) .tiles .tile:nth-child(4n + 3) {
+  clip-path: polygon(0 0, 92% 0, 100% 100%, 0 100%);
+}
+
+[data-layout="manga"] :is(.stats-page, .layout-page) .tile-label {
+  width: fit-content;
+  padding: 0 6px;
+  border: 1.5px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 12px "M PLUS Rounded 1c", sans-serif;
+}
+
+[data-layout="manga"] :is(.stats-page, .layout-page) .tile-value {
+  font: 400 30px "Dela Gothic One", sans-serif;
+}
+
+[data-layout="manga"] :is(.stats-page, .layout-page) .tile-delta {
+  font-weight: 700;
+}
+
+[data-layout="manga"] :is(.stats-page, .layout-page) .tile .sparkline {
+  display: none;
+}
+
+/* The number ones: focus lines at them, the sound effect, the words in a white box over the lines */
+[data-layout="manga"] :is(.stats-page, .layout-page) .hero.manga-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 26px 18px 16px;
+  overflow: hidden;
+}
+
+.manga-hero > .mg-burst {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.mg-burst line {
+  stroke: var(--ink);
+}
+
+.manga-hero .hero-text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 6px 10px 8px;
+  background: var(--paper);
+  box-shadow: 0 0 0 6px var(--paper);
+}
+
+.manga-hero .hero-caption {
+  width: fit-content;
+  padding: 1px 7px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 700 12px "M PLUS Rounded 1c", sans-serif;
+}
+
+.manga-hero .hero-title {
+  font: 400 22px/1.15 "Dela Gothic One", sans-serif;
+}
+
+.mg-pic {
+  position: relative;
+  flex: none;
+}
+
+.mg-pic .hero-picture {
+  display: block;
+  width: 86px;
+  height: 86px;
+  border: 3px solid var(--ink);
+  border-radius: 0;
+  background: var(--paper);
+  box-shadow: none;
+}
+
+.mg-pic.round .hero-picture {
+  border-radius: 50%;
+}
+
+.mg-sfx {
+  position: absolute;
+  color: var(--paper);
+  font: 400 26px/1 "Dela Gothic One", sans-serif;
+  white-space: nowrap;
+  -webkit-text-stroke: 2px var(--ink);
+  paint-order: stroke fill;
+}
+
+.mg-sfx.don {
+  left: 50%;
+  top: -24px;
+  color: var(--spot);
+  transform: translateX(-50%) rotate(-8deg);
+}
+
+.mg-sfx.go {
+  right: -20px;
+  top: 4px;
+  color: var(--ink);
+  font-size: 16px;
+  letter-spacing: -2px;
+  -webkit-text-stroke: 0;
+  writing-mode: vertical-rl;
+}
+
+[data-layout="manga"] :is(.stats-page, .layout-page) .change {
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+}
+
+/* The rows: the rank in a black disc, the bars ink bordered strips of tone in the row's color */
+[data-layout="manga"] :is(.stats-page, .layout-page) .rank {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  font: 400 11px "Dela Gothic One", sans-serif;
+}
+
+[data-layout="manga"] :is(.stats-page, .layout-page) .bar-picture {
+  border: 2px solid var(--ink);
+}
+
+[data-layout="manga"] :is(.stats-page, .layout-page) .bar-picture:not(.round) {
+  border-radius: 0;
+}
+
+[data-layout="manga"] :is(.stats-page, .layout-page) .bar-title {
+  font-weight: 700;
+}
+
+[data-layout="manga"] :is(.stats-page, .layout-page) .bar-track {
+  height: 10px;
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
+  background: var(--paper);
+}
+
+[data-layout="manga"] :is(.stats-page, .layout-page) :is(.bar-fill, .bar-row:hover .bar-fill, .bar-fill.colored) {
+  height: 100%;
+  border-radius: 0;
+  background:
+    radial-gradient(circle, var(--curve-1, var(--spot)) 1.3px, transparent 1.6px) 0 0 / 4px 4px,
+    color-mix(in srgb, var(--curve-1, var(--spot)) 18%, var(--paper));
+}
+
+[data-layout="manga"] :is(.stats-page, .layout-page) .bar-value {
+  font: 400 14px "Dela Gothic One", sans-serif;
+}
+
+[data-layout="manga"] :is(.stats-page, .layout-page) .list-more {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* Columns elsewhere (the detail pages): screen tone in ink */
+[data-layout="manga"] :is(.stats-page, .layout-page) :is(.column-fill, .column:hover .column-fill) {
+  border: 1.5px solid var(--ink);
+  border-bottom: 0;
+  border-radius: 0;
+  background: radial-gradient(circle, var(--ink) 1.1px, transparent 1.3px) 0 0 / 4px 4px, var(--paper);
+}
+
+/* The days as toned columns (manga.tsx MangaColumns) */
+.mg-cols-box {
+  width: 100%;
+}
+
+.mg-cols {
+  display: block;
+  overflow: visible;
+}
+
+.mg-cols .col { stroke: var(--ink); stroke-width: 1.5; }
+.mg-cols .col.pk { fill: var(--spot); }
+.mg-cols .paper { fill: var(--paper); }
+.mg-cols .tone { fill: var(--ink); }
+.mg-cols .gd { stroke: var(--ink); stroke-width: 2; }
+.mg-cols .boom { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
+.mg-cols .boomt { font: 400 12px "Dela Gothic One", sans-serif; fill: var(--ink); text-anchor: middle; }
+.mg-cols .dot { fill: var(--ink); }
+.mg-cols .day { font: 700 11px "M PLUS Rounded 1c", sans-serif; fill: var(--ink); text-anchor: middle; }
+
+/* The hours as speed lines (manga.tsx SpeedClock) */
+.mg-clock {
+  display: block;
+  width: 100%;
+  max-width: 262px;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.mg-clock .ln { stroke: var(--ink); stroke-linecap: round; }
+.mg-clock .ln.pk { stroke: var(--spot); }
+.mg-clock .shout { fill: var(--paper); stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+.mg-clock .c1 { font: 400 22px "Dela Gothic One", sans-serif; fill: var(--ink); text-anchor: middle; }
+.mg-clock .c2 { font: 700 10px "M PLUS Rounded 1c", sans-serif; fill: var(--ink); text-anchor: middle; }
+.mg-clock .mk { font: 700 12px "M PLUS Rounded 1c", sans-serif; fill: var(--ink); text-anchor: middle; dominant-baseline: middle; }
+
+[data-layout="manga"] .sidebar .label {
+  font-family: "M PLUS Rounded 1c", sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+}

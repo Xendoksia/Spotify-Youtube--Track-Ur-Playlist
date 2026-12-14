@@ -18,6 +18,8 @@ import '../layouts/fantazi.dart';
 import '../layouts/uzay.dart';
 import '../layouts/kart.dart';
 import '../layouts/siber.dart';
+import '../layouts/buyu.dart';
+import '../layouts/manga.dart';
 import '../layouts/tele.dart';
 import '../layouts/yama.dart';
 import '../state/app_controller.dart';
@@ -242,6 +244,9 @@ class SlidingNavigationBar extends StatelessWidget {
     final table = layout == 'kart';
     // The Cyberpunk layout in narrow spaced capitals
     final city = layout == 'siber';
+    // The Wizard school layout in book letters, the Manga layout in rounded ones
+    final hall = layout == 'buyu';
+    final page = layout == 'manga';
     final pixelEdge = Color.lerp(theme.colorScheme.onSurface, color ?? palette.chart, 0.35)!;
     return SafeArea(
       top: false,
@@ -303,10 +308,10 @@ class SlidingNavigationBar extends StatelessWidget {
                                 hifi || bilet || board || patch || synth || space || city ? item.label.toUpperCase() : jazz ? item.label.toLowerCase() : item.label,
                                 maxLines: 1,
                                 style: TextStyle(
-                                  fontFamily: pixel ? pixelFont : kaset ? handFont : hifi ? engraveFont : bilet ? condFont : jukebox ? scriptFont : zine ? markerFont : board ? flapFont : patch ? varsityFont : teletext ? teleFont : jazz ? geoFont : synth ? wideFont : shop ? signFont : space ? crawlFont : book ? capsFont : table ? cardFont : city ? dataFont : null,
+                                  fontFamily: pixel ? pixelFont : kaset ? handFont : hifi ? engraveFont : bilet ? condFont : jukebox ? scriptFont : zine ? markerFont : board ? flapFont : patch ? varsityFont : teletext ? teleFont : jazz ? geoFont : synth ? wideFont : shop ? signFont : space ? crawlFont : book ? capsFont : table ? cardFont : city ? dataFont : hall ? spectralFont : page ? roundFont : null,
                                   fontSize: kaset || bilet || board ? 16 : hifi ? 10 : patch || synth || shop || space ? 12 : teletext ? 19 : book ? 15 : 14,
                                   letterSpacing: hifi || bilet || city ? 1 : null,
-                                  fontWeight: space || city ? FontWeight.w700 : kaset || hifi || jukebox || zine || patch || synth || shop || book ? FontWeight.w400 : bilet ? FontWeight.w700 : board ? FontWeight.w800 : FontWeight.w600,
+                                  fontWeight: space || city || page ? FontWeight.w700 : kaset || hifi || jukebox || zine || patch || synth || shop || book ? FontWeight.w400 : bilet ? FontWeight.w700 : board ? FontWeight.w800 : FontWeight.w600,
                                   color: theme.colorScheme.onSurface,
                                 ),
                               ),

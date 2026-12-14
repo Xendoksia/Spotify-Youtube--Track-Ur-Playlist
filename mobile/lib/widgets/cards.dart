@@ -6,6 +6,7 @@ import '../data/mood.dart';
 import '../data/stats.dart';
 import '../l10n/strings.dart';
 import '../layouts/bilet.dart';
+import '../layouts/buyu.dart';
 import '../layouts/caz.dart';
 import '../layouts/fantazi.dart';
 import '../layouts/fanzin.dart';
@@ -13,6 +14,7 @@ import '../layouts/hifi.dart';
 import '../layouts/jukebox.dart';
 import '../layouts/kart.dart';
 import '../layouts/kaset.dart';
+import '../layouts/manga.dart';
 import '../layouts/pano.dart';
 import '../layouts/plak.dart';
 import '../layouts/pixel.dart';
@@ -51,6 +53,8 @@ class SectionCard extends StatelessWidget {
     if (TeleColors.of(context) != null) return TeleSection(title: title, trailing: trailing, child: child);
     if (KartColors.of(context) != null) return KartSection(title: title, trailing: trailing, child: child);
     if (SiberColors.of(context) != null) return SiberSection(title: title, trailing: trailing, child: child);
+    if (BuyuColors.of(context) != null) return BuyuSection(title: title, trailing: trailing, child: child);
+    if (MangaColors.of(context) != null) return MangaSection(title: title, trailing: trailing, child: child);
     if (UzayColors.of(context) != null) return UzaySection(title: title, trailing: trailing, child: child);
     if (FantaziColors.of(context) != null) return FantaziSection(title: title, trailing: trailing, child: child);
     if (SynthColors.of(context) != null) return SynthSection(title: title, trailing: trailing, child: child);
@@ -128,6 +132,8 @@ class StatTile extends StatelessWidget {
     if (TeleColors.of(context) case final tt?) return _tele(context, tt);
     if (KartColors.of(context) case final table?) return _kart(context, table);
     if (SiberColors.of(context) case final city?) return _siber(context, city);
+    if (BuyuColors.of(context) case final hall?) return _buyu(context, hall);
+    if (MangaColors.of(context) case final page?) return _manga(context, page);
     if (UzayColors.of(context) case final space?) return _uzay(context, space);
     if (FantaziColors.of(context) case final book?) return _fantazi(context, book);
     if (SynthColors.of(context) case final synth?) return _synth(context, synth);
@@ -185,6 +191,50 @@ class StatTile extends StatelessWidget {
 }
 
 extension on StatTile {
+  Widget _counted(Widget Function(String text) shown) => count == null
+      ? shown(value)
+      : TweenAnimationBuilder<double>(
+          tween: Tween(end: count!.toDouble()),
+          duration: changeDuration,
+          curve: changeCurve,
+          builder: (context, value, _) => shown(format!(value.round())),
+        );
+
+  /// The Wizard school layout's tile: a banner in the color of its place, its sign over the label
+  Widget _buyu(BuildContext context, BuyuColors b) => HallBanner(
+    place: place,
+    label: label,
+    note: note,
+    value: _counted(
+      (text) => FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(text, maxLines: 1, softWrap: false, style: gothic(size: 27, color: const Color(0xFFFFF7E6))),
+      ),
+    ),
+  );
+
+  /// The Manga layout's tile: an ink panel with screen tone, two of them cut on the slant, the label in a caption box
+  Widget _manga(BuildContext context, MangaColors m) => MangaPanel(
+    toned: true,
+    slant: place % 4 == 1 ? 1 : place % 4 == 2 ? 2 : 0,
+    padding: EdgeInsets.fromLTRB(place % 4 == 1 ? 24 : 14, 12, 14, 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        CaptionBox(text: label),
+        const SizedBox(height: 6),
+        _counted(
+          (text) => FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(text, maxLines: 1, softWrap: false, style: heavy(size: 28, color: m.ink)),
+          ),
+        ),
+        if (note != null) Text(note!, maxLines: 2, style: TextStyle(fontSize: 11.5, height: 1.2, fontWeight: FontWeight.w700, color: m.ink)),
+      ],
+    ),
+  );
+
   /// The Cyberpunk layout's tile: a glass panel, the number glitching in cyan and magenta, its hexadecimal under it
   Widget _siber(BuildContext context, SiberColors s) {
     Widget shown(String text) => FittedBox(
@@ -671,6 +721,8 @@ class ShareBar extends StatelessWidget {
     if (TeleColors.of(context) != null) return BlockBar(share: share, color: nearestTeletext(colors?.$1 ?? color));
     if (UzayColors.of(context) != null) return BladeBar(share: share, colors: colors ?? (color, color));
     if (SiberColors.of(context) case final city?) return DataBar(share: share, colors: colors ?? (color, city.neonB));
+    if (BuyuColors.of(context) case final hall?) return ScoreTube(share: share, colors: colors ?? (color, hall.gold));
+    if (MangaColors.of(context) != null) return ToneBar(share: share, color: colors?.$1 ?? color);
     if (FantaziColors.of(context) != null) return PennantBar(share: share, colors: colors ?? (color, color));
     if (SynthColors.of(context) != null) return NeonBar(share: share, colors: colors ?? (color, color));
     if (CazColors.of(context) != null) {
@@ -845,6 +897,10 @@ class RankedList extends StatelessWidget {
                     Text((index + firstRank).toString().padLeft(2, '0'), style: tech(size: 13, color: space.rank))
                   else if (SiberColors.of(context) case final city?)
                     Text('${index + firstRank}', style: glitch(size: 14, color: city.neonA))
+                  else if (BuyuColors.of(context) case final hall?)
+                    Text('${index + firstRank}', style: gothic(size: 17, color: hall.gold))
+                  else if (MangaColors.of(context) != null)
+                    RankDisc(rank: index + firstRank)
                   else if (FantaziColors.of(context) case final book?)
                     // Red Roman numerals while they stay short
                     FittedBox(
@@ -939,6 +995,8 @@ class RankedList extends StatelessWidget {
                   Text('×${context.number(row.plays)}', style: TextStyle(fontFamily: tableFont, fontSize: 15, fontWeight: FontWeight.w700, color: table.gold))
                 else if (SiberColors.of(context) case final city?)
                   Text(context.number(row.plays), style: glitch(size: 15, color: city.text))
+                else if (MangaColors.of(context) case final page?)
+                  Text(context.number(row.plays), style: heavy(size: 14, color: page.ink))
                 else if (TeleColors.of(context) != null)
                   Text(context.plays(row.plays), style: tele(color: teleGreen))
                 else if (CazColors.of(context) != null)
@@ -1228,6 +1286,80 @@ class HeroCard extends StatelessWidget {
       ),
     );
   }
+
+  /// The number one in the Wizard school layout: the song a portrait in a gilt frame, the artist on a newspaper's
+  /// front page
+  Widget _buyu(BuildContext context, BuyuColors b) => InkWell(
+        onTap: onTap,
+        child: BuyuFrame(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+          child: Row(
+            children: [
+              round ? NightPost(image: image, title: title) : GiltPortrait(image: image),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(caption.toUpperCase(), style: TextStyle(fontFamily: spectralFont, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 1.2, color: b.gold)),
+                    const SizedBox(height: 2),
+                    Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: gothic(size: 24, color: b.text)),
+                    if (subtitle.isNotEmpty)
+                      Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, fontStyle: FontStyle.italic, color: b.text)),
+                    Text(detail, style: TextStyle(fontSize: 13, color: b.muted)),
+                    ?_moved(context, b.muted),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  /// The number one in the Manga layout: focus lines at its picture, its sound effect, the words in a white box
+  Widget _manga(BuildContext context, MangaColors m) => InkWell(
+        onTap: onTap,
+        child: MangaPanel(
+          padding: EdgeInsets.zero,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: Padding(
+                  padding: const EdgeInsets.all(3),
+                  child: FocusLines(seed: round ? 5 : 3, center: const Offset(62, 74), inner: round ? 52 : 56),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 30, 24, 16),
+                child: Row(
+                  children: [
+                    MangaPicture(image: image, round: round),
+                    const SizedBox(width: 22),
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+                        color: m.paper,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            CaptionBox(text: caption, inverted: true),
+                            const SizedBox(height: 4),
+                            Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: heavy(size: 20, color: m.ink)),
+                            if (subtitle.isNotEmpty)
+                              Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, color: m.ink)),
+                            Text(detail, style: TextStyle(fontSize: 13, color: m.muted)),
+                            ?_moved(context, m.muted),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
 
   /// The number one in the Cyberpunk layout: the song on a neon sign mirrored on the wet street, the artist on an ID
   /// card
@@ -1901,6 +2033,8 @@ class HeroCard extends StatelessWidget {
     if (TeleColors.of(context) != null) return _tele(context);
     if (KartColors.of(context) case final table?) return _kart(context, table);
     if (SiberColors.of(context) case final city?) return _siber(context, city);
+    if (BuyuColors.of(context) case final hall?) return _buyu(context, hall);
+    if (MangaColors.of(context) case final page?) return _manga(context, page);
     if (UzayColors.of(context) case final space?) return _uzay(context, space);
     if (FantaziColors.of(context) case final book?) return _fantazi(context, book);
     if (SynthColors.of(context) case final synth?) return _synth(context, synth);
