@@ -433,13 +433,13 @@
   box-shadow: 0 0 8px color-mix(in srgb, var(--curve-1, var(--sign)) 70%, transparent);
 }
 
-/* A glitched block of the second color, lifted out of the bar */
+/* A glitched block of the second color at the bar's end, lifted out of it */
 [data-layout="siber"] :is(.stats-page, .layout-page) .bar-fill::after {
   content: "";
   position: absolute;
-  right: 18%;
+  right: 0;
   top: 0;
-  width: 14%;
+  width: min(12px, 100%);
   height: 100%;
   background: var(--curve-2, var(--neon-b));
   opacity: 0.9;

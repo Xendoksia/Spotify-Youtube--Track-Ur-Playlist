@@ -418,7 +418,9 @@ class _DataPainter extends CustomPainter {
           tileMode: TileMode.repeated,
         ).createShader(Rect.fromLTWH(0, y, 8, 7)),
     );
-    canvas.drawRect(Rect.fromLTWH(end * 0.68, y - 2, end * 0.14, 7), Paint()..color = colors.$2.withValues(alpha: 0.9));
+    // The block sits at the bar's end
+    final block = math.min(12.0, end);
+    canvas.drawRect(Rect.fromLTWH(end - block, y - 2, block, 7), Paint()..color = colors.$2.withValues(alpha: 0.9));
   }
 
   @override
