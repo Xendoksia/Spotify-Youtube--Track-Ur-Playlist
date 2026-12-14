@@ -424,7 +424,8 @@ class _FramePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final box = Offset.zero & size;
-    canvas.drawRect(box, Paint()..color = f.paper2);
+    // A little see-through, the map faintly under it, as the desktop app's legends
+    canvas.drawRect(box, Paint()..color = f.paper2.withValues(alpha: 0.88));
     canvas.drawRect(
       box.deflate(3.25),
       Paint()
