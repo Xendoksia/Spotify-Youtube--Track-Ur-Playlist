@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 
 import '../data/mood.dart';
 import '../theme/palette.dart';
+import 'painted_once.dart';
 
 const crawlFont = 'NewsCycle';
 const techFont = 'Oxanium';
@@ -138,11 +139,9 @@ class UzayPage extends StatelessWidget {
     final made = _themes[colors];
     final theme = made != null && identical(made.$1, base) ? made.$2 : uzayTheme(base, colors);
     _themes[colors] = (base, theme);
-    // The ground is the same frame after frame: kept as a picture the screen caches
+    // The ground is the same frame after frame: turned into an image once, as the phone's renderer keeps no pictures
     return CustomPaint(
-      painter: _GroundPainter(colors),
-      isComplex: true,
-      willChange: false,
+      painter: PaintedOnce(_GroundPainter(colors), key: colors, ratio: MediaQuery.devicePixelRatioOf(context)),
       child: Theme(
         data: theme,
         child: DefaultTextStyle.merge(style: TextStyle(fontFamily: crawlFont, color: colors.text), child: child),

@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 
 import '../data/mood.dart';
 import '../theme/palette.dart';
+import 'painted_once.dart';
 
 const tubeFont = 'Monoton';
 const glitchFont = 'Tektur';
@@ -138,10 +139,9 @@ class SiberPage extends StatelessWidget {
     final made = _themes[colors];
     final theme = made != null && identical(made.$1, base) ? made.$2 : siberTheme(base, colors);
     _themes[colors] = (base, theme);
+    // The city turned into an image once, as the phone's renderer would draw its thousand windows again every frame
     return CustomPaint(
-      painter: _CityPainter(colors),
-      isComplex: true,
-      willChange: false,
+      painter: PaintedOnce(_CityPainter(colors), key: colors, ratio: MediaQuery.devicePixelRatioOf(context)),
       child: Theme(
         data: theme,
         child: DefaultTextStyle.merge(style: TextStyle(fontFamily: dataFont, fontWeight: FontWeight.w500, color: colors.text), child: child),
@@ -602,7 +602,13 @@ class Skyline extends StatelessWidget {
       height: 172,
       width: double.infinity,
       child: RepaintBoundary(
-        child: CustomPaint(isComplex: true, painter: _SkylinePainter(values, labels, most == 0 ? '' : peakLabel(peak, most), s)),
+        child: CustomPaint(
+          painter: PaintedOnce(
+            _SkylinePainter(values, labels, most == 0 ? '' : peakLabel(peak, most), s),
+            key: (s, most == 0 ? '' : peakLabel(peak, most), values.join(','), labels.join('|')),
+            ratio: MediaQuery.devicePixelRatioOf(context),
+          ),
+        ),
       ),
     );
   }

@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 
 import '../data/mood.dart';
 import '../theme/palette.dart';
+import 'painted_once.dart';
 
 const bookFont = 'Alegreya';
 const capsFont = 'AlegreyaSC';
@@ -177,10 +178,9 @@ class FantaziPage extends StatelessWidget {
     return ValueListenableBuilder<List<String>>(
       valueListenable: fantaziPlaces,
       child: page,
+      // The map turned into an image once, as the phone's renderer would draw its strokes again every frame
       builder: (context, places, page) => CustomPaint(
-        painter: _MapPainter(colors, places),
-        isComplex: true,
-        willChange: false,
+        painter: PaintedOnce(_MapPainter(colors, places), key: (colors, places.join('|')), ratio: MediaQuery.devicePixelRatioOf(context)),
         child: page,
       ),
     );
@@ -877,7 +877,18 @@ class MountainRange extends StatelessWidget {
       height: 168,
       width: double.infinity,
       child: RepaintBoundary(
-        child: CustomPaint(painter: _RangePainter(values, previous, labels, peak < 0 || most == 0 ? '' : peakLabel(peak, most), f)),
+        child: Builder(
+          builder: (context) {
+            final flag = peak < 0 || most == 0 ? '' : peakLabel(peak, most);
+            return CustomPaint(
+              painter: PaintedOnce(
+                _RangePainter(values, previous, labels, flag, f),
+                key: (f, flag, values.join(','), previous?.join(','), labels.join('|')),
+                ratio: MediaQuery.devicePixelRatioOf(context),
+              ),
+            );
+          },
+        ),
       ),
     );
   }
