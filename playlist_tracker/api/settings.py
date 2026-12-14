@@ -21,9 +21,9 @@ BACKDROPS = ("a", "b", "e", "h")
 # The statistics' layouts (canvas "düzen temaları", 2026-12-13), dressing the statistics and the detail pages:
 # Classic for all, the others with Premium (plan.py "layouts"). The ones not built yet are offered as coming soon.
 LAYOUTS = ("klasik", "pixel", "kaset", "hifi", "bilet", "jukebox", "fanzin", "pano", "tele", "caz", "synth",
-           "plak", "uzay", "fantazi", "kart")
+           "plak", "uzay", "fantazi", "kart", "siber")
 READY_LAYOUTS = ("klasik", "pixel", "kaset", "hifi", "bilet", "jukebox", "fanzin", "pano", "tele", "caz", "synth", "plak",
-                 "uzay", "fantazi", "kart")
+                 "uzay", "fantazi", "kart", "siber")
 # The help topics: (icon, key); the texts are help.<key>.title, .why and .todo (todo may be empty)
 HELP_TOPICS = (("tracks", "listening"), ("history", "import"))
 

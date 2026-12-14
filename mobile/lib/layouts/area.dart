@@ -19,6 +19,7 @@ import 'layouts.dart';
 import 'pano.dart';
 import 'plak.dart';
 import 'pixel.dart';
+import 'siber.dart';
 import 'synth.dart';
 import 'tele.dart';
 import 'uzay.dart';
@@ -60,6 +61,16 @@ class LayoutWash extends StatelessWidget {
         builder: (context, mood, child) {
           final colors = UzayColors.from(mood, brightness);
           return MoodColor(color: colors.bracket, child: UzayPage(colors: colors, child: child!));
+        },
+      );
+    }
+    if (layout == 'siber') {
+      return ValueListenableBuilder<Mood?>(
+        valueListenable: mood,
+        child: RepaintBoundary(child: page),
+        builder: (context, mood, child) {
+          final colors = SiberColors.from(mood, brightness);
+          return MoodColor(color: colors.sign, child: SiberPage(colors: colors, child: child!));
         },
       );
     }

@@ -15,6 +15,7 @@ import { runningTime } from "./BarList";
 import { Hologram, Planet } from "../layouts/uzay";
 import { GiltFrame, Medallion } from "../layouts/fantazi";
 import { Rarity, TradingCard } from "../layouts/kart";
+import { IdCard, NeonSign } from "../layouts/siber";
 import { useTexts } from "../i18n";
 
 export interface HeroData {
@@ -48,12 +49,15 @@ export default function Hero({ data, caption, empty, round, large = false, onCli
   const { t, number } = useTexts();
   const period = usePeriodTitle();
   const catalog = useCatalog();
-  if (data && (layout === "uzay" || layout === "fantazi") && !large) {
+  if (data && (layout === "uzay" || layout === "fantazi" || layout === "siber") && !large) {
     // The Space opera layout's song over a hologram projector and artist as a ringed planet, the High fantasy
-    // layout's song in a gilt frame under a wax seal and artist in a medallion of runes
+    // layout's song in a gilt frame under a wax seal and artist in a medallion of runes, the Cyberpunk layout's song
+    // on a neon sign and artist on an ID card
     const picture = layout === "uzay"
       ? (round ? <Planet image={data.image} title={data.title} /> : <Hologram image={data.image} title={data.title} />)
-      : (round ? <Medallion image={data.image} title={data.title} /> : <GiltFrame image={data.image} title={data.title} />);
+      : layout === "siber"
+        ? (round ? <IdCard image={data.image} title={data.title} /> : <NeonSign image={data.image} title={data.title} />)
+        : (round ? <Medallion image={data.image} title={data.title} /> : <GiltFrame image={data.image} title={data.title} />);
     return (
       <section className={`hero ${layout}-hero${round ? " round" : ""}${onClick ? " clickable" : ""}`} onClick={onClick}>
         {picture}

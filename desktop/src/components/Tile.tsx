@@ -8,6 +8,7 @@ import { TicketStub } from "../layouts/bilet";
 import { CutWords, MarkerUnderline, seedOf } from "../layouts/fanzin";
 import { Flaps } from "../layouts/pano";
 import { ConsoleLights } from "../layouts/uzay";
+import { hexOf } from "../layouts/siber";
 
 export interface TileData {
   name: string;
@@ -48,6 +49,8 @@ export default function Tile({ tile }: { tile: TileData }) {
         </span>
       )}
       {layout === "fanzin" && <MarkerUnderline seed={seedOf(tile.name)} />}
+      {/* The Cyberpunk layout reads the number again in hexadecimal */}
+      {layout === "siber" && tile.kind !== "text" && <span className="sb-hex">{hexOf(tile.value)}</span>}
       {share !== null && (layout === "uzay"
         // The Space opera layout's row of console lights
         ? <ConsoleLights share={share} label={tile.delta?.text ?? ""} />

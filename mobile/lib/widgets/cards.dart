@@ -16,6 +16,7 @@ import '../layouts/kaset.dart';
 import '../layouts/pano.dart';
 import '../layouts/plak.dart';
 import '../layouts/pixel.dart';
+import '../layouts/siber.dart';
 import '../layouts/synth.dart';
 import '../layouts/tele.dart';
 import '../layouts/uzay.dart';
@@ -49,6 +50,7 @@ class SectionCard extends StatelessWidget {
     if (PanoColors.of(context) != null) return PanoSection(title: title, trailing: trailing, child: child);
     if (TeleColors.of(context) != null) return TeleSection(title: title, trailing: trailing, child: child);
     if (KartColors.of(context) != null) return KartSection(title: title, trailing: trailing, child: child);
+    if (SiberColors.of(context) != null) return SiberSection(title: title, trailing: trailing, child: child);
     if (UzayColors.of(context) != null) return UzaySection(title: title, trailing: trailing, child: child);
     if (FantaziColors.of(context) != null) return FantaziSection(title: title, trailing: trailing, child: child);
     if (SynthColors.of(context) != null) return SynthSection(title: title, trailing: trailing, child: child);
@@ -125,6 +127,7 @@ class StatTile extends StatelessWidget {
     if (PanoColors.of(context) case final board?) return _pano(context, board);
     if (TeleColors.of(context) case final tt?) return _tele(context, tt);
     if (KartColors.of(context) case final table?) return _kart(context, table);
+    if (SiberColors.of(context) case final city?) return _siber(context, city);
     if (UzayColors.of(context) case final space?) return _uzay(context, space);
     if (FantaziColors.of(context) case final book?) return _fantazi(context, book);
     if (SynthColors.of(context) case final synth?) return _synth(context, synth);
@@ -182,6 +185,40 @@ class StatTile extends StatelessWidget {
 }
 
 extension on StatTile {
+  /// The Cyberpunk layout's tile: a glass panel, the number glitching in cyan and magenta, its hexadecimal under it
+  Widget _siber(BuildContext context, SiberColors s) {
+    Widget shown(String text) => FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: Text(text, style: glitched(s), maxLines: 1, softWrap: false),
+          ),
+        );
+    return SiberPanel(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: dataCaps(color: s.neonB)),
+          const SizedBox(height: 4),
+          if (count == null)
+            shown(value)
+          else
+            TweenAnimationBuilder<double>(
+              tween: Tween(end: count!.toDouble()),
+              duration: changeDuration,
+              curve: changeCurve,
+              builder: (context, value, _) => shown(format!(value.round())),
+            ),
+          if (count != null)
+            Text(hexOf(count!), style: glitch(size: 10.5, color: s.neonA.withValues(alpha: 0.8)).copyWith(fontWeight: FontWeight.w600, letterSpacing: 1)),
+          if (note != null) Text(note!, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: s.muted)),
+        ],
+      ),
+    );
+  }
+
   /// The Card game layout's tile: a card frame with a gem in the page's color on its corner
   Widget _kart(BuildContext context, KartColors k) {
     Widget shown(String text) => FittedBox(
@@ -633,6 +670,7 @@ class ShareBar extends StatelessWidget {
     if (PanoColors.of(context) != null) return LampLine(share: share, colors: colors ?? (color, color));
     if (TeleColors.of(context) != null) return BlockBar(share: share, color: nearestTeletext(colors?.$1 ?? color));
     if (UzayColors.of(context) != null) return BladeBar(share: share, colors: colors ?? (color, color));
+    if (SiberColors.of(context) case final city?) return DataBar(share: share, colors: colors ?? (color, city.neonB));
     if (FantaziColors.of(context) != null) return PennantBar(share: share, colors: colors ?? (color, color));
     if (SynthColors.of(context) != null) return NeonBar(share: share, colors: colors ?? (color, color));
     if (CazColors.of(context) != null) {
@@ -805,6 +843,8 @@ class RankedList extends StatelessWidget {
                     RankGem(rank: index + firstRank, color: colors?.$1 ?? table.gem)
                   else if (UzayColors.of(context) case final space?)
                     Text((index + firstRank).toString().padLeft(2, '0'), style: tech(size: 13, color: space.rank))
+                  else if (SiberColors.of(context) case final city?)
+                    Text('${index + firstRank}', style: glitch(size: 14, color: city.neonA))
                   else if (FantaziColors.of(context) case final book?)
                     // Red Roman numerals while they stay short
                     FittedBox(
@@ -897,6 +937,8 @@ class RankedList extends StatelessWidget {
                   PriceSticker(text: context.number(row.plays), color: colors?.$1 ?? palette.chart)
                 else if (KartColors.of(context) case final table?)
                   Text('×${context.number(row.plays)}', style: TextStyle(fontFamily: tableFont, fontSize: 15, fontWeight: FontWeight.w700, color: table.gold))
+                else if (SiberColors.of(context) case final city?)
+                  Text(context.number(row.plays), style: glitch(size: 15, color: city.text))
                 else if (TeleColors.of(context) != null)
                   Text(context.plays(row.plays), style: tele(color: teleGreen))
                 else if (CazColors.of(context) != null)
@@ -1186,6 +1228,35 @@ class HeroCard extends StatelessWidget {
       ),
     );
   }
+
+  /// The number one in the Cyberpunk layout: the song on a neon sign mirrored on the wet street, the artist on an ID
+  /// card
+  Widget _siber(BuildContext context, SiberColors s) => InkWell(
+        onTap: onTap,
+        child: SiberPanel(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+          child: Row(
+            children: [
+              round ? IdCard(image: image, title: title) : NeonSign(image: image),
+              const SizedBox(width: 18),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(caption.toUpperCase(), style: dataCaps(color: s.neonB)),
+                    const SizedBox(height: 3),
+                    Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: glitch(size: 19, color: s.text).copyWith(height: 1.12)),
+                    if (subtitle.isNotEmpty)
+                      Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: s.text)),
+                    Text(detail, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: s.muted)),
+                    ?_moved(context, s.muted),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
 
   /// The number one in the Space opera layout: the song over a hologram projector, the artist a ringed planet
   Widget _uzay(BuildContext context, UzayColors s) => InkWell(
@@ -1829,6 +1900,7 @@ class HeroCard extends StatelessWidget {
     if (PanoColors.of(context) case final p? when plays != null) return _pano(context, p);
     if (TeleColors.of(context) != null) return _tele(context);
     if (KartColors.of(context) case final table?) return _kart(context, table);
+    if (SiberColors.of(context) case final city?) return _siber(context, city);
     if (UzayColors.of(context) case final space?) return _uzay(context, space);
     if (FantaziColors.of(context) case final book?) return _fantazi(context, book);
     if (SynthColors.of(context) case final synth?) return _synth(context, synth);

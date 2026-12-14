@@ -19,6 +19,7 @@ import "./plak.css";
 import "./uzay.css";
 import "./fantazi.css";
 import "./kart.css";
+import "./siber.css";
 
 export const CLASSIC = "klasik";
 
