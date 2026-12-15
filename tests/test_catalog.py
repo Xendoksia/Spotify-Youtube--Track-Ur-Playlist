@@ -1,7 +1,12 @@
+import json
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from playlist_tracker.music import artwork
+
+# Video titles and what the rules make of them, shared with the phone's Dart and Kotlin tests
+TITLES = json.loads((Path(__file__).parent / "video_titles.json").read_text(encoding="utf-8"))
 
 
 def answers(*rows):
@@ -56,10 +61,54 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(artwork.catalog_names("uyuutea", title), ("LiSA", "homura"))
 
     def test_the_names_in_a_fan_upload_title_are_cleaned(self):
-        self.assertEqual(artwork._title_songs('Lisa - "HOMURA (炎)" Lyrics _ [ Kan/Rom/Eng ]')[0], ("Lisa", "HOMURA"))
-        self.assertEqual(artwork._title_songs("Linkin Park - Numb (Lyrics)")[0], ("Linkin Park", "Numb"))
-        self.assertEqual(artwork._title_songs("Evanescence - Bring Me To Life Lyrics")[0],
-                         ("Evanescence", "Bring Me To Life"))
+        # The cases the phone's catalog_test.dart checks too
+        for title, pairs in TITLES["title_pairs"]:
+            with self.subTest(title=title):
+                self.assertEqual([list(pair) for pair in artwork._title_pairs(title)], pairs)
+        for title, pairs in TITLES["title_songs"]:
+            with self.subTest(title=title):
+                self.assertEqual([list(pair) for pair in artwork._title_songs(title)], pairs)
+
+    def test_a_channels_take_on_a_song_its_title_gives_to_another_artist_is_not_counted(self):
+        def search(path, query):
+            if "Boris" in query:
+                return answers(("Boris Harizanov", "Bring Me To Life (EPIC VERSION)"))
+            return answers(("Evanescence", "Bring Me To Life")) if "EVANESCENCE" in query.upper() else []
+        with mock.patch.object(artwork, "_search", side_effect=search):
+            self.assertIs(artwork.in_catalog("Boris Harizanov", "EVANESCENCE - BRING ME TO LIFE (EPIC VERSION)"), False)
+            # Without the artist in the title, the channel has only its take and not the song itself
+            self.assertIs(artwork.in_catalog("Boris Harizanov", "Bring Me To Life (Epic Version)"), False)
+
+    def test_a_cover_band_uploading_another_artists_song_under_its_name_is_not_counted(self):
+        def search(path, query):
+            if "Halocene" in query:
+                return answers(("Halocene", "Numb"))
+            return answers(("Linkin Park", "Numb")) if "Linkin" in query else []
+        with mock.patch.object(artwork, "_search", side_effect=search):
+            self.assertIs(artwork.in_catalog("Halocene", "Linkin Park - Numb"), False)
+
+    def test_the_artists_own_live_take_counts_when_the_artist_has_the_song_too(self):
+        with mock.patch.object(artwork, "_search", return_value=answers(
+                ("Linkin Park", "Numb (Live)"), ("Linkin Park", "Numb"))):
+            self.assertIs(artwork.in_catalog("Linkin Park", "Numb (Live in Texas)"), True)
+        artwork._catalog.clear()
+        with mock.patch.object(artwork, "_search", return_value=answers(("Linkin Park", "Numb"))):
+            self.assertIs(artwork.in_catalog("Linkin Park", "Numb (Live in Texas)"), False)
+
+    def test_a_deezer_track_noted_as_a_cover_or_karaoke_is_not_the_song(self):
+        with mock.patch.object(artwork, "_search", return_value=answers(
+                ("Sing King", "Numb (Karaoke Version)"), ("Sing King", "Numb (Linkin Park Cover)"))):
+            self.assertIs(artwork.in_catalog("Sing King", "Numb (Karaoke Version)"), False)
+            self.assertIs(artwork.in_catalog("Sing King", "Numb"), False)
+        # A song whose own name has the word is still the song
+        with mock.patch.object(artwork, "_search", return_value=answers(("Bruce Springsteen", "Cover Me"))):
+            self.assertIs(artwork.in_catalog("Bruce Springsteen", "Cover Me"), True)
+
+    def test_a_song_named_after_by_counts(self):
+        with mock.patch.object(artwork, "_search", side_effect=lambda path, query: answers(("Linkin Park", "Numb"))
+                               if "Linkin" in query else []):
+            self.assertIs(artwork.in_catalog("Some Channel", "Numb by Linkin Park"), True)
+        self.assertEqual(artwork.catalog_names("Some Channel", "Numb by Linkin Park"), ("Linkin Park", "Numb"))
 
     def test_a_cover_is_not_counted_as_the_song_in_its_title(self):
         with mock.patch.object(artwork, "_search", side_effect=lambda path, query: answers(("Linkin Park", "Numb"))
@@ -98,11 +147,6 @@ class CatalogTest(unittest.TestCase):
         with mock.patch.object(artwork, "_search", side_effect=lambda path, query: answers(("Live", "Lightning Crashes"))
                                if "Lightning" in query else []):
             self.assertIs(artwork.in_catalog("7clouds", "Live - Lightning Crashes (Lyrics)"), True)
-
-    def test_version_words_are_the_same_however_spelled(self):
-        self.assertEqual(artwork._versions("Numb (Slowed + Reverb)"), {"slowed", "reverb"})
-        self.assertEqual(artwork._versions("Numb (Sped-Up)"), artwork._versions("Numb (speed up)"))
-        self.assertEqual(artwork._versions("Numb (Official Video) [Remastered]"), set())
 
     def test_two_artists_in_a_title_count_only_when_deezer_credits_both(self):
         song = [{"id": 1, "artist": {"name": "Linkin Park"}, "title": "Numb"}]

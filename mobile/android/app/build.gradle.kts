@@ -72,3 +72,10 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // MusicAppsTest.kt checks the video title rules on the computer against the cases the desktop app's tests share
+    // (tests/video_titles.json), reading them with the real org.json, as Android's is only a stub there
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
+}

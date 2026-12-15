@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Callable
 
 from playlist_tracker.core.config import BASE_DIR
-from playlist_tracker.music import listening
+from playlist_tracker.music import apps, listening
 from playlist_tracker.music.listening import key, name_variants
 
 try:
@@ -129,11 +129,15 @@ def _plain_title(name: str) -> str:
     return re.sub(r"\s*(\(.*?\)|\[.*?\])", "", name.split(" - ")[0]).strip() or name
 
 
+# The dashes a title puts between two names: "Linkin Park - Numb", "Evanescence – Bring Me To Life"
+_DASH = re.compile(r"\s[-–—]\s")
+
+
 def _title_forms(name: str) -> list[str]:
     """The plain title and, for a title such as "夜と青 - Yoru to Ao" (a video app's original and romanized names), the
     part after the dash too, as the catalog may know the song by either."""
     # "-TV Edit - - All Alone With You (TV Edit)" leaves a dash in front of the second name
-    rest = [re.sub(r"^[\s\-–—]+", "", part) for part in name.split(" - ", 1)[1:]]
+    rest = [re.sub(r"^[\s\-–—]+", "", part) for part in _DASH.split(name, maxsplit=1)[1:]]
     return list(dict.fromkeys([_plain_title(name)] + [_plain_title(part) for part in rest if _plain_title(part)]))
 
 
@@ -144,36 +148,45 @@ _under_main: set[str] = set()
 _renamed: dict[str, tuple[str, str]] = {}
 
 # How video apps list several artists in one name: "supercell & Hideyuki Fukasawa", "A, B & C", "A x B", "A feat. B"
-_VIDEO_SEPARATORS = re.compile(r",|&| x | feat\.? | ft\.? ", flags=re.IGNORECASE)
+_VIDEO_SEPARATORS = re.compile(r",|&| x | feat(?:uring)?\.? | ft\.? ", flags=re.IGNORECASE)
 
-# Someone else singing or playing the song: its title names the real song, which must not be counted for it
-_NOT_THE_SONG = re.compile(r"\b(cover|karaoke|reaction|tutorial)\b", flags=re.IGNORECASE)
+# Someone else singing or playing the song: its title names the real song, which must not be counted for it, and a
+# Deezer track noting it ("Numb (Linkin Park Cover)", "Numb (Karaoke Version)") is not the song either
+_NOT_THE_SONG = re.compile(r"(?<!\w)(cover|karaoke|reaction|reacts|reacting|tutorial|parody|how\s+to\s+play)(?!\w)",
+                           flags=re.IGNORECASE)
 
-# Words that make a video another version of the song it names: a remix, a sped up or slowed upload, a live or
-# acoustic take, an epic or orchestral rework. It counts only when Deezer has that version too, as
-# "Linkin Park - Numb (Pxndo Remix)" is not Numb
-_VERSION = re.compile(r"\b(remix|rmx|bootleg|flip|rework|vip|nightcore|sped[\s-]?up|speed[\s-]?up|slowed|reverb|8d|"
-                      r"bass[\s-]?boost(?:ed)?|instrumental|live|acoustic|epic|orchestral|piano)\b",
-                      flags=re.IGNORECASE)
-_VERSION_SPELLINGS = {"speedup": "spedup", "bassboosted": "bassboost"}
+# The takes a title names (apps.versions): a remix, sped up, live or epic take counts only when Deezer has it
+_versions = apps.versions
 
 
-def _versions(text: str) -> set[str]:
-    """The version words a title carries, the same however they are spelled ("Sped Up", "speed-up")."""
-    words = (re.sub(r"[\s-]", "", word.lower()) for word in _VERSION.findall(text or ""))
-    return {_VERSION_SPELLINGS.get(word, word) for word in words}
+def _not_the_song(title: str) -> bool:
+    """Whether a Deezer track's notes (in brackets or after a dash) say it is a cover or karaoke take."""
+    notes = re.findall(r"\(.*?\)|\[.*?\]", title) + _DASH.split(title)[1:]
+    return bool(_NOT_THE_SONG.search(" ".join(notes)))
 
 
-def _title_songs(name: str) -> list[tuple[str, str]]:
-    """The artist and title a video's title names when a fan channel uploaded it: "LiSA - Homura (Lyrics)" or
-    "「Homura (炎) - LiSA」KAN/ENG LYRICS" under the channel's name, read both ways round."""
-    if _NOT_THE_SONG.search(name):
-        return []
-    quoted = re.search(r"[「『](.+?)[」』]", name)
-    parts = [_title_part(part) for part in (quoted.group(1) if quoted else name).split(" - ", 1)]
+def _title_pairs(name: str) -> list[tuple[str, str]]:
+    """The artist and title a video's title names, read both ways round: "LiSA - Homura (Lyrics)",
+    "「Homura (炎) - LiSA」KAN/ENG LYRICS", "LiSA 『炎』", "Numb by Linkin Park" or "BTS (방탄소년단) 'Dynamite' Official MV"."""
+    quoted = re.search(r"(.*?)[「『](.+?)[」』]", name)
+    text = quoted.group(2) if quoted else name
+    parts = _DASH.split(text, maxsplit=1)
+    if len(parts) < 2 and quoted and quoted.group(1).strip():
+        parts = [quoted.group(1), quoted.group(2)]
+    if len(parts) < 2:
+        parts = re.split(r"\s+by\s+", text, maxsplit=1, flags=re.IGNORECASE)
+    if len(parts) < 2:
+        song = re.match(r"(.+?)\s+[\"“'‘]([^\"”'’]+)[\"”'’](?:\s|$)", text)
+        parts = list(song.groups()) if song else parts
+    parts = [_title_part(part) for part in parts]
     if len(parts) < 2 or not all(parts):
         return []
     return [(parts[0], parts[1]), (parts[1], parts[0])]
+
+
+def _title_songs(name: str) -> list[tuple[str, str]]:
+    """The artist and title a video's title names when a fan channel uploaded the song, none for a cover."""
+    return [] if _NOT_THE_SONG.search(name) else _title_pairs(name)
 
 
 # Where a fan upload's title goes on past the song: 'Lisa - "HOMURA (炎)" Lyrics _ [ Kan/Rom/Eng ]'
@@ -188,7 +201,7 @@ def _title_part(part: str) -> str:
     text = re.sub(r"\s*(\(.*?\)|\[.*?\])", "", quoted.group(1) if quoted else part)
     if not quoted:
         text = _TITLE_TAIL.sub("", text)
-    return text.strip(" _|:~-–—\"'“”")
+    return text.strip(" _|:~-–—\"'“”‘’")
 
 
 def _song_key(artist: str, name: str) -> str:
@@ -210,12 +223,73 @@ def _credits(result: dict, others: list[str]) -> bool:
     return all(key(other) in names or key(other) in title for other in others)
 
 
+def _is(result: dict, who: str, titles: list[str]) -> bool:
+    """Whether a Deezer track is by the artist under one of the titles, and not a cover or karaoke take."""
+    title = result.get("title") or ""
+    return (key((result.get("artist") or {}).get("name", "")) == key(who)
+            and bool({key(form) for form in titles} & {key(form) for form in _title_forms(title)})
+            and not _not_the_song(title))
+
+
+def _results(who: str, title: str):
+    """Deezer's answers for a song, the exact search first and then a plain one, which finds what the exact one
+    misses now and then, as for the covers: asked one at a time, so the plain one only when needed."""
+    for query in (f'artist:"{who}" track:"{title}"', f"{who} {title}"):
+        yield _search("/search", query)
+
+
+def _original(who: str, titles: list[str], seen: list[dict]) -> bool:
+    """Whether Deezer has the song itself under the artist, not only a take on it: "Bring Me To Life (EPIC VERSION)"
+    on Boris Harizanov's name is his take on Evanescence's song, as he has no plain Bring Me To Life. The answers
+    already fetched are looked at first."""
+    own = _versions(" ".join(titles)) | _versions(who)
+
+    def plain(result: dict) -> bool:
+        return _is(result, who, titles) and _versions(result.get("title") or "") <= own
+
+    return any(plain(result) for result in seen) or any(
+        plain(result) for title in titles for results in _results(who, title) for result in results)
+
+
+def _sung_by_another(who: str, name: str) -> bool:
+    """Whether a video's title names another artist who has the song at Deezer, as "EVANESCENCE - BRING ME TO LIFE
+    (EPIC VERSION)" on Boris Harizanov's channel: then what the channel finds under its own name is its take on that
+    artist's song, which is not counted."""
+    mine = {key(variant) for variant in name_variants(who)}
+    for artist, title in _title_pairs(name):
+        if {key(part) for part in _VIDEO_SEPARATORS.split(artist) if part.strip()} & mine:
+            continue
+        titles = _title_forms(title)
+        if any(_original(variant, titles, []) for variant in name_variants(artist)):
+            return True
+    return False
+
+
+def _match(who: str, titles: list[str], takes: set[str], others: list[str]) -> dict | None:
+    """The Deezer track that is this song under the artist: one of the titles, the takes wanted ("remix", "live") in
+    its title, the other artists the video's title names credited, and when a take is wanted, the artist having the
+    song itself too, as only the artist's own remix or live take is that song's."""
+    seen = []
+    for title in titles:
+        for results in _results(who, title):
+            seen += results
+            for result in results:
+                if (_is(result, who, titles) and takes <= _versions(result.get("title") or "")
+                        and (not others or _credits(result, others))):
+                    if takes - _versions(" ".join(titles)) and not _original(who, titles, seen):
+                        return None
+                    return result
+    return None
+
+
 def in_catalog(artist: str, name: str) -> bool | None:
-    """Whether a song is a real release, found at Deezer under its artist and title (without version notes): what a
-    video app plays must be, or it is not recorded. When the artist is a fan channel, the artist and title written
-    in the video's title are tried too. A remix, live or sped up take counts only when Deezer has that version, and
-    artists the video's title names together only when Deezer credits them all. None when Deezer could not be asked
-    (offline), so the caller decides; the phone's data/catalog.dart asks the same."""
+    """Whether a song is the song itself as released, found at Deezer under its artist and title (without version
+    notes): what a video app plays must be, or it is not recorded. The channel may be the artist's or a fan's whose
+    title names the artist and the song ("Linkin Park - Numb (Lyrics)"), as both play the song. A remix, live or sped
+    up take counts only when Deezer has that take under the artist, who has the song itself too, artists the video's
+    title names together only when Deezer credits them all, and never a cover, nor a channel's own take on a song its
+    title gives to another artist. None when Deezer could not be asked (offline), so the caller decides; the phone's
+    data/catalog.dart asks the same."""
     song = _song_key(artist, name)
     if song in _catalog:
         return _catalog[song]
@@ -225,32 +299,24 @@ def in_catalog(artist: str, name: str) -> bool | None:
               for who in name_variants(found_artist)]
     try:
         found = False
-        # The exact search finds nothing now and then where a plain one does, as for the covers
         for who, titles, from_title in tries:
-            wanted = {key(title) for title in titles}
             # Without the artist's own words, so the band Live is not taken for a live take
-            versions = _versions(name) - _versions(from_title or artist)
+            takes = _versions(name) - _versions(from_title or artist)
             # Searched under its first artist, a song the video's title names with others must credit them too
             others = [part.strip() for part in _VIDEO_SEPARATORS.split(from_title)
                       if part.strip() and key(part) != key(who)] if from_title and who != from_title else []
-            for title in titles:
-                for query in (f'artist:"{who}" track:"{title}"', f"{who} {title}"):
-                    match = next((result for result in _search("/search", query)
-                                  if key((result.get("artist") or {}).get("name", "")) == key(who)
-                                  and wanted & {key(form) for form in _title_forms(result.get("title") or "")}
-                                  and versions <= _versions(result.get("title") or "")
-                                  and (not others or _credits(result, others))), None)
-                    if match:
-                        found = True
-                        if from_title:
-                            _renamed[song] = (match["artist"]["name"], match.get("title") or title)
-                        elif who != artist:
-                            _under_main.add(song)
-                        break
-                if found:
-                    break
-            if found:
+            match = _match(who, titles, takes, others)
+            if not match:
+                continue
+            # A channel's own take on another artist's song is not the song, and neither is that artist's
+            if not from_title and _sung_by_another(who, name):
                 break
+            found = True
+            if from_title:
+                _renamed[song] = (match["artist"]["name"], match.get("title") or titles[0])
+            elif who != artist:
+                _under_main.add(song)
+            break
     except Exception:  # offline or Deezer's limit: not known
         return None
     _catalog[song] = found

@@ -1,5 +1,28 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:playlist_tracker/data/catalog.dart';
+
+/// Video titles and what the rules make of them, shared with the desktop app's tests and MusicAppsTest.kt
+final titles = jsonDecode(File('../tests/video_titles.json').readAsStringSync()) as Map<String, dynamic>;
+
+List<List<String>> pairs(List<(String, String)> found) => [for (final (a, b) in found) [a, b]];
+
+/// Asks inCatalog with Deezer answering from a list of (artist, title) rows: the rows whose words a search names
+Future<bool?> askWith(List<(String, String)> rows, String artist, String name) => http.runWithClient(
+  () => inCatalog(artist, name),
+  () => MockClient((request) async {
+    final query = (request.url.queryParameters['q'] ?? '').toLowerCase();
+    final data = [
+      for (final (who, title) in rows)
+        if (query.contains(who.toLowerCase())) {'artist': {'name': who}, 'title': title},
+    ];
+    return http.Response(jsonEncode({'data': data}), 200, headers: {'content-type': 'application/json; charset=utf-8'});
+  }),
+);
 
 void main() {
   test('titles lose their version notes, as the desktop app\'s', () {
@@ -71,20 +94,47 @@ void main() {
   });
 
   test('a fan upload names its song in the title, both ways round, but a cover does not', () {
-    expect(titleSongs('「Homura (炎 ) - LiSA」KAN/ENG/ROMAJI LYRICS (Demon Slayer the movie: Mugen Train theme)'), [
-      ('Homura', 'LiSA'),
-      ('LiSA', 'Homura'),
-    ]);
-    expect(titleSongs('Linkin Park - Numb (Lyrics)'), [('Linkin Park', 'Numb'), ('Numb', 'Linkin Park')]);
-    expect(titleSongs('Lisa - "HOMURA (炎)" Lyrics _ [ Kan/Rom/Eng ]'), [('Lisa', 'HOMURA'), ('HOMURA', 'Lisa')]);
-    expect(titleSongs('Evanescence - Bring Me To Life Lyrics'), [
-      ('Evanescence', 'Bring Me To Life'),
-      ('Bring Me To Life', 'Evanescence'),
-    ]);
-    expect(titleSongs('Linkin Park - Numb (Cover)'), isEmpty);
-    expect(titleSongs('VLOG'), isEmpty);
+    for (final row in titles['title_pairs'] as List) {
+      final [title as String, found as List] = row as List;
+      expect(pairs(titlePairs(title)), found, reason: title);
+    }
+    for (final row in titles['title_songs'] as List) {
+      final [title as String, found as List] = row as List;
+      expect(pairs(titleSongs(title)), found, reason: title);
+    }
     expect(isThisSong('LiSA', 'Homura (炎 )', [
       {'artist': {'name': 'LiSA'}, 'title': 'homura'},
     ]), isTrue);
+  });
+
+  test('a Deezer track noted as a cover or karaoke is not the song, one named with the word is', () {
+    expect(notTheSong('Numb (Linkin Park Cover)'), isTrue);
+    expect(notTheSong('Numb (Karaoke Version)'), isTrue);
+    expect(notTheSong('Numb - Karaoke Version'), isTrue);
+    expect(notTheSong('Cover Me'), isFalse);
+    expect(isThisSong('Sing King', 'Numb', [
+      {'artist': {'name': 'Sing King'}, 'title': 'Numb (Karaoke Version)'},
+    ]), isFalse);
+  });
+
+  test("a channel's take on a song its title gives to another artist is not counted", () async {
+    const rows = [('Boris Harizanov', 'Bring Me To Life (EPIC VERSION)'), ('Evanescence', 'Bring Me To Life')];
+    expect(await askWith(rows, 'Boris Harizanov', 'EVANESCENCE - BRING ME TO LIFE (EPIC VERSION)'), isFalse);
+    expect(await askWith(rows, 'Boris Harizanov', 'Bring Me To Life (Epic Version)'), isFalse);
+    expect(await askWith([('Halocene', 'Numb'), ('Linkin Park', 'Numb')], 'Halocene', 'Linkin Park - Numb'), isFalse);
+  });
+
+  test('a fan upload of the song counts under the artist its title names', () async {
+    const rows = [('Linkin Park', 'Numb')];
+    expect(await askWith(rows, '7clouds', 'Linkin Park - Numb'), isTrue);
+    expect(catalogNames('7clouds', 'Linkin Park - Numb'), ('Linkin Park', 'Numb'));
+    expect(await askWith(rows, 'Some Channel', 'Numb by Linkin Park'), isTrue);
+    expect(await askWith(rows, 'Some Channel', 'Linkin Park - Numb (Slowed Reverb)'), isFalse);
+  });
+
+  test("the artist's own live take counts only when the artist has the song too", () async {
+    expect(await askWith([('Linkin Park', 'Numb (Live)'), ('Linkin Park', 'Numb')], 'Linkin Park', 'Numb (Live in Texas)'),
+        isTrue);
+    expect(await askWith([('Starset', 'Monster (Live)')], 'Starset', 'Monster (Live at Ahoy)'), isFalse);
   });
 }

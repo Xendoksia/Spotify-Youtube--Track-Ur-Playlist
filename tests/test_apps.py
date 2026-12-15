@@ -1,8 +1,13 @@
+import json
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from playlist_tracker.api import settings
 from playlist_tracker.music import apps
+
+# Video titles and what the rules make of them, shared with the phone's Dart and Kotlin tests
+TITLES = json.loads((Path(__file__).parent / "video_titles.json").read_text(encoding="utf-8"))
 
 
 class AppsTest(unittest.TestCase):
@@ -46,17 +51,28 @@ class AppsTest(unittest.TestCase):
             self.assertFalse(settings.browser_question()["ask"])
 
     def test_video_names_are_made_plain_but_spotify_keeps_its_own(self):
-        self.assertEqual(apps.clean("ytmusic", "Linkin Park - Topic", "Numb (Official Music Video) [HD]"),
-                         ("Linkin Park", "Numb"))
-        self.assertEqual(apps.clean("ytmusic", "Evanescence", "Bring Me To Life (Lyrics)"),
-                         ("Evanescence", "Bring Me To Life"))
+        # The cases the phone's MusicAppsTest.kt checks too
+        for artist, title, plain_artist, plain_title in TITLES["clean"]:
+            with self.subTest(title=title):
+                self.assertEqual(apps.clean("ytmusic", artist, title), (plain_artist, plain_title))
         self.assertEqual(apps.clean("spotify", "A - Topic", "Song (Official Video)"), ("A - Topic", "Song (Official Video)"))
-        self.assertEqual(apps.clean("ytmusic", "Metallica", "One (Remastered)"), ("Metallica", "One (Remastered)"))
-        self.assertEqual(apps.clean("ytmusic", "Thousand Foot Krutch", "Thousand Foot Krutch: Fly On The Wall (Official Audio)"),
-                         ("Thousand Foot Krutch", "Fly On The Wall"))
-        self.assertEqual(apps.clean("ytmusic", "Linkin Park", "Numb (Official Music Video) [4K UPGRADE] – Linkin Park"),
-                         ("Linkin Park", "Numb"))
-        self.assertEqual(apps.clean("ytmusic", "gokalaf", "ÖĞRENCİ İŞİ: HARBİYE"), ("gokalaf", "ÖĞRENCİ İŞİ: HARBİYE"))
+
+    def test_a_take_named_in_a_note_that_goes_stays(self):
+        self.assertEqual(apps.clean("ytmusic", "Linkin Park", "Numb (Official Remix Video)"), ("Linkin Park", "Numb (Remix)"))
+        self.assertEqual(apps.clean("ytmusic", "Linkin Park", "Numb | Slowed + Reverb"),
+                         ("Linkin Park", "Numb (Slowed Reverb)"))
+        self.assertEqual(apps.clean("ytmusic", "Linkin Park", "Numb #shorts"), ("Linkin Park", "Numb (Shorts)"))
+
+    def test_mashups_and_medleys_are_skipped(self):
+        for title, skipped in TITLES["skipped"]:
+            with self.subTest(title=title):
+                self.assertIs(apps.skipped("ytmusic", title), skipped)
+        self.assertFalse(apps.skipped("spotify", "Linkin Park vs. Eminem"))
+
+    def test_takes_are_the_same_however_spelled(self):
+        for text, words in TITLES["versions"]:
+            with self.subTest(text=text):
+                self.assertEqual(sorted(apps.versions(text)), words)
 
 
 if __name__ == "__main__":

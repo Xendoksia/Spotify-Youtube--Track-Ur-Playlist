@@ -54,18 +54,65 @@ object MusicApps {
             ?: sessions.firstOrNull()
     }
 
-    // The same rules as the desktop app's music/apps.py: words that mark a video's note rather than the song
-    private const val NOISE = "official|video|audio|lyrics?|visuali[sz]er|mash-?up|hd|hq|4k|8k|1080p|720p|" +
-        "m\\s*/?\\s*v|clip|klip|sözleri|sözler|letra|legendado|altyaz\\w*|subtitles?|subs?|cc|full\\s+song|music"
+    // The same rules as the desktop app's music/apps.py. A letter, a digit or "_" in any script
+    private const val W = "[\\p{L}\\p{N}_]"
+
+    // Words that make a video another take on the song it names (apps.VERSION, data/catalog.dart): a note cleaned
+    // away keeps them, so "(Official Remix Video)" is "(Remix)" and the catalog check still sees the remix
+    private const val VERSION_WORDS = "remix|rmx|bootleg|flip|rework|vip|remake|reprise|nightcore|daycore|" +
+        "sped[\\s-]?up|speed[\\s-]?up|h[ıiİI]zland[ıiİI]r[ıiİI]lm[ıiİI][şŞsS]|slowed|" +
+        "yava[şŞsS]lat[ıiİI]lm[ıiİI][şŞsS]|reverb(?:ed)?|8d|bass[\\s-]?boost(?:ed)?|instrumental|" +
+        "enstr[üÜuU]mantal|a[\\s-]?cappella|acapp?ella|vocals?[\\s-]only|backing[\\s-]track|karaoke|live|" +
+        "canl[ıiİI]|en[\\s-]vivo|ao[\\s-]vivo|acoustic|akustik|ac[úÚuU]stic[oa]|unplugged|sessions?|rehearsal|" +
+        "soundcheck|demo|outtake|extended|epic|orchestral|symphonic|piano|music[\\s-]?box|8[\\s-]?bit|lo[\\s-]?fi|" +
+        "phonk|hardstyle|jersey[\\s-]club|audio[\\s-]edit|teaser|trailer|snippet|loop(?:ed)?|full[\\s-]album|" +
+        "[aáÁ]lbum[\\s-]completo|concert|cover|reaction|reacts|reacting|tutorial|parody|shorts|" +
+        "\\d+[\\s-]?(?:hours?|hrs?|saat)"
+    private const val VERSION_KIND = "(?!(?:album|single|radio|original|explicit|clean|official|full|tv|short|main|" +
+        "lp|ep|mono|stereo|remaster(?:ed)?|new|\\d+)(?!$W))$W+(?:['’]s)?"
     private val options = setOf(RegexOption.IGNORE_CASE)
+    private val version = Regex(
+        "(?<!$W)(?:(?:$VERSION_WORDS)|$VERSION_KIND\\s+(?:version|ver\\.?|versi[oóÓ]n|versiyon(?:u)?|mix))(?!$W)",
+        options,
+    )
+
+    // Words that mark a video's note rather than the song: "(Official Video)", "[Lyrics]", "(Şarkı Sözleri)",
+    // "(Tradução)"
+    private const val NOISE = "official|video|audio|lyrics?|visuali[sz]er|mash-?up|hd|hq|4k|8k|1080p|720p|" +
+        "m\\s*/?\\s*v|clip|klip|s[öÖ]zleri|s[öÖ]zler|letra|legendad[oa]|altyaz$W*|subtitles?|subtitulad[oa]s?|" +
+        "subs?|cc|tradu$W*|paroles|[çÇcC]eviri|歌詞|가사|full\\s+song|music"
     private val topic = Regex("\\s+-\\s+Topic$", options)
     private val vevo = Regex("(?<=\\w)VEVO$|\\s+(official|vevo)$", options)
-    private val brackets = Regex("\\s*[(\\[【「]([^()\\[\\]【】「」]*)[)\\]】」]", options)
-    private val noisy = Regex("\\b($NOISE)\\b", options)
-    private val dashTail = Regex("\\s+[-–—~]\\s+((?:$NOISE)(?:\\s+(?:$NOISE))*)\\s*$", options)
-    private val wordTail = Regex("\\s+(lyrics?|mash-?up|official\\s+video|music\\s+video)\\s*$", options)
+    private val brackets = Regex("\\s*[(\\[【「『（［]([^()\\[\\]【】「」『』（）［］]*)[)\\]】」』）］]", options)
+    private val noisy = Regex("(?<!$W)($NOISE)(?!$W)", options)
+    // Such words after a dash, " - Official Video" or " -MUSiC CLiP-", or ending the title, " Lyrics", "」Official MV"
+    private val dashTail = Regex("\\s+[-–—~]\\s*((?:$NOISE)(?:\\s+(?:$NOISE))*)\\s*[-–—~]?\\s*$", options)
+    private val wordTail = Regex(
+        "(?:\\s+|(?<=[」』】）)\\]]))(?:with\\s+)?(lyrics?(?:\\s+video)?|mash-?up|" +
+            "official\\s+(?:music\\s+)?(?:video|audio|m\\s*/?\\s*v)|music\\s+video|m\\s*/?\\s*v)\\s*$",
+        options,
+    )
     private val pipe = Regex("\\s*[|｜]\\s*.*$")
-    private val stitched = Regex("\\b(mash-?ups?|medley|megamix|vs\\.?)(?!\\w)|\\s[x×]\\s", options)
+    // Hashtags such as "#LinkinPark" say nothing of the song, but "#shorts" marks a clip of it
+    private val hashtag = Regex("(?<!\\S)#$W+")
+    private val shorts = Regex("(?<!\\S)#shorts?(?!$W)", options)
+    // Emoji and other marks standing alone between words: "Numb 🔥 (Lyrics)"
+    private val marks = Regex("[\\p{So}\\p{Sk}\\p{Cf}\\p{Mn}\\p{Me}\\p{Cs}]+")
+    private val spaces = Regex("\\s+")
+    // A title quoted after its artist, as Korean and Japanese channels write it: "'How You Like That' M/V",
+    // "YOASOBI「夜に駆ける」"
+    private val quoted = Regex("^[\"'“‘](.+)[\"'”’]$")
+    private val artistQuoted = Regex("^(.+?)\\s*[「『](.+)[」』]$")
+    // Not a song but songs stitched together, also two songs or bands joined with "x" or "vs", which in a video app is
+    // a mashup far more often than a real duet
+    private val stitched = Regex("(?<!$W)(mash[\\s-]?ups?|medley|megamix|vs\\.?)(?!$W)|\\s[x×]\\s", options)
+
+    /** The take words of a note cleaned away, as written: "Remix" of "(Official Remix Video)" */
+    private fun kept(text: String): String = version.findAll(text).joinToString(" ") { it.value }
+
+    /** Two names compared without spaces or case: "LinkinParkVEVO" is "Linkin Park" */
+    private fun same(a: String, b: String): Boolean =
+        a.replace(spaces, "").equals(b.replace(spaces, ""), ignoreCase = true)
 
     /** Whether a video app plays a mashup, medley or megamix, which is not one song and is not recorded, as the
      * desktop app's apps.skipped. Spotify's tracks are real releases and always count. */
@@ -74,21 +121,23 @@ object MusicApps {
     /**
      * The artist and title as the plays keep them, as the desktop app's apps.clean. A video app plays any video as a
      * song, so its names lose what only the video carries: "Artist - Topic", "ArtistVEVO" and "Artist Official"
-     * channels, everything after a "|", the artist written again at the start ("Thousand Foot Krutch: Fly On The
-     * Wall") or end, notes in brackets such as "(Official Video)", "[Lyrics]", "(Mashup)" or "(Şarkı Sözleri)", and such
-     * words after a dash or at the end.
+     * channels, everything after a "|", hashtags, emoji, the artist written again at the start ("Thousand Foot Krutch:
+     * Fly On The Wall") or end, notes in brackets such as "(Official Video)", "[Lyrics]", "(Mashup)" or "(Şarkı
+     * Sözleri)", and such words after a dash or at the end. A take named in what goes stays in brackets, so the
+     * catalog check sees it: "Numb | Slowed + Reverb" is "Numb (Slowed Reverb)", "Numb #shorts" is "Numb (Shorts)".
      * Spotify's names are kept as they are, so its plays keep their keys.
      */
     fun clean(app: String?, artist: String, title: String): Pair<String, String> {
         if (app == null || app == "spotify") return artist to title
         var singer = vevo.replace(topic.replace(artist.trim(), ""), "").trim().ifEmpty { artist.trim() }
+        val takes = listOfNotNull(pipe.find(title)?.let { kept(it.value) }, "Shorts".takeIf { shorts.containsMatchIn(title) })
         var name = pipe.replace(title, "").trim().ifEmpty { title.trim() }
+        name = hashtag.replace(name, "").trim().ifEmpty { name }
         for (separator in listOf(" - ", " – ", " — ", ": ")) {
             val at = name.indexOf(separator)
             // Compared without spaces, so "LinkinParkVEVO" finds "Linkin Park - Numb", whose artist is the better one
             val head = name.substring(0, maxOf(at, 0)).trim()
-            if (at > 0 && head.replace(" ", "").equals(singer.replace(" ", ""), ignoreCase = true) &&
-                at + separator.length < name.length) {
+            if (at > 0 && same(head, singer) && at + separator.length < name.length) {
                 singer = head
                 name = name.substring(at + separator.length).trim()
                 break
@@ -98,18 +147,26 @@ object MusicApps {
             val at = name.lastIndexOf(separator)
             // The artist written at the end instead, as YouTube's "Numb (Official Music Video) – Linkin Park"
             val tail = name.substring(maxOf(at, 0) + separator.length)
-            if (at > 0 && tail.replace(" ", "").equals(singer.replace(" ", ""), ignoreCase = true)) {
+            if (at > 0 && same(tail, singer)) {
                 name = name.substring(0, at).trim()
                 break
             }
         }
         while (true) {
-            var shorter = brackets.replace(name) { if (noisy.containsMatchIn(it.groupValues[1])) "" else it.value }
+            // A note that is the video's goes, one mixing both keeps its take, one that is the song's stays whole
+            var shorter = brackets.replace(name) {
+                if (!noisy.containsMatchIn(it.groupValues[1])) it.value
+                else kept(it.groupValues[1]).let { take -> if (take.isEmpty()) "" else " ($take)" }
+            }
             shorter = wordTail.replace(dashTail.replace(shorter, ""), "").trim()
             if (shorter == name || shorter.isEmpty()) break
             name = shorter
         }
-        return singer to name.split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ").ifEmpty { title.trim() }
+        artistQuoted.find(name)?.let { if (same(it.groupValues[1], singer)) name = it.groupValues[2].trim() }
+        name = quoted.find(name)?.groupValues?.get(1)?.trim()?.ifEmpty { null } ?: name
+        val words = name.split(spaces).filter { it.isNotEmpty() && !marks.matches(it) }
+        val take = takes.filter { it.isNotEmpty() }.joinToString(" ")
+        return singer to (if (take.isEmpty()) words else words + "($take)").joinToString(" ").ifEmpty { title.trim() }
     }
 
     /** The artist and title of a session's song, cleaned, or null without them */

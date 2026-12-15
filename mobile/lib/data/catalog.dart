@@ -1,6 +1,6 @@
-/// Whether a song a video app played is a real release, as the desktop app's artwork.in_catalog: found at Deezer
-/// under its artist and title, without version notes. YouTube Music plays any video as a song, so the phone sends
-/// such a play only when Deezer knows it (now_playing.dart).
+/// Whether a song a video app played is the song itself as released, as the desktop app's artwork.in_catalog: found
+/// at Deezer under its artist and title, without version notes. YouTube Music plays any video as a song, so the phone
+/// sends such a play only when Deezer knows it (now_playing.dart).
 library;
 
 import 'dart:convert';
@@ -17,27 +17,100 @@ final _underMain = <String>{};
 final _renamed = <String, (String, String)>{};
 
 /// How video apps list several artists in one name: "supercell & Hideyuki Fukasawa", "A, B & C", "A x B", "A feat. B"
-final _videoSeparators = RegExp(r',|&| x | feat\.? | ft\.? ', caseSensitive: false);
+final _videoSeparators = RegExp(r',|&| x | feat(?:uring)?\.? | ft\.? ', caseSensitive: false);
 
-/// Someone else singing or playing the song: its title names the real song, which must not be counted for it
-final _notTheSong = RegExp(r'\b(cover|karaoke|reaction|tutorial)\b', caseSensitive: false);
+/// A letter, a digit or "_", in any script: Dart's \w and \b know only the English ones
+const _w = r'[\p{L}\p{N}_]';
 
-/// Words that make a video another version of the song it names: a remix, a sped up or slowed upload, a live or
-/// acoustic take, an epic or orchestral rework. It counts only when Deezer has that version too, as
-/// "Linkin Park - Numb (Pxndo Remix)" is not Numb (the desktop app's _VERSION)
-final _version = RegExp(
-  r'\b(remix|rmx|bootleg|flip|rework|vip|nightcore|sped[\s-]?up|speed[\s-]?up|slowed|reverb|8d|'
-  r'bass[\s-]?boost(?:ed)?|instrumental|live|acoustic|epic|orchestral|piano)\b',
+/// Someone else singing or playing the song: its title names the real song, which must not be counted for it, and a
+/// Deezer track noting it ("Numb (Linkin Park Cover)", "Numb (Karaoke Version)") is not the song either (the desktop
+/// app's _NOT_THE_SONG)
+final _notTheSong = RegExp(
+  '(?<!$_w)(cover|karaoke|reaction|reacts|reacting|tutorial|parody|how\\s+to\\s+play)(?!$_w)',
   caseSensitive: false,
+  unicode: true,
 );
-const _versionSpellings = {'speedup': 'spedup', 'bassboosted': 'bassboost'};
 
-/// The version words a title carries, the same however they are spelled ("Sped Up", "speed-up")
-Set<String> versions(String text) => {for (final match in _version.allMatches(text)) _versionWord(match.group(1)!)};
+/// The dashes a title puts between two names: "Linkin Park - Numb", "Evanescence – Bring Me To Life"
+final _dash = RegExp(r'\s[-–—]\s');
+
+/// Words that make a video another take on the song it names rather than the song: a remix, a sped up or slowed
+/// upload, a live, acoustic, epic or piano take, a cover, a karaoke or reaction video, a loop of hours, a full album,
+/// a #shorts clip, in English, Turkish, Spanish and Portuguese, and any "... Version" or "... Mix" but the album,
+/// radio or original one ("Female Version", "Taylor's Version", "Club Mix"). Such a video counts only when Deezer has
+/// that take under the same artist, who has the song itself too. "Edit" is left out on purpose: a TV or radio edit is
+/// the song (the desktop app's apps.VERSION, MusicApps.kt holds the same words)
+const _versionWords =
+    r'remix|rmx|bootleg|flip|rework|vip|remake|reprise|nightcore|daycore|sped[\s-]?up|speed[\s-]?up|'
+    r'h[ıiİI]zland[ıiİI]r[ıiİI]lm[ıiİI][şŞsS]|slowed|yava[şŞsS]lat[ıiİI]lm[ıiİI][şŞsS]|reverb(?:ed)?|8d|'
+    r'bass[\s-]?boost(?:ed)?|instrumental|enstr[üÜuU]mantal|a[\s-]?cappella|acapp?ella|vocals?[\s-]only|'
+    r'backing[\s-]track|karaoke|live|canl[ıiİI]|en[\s-]vivo|ao[\s-]vivo|acoustic|akustik|ac[úÚuU]stic[oa]|'
+    r'unplugged|sessions?|rehearsal|soundcheck|demo|outtake|extended|epic|orchestral|symphonic|piano|'
+    r'music[\s-]?box|8[\s-]?bit|lo[\s-]?fi|phonk|hardstyle|jersey[\s-]club|audio[\s-]edit|teaser|trailer|snippet|'
+    r'loop(?:ed)?|full[\s-]album|[aá]lbum[\s-]completo|concert|cover|reaction|reacts|reacting|tutorial|parody|'
+    r'shorts|\d+[\s-]?(?:hours?|hrs?|saat)';
+const _versionKind =
+    '(?!(?:album|single|radio|original|explicit|clean|official|full|tv|short|main|lp|ep|mono|stereo|'
+    "remaster(?:ed)?|new|\\d+)(?!$_w))$_w+(?:['’]s)?";
+final _version = RegExp(
+  '(?<!$_w)(?:($_versionWords)|($_versionKind)\\s+(version|ver\\.?|versi[oóÓ]n|versiyon(?:u)?|mix))(?!$_w)',
+  caseSensitive: false,
+  unicode: true,
+);
+const _versionFold = {'ı': 'i', 'ş': 's', 'ü': 'u', 'ç': 'c', 'ğ': 'g', 'ö': 'o', 'á': 'a', 'ú': 'u', 'ó': 'o'};
+const _versionSpellings = {
+  'speedup': 'spedup',
+  'hizlandirilmis': 'spedup',
+  'yavaslatilmis': 'slowed',
+  'reverbed': 'reverb',
+  'bassboosted': 'bassboost',
+  'enstrumantal': 'instrumental',
+  'acappella': 'acapella',
+  'vocalonly': 'acapella',
+  'vocalsonly': 'acapella',
+  'canli': 'live',
+  'envivo': 'live',
+  'aovivo': 'live',
+  'akustik': 'acoustic',
+  'acustico': 'acoustic',
+  'acustica': 'acoustic',
+  'sessions': 'session',
+  'looped': 'loop',
+  'albumcompleto': 'fullalbum',
+  'reacts': 'reaction',
+  'reacting': 'reaction',
+};
+final _notLetters = RegExp(r'[^\p{L}\p{N}]', unicode: true);
+final _hours = RegExp(r'^\d+(hours?|hrs?|saat)$');
+
+/// The takes a title names, the same however they are spelled: "Sped Up" and "speed-up" are "spedup", "Canlı" and
+/// "En Vivo" are "live", "Female Version" is "femaleversion" (the desktop app's apps.versions)
+Set<String> versions(String text) => {
+  for (final match in _version.allMatches(text))
+    match.group(1) != null
+        ? _versionWord(match.group(1)!)
+        : _versionWord(match.group(2)!) + (match.group(3)!.toLowerCase() == 'mix' ? 'mix' : 'version'),
+};
 
 String _versionWord(String word) {
-  final plain = word.toLowerCase().replaceAll(RegExp(r'[\s-]'), '');
-  return _versionSpellings[plain] ?? plain;
+  var plain = word.toLowerCase().replaceAll('̇', '');
+  _versionFold.forEach((from, to) => plain = plain.replaceAll(from, to));
+  plain = plain.replaceAll(_notLetters, '');
+  return _hours.hasMatch(plain) ? 'hours' : _versionSpellings[plain] ?? plain;
+}
+
+/// Whether a Deezer track's notes (in brackets or after a dash) say it is a cover or karaoke take
+bool notTheSong(String title) {
+  final notes = [
+    for (final match in RegExp(r'\(.*?\)|\[.*?\]').allMatches(title)) match.group(0)!,
+    ..._afterDash(title),
+  ];
+  return _notTheSong.hasMatch(notes.join(' '));
+}
+
+List<String> _afterDash(String text) {
+  final dash = _dash.firstMatch(text);
+  return dash == null ? const [] : [text.substring(dash.end)];
 }
 
 // A remix keeps a key of its own, or it would take the answer found for the song it remixes
@@ -69,19 +142,33 @@ bool creditsAll(Map<String, dynamic> track, List<String> others) {
   return (parts.isEmpty ? artist : parts.join(', '), name);
 }
 
-/// The artist and title a video's title names when a fan channel uploaded it: "LiSA - Homura (Lyrics)" or
-/// "「Homura (炎) - LiSA」KAN/ENG LYRICS" under the channel's name, read both ways round (the desktop app's _title_songs)
-List<(String, String)> titleSongs(String name) {
-  if (_notTheSong.hasMatch(name)) return const [];
-  final quoted = RegExp(r'[「『](.+?)[」』]').firstMatch(name)?.group(1);
-  final text = quoted ?? name;
-  final dash = text.indexOf(' - ');
-  if (dash < 0) return const [];
-  final first = _titlePart(text.substring(0, dash));
-  final second = _titlePart(text.substring(dash + 3));
-  if (first.isEmpty || second.isEmpty) return const [];
-  return [(first, second), (second, first)];
+/// The artist and title a video's title names, read both ways round: "LiSA - Homura (Lyrics)",
+/// "「Homura (炎) - LiSA」KAN/ENG LYRICS", "LiSA 『炎』", "Numb by Linkin Park" or "BTS (방탄소년단) 'Dynamite' Official MV"
+/// (the desktop app's _title_pairs)
+List<(String, String)> titlePairs(String name) {
+  final quoted = RegExp(r'(.*?)[「『](.+?)[」』]').firstMatch(name);
+  final text = quoted?.group(2) ?? name;
+  final dash = _dash.firstMatch(text);
+  var parts = dash == null ? [text] : [text.substring(0, dash.start), text.substring(dash.end)];
+  if (parts.length < 2 && quoted != null && quoted.group(1)!.trim().isNotEmpty) {
+    parts = [quoted.group(1)!, quoted.group(2)!];
+  }
+  if (parts.length < 2) {
+    final by = RegExp(r'\s+by\s+', caseSensitive: false).firstMatch(text);
+    if (by != null) parts = [text.substring(0, by.start), text.substring(by.end)];
+  }
+  if (parts.length < 2) {
+    final song = RegExp(r'''^(.+?)\s+["“'‘]([^"”'’]+)["”'’](?:\s|$)''').firstMatch(text);
+    if (song != null) parts = [song.group(1)!, song.group(2)!];
+  }
+  parts = parts.map(_titlePart).toList();
+  if (parts.length < 2 || parts.any((part) => part.isEmpty)) return const [];
+  return [(parts[0], parts[1]), (parts[1], parts[0])];
 }
+
+/// The artist and title a video's title names when a fan channel uploaded the song, none for a cover (the desktop
+/// app's _title_songs)
+List<(String, String)> titleSongs(String name) => _notTheSong.hasMatch(name) ? const [] : titlePairs(name);
 
 /// Where a fan upload's title goes on past the song: 'Lisa - "HOMURA (炎)" Lyrics _ [ Kan/Rom/Eng ]'
 final _titleTail = RegExp(
@@ -95,7 +182,7 @@ String _titlePart(String part) {
   final quoted = RegExp(r'["“](.+?)["”]').firstMatch(part)?.group(1);
   final plain = (quoted ?? part).replaceAll(RegExp(r'\s*(\(.*?\)|\[.*?\])'), '');
   final text = quoted == null ? plain.replaceFirst(_titleTail, '') : plain;
-  const ends = ' _|:~-–—"\'“”';
+  const ends = ' _|:~-–—"\'“”‘’';
   var start = 0;
   var end = text.length;
   while (start < end && ends.contains(text[start])) {
@@ -117,10 +204,18 @@ String plainTitle(String name) {
 /// The plain title and, for a title such as "夜と青 - Yoru to Ao" (a video app's original and romanized names), the
 /// part after the dash too, as Deezer may know the song by either (the desktop app's _title_forms)
 List<String> titleForms(String name) {
-  final dash = name.indexOf(' - ');
   // "-TV Edit - - All Alone With You (TV Edit)" leaves a dash in front of the second name
-  final rest = dash < 0 ? '' : plainTitle(name.substring(dash + 3).replaceFirst(RegExp(r'^[\s\-–—]+'), ''));
-  return {plainTitle(name), if (rest.isNotEmpty) rest}.toList();
+  final rest = _afterDash(name).map((part) => plainTitle(part.replaceFirst(RegExp(r'^[\s\-–—]+'), '')));
+  return {plainTitle(name), ...rest.where((part) => part.isNotEmpty)}.toList();
+}
+
+/// Whether a Deezer track is by the artist under one of the titles, and not a cover or karaoke take
+bool _isSong(Map<String, dynamic> result, String artist, List<String> titles) {
+  final title = (result['title'] as String?) ?? '';
+  final wanted = {for (final form in titles) textKey(form)};
+  return textKey(((result['artist'] as Map?)?['name'] as String?) ?? '') == textKey(artist) &&
+      titleForms(title).any((form) => wanted.contains(textKey(form))) &&
+      !notTheSong(title);
 }
 
 /// The one of Deezer's answers that is this song, carrying the version words wanted (a remix must be that remix)
@@ -130,12 +225,9 @@ Map<String, dynamic>? thisSong(
   List<Map<String, dynamic>> results, {
   Set<String> wantedVersions = const {},
 }) {
-  final wanted = {for (final title in titleForms(name)) textKey(title)};
+  final titles = titleForms(name);
   for (final result in results) {
-    final title = (result['title'] as String?) ?? '';
-    if (textKey(((result['artist'] as Map?)?['name'] as String?) ?? '') == textKey(artist) &&
-        titleForms(title).any((form) => wanted.contains(textKey(form))) &&
-        versions(title).containsAll(wantedVersions)) {
+    if (_isSong(result, artist, titles) && versions((result['title'] as String?) ?? '').containsAll(wantedVersions)) {
       return result;
     }
   }
@@ -154,29 +246,104 @@ Future<Map<String, dynamic>?> _deezer(String path, [Map<String, String>? query])
   return answer.containsKey('error') ? null : answer;
 }
 
-/// True when Deezer knows the song, false when it does not, null when it could not be asked (offline). When the
-/// artist is a fan channel, the artist and title written in the video's title are tried too. A remix, live or sped
-/// up take counts only when Deezer has that version, and artists the video's title names together only when Deezer
-/// credits them all.
+/// Deezer could not be asked (offline or its limit): the song is not known yet
+class _NoAnswer implements Exception {}
+
+/// Deezer's answers for a search
+Future<List<Map<String, dynamic>>> _search(String query) async {
+  final answer = await _deezer('/search', {'q': query, 'limit': '5'});
+  if (answer == null) throw _NoAnswer();
+  return [for (final row in answer['data'] as List? ?? []) row as Map<String, dynamic>];
+}
+
+/// The searches for a song: the exact one first and then a plain one, which finds what the exact one misses now and
+/// then, as for the covers
+List<String> _queries(String who, String title) => ['artist:"$who" track:"$title"', '$who $title'];
+
+/// Whether Deezer has the song itself under the artist, not only a take on it: "Bring Me To Life (EPIC VERSION)" on
+/// Boris Harizanov's name is his take on Evanescence's song, as he has no plain Bring Me To Life. The answers already
+/// fetched are looked at first (the desktop app's _original)
+Future<bool> _original(String who, List<String> titles, List<Map<String, dynamic>> seen) async {
+  final own = {...versions(titles.join(' ')), ...versions(who)};
+  bool plain(Map<String, dynamic> result) =>
+      _isSong(result, who, titles) && own.containsAll(versions((result['title'] as String?) ?? ''));
+  if (seen.any(plain)) return true;
+  for (final title in titles) {
+    for (final query in _queries(who, title)) {
+      if ((await _search(query)).any(plain)) return true;
+    }
+  }
+  return false;
+}
+
+/// Whether a video's title names another artist who has the song at Deezer, as "EVANESCENCE - BRING ME TO LIFE (EPIC
+/// VERSION)" on Boris Harizanov's channel: then what the channel finds under its own name is its take on that
+/// artist's song, which is not counted (the desktop app's _sung_by_another)
+Future<bool> _sungByAnother(String who, String name) async {
+  final mine = {for (final variant in nameVariants(who)) textKey(variant)};
+  for (final (artist, title) in titlePairs(name)) {
+    final parts = {
+      for (final part in artist.split(_videoSeparators))
+        if (part.trim().isNotEmpty) textKey(part),
+    };
+    if (parts.any(mine.contains)) continue;
+    final titles = titleForms(title);
+    for (final variant in nameVariants(artist)) {
+      if (await _original(variant, titles, const [])) return true;
+    }
+  }
+  return false;
+}
+
+/// The Deezer track that is this song under the artist: one of the titles, the takes wanted ("remix", "live") in its
+/// title, the other artists the video's title names credited, and when a take is wanted, the artist having the song
+/// itself too, as only the artist's own remix or live take is that song's (the desktop app's _match)
+Future<Map<String, dynamic>?> _match(String who, List<String> titles, Set<String> takes, List<String> others) async {
+  final seen = <Map<String, dynamic>>[];
+  for (final title in titles) {
+    for (final query in _queries(who, title)) {
+      final results = await _search(query);
+      seen.addAll(results);
+      for (final result in results) {
+        if (!_isSong(result, who, titles) || !versions((result['title'] as String?) ?? '').containsAll(takes)) {
+          continue;
+        }
+        if (others.isNotEmpty) {
+          if (result['id'] == null) continue;
+          final track = await _deezer('/track/${result['id']}');
+          if (track == null) throw _NoAnswer();
+          if (!creditsAll(track, others)) continue;
+        }
+        if (takes.difference(versions(titles.join(' '))).isNotEmpty && !await _original(who, titles, seen)) {
+          return null;
+        }
+        return result;
+      }
+    }
+  }
+  return null;
+}
+
+/// True when the song is the song itself as released, false when it is not, null when Deezer could not be asked
+/// (offline). The channel may be the artist's or a fan's whose title names the artist and the song ("Linkin Park -
+/// Numb (Lyrics)"), as both play the song. A remix, live or sped up take counts only when Deezer has that take under
+/// the artist, who has the song itself too, artists the video's title names together only when Deezer credits them
+/// all, and never a cover, nor a channel's own take on a song its title gives to another artist.
 Future<bool?> inCatalog(String artist, String name) async {
   final song = _songKey(artist, name);
   final known = _known[song];
   if (known != null) return known;
-  // (who to search, the title as the play or the video's title has it, the artist the video's title names when the
-  // song comes from there)
-  final tries = <(String, String, String?)>[
-    for (final who in nameVariants(artist)) (who, name, null),
+  // (who to search, the titles to search, the artist the video's title names when the song comes from there)
+  final tries = <(String, List<String>, String?)>[
+    for (final who in nameVariants(artist)) (who, titleForms(name), null),
     for (final (foundArtist, title) in titleSongs(name))
-      for (final who in nameVariants(foundArtist)) (who, title, foundArtist),
+      for (final who in nameVariants(foundArtist)) (who, titleForms(title), foundArtist),
   ];
   try {
     var found = false;
-    // The exact search finds nothing now and then where a plain one does, as for the covers. A collaboration such
-    // as "supercell & Hideyuki Fukasawa" is under its main artist at Deezer, so that is searched second
-    search:
-    for (final (who, title, fromTitle) in tries) {
+    for (final (who, titles, fromTitle) in tries) {
       // Without the artist's own words, so the band Live is not taken for a live take
-      final wanted = versions(name).difference(versions(fromTitle ?? artist));
+      final takes = versions(name).difference(versions(fromTitle ?? artist));
       // Searched under its first artist, a song the video's title names with others must credit them too
       final others = fromTitle != null && who != fromTitle
           ? [
@@ -184,33 +351,17 @@ Future<bool?> inCatalog(String artist, String name) async {
                 if (part.trim().isNotEmpty && textKey(part) != textKey(who)) part.trim(),
             ]
           : const <String>[];
-      for (final form in titleForms(title)) {
-        for (final query in ['artist:"$who" track:"$form"', '$who $form']) {
-          final answer = await _deezer('/search', {'q': query, 'limit': '5'});
-          if (answer == null) return null;
-          Map<String, dynamic>? match;
-          for (final row in answer['data'] as List? ?? []) {
-            final result = row as Map<String, dynamic>;
-            if (thisSong(who, title, [result], wantedVersions: wanted) == null) continue;
-            if (others.isNotEmpty) {
-              if (result['id'] == null) continue;
-              final track = await _deezer('/track/${result['id']}');
-              if (track == null) return null;
-              if (!creditsAll(track, others)) continue;
-            }
-            match = result;
-            break;
-          }
-          if (match == null) continue;
-          found = true;
-          if (fromTitle != null) {
-            _renamed[song] = ((match['artist'] as Map)['name'] as String, (match['title'] as String?) ?? form);
-          } else if (who != artist) {
-            _underMain.add(song);
-          }
-          break search;
-        }
+      final match = await _match(who, titles, takes, others);
+      if (match == null) continue;
+      // A channel's own take on another artist's song is not the song, and neither is that artist's
+      if (fromTitle == null && await _sungByAnother(who, name)) break;
+      found = true;
+      if (fromTitle != null) {
+        _renamed[song] = ((match['artist'] as Map)['name'] as String, (match['title'] as String?) ?? titles.first);
+      } else if (who != artist) {
+        _underMain.add(song);
       }
+      break;
     }
     _known[song] = found;
     return found;
