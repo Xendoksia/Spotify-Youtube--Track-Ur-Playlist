@@ -38,6 +38,7 @@ void main() {
     expect(versions('Numb (Slowed + Reverb)'), {'slowed', 'reverb'});
     expect(versions('Numb (Sped-Up)'), versions('Numb (speed up)'));
     expect(versions('Numb (Official Video) [Remastered]'), isEmpty);
+    expect(versions('EVANESCENCE - BRING ME TO LIFE (EPIC VERSION)'), {'epic'});
   });
 
   test('a remix is only the remix Deezer has, not the song it remixes', () {

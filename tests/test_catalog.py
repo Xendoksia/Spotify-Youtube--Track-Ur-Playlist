@@ -78,6 +78,12 @@ class CatalogTest(unittest.TestCase):
             self.assertIs(artwork.in_catalog("Echale Mojo Remix", "Linkin Park - Numb (Pxndo & Echale Mojo Remix)"),
                           False)
             self.assertIs(artwork.in_catalog("Linkin Park", "Numb (Pxndo & Echale Mojo Remix)"), False)
+        with mock.patch.object(artwork, "_search", side_effect=lambda path, query: answers(
+                ("Evanescence", "Bring Me To Life")) if "Bring" in query else []):
+            self.assertIs(artwork.in_catalog("Boris Harizanov", "EVANESCENCE - BRING ME TO LIFE (EPIC VERSION)"),
+                          False)
+        with mock.patch.object(artwork, "_search", side_effect=lambda path, query: answers(("Linkin Park", "Numb"))
+                               if "Linkin" in query else []):
             # The song itself under the same channel keeps its own answer
             self.assertIs(artwork.in_catalog("Linkin Park", "Numb"), True)
 

@@ -150,9 +150,11 @@ _VIDEO_SEPARATORS = re.compile(r",|&| x | feat\.? | ft\.? ", flags=re.IGNORECASE
 _NOT_THE_SONG = re.compile(r"\b(cover|karaoke|reaction|tutorial)\b", flags=re.IGNORECASE)
 
 # Words that make a video another version of the song it names: a remix, a sped up or slowed upload, a live or
-# acoustic take. It counts only when Deezer has that version too, as "Linkin Park - Numb (Pxndo Remix)" is not Numb
+# acoustic take, an epic or orchestral rework. It counts only when Deezer has that version too, as
+# "Linkin Park - Numb (Pxndo Remix)" is not Numb
 _VERSION = re.compile(r"\b(remix|rmx|bootleg|flip|rework|vip|nightcore|sped[\s-]?up|speed[\s-]?up|slowed|reverb|8d|"
-                      r"bass[\s-]?boost(?:ed)?|instrumental|live|acoustic)\b", flags=re.IGNORECASE)
+                      r"bass[\s-]?boost(?:ed)?|instrumental|live|acoustic|epic|orchestral|piano)\b",
+                      flags=re.IGNORECASE)
 _VERSION_SPELLINGS = {"speedup": "spedup", "bassboosted": "bassboost"}
 
 

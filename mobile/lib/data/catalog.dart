@@ -23,11 +23,11 @@ final _videoSeparators = RegExp(r',|&| x | feat\.? | ft\.? ', caseSensitive: fal
 final _notTheSong = RegExp(r'\b(cover|karaoke|reaction|tutorial)\b', caseSensitive: false);
 
 /// Words that make a video another version of the song it names: a remix, a sped up or slowed upload, a live or
-/// acoustic take. It counts only when Deezer has that version too, as "Linkin Park - Numb (Pxndo Remix)" is not Numb
-/// (the desktop app's _VERSION)
+/// acoustic take, an epic or orchestral rework. It counts only when Deezer has that version too, as
+/// "Linkin Park - Numb (Pxndo Remix)" is not Numb (the desktop app's _VERSION)
 final _version = RegExp(
   r'\b(remix|rmx|bootleg|flip|rework|vip|nightcore|sped[\s-]?up|speed[\s-]?up|slowed|reverb|8d|'
-  r'bass[\s-]?boost(?:ed)?|instrumental|live|acoustic)\b',
+  r'bass[\s-]?boost(?:ed)?|instrumental|live|acoustic|epic|orchestral|piano)\b',
   caseSensitive: false,
 );
 const _versionSpellings = {'speedup': 'spedup', 'bassboosted': 'bassboost'};
