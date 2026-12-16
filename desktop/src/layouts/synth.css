@@ -30,7 +30,8 @@
   --neon: oklch(0.56 0.18 var(--sh));
   --neon-2: oklch(0.55 0.2 calc(var(--sh) + 110));
   --wide: "Audiowide", sans-serif;
-  --chrome-txt: linear-gradient(var(--text) 0 44%, var(--neon) 52%, var(--text) 60%, color-mix(in oklab, var(--neon) 50%, var(--text)) 100%);
+  /* Chrome as a soft fall from the text's color into the neon, no band across the middle, as the phone draws it */
+  --chrome-txt: linear-gradient(var(--text) 20%, color-mix(in oklab, var(--neon) 45%, var(--text)));
   --mood-l: 0.58;
   --text: oklch(0.25 0.09 calc(var(--sh) + 25));
   --muted: oklch(0.45 0.08 calc(var(--sh) + 25));
@@ -54,7 +55,7 @@
   :root:not([data-theme="light"])[data-layout="synth"] :is(.stats-page, .layout-page) {
     --neon: oklch(0.8 0.16 var(--sh));
     --neon-2: oklch(0.74 0.19 calc(var(--sh) + 110));
-    --chrome-txt: linear-gradient(#fff 0 42%, var(--neon) 50%, #fff 58%, color-mix(in oklab, var(--neon) 60%, white) 100%);
+    --chrome-txt: linear-gradient(color-mix(in oklab, var(--neon) 40%, white) 20%, color-mix(in oklab, var(--neon) 65%, white));
     --mood-l: 0.78;
     --text: #f4effd;
     --muted: oklch(0.8 0.06 calc(var(--sh) + 40));
@@ -74,7 +75,7 @@
 :root[data-theme="dark"][data-layout="synth"] :is(.stats-page, .layout-page) {
   --neon: oklch(0.8 0.16 var(--sh));
   --neon-2: oklch(0.74 0.19 calc(var(--sh) + 110));
-  --chrome-txt: linear-gradient(#fff 0 42%, var(--neon) 50%, #fff 58%, color-mix(in oklab, var(--neon) 60%, white) 100%);
+  --chrome-txt: linear-gradient(color-mix(in oklab, var(--neon) 40%, white) 20%, color-mix(in oklab, var(--neon) 65%, white));
   --mood-l: 0.78;
   --text: #f4effd;
   --muted: oklch(0.8 0.06 calc(var(--sh) + 40));
