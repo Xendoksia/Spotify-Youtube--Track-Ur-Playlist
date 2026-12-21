@@ -17,6 +17,7 @@ import RangePicker from "../components/RangePicker";
 import { ShowPremiumContext, usePlan } from "../components/Premium";
 import Recent from "./Recent";
 import ShareDialog from "./Share";
+import TimeMachine from "./TimeMachine";
 import { refreshTitleColor } from "../titleColor";
 import { useWashUnder } from "../wash";
 import { ListVisit } from "./TopList";
@@ -226,6 +227,8 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
           <div className="tiles">
             {data.tiles.map((tile) => <Tile key={tile.name} tile={tile} />)}
           </div>
+          {/* All time's years (or months) side by side, right under the tiles */}
+          {period === "all" && <TimeMachine />}
           <div className="pair">
             <Hero data={data.track_hero} caption={t("stats.hero.track")} empty={empty} round={false}
                   onClick={data.track_hero ? () => openDetail("track_key", data.track_hero!.key!) : undefined} />

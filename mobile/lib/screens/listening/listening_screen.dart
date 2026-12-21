@@ -36,6 +36,7 @@ import '../../data/music_apps.dart';
 import '../play_menu.dart';
 import 'search_screen.dart';
 import 'share_screen.dart';
+import 'time_machine_card.dart';
 import 'top_list_screen.dart';
 import 'trends.dart';
 import 'wrapped_screen.dart';
@@ -352,6 +353,11 @@ class _ListeningScreenState extends State<ListeningScreen> {
           in (plays.isEmpty
                   ? [MessageView(icon: Icons.music_off, text: context.t('stats.empty'))]
                   : [
+                      // All time's years (or months) side by side, right under the tiles
+                      if (_period == Period.all && _picked == null) ...[
+                        TimeMachineCard(store: widget.store, all: all),
+                        gap,
+                      ],
                       _trackHero(context, tracks.first, tracks.length > 1 ? tracks[1].plays : 0, trackChange),
                       const SizedBox(height: 8),
                       _artistHero(context, artists.first, artists.length > 1 ? artists[1].plays : 0, plays, artistChange),

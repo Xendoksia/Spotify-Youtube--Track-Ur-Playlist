@@ -27,6 +27,9 @@ import 'offer_screen.dart';
 import 'listening/listening_screen.dart';
 import 'listening/wrapped_screen.dart' show WrappedNotice;
 
+/// Counted up by a page that leads to the account tab (the time machine's way to the history import)
+final accountAsked = ValueNotifier<int>(0);
+
 /// The logged-in app: listening, the feed of new releases, discover, friends and the account, along the bottom
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -94,6 +97,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     _friendNews = Timer.periodic(const Duration(minutes: 3), (_) => _tellFriendNews());
     // The week in review's notification opens Discover, where the week's note stands on top
     WrappedNotice.discoverTapped.addListener(_openDiscover);
+    accountAsked.addListener(_openAccount);
     WrappedNotice.takeDiscover().then((tapped) {
       if (tapped) _openDiscover();
     });
@@ -102,6 +106,12 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   void _openDiscover() {
     if (!mounted || _page == 2) return;
     setState(() => _page = 2);
+    _shown.forward(from: 0);
+  }
+
+  void _openAccount() {
+    if (!mounted || _page == 4) return;
+    setState(() => _page = 4);
     _shown.forward(from: 0);
   }
 
@@ -223,6 +233,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     WrappedNotice.feedTapped.removeListener(_openFeed);
     WrappedNotice.friendsTapped.removeListener(_openFriends);
     WrappedNotice.discoverTapped.removeListener(_openDiscover);
+    accountAsked.removeListener(_openAccount);
     _friendNews?.cancel();
     _ahead?.cancel();
     _store.dispose();

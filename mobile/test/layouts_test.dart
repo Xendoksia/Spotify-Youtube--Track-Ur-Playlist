@@ -38,7 +38,7 @@ import 'package:playlist_tracker/widgets/hour_clock.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The layout's letters as on the phone, so a text is as wide there
-Future<void> _loadFonts() async {
+Future<void> loadLayoutFonts() async {
   final pixel = FontLoader(pixelFont);
   for (final weight in ['400', '600', '700']) {
     pixel.addFont(Future.value(ByteData.sublistView(File('assets/fonts/PixelifySans-$weight.ttf').readAsBytesSync())));
@@ -108,14 +108,13 @@ const _hours = [10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 19, 29, 28, 10, 33, 81, 68,
 const _days = [24, 48, 4, 32, 47, 1, 20, 12, 15, 41, 54, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
 /// The statistics' top in a layout at the phone's width: tiles, the number one, a list, the days and the hours
-Widget _page(Widget Function(Widget child) dress, Color peak, Color mid) {
+Widget _statistics(Color peak, Color mid) {
   final rows = [
     const Ranked('a', 'Glass Harbor', 'Velvet Static', 15, 45),
     const Ranked('b', 'Ember Lines', 'Northern Arcs', 14, 44),
     const Ranked('c', 'Quiet Engines', 'Juniper Lane', 12, 31),
   ];
-  return dress(
-    Builder(
+  return Builder(
       builder: (context) => ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -172,14 +171,88 @@ Widget _page(Widget Function(Widget child) dress, Color peak, Color mid) {
           const SectionCard(title: 'Günün saatleri', child: HourClock(hours: _hours)),
         ],
       ),
-    ),
   );
+}
+
+/// [content] dressed as the layout dresses the statistics on the phone, given the layout's two accents
+Widget dressPage(String layout, Brightness brightness, Widget Function(Color peak, Color mid) content) {
+  Widget page(Widget Function(Widget child) dress, Color peak, Color mid) => dress(content(peak, mid));
+  const mood = Mood(195.7, 0.1, hue2: 30, chroma2: 0.12);
+  final pixel = PixelColors.from(mood, brightness);
+  final kaset = KasetColors.from(mood, brightness);
+  final hifi = HifiColors.from(mood, brightness);
+  final bilet = BiletColors.from(mood, brightness);
+  final jukebox = JukeboxColors.from(mood, brightness);
+  final zine = FanzinColors.from(mood, brightness);
+  final board = PanoColors.from(mood, brightness);
+  final yama = YamaColors.from(mood, brightness);
+  final teletext = TeleColors.from(mood);
+  final jazz = CazColors.from(mood, brightness);
+  final synth = SynthColors.from(mood, brightness);
+  final shop = PlakColors.from(mood, brightness);
+  final space = UzayColors.from(mood, brightness);
+  final book = FantaziColors.from(mood, brightness);
+  final table = KartColors.from(mood, brightness);
+  final city = SiberColors.from(mood, brightness);
+  final hall = BuyuColors.from(mood, brightness);
+  final inked = MangaColors.from(mood, brightness);
+  final tiles = CiniColors.from(mood, brightness);
+  final print = UkiyoColors.from(mood, brightness);
+  fantaziPlaces.value = const ['Aralık Denizi', 'Kestrel Bay Dağları', 'Velvet Static Ormanı', 'Northern Arcs Gölü', 'Juniper Lane Kıyısı'];
+  return layout == 'cini'
+      ? page((child) => CiniPage(colors: tiles, child: child), tiles.mood, tiles.turq)
+      : layout == 'ukiyo'
+      ? page((child) => UkiyoPage(colors: print, child: child), print.wave, print.ochre)
+      : layout == 'buyu'
+      ? page((child) => BuyuPage(colors: hall, child: child), hall.mood, hall.gold)
+      : layout == 'manga'
+      ? page((child) => MangaPage(colors: inked, child: child), inked.spot, inked.ink)
+      : layout == 'siber'
+      ? page((child) => SiberPage(colors: city, child: child), city.sign, city.neonB)
+      : layout == 'kart'
+      ? page((child) => KartPage(colors: table, child: child), table.gem, gilt)
+      : layout == 'uzay'
+      ? page((child) => UzayPage(colors: space, child: child), space.bracket, space.holo)
+      : layout == 'fantazi'
+      ? page((child) => FantaziPage(colors: book, child: child), book.tint, book.seal2)
+      : layout == 'pixel'
+      ? page((child) => PixelPage(colors: pixel, child: child), pixel.peak, pixel.mid)
+      : layout == 'synth'
+      ? page((child) => SynthPage(colors: synth, child: child), synth.neon, synth.neon2)
+      : layout == 'plak'
+      ? page((child) => PlakPage(colors: shop, child: child), shop.mood, shop.mood2)
+      : layout == 'tele'
+      ? page((child) => TelePage(colors: teletext, child: child), teletext.tt, teleCyan)
+      : layout == 'caz'
+      ? CazCatalog(number: 'SNG-1226', child: page((child) => CazPage(colors: jazz, child: child), jazz.block, jazz.block2))
+      : layout == 'pano'
+      ? page((child) => PanoPage(colors: board, child: child), board.lamp, board.mood2)
+      : layout == 'yama'
+      ? BiletPeriod(
+          title: '1–31 Aralık 2026',
+          child: page((child) => YamaPage(colors: yama, child: child), yama.mood, yama.mood2),
+        )
+      : layout == 'fanzin'
+      ? page((child) => FanzinPage(colors: zine, child: child), zine.mood, zine.grid)
+      : layout == 'jukebox'
+      ? page((child) => JukeboxPage(colors: jukebox, child: child), jukebox.mood, jukebox.mood2)
+      : layout == 'bilet'
+      ? BiletPeriod(
+          title: '1–31 Aralık 2026',
+          child: page((child) => BiletPage(colors: bilet, child: child), bilet.mood, bilet.mood2),
+        )
+      : layout == 'hifi'
+      ? page((child) => HifiPage(colors: hifi, child: child), hifi.mood, hifi.mood2)
+      : KasetProgress(
+          progress: (passed: 13, days: 31),
+          child: page((child) => KasetPage(colors: kaset, child: child), kaset.mood, kaset.mood2),
+        );
 }
 
 void main() {
   setUpAll(() async {
     await initializeDateFormatting();
-    await _loadFonts();
+    await loadLayoutFonts();
   });
 
   for (final (layout, brightness) in [for (final l in ['pixel', 'kaset', 'hifi', 'bilet', 'jukebox', 'fanzin', 'pano', 'tele', 'caz', 'synth', 'plak', 'uzay', 'fantazi', 'kart', 'siber', 'buyu', 'manga', 'cini', 'ukiyo']) for (final b in Brightness.values) (l, b)]) {
@@ -190,76 +263,7 @@ void main() {
       tester.view.physicalSize = const Size(360 * 2, 1500 * 2);
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
-      const mood = Mood(195.7, 0.1, hue2: 30, chroma2: 0.12);
-      final pixel = PixelColors.from(mood, brightness);
-      final kaset = KasetColors.from(mood, brightness);
-      final hifi = HifiColors.from(mood, brightness);
-      final bilet = BiletColors.from(mood, brightness);
-      final jukebox = JukeboxColors.from(mood, brightness);
-      final zine = FanzinColors.from(mood, brightness);
-      final board = PanoColors.from(mood, brightness);
-      final yama = YamaColors.from(mood, brightness);
-      final teletext = TeleColors.from(mood);
-      final jazz = CazColors.from(mood, brightness);
-      final synth = SynthColors.from(mood, brightness);
-      final shop = PlakColors.from(mood, brightness);
-      final space = UzayColors.from(mood, brightness);
-      final book = FantaziColors.from(mood, brightness);
-      final table = KartColors.from(mood, brightness);
-      final city = SiberColors.from(mood, brightness);
-      final hall = BuyuColors.from(mood, brightness);
-      final inked = MangaColors.from(mood, brightness);
-      final tiles = CiniColors.from(mood, brightness);
-      final print = UkiyoColors.from(mood, brightness);
-      fantaziPlaces.value = const ['Aralık Denizi', 'Kestrel Bay Dağları', 'Velvet Static Ormanı', 'Northern Arcs Gölü', 'Juniper Lane Kıyısı'];
-      final page = layout == 'cini'
-          ? _page((child) => CiniPage(colors: tiles, child: child), tiles.mood, tiles.turq)
-          : layout == 'ukiyo'
-          ? _page((child) => UkiyoPage(colors: print, child: child), print.wave, print.ochre)
-          : layout == 'buyu'
-          ? _page((child) => BuyuPage(colors: hall, child: child), hall.mood, hall.gold)
-          : layout == 'manga'
-          ? _page((child) => MangaPage(colors: inked, child: child), inked.spot, inked.ink)
-          : layout == 'siber'
-          ? _page((child) => SiberPage(colors: city, child: child), city.sign, city.neonB)
-          : layout == 'kart'
-          ? _page((child) => KartPage(colors: table, child: child), table.gem, gilt)
-          : layout == 'uzay'
-          ? _page((child) => UzayPage(colors: space, child: child), space.bracket, space.holo)
-          : layout == 'fantazi'
-          ? _page((child) => FantaziPage(colors: book, child: child), book.tint, book.seal2)
-          : layout == 'pixel'
-          ? _page((child) => PixelPage(colors: pixel, child: child), pixel.peak, pixel.mid)
-          : layout == 'synth'
-          ? _page((child) => SynthPage(colors: synth, child: child), synth.neon, synth.neon2)
-          : layout == 'plak'
-          ? _page((child) => PlakPage(colors: shop, child: child), shop.mood, shop.mood2)
-          : layout == 'tele'
-          ? _page((child) => TelePage(colors: teletext, child: child), teletext.tt, teleCyan)
-          : layout == 'caz'
-          ? CazCatalog(number: 'SNG-1226', child: _page((child) => CazPage(colors: jazz, child: child), jazz.block, jazz.block2))
-          : layout == 'pano'
-          ? _page((child) => PanoPage(colors: board, child: child), board.lamp, board.mood2)
-          : layout == 'yama'
-          ? BiletPeriod(
-              title: '1–31 Aralık 2026',
-              child: _page((child) => YamaPage(colors: yama, child: child), yama.mood, yama.mood2),
-            )
-          : layout == 'fanzin'
-          ? _page((child) => FanzinPage(colors: zine, child: child), zine.mood, zine.grid)
-          : layout == 'jukebox'
-          ? _page((child) => JukeboxPage(colors: jukebox, child: child), jukebox.mood, jukebox.mood2)
-          : layout == 'bilet'
-          ? BiletPeriod(
-              title: '1–31 Aralık 2026',
-              child: _page((child) => BiletPage(colors: bilet, child: child), bilet.mood, bilet.mood2),
-            )
-          : layout == 'hifi'
-          ? _page((child) => HifiPage(colors: hifi, child: child), hifi.mood, hifi.mood2)
-          : KasetProgress(
-              progress: (passed: 13, days: 31),
-              child: _page((child) => KasetPage(colors: kaset, child: child), kaset.mood, kaset.mood2),
-            );
+      final page = dressPage(layout, brightness, _statistics);
       final shot = GlobalKey();
       await tester.pumpWidget(AppScope(
         controller: controller,

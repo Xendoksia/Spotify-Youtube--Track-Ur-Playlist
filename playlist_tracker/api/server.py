@@ -15,7 +15,7 @@ from typing import Callable
 from urllib.parse import parse_qs, urlparse
 
 from playlist_tracker.api import (data, detail, legal, listening, overview, premium, recommend, releases, search,
-                                  sections, settings, share, social, trust, wrapped)
+                                  sections, settings, share, social, time_machine, trust, wrapped)
 from playlist_tracker.api.account import AVATAR_PATH, Account
 from playlist_tracker.core import i18n, plan
 from playlist_tracker.core.config import load_config
@@ -47,6 +47,8 @@ class Api:
             ("GET", "/api/collage"): lambda query, body: overview.collage_page(
                 query.get("period", "week"), int(query.get("offset", 0))),
             ("GET", "/api/genres"): self.genres,
+            ("GET", "/api/time-machine"): lambda query, body: time_machine.time_machine(
+                query.get("pick") or None, query.get("compare") or None),
             ("GET", "/api/detail"): self.detail,
             ("GET", "/api/search"): lambda query, body: search.search(query.get("q", "")),
             ("GET", "/api/recommend"): lambda query, body: recommend.recommendations(self.found("recommend")),
