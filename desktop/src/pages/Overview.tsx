@@ -227,8 +227,8 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList, 
         <PeriodTitleContext.Provider value={data.title}>
         <CatalogContext.Provider value={catalogOf(period, offset)}>
         <div className="overview">
-          {/* A day or an artist come back today, over the period's numbers */}
-          <MemoryCard openDay={openDay} />
+          {/* A day or an artist come back today, only on the page the statistics open on: this week */}
+          {period === "week" && offset === 0 && <MemoryCard openDay={openDay} />}
           <div className="tiles">
             {data.tiles.map((tile) => <Tile key={tile.name} tile={tile} />)}
           </div>

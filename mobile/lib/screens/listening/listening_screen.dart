@@ -298,8 +298,9 @@ class _ListeningScreenState extends State<ListeningScreen> {
       // On the High fantasy layout's map the period's bar sits in a legend of its own
       if (layout == 'fantazi') FantaziBanner(child: periodBar) else periodBar,
       gap,
-      // A day or an artist come back today, over the period's numbers (with its own room under it)
-      MemoryCard(store: widget.store, all: all),
+      // A day or an artist come back today, only on the page the statistics open on: this week (with its own room
+      // under it)
+      if (_period == Period.week && _offset == 0 && _picked == null) MemoryCard(store: widget.store, all: all),
       // Rows rather than a grid with a fixed aspect ratio, so the tiles grow with the phone's font size
       Row(
         children: [
