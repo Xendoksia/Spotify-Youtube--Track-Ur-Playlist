@@ -66,14 +66,39 @@ export default function TimeMachine() {
   const openSettings = useContext(OpenSettingsContext);
   const { t } = useTexts();
 
+  // The boards asked for so far, by pick and compared unit: a click shows its board at once, as on the phone, which
+  // works them out itself, and the backend's answer only refreshes it
+  const answers = useRef(new Map<string, TimeMachineData>());
+  const ask = useCallback((p: string | null, c: string | null) =>
+    get<TimeMachineData>("/api/time-machine", { pick: p ?? "", compare: c ?? "" }).then((answer) => {
+      answers.current.set(`${p ?? ""}|${c ?? ""}`, answer);
+      if (p === null) answers.current.set(`${answer.pick ?? ""}|${c ?? ""}`, answer);
+      return answer;
+    }), []);
   const load = useCallback(() => {
     const request = ++latest.current;
-    get<TimeMachineData>("/api/time-machine", { pick: pick ?? "", compare: compare ?? "" }).then(
-      (answer) => request === latest.current && setData(answer), () => {});
-  }, [pick, compare]);
+    const kept = answers.current.get(`${pick ?? ""}|${compare ?? ""}`);
+    if (kept) setData(kept);
+    ask(pick, compare).then((answer) => {
+      if (request !== latest.current) return;
+      setData(answer);
+      // The boards a next click may open, one after the other in the background: every unit alone and the picked
+      // one beside each other unit
+      const next = [...answer.units.map((unit) => [unit.key, null] as const),
+        ...answer.units.map((unit) => [answer.pick, unit.key] as const)]
+        .filter(([p, c]) => p !== c && !answers.current.has(`${p ?? ""}|${c ?? ""}`));
+      next.reduce((chain, [p, c]) => chain.then(() => {
+        if (request === latest.current && !answers.current.has(`${p ?? ""}|${c ?? ""}`)) return ask(p, c).then(() => {});
+      }, () => {}), Promise.resolve() as Promise<void>);
+    }, () => {});
+  }, [pick, compare, ask]);
   useEffect(load, [load]);
   useEffect(() => window.tracker.onEvent((message) => {
-    if (message.event === "synced" || message.event === "plays" || message.event === "genres") load();
+    if (message.event === "synced" || message.event === "plays" || message.event === "genres") {
+      // New plays or genres change every board
+      answers.current.clear();
+      load();
+    }
   }), [load]);
 
   if (!data) return <CardSkeleton />;
@@ -249,7 +274,7 @@ export default function TimeMachine() {
                 <span key={index} title={cell.tooltip}
                       className={`tm-cell${matrix.heads[index].selected ? " selected" : ""}${matrix.heads[index].compared ? " compared" : ""}`}>
                   <span className={`tm-dot${cell.rank === null ? " away" : ""}`}
-                        style={{ width: dotSize(cell.rank), height: dotSize(cell.rank) }} />
+                        style={{ transform: `scale(${dotSize(cell.rank) / 18})` }} />
                 </span>
               ))}
             </div>

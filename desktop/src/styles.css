@@ -19892,14 +19892,18 @@ button.discover-song-artist:hover {
   background: var(--raised);
 }
 
+/* Drawn at the biggest size and scaled to the place, so a change of size moves on the graphics card */
 .tm-dot {
+  flex: none;
   box-sizing: border-box;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: var(--mood);
 }
 
 .tm-dot.away {
-  border: 1.5px solid var(--border);
+  border: 3px solid var(--border);
   background: transparent;
 }
 
@@ -20414,8 +20418,7 @@ button.discover-song-artist:hover {
 }
 
 .tm-dot {
-  transition: width 260ms cubic-bezier(0.34, 1.4, 0.64, 1), height 260ms cubic-bezier(0.34, 1.4, 0.64, 1),
-    background 260ms;
+  transition: transform 260ms cubic-bezier(0.34, 1.4, 0.64, 1), background 260ms;
 }
 
 .tm-fade {
