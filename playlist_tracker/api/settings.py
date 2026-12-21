@@ -134,7 +134,9 @@ def open_in_question() -> dict:
     """Whether to ask once, after signing in, which music app songs open in: not chosen yet on this computer"""
     config = load_config()
     return {"ask": config.get(services.KEY) not in services.SERVICES,
-            "services": [{"id": k, "label": t(f"service.{k}")} for k in services.SERVICES]}
+            "services": [{"id": k, "label": t(f"service.{k}")} for k in services.SERVICES],
+            # A service other than Spotify opens in the browser, whose plays count only while it is recorded
+            "browser": "browser" in apps.recorded(config)}
 
 
 def answer_open_in(body: dict, emit: Callable[..., None]) -> dict:

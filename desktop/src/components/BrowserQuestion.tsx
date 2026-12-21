@@ -10,12 +10,14 @@ import Logo from "./Logo";
 /** Whether the question is still to be asked for the signed in account; false until known */
 export function useBrowserQuestion(userId: string | null) {
   const [ask, setAsk] = useState(false);
+  const [version, setVersion] = useState(0);
   useEffect(() => {
     setAsk(false);
     if (!userId) return;
     get<{ ask: boolean }>("/api/settings/browser").then((answer) => setAsk(answer.ask), () => {});
-  }, [userId]);
-  return { ask, done: () => setAsk(false) };
+  }, [userId, version]);
+  // Asked again after the question about where songs open, which may have answered it already
+  return { ask, done: () => setAsk(false), recheck: () => setVersion((value) => value + 1) };
 }
 
 export function BrowserQuestion({ onDone }: { onDone: () => void }) {

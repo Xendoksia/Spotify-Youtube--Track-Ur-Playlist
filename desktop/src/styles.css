@@ -20487,3 +20487,21 @@ button.discover-song-artist:hover {
     animation: none;
   }
 }
+
+/* Under a music app that opens in the browser while the browser's plays are not recorded (pages/Settings.tsx) */
+.open-in-browser {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--unplayable) 45%, var(--border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--unplayable) 10%, transparent);
+  font-size: 13px;
+}
+
+.open-in-browser span {
+  flex: 1 1 240px;
+}

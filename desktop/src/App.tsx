@@ -214,11 +214,13 @@ export default function App() {
       {!loginScreen && account.data?.profile && (consent.state?.missing.length ?? 0) > 0 && (
         <ConsentScreen again={consent.state!.before} onDone={consent.done} />
       )}
-      {!loginScreen && account.data?.profile && consent.state && consent.state.missing.length === 0 && browser.ask && (
-        <BrowserQuestion onDone={browser.done} />
+      {/* Where songs open first: a browser service asks about the browser in the same card */}
+      {!loginScreen && account.data?.profile && consent.state && consent.state.missing.length === 0 && openIn.question && (
+        <OpenInQuestion services={openIn.question.services} browser={openIn.question.browser}
+                        onDone={() => { openIn.done(); browser.recheck(); }} />
       )}
-      {!loginScreen && account.data?.profile && consent.state && consent.state.missing.length === 0 && !browser.ask
-        && openIn.services && <OpenInQuestion services={openIn.services} onDone={openIn.done} />}
+      {!loginScreen && account.data?.profile && consent.state && consent.state.missing.length === 0 && openIn.known
+        && !openIn.question && browser.ask && <BrowserQuestion onDone={browser.done} />}
       </NarrowContext.Provider>
       </OpenFriendsSettingsContext.Provider>
       </OpenSettingsContext.Provider>

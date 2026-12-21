@@ -266,6 +266,16 @@ export default function Settings({ hidden }: { hidden: boolean }) {
           <Choice label={t("settings.open_in")} options={data.services} value={data.open_in}
                   onChange={(open_in) => setData({ ...data, open_in })} />
           <p className="import-note muted">{t("settings.open_in_note")}</p>
+          {data.open_in !== "spotify" && !data.apps.find((app) => app.id === "browser")?.on && (
+            <div className="open-in-browser">
+              <span>{t("settings.open_in_browser", {
+                service: data.services.find((service) => service.id === data.open_in)?.label ?? "" })}</span>
+              <button className="button" onClick={() => setData({ ...data, apps: data.apps.map((app) =>
+                app.id === "browser" ? { ...app, on: true } : app) })}>
+                {t("settings.open_in_browser_on")}
+              </button>
+            </div>
+          )}
           {data.layout === CLASSIC && (
             <Choice label={t("settings.backdrop")} value={data.backdrop}
                     options={data.backdrops.map((option) => option.locked

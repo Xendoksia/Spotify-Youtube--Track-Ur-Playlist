@@ -24,7 +24,10 @@ class ServicesTest(unittest.TestCase):
         saved = {}
         with mock.patch.object(settings, "load_config", lambda: dict(saved)), \
                 mock.patch.object(settings, "save_config", lambda config: saved.update(config)):
-            self.assertTrue(settings.open_in_question()["ask"])
+            question = settings.open_in_question()
+            self.assertTrue(question["ask"])
+            # The browser not recorded yet, so a browser service asks to turn it on
+            self.assertFalse(question["browser"])
             self.assertEqual(settings.answer_open_in({"open_in": "youtube"}, lambda *a: None)["open_in"], "youtube")
             self.assertFalse(settings.open_in_question()["ask"])
 
