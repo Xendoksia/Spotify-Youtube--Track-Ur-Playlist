@@ -8,6 +8,7 @@ import { Column, OpenDetailContext } from "../navigation";
 import Detail, { DetailToolbar, Visit } from "./Detail";
 import Overview from "./Overview";
 import Collages from "./Collages";
+import Day, { DayVisit } from "./Day";
 import TopList, { ListVisit } from "./TopList";
 import Wrapped from "./Wrapped";
 import { refreshTitleColor } from "../titleColor";
@@ -53,6 +54,18 @@ export default function Listening({ request }: { request: OpenRequest | null }) 
   const closeList = useCallback(() => {
     setList(null);
     requestAnimationFrame(() => scroller()?.scrollTo(0, listScroll.current));
+  }, []);
+  // A day's page opened from the memory card, over the tabs; the pages opened from it show over it
+  const [day, setDay] = useState<DayVisit | null>(null);
+  const dayScroll = useRef(0);
+  const openDay = useCallback((date: string, months: number) => {
+    dayScroll.current = scroller()?.scrollTop ?? 0;
+    setDay({ day: date, months });
+    scroller()?.scrollTo(0, 0);
+  }, []);
+  const closeDay = useCallback(() => {
+    setDay(null);
+    requestAnimationFrame(() => scroller()?.scrollTo(0, dayScroll.current));
   }, []);
   // Opened: the backend marked it seen, so the bell counts again
   const summarySeen = useCallback(() => setInboxVersion((version) => version + 1), []);
@@ -120,7 +133,8 @@ export default function Listening({ request }: { request: OpenRequest | null }) 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (index < 0) {
-        if (event.key === "Escape" && list) closeList();
+        if (event.key === "Escape" && day) closeDay();
+        else if (event.key === "Escape" && list) closeList();
         return;
       }
       if (event.key === "Escape") closeDetail();
@@ -129,12 +143,12 @@ export default function Listening({ request }: { request: OpenRequest | null }) 
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [index, step, closeDetail, list, closeList]);
+  }, [index, step, closeDetail, list, closeList, day, closeDay]);
 
   const visit = index >= 0 ? visits[index] : null;
   // The window's buttons follow the page shown: a detail page's color, or the statistics' again
-  useEffect(refreshTitleColor, [detailMood, index, summary, list]);
-  const layer = visit !== null || summary !== null || list !== null;
+  useEffect(refreshTitleColor, [detailMood, index, summary, list, day]);
+  const layer = visit !== null || summary !== null || list !== null || day !== null;
   return (
     <OpenDetailContext.Provider value={openDetail}>
       {visit && (
@@ -148,7 +162,12 @@ export default function Listening({ request }: { request: OpenRequest | null }) 
       )}
       {/* A page opened from the summary shows over it, and closing the page returns to the summary */}
       {summary !== null && <div hidden={visit !== null}><Wrapped id={summary} active={visit === null} onClose={closeSummary} onSeen={summarySeen} /></div>}
-      {list !== null && summary === null && (
+      {day !== null && summary === null && (
+        <div hidden={visit !== null}>
+          <LayoutArea.Provider value><Day visit={day} onClose={closeDay} /></LayoutArea.Provider>
+        </div>
+      )}
+      {list !== null && summary === null && day === null && (
         <div hidden={visit !== null}>
           {list.kind === "collage"
             ? <Collages visit={list} onClose={closeList} />
@@ -158,7 +177,7 @@ export default function Listening({ request }: { request: OpenRequest | null }) 
       {/* Both tabs are kept while hidden, so they come back as they were left */}
       <LayoutArea.Provider value>
         <Overview hidden={layer} openSummary={openSummary} inboxVersion={inboxVersion}
-                  openList={openList} />
+                  openList={openList} openDay={openDay} />
       </LayoutArea.Provider>
     </OpenDetailContext.Provider>
   );

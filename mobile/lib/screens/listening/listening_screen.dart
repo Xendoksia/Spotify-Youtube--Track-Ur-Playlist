@@ -35,6 +35,7 @@ import '../../data/ignored.dart';
 import '../../data/music_apps.dart';
 import '../play_menu.dart';
 import 'search_screen.dart';
+import 'memory_card.dart';
 import 'share_screen.dart';
 import 'time_machine_card.dart';
 import 'top_list_screen.dart';
@@ -297,6 +298,8 @@ class _ListeningScreenState extends State<ListeningScreen> {
       // On the High fantasy layout's map the period's bar sits in a legend of its own
       if (layout == 'fantazi') FantaziBanner(child: periodBar) else periodBar,
       gap,
+      // A day or an artist come back today, over the period's numbers (with its own room under it)
+      MemoryCard(store: widget.store, all: all),
       // Rows rather than a grid with a fixed aspect ratio, so the tiles grow with the phone's font size
       Row(
         children: [

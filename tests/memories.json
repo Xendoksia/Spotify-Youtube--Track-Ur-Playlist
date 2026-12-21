@@ -1,0 +1,49 @@
+{
+  "about": "The memory card's cases (api/memories.py, mobile lib/data/memories.dart): plays at local times, today, and the memories and day page both apps must make of them, in English.",
+  "today": "2026-12-21T12:00:00",
+  "plays": [
+    ["2025-12-21T09:30:00", "Linkin Park", "Numb", "Meteora"],
+    ["2025-12-21T09:34:00", "Linkin Park", "In the End", "Hybrid Theory"],
+    ["2026-02-02T20:00:00", "Linkin Park", "Numb", "Meteora"],
+    ["2026-02-02T20:04:00", "Linkin Park", "Numb", "Meteora"],
+    ["2026-02-02T20:08:00", "Linkin Park", "Numb", "Meteora"],
+    ["2026-09-21T12:00:00", "Güneş", "Seni İstemiyorum", "Single"],
+    ["2026-10-01T12:00:00", "Güneş", "Seni İstemiyorum", "Single"],
+    ["2026-10-01T12:04:00", "Güneş", "Seni İstemiyorum", "Single"],
+    ["2026-10-01T12:08:00", "Güneş", "Seni İstemiyorum", "Single"],
+    ["2026-11-21T15:10:00", "Asking Alexandria", "The Black", "The Black"],
+    ["2026-11-21T15:14:00", "Slipknot", "Snuff", "All Hope Is Gone"],
+    ["2026-11-21T15:20:00", "Slipknot", "Snuff", "All Hope Is Gone"],
+    ["2026-11-21T16:00:00", "Slipknot", "Snuff", "All Hope Is Gone"],
+    ["2026-11-21T18:02:00", "Evanescence", "Lacrymosa", "The Open Door"],
+    ["2026-12-01T12:00:00", "Güneş", "Sen Varsan", "Single"],
+    ["2026-12-01T12:04:00", "Güneş", "Sen Varsan", "Single"]
+  ],
+  "strip": "5 memories for today",
+  "memories": [
+    {"kind": "day", "months": 1, "date": "21 November, Saturday", "title": "5 songs, 15 min",
+     "text": "You began with The Black (15:10) and ended with Lacrymosa (18:02). Snuff played most, 3 times.",
+     "strip": "A month ago today"},
+    {"kind": "day", "months": 3, "date": "21 September, Monday", "title": "1 song, 3 min",
+     "text": "That day only Seni İstemiyorum played (12:00).", "strip": "Three months ago today"},
+    {"kind": "day", "months": 12, "date": "21 December 2025, Sunday", "title": "2 songs, 6 min",
+     "text": "It was your first day with Songlog. You began with Numb (09:30) and ended with In the End (09:34).",
+     "strip": "A year ago today"},
+    {"kind": "artist", "months": 3, "date": "21 September 2026", "title": "Three months with Güneş",
+     "text": "The first song you heard was Seni İstemiyorum. Since then you played them 6 times, Seni İstemiyorum most of all.",
+     "strip": "Three months with Güneş"},
+    {"kind": "artist", "months": 12, "date": "21 December 2025", "title": "A year with Linkin Park",
+     "text": "The first song you heard was Numb. Since then you played them 5 times, Numb most of all.",
+     "strip": "A year with Linkin Park"}
+  ],
+  "day": {
+    "day": "2026-11-21",
+    "months": 1,
+    "title": "21 November 2026",
+    "subtitle": "Saturday · a month ago",
+    "figures": ["5", "15 min", "3", "3"],
+    "hours": "You listened between 15:10 and 18:02. The busiest hour was 15:00, with 3 songs.",
+    "artists": ["slipknot", "evanescence", "asking alexandria"],
+    "times": [null, "3 times that day", null, null, null]
+  }
+}

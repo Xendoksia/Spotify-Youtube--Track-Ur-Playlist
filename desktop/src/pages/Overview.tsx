@@ -18,6 +18,7 @@ import { ShowPremiumContext, usePlan } from "../components/Premium";
 import Recent from "./Recent";
 import ShareDialog from "./Share";
 import TimeMachine from "./TimeMachine";
+import MemoryCard from "./Memories";
 import { refreshTitleColor } from "../titleColor";
 import { useWashUnder } from "../wash";
 import { ListVisit } from "./TopList";
@@ -103,8 +104,10 @@ function usePeriodData<T>(route: string, period: string, offset: number): [T | n
 }
 
 
-export default function Overview({ hidden, openSummary, inboxVersion, openList }: {
+export default function Overview({ hidden, openSummary, inboxVersion, openList, openDay }: {
   hidden: boolean; openSummary: (id: string) => void; inboxVersion: number; openList: (visit: ListVisit) => void;
+  /** Opens a day's page from the memory card */
+  openDay: (day: string, months: number) => void;
 }) {
   const { t } = useTexts();
   const [period, setPeriod] = useState<string>("week");
@@ -224,6 +227,8 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList }
         <PeriodTitleContext.Provider value={data.title}>
         <CatalogContext.Provider value={catalogOf(period, offset)}>
         <div className="overview">
+          {/* A day or an artist come back today, over the period's numbers */}
+          <MemoryCard openDay={openDay} />
           <div className="tiles">
             {data.tiles.map((tile) => <Tile key={tile.name} tile={tile} />)}
           </div>
