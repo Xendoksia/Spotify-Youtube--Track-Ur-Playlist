@@ -165,9 +165,6 @@ const yearTheme = 'newyear';
 const seasonThemes = <int, String>{3: 'spring', 6: 'summer', 9: 'autumn'};
 const wrappedSeasons = [yearTheme, 'spring', 'summer', 'autumn'];
 
-/// The looks the bell's test list offers, the sky in both of its looks ('sky2' is the second) and the seasons
-const wrappedLooks = [...wrappedThemes, 'sky2', ...wrappedSeasons];
-
 int _turn(DateRange range) => isYear(range) ? range.start.year : range.start.year * 12 + range.start.month - 1;
 
 /// A month's theme by its place in the calendar, or its season's, and a year's the New Year's
@@ -585,53 +582,6 @@ class WrappedInboxButton extends StatelessWidget {
         ),
       );
 
-  /// Held down, the bell lists the last month's summary in each of its looks instead, to check the designs on any
-  /// day (wrappedThemes): the month before, or this one while the month before has no plays, as the desktop app's
-  void _showThemes(BuildContext context) {
-    final now = DateTime.now();
-    final previous = periodRange(Period.month, 1, now);
-    final month = store.plays.any((p) => previous.contains(p.playedAt)) ? previous : periodRange(Period.month, 0, now);
-    if (!store.plays.any((p) => month.contains(p.playedAt))) return;
-    final navigator = Navigator.of(context);
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (sheet) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-                child: Text(sheet.t('wrapped.themes.title'), style: Theme.of(sheet).textTheme.titleLarge),
-              ),
-              for (final theme in wrappedLooks)
-                ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-                  leading: Icon(Icons.palette_outlined, color: Palette.of(sheet).muted),
-                  title: Text(sheet.t('wrapped.theme.$theme')),
-                  subtitle: Text(sheet.t('wrapped.themes.detail')),
-                  onTap: () {
-                    Navigator.of(sheet).pop();
-                    // The New Year's look is the year's summary's: that month's year
-                    final shown = theme == yearTheme ? DateRange(DateTime(month.start.year), DateTime(month.start.year + 1)) : month;
-                    navigator.push(MaterialPageRoute(
-                        builder: (_) => Theme(
-                            data: stageTheme(buildTheme(Brightness.dark)),
-                            child: WrappedScreen(store: store, month: shown, theme: theme)),
-                        fullscreenDialog: true));
-                  },
-                ),
-              const SizedBox(height: 8),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: WrappedInbox.instance,
@@ -641,7 +591,6 @@ class WrappedInboxButton extends StatelessWidget {
             tooltip: context.t('inbox.title'),
             visualDensity: VisualDensity.compact,
             onPressed: () => _show(context),
-            onLongPress: () => _showThemes(context),
             icon: Badge.count(
               count: count,
               isLabelVisible: count > 0,
@@ -671,7 +620,9 @@ class WrappedScreen extends StatefulWidget {
   final DataStore store;
   final DateRange month;
 
-  /// A look to show the summary in instead of its month's, to check the designs (wrappedThemes)
+  /// A look to draw the summary in instead of its month's, only for the tests that draw every look (wrappedThemes,
+  /// wrappedSeasons, 'sky2' the sky's second look)
+  @visibleForTesting
   final String? theme;
 
   const WrappedScreen({super.key, required this.store, required this.month, this.theme});
@@ -852,8 +803,8 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
           ? widget.theme!
           : themeOf(widget.month);
 
-  /// The sky theme's look this time: its night behind every slide and its first slide ('sky' in the test list is
-  /// the first, 'sky2' the second)
+  /// The sky theme's look this time: its night behind every slide and its first slide (a test's 'sky' is the
+  /// first, 'sky2' the second)
   late final _skyLook = widget.theme == 'sky2'
       ? skyLooks[1]
       : widget.theme == 'sky'

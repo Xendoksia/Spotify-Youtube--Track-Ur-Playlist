@@ -115,7 +115,8 @@ void main() {
     await _loadFonts();
   });
 
-  for (final theme in wrappedLooks) {
+  // Every look, the sky in both of its looks ('sky2' is the second)
+  for (final theme in [...wrappedThemes, 'sky2', ...wrappedSeasons]) {
     testWidgets('the $theme summary draws all its slides on a phone', (tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
       // The test phone's own size: 1080 by 2400 at 480 dpi, 360 wide
@@ -135,33 +136,4 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
-
-  testWidgets('holding the bell lists the themes and opens the last month in one', (tester) async {
-    SharedPreferences.setMockInitialValues({'LANGUAGE': 'en'});
-    final controller = AppController(Repository());
-    await controller.load();
-    final now = DateTime.now();
-    final store = DataStore(controller.repository)
-      ..loaded = true
-      ..plays = [
-        play('Artist', 'First song', now.subtract(const Duration(hours: 1))),
-        play('Other', 'Second song', now.subtract(const Duration(hours: 2))),
-      ];
-    await tester.pumpWidget(AppScope(
-      controller: controller,
-      child: MaterialApp(
-        theme: buildTheme(Brightness.dark),
-        home: Scaffold(appBar: AppBar(actions: [WrappedInboxButton(store: store)])),
-      ),
-    ));
-    await tester.longPress(find.byType(WrappedInboxButton));
-    await tester.pumpAndSettle();
-    expect(find.text('Summary themes, for testing'), findsOneWidget);
-    await tester.tap(find.text('Sky, sunrise'));
-    for (var step = 0; step < 6; step++) {
-      await tester.pump(const Duration(milliseconds: 500));
-    }
-    expect(find.byType(WrappedScreen), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
-  });
 }

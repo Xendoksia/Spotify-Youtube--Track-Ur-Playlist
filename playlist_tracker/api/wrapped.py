@@ -37,7 +37,6 @@ def summary_id(summary: tuple[datetime, datetime]) -> str:
 
 
 def from_id(value: str) -> tuple[datetime, datetime]:
-    value = value.partition("~")[0]
     if len(value) == 4:
         start = datetime(int(value), 1, 1).astimezone()
         return start, start.replace(year=start.year + 1)
@@ -69,16 +68,11 @@ def inbox() -> dict:
     return {"items": items, "past": past}
 
 
-def due(force: bool = False, theme: str | None = None) -> dict:
+def due(force: bool = False) -> dict:
     """The summary a click on the "ready" notification opens: the first one waiting (the year's in January), or
-    none once its day is over; force gives the last month with plays on any day (the window's --summary), in the
-    theme given for checking the designs ("2026-11~sky", see summary)."""
+    none once its day is over; force gives the last month with plays on any day (the window's --summary)."""
     if force:
-        shown = summary_id(wrapped.month_to_show())
-        # The New Year's look is the year's summary's: that month's year
-        if theme == wrapped.YEAR_THEME:
-            shown = shown[:4]
-        return {"id": shown + (f"~{theme}" if theme in wrapped.TEST_LOOKS else "")}
+        return {"id": summary_id(wrapped.month_to_show())}
     waiting = wrapped.inbox()
     return {"id": summary_id(waiting[0]) if waiting else None}
 
@@ -293,18 +287,14 @@ def genre_message(first: str, second: str | None) -> str:
 
 
 def summary(value: str) -> dict:
-    """The slides of one summary; opening it marks it seen in the box. An id with a theme after it ("2026-11~sky")
-    shows the summary in that theme, to check the designs on any day, and leaves the box as it is."""
+    """The slides of one summary; opening it marks it seen in the box."""
     start, end = from_id(value)
-    forced = value.partition("~")[2]
-    if forced not in wrapped.TEST_LOOKS:
-        wrapped.seen((start, end))
+    wrapped.seen((start, end))
     year = wrapped.is_year(start, end)
     # The month's look: its slides between the first and the last are drawn in its theme
-    look = ("sky" if forced == "sky2" else forced) if forced in wrapped.TEST_LOOKS else wrapped.theme(start, end)
-    # The sky's own look this time ("sky" in the test list is the first, "sky2" the second)
-    sky_look = (wrapped.SKY_LOOKS[forced == "sky2"] if forced in ("sky", "sky2") else wrapped.sky_look(start, end)) \
-        if look == "sky" else None
+    look = wrapped.theme(start, end)
+    # The sky's own look this time
+    sky_look = wrapped.sky_look(start, end) if look == "sky" else None
     stage, analog, sky = look == "stage", look == "analog", look == "sky"
     newyear, spring, summer, autumn = look == "newyear", look == "spring", look == "summer", look == "autumn"
 

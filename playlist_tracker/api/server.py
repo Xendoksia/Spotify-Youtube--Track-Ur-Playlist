@@ -65,7 +65,7 @@ class Api:
             ("POST", "/api/releases/watch"): lambda query, body: releases.watch(body),
             ("GET", "/api/inbox"): lambda query, body: wrapped.inbox(),
             ("GET", "/api/wrapped"): lambda query, body: wrapped.summary(query["id"]),
-            ("GET", "/api/wrapped/due"): lambda query, body: wrapped.due(query.get("force") == "1", query.get("theme")),
+            ("GET", "/api/wrapped/due"): lambda query, body: wrapped.due(query.get("force") == "1"),
             ("GET", "/api/now"): self.now,
             ("GET", "/api/settings"): lambda q, b: settings.settings(),
             ("POST", "/api/settings"): lambda q, b: settings.save(b, emit),

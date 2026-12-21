@@ -58,13 +58,12 @@ export default function Listening({ request }: { request: OpenRequest | null }) 
   const summarySeen = useCallback(() => setInboxVersion((version) => version + 1), []);
 
   // The summary opens only from the "ready" notification (the one waiting, while its day lasts) or the bell, never
-  // by itself; "?summary" opens the last month's on any day, "&theme=sky" in that look
+  // by itself; "?summary" opens the last month's on any day
   useEffect(() => {
     const search = new URLSearchParams(location.search);
     const open = async (force: boolean) => {
       try {
-        const due = await get<{ id: string | null }>("/api/wrapped/due",
-          force ? { force: 1, ...(search.get("theme") ? { theme: search.get("theme")! } : {}) } : {});
+        const due = await get<{ id: string | null }>("/api/wrapped/due", force ? { force: 1 } : {});
         if (due.id) openSummary(due.id);
       } catch {
         // The backend is starting

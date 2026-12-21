@@ -120,9 +120,6 @@ YEAR_THEME = "newyear"
 SEASON_THEMES: dict[int, str] = {3: "spring", 6: "summer", 9: "autumn"}
 SEASONS = (YEAR_THEME, *SEASON_THEMES.values())
 
-# The looks the bell's test list offers, the sky in both of its looks ("sky2" is the second) and the seasons
-TEST_LOOKS = THEMES + ("sky2",) + SEASONS
-
 
 def _turn(start: datetime, end: datetime) -> int:
     return start.year if is_year(start, end) else start.year * 12 + start.month - 1

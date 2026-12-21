@@ -1,20 +1,13 @@
 /** The notifications box: a bell with the number of summaries not seen yet on it, and the card it opens under
  * itself. It holds the monthly and yearly summaries of the day (api/wrapped.py inbox), seen ones too, until
  * midnight, and under them the last summaries whose day is over, opened again with Premium and locked without
- * it (music/wrapped.py past). Holding the bell down lists the last month's summary in each of its looks instead, to check the designs
- * on any day (music/wrapped.py THEMES). */
+ * it (music/wrapped.py past). */
 
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { get } from "../api";
 import { useTexts } from "../i18n";
 import Icon from "./Icon";
 import { ShowPremiumContext } from "./Premium";
-
-// Each theme, the sky in both of its looks ("sky2" is the second, music/wrapped.py TEST_LOOKS), and the seasons'
-const THEMES = ["classic", "stage", "analog", "sky", "sky2", "newyear", "spring", "summer", "autumn"];
-
-// The New Year's look is the year's summary's, so it opens that month's year
-const YEAR_THEMES = new Set(["newyear"]);
 
 interface Item {
   id: string;
@@ -37,10 +30,6 @@ export default function Inbox({ openSummary, version }: { openSummary: (id: stri
   const showPremium = useContext(ShowPremiumContext);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  // The month whose looks the card lists after the bell was held down
-  const [themes, setThemes] = useState<string | null>(null);
-  const hold = useRef(0);
-  const held = useRef(false);
   const unseen = items.filter((item) => !item.seen).length;
 
   const load = useCallback(() => {
@@ -77,58 +66,17 @@ export default function Inbox({ openSummary, version }: { openSummary: (id: stri
     };
   }, [open]);
 
-  const startHold = () => {
-    held.current = false;
-    hold.current = window.setTimeout(async () => {
-      held.current = true;
-      try {
-        const due = await get<{ id: string | null }>("/api/wrapped/due", { force: 1 });
-        if (due.id) {
-          setThemes(due.id);
-          setOpen(true);
-        }
-      } catch {
-        // The backend is starting
-      }
-    }, 700);
-  };
-  const endHold = () => window.clearTimeout(hold.current);
-
   return (
     <div className="inbox" ref={box}>
       <button className={`icon-button bell${open ? " selected" : ""}`} aria-label={t("inbox.title")}
-              onPointerDown={startHold} onPointerUp={endHold} onPointerLeave={endHold}
               onClick={() => {
-                // The click ending a hold leaves the list of looks open
-                if (held.current) {
-                  held.current = false;
-                  return;
-                }
-                setThemes(null);
                 if (!open) load();
                 setOpen(!open);
               }}>
         <Icon name="bell" />
         {unseen > 0 && <span className="badge">{number(unseen)}</span>}
       </button>
-      {open && themes && (
-        <div className="inbox-card">
-          <header className="inbox-header"><span>{t("wrapped.themes.title")}</span></header>
-          {THEMES.map((theme) => (
-            <button key={theme} className="inbox-item" onClick={() => {
-              setOpen(false);
-              openSummary(`${YEAR_THEMES.has(theme) ? themes.slice(0, 4) : themes}~${theme}`);
-            }}>
-              <span className="inbox-dot seen" />
-              <span className="inbox-text">
-                <strong>{t(`wrapped.theme.${theme}`)}</strong>
-                <span className="muted">{t("wrapped.themes.detail")}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-      {open && !themes && (
+      {open && (
         <div className="inbox-card">
           <header className="inbox-header">
             <span>{t("inbox.title")}</span>

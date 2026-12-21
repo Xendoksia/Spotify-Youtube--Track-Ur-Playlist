@@ -32,9 +32,7 @@ app.commandLine.appendSwitch("disable-features", "HardwareMediaKeyHandling,Media
 const MINIMIZED = process.argv.includes("--minimized");
 // Opens with last month's summary, to look at it on any day (as app.py --summary)
 const SUMMARY = process.argv.includes("--summary");
-// With --theme=sky the summary shows in that look, to check the designs (music/wrapped.py THEMES)
-const THEME = process.argv.find((arg) => arg.startsWith("--theme="))?.slice("--theme=".length);
-const SUMMARY_SEARCH = SUMMARY ? `summary${THEME ? `&theme=${encodeURIComponent(THEME)}` : ""}` : "";
+const SUMMARY_SEARCH = SUMMARY ? "summary" : "";
 const ICON = path.join(__dirname, "..", "assets", "icon.ico");
 // The window's background before the page draws, as the theme's (ui/theme.py "bg")
 const BACKGROUND = { light: "#d3d8e0", dark: "#16181d" };
