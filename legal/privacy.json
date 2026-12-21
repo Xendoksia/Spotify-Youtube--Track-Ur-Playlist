@@ -1,8 +1,8 @@
 {
-  "version": "2026-12-09.2",
+  "version": "2026-12-21",
   "tr": {
     "title": "Gizlilik Politikası ve KVKK Aydınlatma Metni",
-    "updated": "Son güncelleme: 9 Aralık 2026",
+    "updated": "Son güncelleme: 21 Aralık 2026",
     "sections": [
       {
         "h": "Veri sorumlusu",
@@ -26,7 +26,7 @@
         "h": "Cihazındaki izinler",
         "p": [
           "Telefonda Songlog, çalan şarkıyı okuyabilmek için bildirim erişimi ister. Bu erişimle yalnızca müzik uygulamalarının (Spotify, YouTube Music, Apple Music, Deezer, SoundCloud, Amazon Music, Tidal ve Fizy) medya oturumundaki şarkı adı, sanatçı, albüm ve çalma süresi okunur. Başka uygulamaların bildirimleri okunmaz ve kaydedilmez. Hangi uygulamaların kaydedileceğini Hesap sayfasındaki kayıt ayarından seçebilirsin.",
-          "Bilgisayarda aynı bilgi Windows'un medya oturumundan okunur. Web tarayıcıları yalnızca ayarlardan açarsan kaydedilir. Bilgisayar uygulamasını hesap açmadan kullanırsan bütün verilerin yalnızca bilgisayarında kalır."
+          "Bilgisayarda aynı bilgi Windows'un medya oturumundan okunur. Web tarayıcıları yalnızca ayarlardan açarsan kaydedilir. Bir şarkının tarayıcıda hangi siteden (örneğin YouTube Music) çaldığını anlamak için tarayıcı pencerelerinin başlıkları okunur. Bu başlıklar yalnızca bilgisayarında okunur, kaydedilmez ve hiçbir yere gönderilmez. Kayda yalnızca sitenin adı geçer. Bilgisayar uygulamasını hesap açmadan kullanırsan bütün verilerin yalnızca bilgisayarında kalır."
         ]
       },
       {
@@ -97,7 +97,7 @@
   },
   "en": {
     "title": "Privacy Policy",
-    "updated": "Last updated: 9 December 2026",
+    "updated": "Last updated: 21 December 2026",
     "sections": [
       {
         "h": "Who is responsible",
@@ -121,7 +121,7 @@
         "h": "Permissions on your device",
         "p": [
           "On the phone, Songlog asks for notification access to read the song that is playing. With it, only the title, artist, album and playing time in the media session of music apps (Spotify, YouTube Music, Apple Music, Deezer, SoundCloud, Amazon Music, Tidal and Fizy) are read. Other apps' notifications are neither read nor stored. You choose which apps are recorded in the recording settings on the Account page.",
-          "On the computer, the same details are read from Windows' media session. Web browsers are recorded only if you turn them on in the settings. If you use the desktop app without an account, all your data stays on your computer."
+          "On the computer, the same details are read from Windows' media session. Web browsers are recorded only if you turn them on in the settings. To tell which site (such as YouTube Music) a browser plays a song from, the titles of the browser's windows are read. These titles are read only on your computer and are never saved or sent anywhere. Only the site's name goes into the play. If you use the desktop app without an account, all your data stays on your computer."
         ]
       },
       {
