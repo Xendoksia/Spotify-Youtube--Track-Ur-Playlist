@@ -183,9 +183,9 @@ class _TimeMachineCardState extends State<TimeMachineCard> {
         ),
         const SizedBox(height: 12),
         if (board.rows != null)
-          _Rise(key: ValueKey(card.compare), child: _comparison(context, board))
+          _Rise(key: ValueKey('${card.pick}|${card.compare}'), child: _comparison(context, board))
         else
-          _figures(context, board),
+          _Rise(key: ValueKey(card.pick), child: _figures(context, board)),
         const SizedBox(height: 14),
         SlidingSegments<String>(
           values: timeMachineTabs,
@@ -195,12 +195,16 @@ class _TimeMachineCardState extends State<TimeMachineCard> {
           color: accent,
         ),
         const SizedBox(height: 10),
-        switch (_tab) {
-          'songs' => _list(context, board.songs, board.songsDrop, artists: false),
-          'artists' => _list(context, board.artists, board.artistsDrop, artists: true),
-          'genres' => _genres(context, board),
-          _ => _hours(context, board),
-        },
+        _Rise(
+          key: ValueKey('$_tab|${card.pick}|${card.compare}'),
+          lift: 4,
+          child: switch (_tab) {
+            'songs' => _list(context, board.songs, board.songsDrop, artists: false),
+            'artists' => _list(context, board.artists, board.artistsDrop, artists: true),
+            'genres' => _genres(context, board),
+            _ => _hours(context, board),
+          },
+        ),
         const SizedBox(height: 14),
         Divider(height: 1, color: palette.border),
         const SizedBox(height: 12),
@@ -214,7 +218,9 @@ class _TimeMachineCardState extends State<TimeMachineCard> {
     final accent = _accent(context);
     final selected = unit.key == card.pick;
     final compared = unit.key == card.compare;
-    final body = Container(
+    final body = AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
       width: 96,
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
@@ -249,37 +255,48 @@ class _TimeMachineCardState extends State<TimeMachineCard> {
     return Semantics(
       button: true,
       selected: selected,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => _choose(unit.key, card),
-        child: compared ? CustomPaint(foregroundPainter: _Dashed(color: accent), child: body) : body,
+      child: _Press(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => _choose(unit.key, card),
+          child: compared ? CustomPaint(foregroundPainter: _Dashed(color: accent), child: body) : body,
+        ),
       ),
     );
   }
 
   Widget _chip(BuildContext context, StripUnit unit, TimeMachine card) {
-    final palette = Palette.of(context);
     final accent = _accent(context);
+    final text = Theme.of(context).colorScheme.onSurface;
     final on = unit.key == card.compare;
     return Semantics(
       button: true,
       selected: on,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(999),
-        onTap: () => setState(() => _compare = on ? null : unit.key),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-          decoration: BoxDecoration(
-            color: on ? accent : null,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: on ? accent : palette.border),
+      child: _Press(
+        scale: 0.93,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: () => setState(() => _compare = on ? null : unit.key),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+            padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
+            decoration: BoxDecoration(
+              color: on ? accent : _raised(context),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: on ? accent : text.withValues(alpha: 0.3)),
+              boxShadow: const [BoxShadow(color: Color(0x1F000000), blurRadius: 2, offset: Offset(0, 1))],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.compare_arrows, size: 15, color: (on ? _ink(accent) : text).withValues(alpha: on ? 1 : 0.75)),
+                const SizedBox(width: 6),
+                Text(unit.label,
+                    style: TextStyle(fontSize: 13, color: on ? _ink(accent) : text, fontWeight: FontWeight.w600)),
+              ],
+            ),
           ),
-          child: Text(unit.label,
-              style: TextStyle(
-                fontSize: 13,
-                color: on ? _ink(accent) : palette.muted,
-                fontWeight: on ? FontWeight.w600 : FontWeight.w400,
-              )),
         ),
       ),
     );
@@ -549,7 +566,8 @@ class _TimeMachineCardState extends State<TimeMachineCard> {
             for (final head in matrix.heads)
               GestureDetector(
                 onTap: () => _choose(head.key, card),
-                child: Container(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
                   width: cell,
                   height: 22,
                   alignment: Alignment.center,
@@ -579,12 +597,15 @@ class _TimeMachineCardState extends State<TimeMachineCard> {
                 const SizedBox(width: 8),
                 Expanded(child: Text(row.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13))),
                 for (final (index, rank) in row.ranks.indexed)
-                  Container(
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
                     width: cell,
                     height: 36,
                     alignment: Alignment.center,
                     color: band(matrix.heads[index]),
-                    child: Container(
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 260),
+                      curve: Curves.easeOutBack,
                       width: size(rank),
                       height: size(rank),
                       decoration: BoxDecoration(
@@ -609,8 +630,9 @@ class _TimeMachineCardState extends State<TimeMachineCard> {
 /// The comparison coming in: a short fade and lift, no height change (small parts only, as the animation rule says)
 class _Rise extends StatelessWidget {
   final Widget child;
+  final double lift;
 
-  const _Rise({super.key, required this.child});
+  const _Rise({super.key, required this.child, this.lift = 6});
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
@@ -620,7 +642,7 @@ class _Rise extends StatelessWidget {
         child: child,
         builder: (context, value, child) => Opacity(
           opacity: value,
-          child: Transform.translate(offset: Offset(0, -6 * (1 - value)), child: child),
+          child: Transform.translate(offset: Offset(0, -lift * (1 - value)), child: child),
         ),
       );
 }
@@ -680,4 +702,36 @@ class _Rings extends CustomPainter {
 
   @override
   bool shouldRepaint(_Rings old) => old.progress != progress || old.line != line || old.fill != fill;
+}
+
+/// Sinks a little while pressed and springs back when let go, as the desktop app's :active
+class _Press extends StatefulWidget {
+  final Widget child;
+  final double scale;
+
+  const _Press({required this.child, this.scale = 0.95});
+
+  @override
+  State<_Press> createState() => _PressState();
+}
+
+class _PressState extends State<_Press> {
+  var _down = false;
+
+  void _set(bool down) {
+    if (_down != down) setState(() => _down = down);
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+        onPointerDown: (_) => _set(true),
+        onPointerUp: (_) => _set(false),
+        onPointerCancel: (_) => _set(false),
+        child: AnimatedScale(
+          scale: _down ? widget.scale : 1,
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOut,
+          child: widget.child,
+        ),
+      );
 }

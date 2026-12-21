@@ -107,12 +107,13 @@ export default function TimeMachine() {
     if (key === data.compare) setCompare(null);
   };
   const shown = data.units;
+  const picked = pick ?? data.pick;
   return (
     <Card icon="history" title={data.title} summary={data.summary} className="time-machine">
       <div className="tm-strip" role="list">
         {shown.map((unit) => (
-          <button key={unit.key} role="listitem" aria-pressed={unit.key === data.pick}
-                  className={`tm-unit${unit.key === data.pick ? " selected" : ""}${unit.key === data.compare ? " compared" : ""}`}
+          <button key={unit.key} role="listitem" aria-pressed={unit.key === picked}
+                  className={`tm-unit${unit.key === picked ? " selected" : ""}${unit.key === compare ? " compared" : ""}`}
                   onClick={() => choose(unit.key)}>
             <span className="tm-unit-head"><strong>{unit.label}</strong><span className="muted">{unit.hours}</span></span>
             <Picture src={unit.song.image} alt={unit.song.title} className="tm-unit-cover" />
@@ -130,13 +131,17 @@ export default function TimeMachine() {
         </div>
         <div className="tm-compare-bar">
           <span className="muted tm-small">{board.compare_title}</span>
-          {data.compare && <button className="link-button tm-small" onClick={() => setCompare(null)}>{board.close}</button>}
+          {compare && <button className="link-button tm-small tm-close" onClick={() => setCompare(null)}>{board.close}</button>}
         </div>
         <div className="tm-chips">
-          {shown.filter((unit) => unit.key !== data.pick).map((unit) => (
-            <button key={unit.key} aria-pressed={unit.key === data.compare}
-                    className={`tm-chip${unit.key === data.compare ? " selected" : ""}`}
-                    onClick={() => setCompare(unit.key === data.compare ? null : unit.key)}>
+          {shown.filter((unit) => unit.key !== picked).map((unit) => (
+            <button key={unit.key} aria-pressed={unit.key === compare}
+                    className={`tm-chip${unit.key === compare ? " selected" : ""}`}
+                    onClick={() => setCompare(unit.key === compare ? null : unit.key)}>
+              {/* Two arrows facing each other: setting it beside the one picked */}
+              <svg className="tm-chip-icon" viewBox="0 0 16 16" aria-hidden>
+                <path d="M2 5h10M9 2l3 3-3 3M14 11H4M7 8l-3 3 3 3" />
+              </svg>
               {unit.label}
             </button>
           ))}
@@ -162,7 +167,7 @@ export default function TimeMachine() {
             </div>
           </div>
         ) : (
-          <div className="figures tm-figures">
+          <div className="figures tm-figures tm-rise" key={data.pick ?? ""}>
             {board.figures.map((figure) => (
               <div key={figure.label} className="figure">
                 <span className="figure-value">{figure.text}</span>
@@ -180,6 +185,7 @@ export default function TimeMachine() {
             </button>
           ))}
         </div>
+        <div className="tm-tab tm-fade" key={`${tab}|${data.pick}|${data.compare}`}>
         {(tab === "songs" || tab === "artists") && (
           <div className="tm-list">
             <BarList rows={board[tab].rows} empty={t("stats.empty")} round={tab === "artists"}
@@ -221,6 +227,7 @@ export default function TimeMachine() {
             <p className="tm-sentence">{board.hours.text}</p>
           </div>
         )}
+        </div>
       </div>
 
       <div className="tm-matrix-part">
