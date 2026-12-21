@@ -3622,6 +3622,40 @@ body.working * {
   background: #c41b12;
 }
 
+/* The music app songs open in (openIn.ts): its button and the play marks in its own color */
+:root {
+  --open-color: #1aa34a;
+}
+
+:root[data-open-in="ytmusic"],
+:root[data-open-in="youtube"] {
+  --open-color: #e62117;
+}
+
+:root[data-open-in="apple"] {
+  --open-color: #fa2d48;
+}
+
+.button.accent.open-in {
+  background: var(--open-color);
+}
+
+.button.accent.open-in:hover:not(:disabled) {
+  background: var(--open-color);
+  filter: brightness(0.9);
+}
+
+.open-ask-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.open-ask-choice {
+  justify-content: center;
+}
+
 .button:focus-visible,
 .field:focus-visible,
 .playlist-card:focus-visible {
@@ -7259,8 +7293,8 @@ button.discover-song-artist:hover {
 }
 
 .discover-play:hover:not(:disabled) {
-  border-color: #1aa34a;
-  background: #1aa34a;
+  border-color: var(--open-color);
+  background: var(--open-color);
   color: white;
 }
 

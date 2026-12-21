@@ -9,6 +9,8 @@ export interface AppInfo {
   backdrop?: string;
   /** The statistics' layout (layouts/index.ts showLayout) */
   layout?: string;
+  /** The music app songs open in (openIn.ts) */
+  open_in?: string;
   strings: Record<string, string>;
 }
 

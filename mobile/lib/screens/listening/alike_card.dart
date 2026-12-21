@@ -12,7 +12,7 @@ import '../../state/app_controller.dart';
 import '../../theme/palette.dart';
 import '../../widgets/artwork_image.dart';
 import '../../widgets/cards.dart';
-import '../discover_screen.dart' show openInSpotify;
+import '../discover_screen.dart' show openSong;
 
 /// What the suggestion models find most alike to a track or an artist, as on the desktop app's pages: the played
 /// ones dimmed and opening their page, the others opening in Spotify. Nothing when the model does not know it.
@@ -127,7 +127,7 @@ class _AlikeCardState extends State<AlikeCard> {
           } else if (artist != null) {
             widget.onOpen(DetailTarget.artist(artist));
           } else {
-            openInSpotify(row.artist, row.title);
+            openSong(row.artist, row.title);
           }
         },
         child: Column(

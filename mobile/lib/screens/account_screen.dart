@@ -11,6 +11,7 @@ import '../data/history_import.dart';
 import '../data/membership.dart';
 import '../data/music_apps.dart';
 import '../data/now_playing.dart';
+import '../data/open_in.dart';
 import '../data/plan.dart';
 import '../data/stats.dart';
 import '../l10n/strings.dart';
@@ -22,6 +23,7 @@ import 'discover_screen.dart' show HiddenScreen;
 import '../widgets/cards.dart';
 import '../widgets/premium.dart';
 import '../widgets/format.dart';
+import '../widgets/open_in_choice.dart';
 import 'account_data_screen.dart';
 import 'friends_screen.dart';
 import 'play_menu.dart';
@@ -77,6 +79,28 @@ class AccountScreen extends StatelessWidget {
                   title: context.t('account.layout'),
                   value: context.t('layout.${controller.shownLayout}'),
                   onTap: () => _sheet(context, const _LayoutCard()),
+                ),
+                // Where songs open from Discover and the feed, on this phone only
+                ListenableBuilder(
+                  listenable: OpenIn.instance,
+                  builder: (context, _) => _Link(
+                    title: context.t('settings.open_in'),
+                    value: context.t('service.${OpenIn.instance.service}'),
+                    onTap: () => _sheet(
+                      context,
+                      SectionCard(
+                        title: context.t('settings.open_in'),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const OpenInOptions(),
+                            Text(context.t('settings.open_in_note'),
+                                style: TextStyle(color: Palette.of(context).muted, fontSize: 13)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
                 _Link(
                   title: context.t('social.settings'),

@@ -1,11 +1,11 @@
 import 'dart:math' show max;
 
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../data/artwork.dart';
 import '../data/discover.dart';
 import '../data/note.dart';
+import '../data/open_in.dart';
 import '../data/preview.dart';
 import '../data/stats.dart';
 import '../l10n/strings.dart';
@@ -19,21 +19,8 @@ import '../widgets/skeleton.dart';
 import '../widgets/premium.dart';
 import 'listening/detail_screen.dart';
 
-const _spotifyGreen = Color(0xFF1AA34A);
-
-/// Open an artist, or one of their songs, in the Spotify app, where playing it is recorded (the phone records
-/// what Spotify plays); in the browser when the app is not installed
-Future<void> openInSpotify(String artist, [String title = '']) async {
-  final query = [artist, title].where((w) => w.isNotEmpty).join(' ');
-  try {
-    if (await launchUrl(Uri.parse('spotify:search:${Uri.encodeComponent(query)}'),
-        mode: LaunchMode.externalApplication)) {
-      return;
-    }
-  } catch (_) {}
-  await launchUrl(Uri.parse('https://open.spotify.com/search/${Uri.encodeComponent(query)}'),
-      mode: LaunchMode.externalApplication);
-}
+/// Open an artist, or one of their songs, in the music app chosen on this phone (data/open_in.dart)
+Future<void> openSong(String artist, [String title = '']) => OpenIn.instance.open(artist, title);
 
 String _because(BuildContext context, List<String> names, {bool songs = false}) => switch (names.length) {
   1 => context.t('recommend.because_one', {'first': names[0]}),
@@ -451,11 +438,14 @@ class _TopPick extends StatelessWidget {
                 for (final track in tracks)
                   _TrackRow(artist: track['artist'] as String, title: track['title'] as String),
                 const SizedBox(height: 8),
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: _spotifyGreen, foregroundColor: Colors.white),
-                  onPressed: () => openInSpotify(name),
-                  icon: const Icon(Icons.play_arrow_rounded),
-                  label: Text(context.t('discover.open_spotify')),
+                ListenableBuilder(
+                  listenable: OpenIn.instance,
+                  builder: (context, _) => FilledButton.icon(
+                    style: FilledButton.styleFrom(backgroundColor: OpenIn.instance.color, foregroundColor: Colors.white),
+                    onPressed: () => openSong(name),
+                    icon: const Icon(Icons.play_arrow_rounded),
+                    label: Text(context.t(OpenIn.instance.labelKey)),
+                  ),
                 ),
               ],
             ),
@@ -540,7 +530,7 @@ class _TrackRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => openInSpotify(artist, title),
+          onTap: () => openSong(artist, title),
           child: Padding(
             padding: const EdgeInsets.all(6),
             child: Row(
@@ -578,7 +568,7 @@ class _ArtistCard extends StatelessWidget {
           children: [
             Positioned.fill(
               child: InkWell(
-                onTap: () => openInSpotify(name),
+                onTap: () => openSong(name),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(10, 14, 10, 8),
                   child: Column(
@@ -605,7 +595,7 @@ class _ArtistCard extends StatelessWidget {
                       for (final track in tracks.take(2))
                         InkWell(
                           borderRadius: BorderRadius.circular(6),
-                          onTap: () => openInSpotify(track['artist'] as String, track['title'] as String),
+                          onTap: () => openSong(track['artist'] as String, track['title'] as String),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
                             child: Row(
@@ -660,7 +650,7 @@ class _SongList extends StatelessWidget {
           for (final song in songs)
             InkWell(
               borderRadius: BorderRadius.circular(8),
-              onTap: () => openInSpotify(song['artist'] as String, song['name'] as String),
+              onTap: () => openSong(song['artist'] as String, song['name'] as String),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Row(
@@ -777,7 +767,7 @@ class _ReportCard extends StatelessWidget {
           for (final row in rows)
             InkWell(
               borderRadius: BorderRadius.circular(8),
-              onTap: () => row.plays > 0 ? onArtist(row.name) : openInSpotify(row.name),
+              onTap: () => row.plays > 0 ? onArtist(row.name) : openSong(row.name),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Row(

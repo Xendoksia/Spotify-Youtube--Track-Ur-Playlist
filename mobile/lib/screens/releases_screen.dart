@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/open_in.dart';
 import '../data/plan.dart' show openPremium;
 import '../data/preview.dart';
 import '../data/releases.dart';
@@ -14,10 +15,9 @@ import '../widgets/cards.dart';
 import '../widgets/format.dart';
 import '../widgets/premium.dart';
 import '../widgets/skeleton.dart';
-import 'discover_screen.dart' show PreviewButton, openInSpotify;
+import 'discover_screen.dart' show PreviewButton, openSong;
 import 'listening/detail_screen.dart';
 
-const _spotifyGreen = Color(0xFF1AA34A);
 
 /// The last week's releases are new, and the largest of them leads the page
 const _freshDays = 7;
@@ -654,11 +654,14 @@ class _Hero extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(backgroundColor: _spotifyGreen, minimumSize: const Size(0, 44)),
-                    onPressed: () => openInSpotify(release.artist, release.title),
-                    icon: const Icon(Icons.play_arrow_rounded),
-                    label: Text(context.t('discover.open_spotify')),
+                  child: ListenableBuilder(
+                    listenable: OpenIn.instance,
+                    builder: (context, _) => FilledButton.icon(
+                      style: FilledButton.styleFrom(backgroundColor: OpenIn.instance.color, minimumSize: const Size(0, 44)),
+                      onPressed: () => openSong(release.artist, release.title),
+                      icon: const Icon(Icons.play_arrow_rounded),
+                      label: Text(context.t(OpenIn.instance.labelKey)),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -694,7 +697,7 @@ class _ComingGrid extends StatelessWidget {
                 margin: EdgeInsets.zero,
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
-                  onTap: () => openInSpotify(r.artist, r.title),
+                  onTap: () => openSong(r.artist, r.title),
                   child: Padding(
                     padding: const EdgeInsets.all(10),
                     child: Column(
@@ -751,7 +754,7 @@ class _Row extends StatelessWidget {
     final r = release;
     final ago = _ago(context, r, today);
     return InkWell(
-      onTap: () => openInSpotify(r.artist, r.title),
+      onTap: () => openSong(r.artist, r.title),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: Row(
@@ -958,13 +961,16 @@ class _DayRelease extends StatelessWidget {
                     runSpacing: 6,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      FilledButton(
-                        style: FilledButton.styleFrom(
-                            backgroundColor: _spotifyGreen,
-                            minimumSize: const Size(0, 36),
-                            padding: const EdgeInsets.symmetric(horizontal: 14)),
-                        onPressed: () => openInSpotify(r.artist, r.title),
-                        child: Text(context.t('discover.open_spotify')),
+                      ListenableBuilder(
+                        listenable: OpenIn.instance,
+                        builder: (context, _) => FilledButton(
+                          style: FilledButton.styleFrom(
+                              backgroundColor: OpenIn.instance.color,
+                              minimumSize: const Size(0, 36),
+                              padding: const EdgeInsets.symmetric(horizontal: 14)),
+                          onPressed: () => openSong(r.artist, r.title),
+                          child: Text(context.t(OpenIn.instance.labelKey)),
+                        ),
                       ),
                       if (!coming) PreviewButton(artist: r.artist, title: r.firstTrack),
                     ],

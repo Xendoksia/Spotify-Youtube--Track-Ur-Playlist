@@ -3,6 +3,7 @@
  * blurred cover, then the coming ones with the days left and the rest by week and month. The calendar puts the
  * covers on their days. Every release opens in the Spotify app and plays its first song's preview in the window. */
 
+import { useOpenLabel } from "../openIn";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { get, imageUrl, post } from "../api";
 import Card from "../components/Card";
@@ -79,11 +80,12 @@ function shown(release: Release, filter: Filter) {
 }
 
 function OpenButton({ release }: { release: Release }) {
+  const openLabel = useOpenLabel();
   const { t } = useTexts();
   return (
-    <a className="button accent spotify" href={release.link} target="_blank" rel="noreferrer"
+    <a className="button accent open-in" href={release.link} target="_blank" rel="noreferrer"
        onClick={openSpotify(release.artist, release.title)}>
-      <Icon name="play" />{t("discover.open_spotify")}
+      <Icon name="play" />{openLabel}
     </a>
   );
 }
@@ -158,11 +160,12 @@ function Coming({ release }: { release: Release }) {
 }
 
 function Tile({ release, openArtist }: { release: Release; openArtist: (key: string) => void }) {
+  const openLabel = useOpenLabel();
   const { t } = useTexts();
   return (
     <article className="rel-tile">
       <div className="rel-tile-cover">
-        <a href={release.link} target="_blank" rel="noreferrer" title={t("discover.open_spotify")}
+        <a href={release.link} target="_blank" rel="noreferrer" title={openLabel}
            onClick={openSpotify(release.artist, release.title)}>
           <Picture src={release.cover} alt={release.title} />
         </a>

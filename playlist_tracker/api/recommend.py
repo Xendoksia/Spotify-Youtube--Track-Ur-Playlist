@@ -20,7 +20,7 @@ from playlist_tracker.core.config import load_config, save_config
 from playlist_tracker.core.i18n import number, t
 from datetime import date, datetime, timedelta, timezone
 
-from playlist_tracker.music import listening, note, recommend
+from playlist_tracker.music import listening, note, recommend, services
 from playlist_tracker.music.text import month_name
 from playlist_tracker.music.model import loose
 
@@ -49,6 +49,12 @@ def spotify_search(*words: str) -> str:
     return "https://open.spotify.com/search/" + quote(" ".join(w for w in words if w))
 
 
+def open_link(*words: str) -> str:
+    """The search of an artist or song in the music app chosen on this computer (music/services.py), shown on a
+    link's hover"""
+    return services.link(services.current(load_config()), *words)
+
+
 def _spotify_app() -> bool:
     """Whether the Spotify desktop app is installed: it opens spotify: addresses. Only what it plays is recorded
     (music/nowplaying.py), so a suggestion played in the browser would not count."""
@@ -65,9 +71,13 @@ def spotify_uri(artist: str, title: str = "") -> str:
     return f"spotify:search:{quote(' '.join(w for w in (artist, title) if w))}"
 
 
-def open_spotify(artist: str, title: str = "") -> dict:
-    """Open a suggested artist or song in the Spotify app, where playing it is recorded, or in the browser when
-    the app is not installed."""
+def open_song(artist: str, title: str = "") -> dict:
+    """Open an artist or song in the music app chosen on this computer: Spotify's app when it is installed, else
+    the chosen service's search in the browser (which opens its app where one takes such links)."""
+    service = services.current(load_config())
+    if service != "spotify":
+        webbrowser.open(services.link(service, artist, title))
+        return {"opened": "browser"}
     uri = spotify_uri(artist, title)
     if _spotify_app():
         os.startfile(uri)
@@ -130,7 +140,7 @@ def _song(song: dict, played_artist: bool) -> dict:
         "title": song["name"], "subtitle": song["artist"], "because": because_text(song["because"], songs=True),
         "image": cover_url(song["artist"], "", song["name"]),
         "artist_image": artist_url(first),
-        "link": spotify_search(song["artist"], song["name"]),
+        "link": open_link(song["artist"], song["name"]),
         # A song of an artist played opens that artist's page
         "artist_key": listening.key(first) if played_artist else None,
     }
@@ -272,10 +282,10 @@ def recommendations(arrived: Callable[[], None]) -> dict:
         "artists": [{
             "key": loose(recommend.fold(a["name"])), "why": why(a),
             "title": a["name"], "subtitle": because_text(a["because"]), "because": a["because"],
-            "image": artist_url(a["name"]), "round": True, "link": spotify_search(a["name"]),
+            "image": artist_url(a["name"]), "round": True, "link": open_link(a["name"]),
             "tracks": [{"title": tr["title"], "subtitle": tr["artist"],
                         "image": cover_url(tr["artist"], tr["album"], tr["title"]),
-                        "link": spotify_search(tr["artist"], tr["title"]), "deezer": tr["link"]}
+                        "link": open_link(tr["artist"], tr["title"]), "deezer": tr["link"]}
                        for tr in a["tracks"]],
         } for a in recommend.pick_artists(found["artists"], limits["discover_artists"],
                                           recommend.hidden_keys("artist"), fame, recent["artists"])],

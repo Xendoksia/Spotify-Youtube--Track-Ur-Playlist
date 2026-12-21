@@ -7,6 +7,7 @@ import 'app.dart';
 import 'config.dart';
 import 'data/genres.dart';
 import 'data/now_playing.dart';
+import 'data/open_in.dart';
 import 'data/repository.dart';
 import 'state/app_controller.dart';
 
@@ -21,6 +22,8 @@ Future<void> main() async {
   await controller.load();
   // The artists' genres found earlier, for the genre cards
   await Genres.instance.load();
+  // The music app songs open in, chosen on this phone
+  await OpenIn.instance.load();
   runApp(PlaylistTrackerApp(controller: controller));
 }
 

@@ -10,6 +10,7 @@ import '../data/friends.dart';
 import '../data/mood.dart';
 import '../l10n/strings.dart';
 import '../data/now_playing.dart';
+import '../data/open_in.dart';
 import '../data/week_note.dart';
 import '../data/plan.dart';
 import '../data/social.dart';
@@ -17,6 +18,7 @@ import '../layouts/area.dart';
 import '../state/app_controller.dart';
 import '../state/data_store.dart';
 import '../widgets/mini_player.dart';
+import '../widgets/open_in_choice.dart';
 import '../widgets/sliding.dart';
 import 'account_screen.dart';
 import 'discover_screen.dart';
@@ -83,7 +85,10 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     Billing.instance.onPlanChanged = controller.syncPlan;
     Billing.instance.start();
     refresh().whenComplete(_readySoon);
-    _askAccess();
+    // Then, once on this phone, which music app songs open in from Discover and the feed
+    _askAccess().whenComplete(() {
+      if (mounted && OpenIn.instance.value == null) askOpenIn(context);
+    });
     // A new release's notification opens the Feed
     WrappedNotice.feedTapped.addListener(_openFeed);
     WrappedNotice.takeFeed().then((tapped) {

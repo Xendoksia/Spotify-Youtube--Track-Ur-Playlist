@@ -1,6 +1,7 @@
 /** The page of one track, artist or album (api/detail.py), with back / forward between the pages visited
  * and a close button back to the statistics. */
 
+import { useOpenLabel } from "../openIn";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { get } from "../api";
 import { BarRow } from "../components/BarList";
@@ -54,6 +55,7 @@ interface Alike {
 /** What the suggestion models find most alike: the played ones open their page, the others Spotify. Without
  * Premium the first few show and the rest stay blurred under a lock that leads to the Premium card */
 function AlikeCard({ data }: { data: Alike }) {
+  const openLabel = useOpenLabel();
   const { t } = useTexts();
   const open = useOpenDetail()!;
   const showPremium = useContext(ShowPremiumContext);
@@ -65,7 +67,7 @@ function AlikeCard({ data }: { data: Alike }) {
         {data.rows.map((row, index) => (
           <button key={`${row.artist}|${row.song}`}
                   className={`alike-item${row.key ? " played" : ""}${locked(index) ? " locked" : ""}`}
-                  title={row.key ? "" : t("discover.open_spotify")} aria-hidden={locked(index) || undefined}
+                  title={row.key ? "" : openLabel} aria-hidden={locked(index) || undefined}
                   inert={locked(index)}
                   onClick={() => row.key ? open(row.column, row.key) : openSpotify(row.artist, row.song)()}>
             <Picture src={row.image} fallback={row.fallback || undefined} alt={row.title} round={round}

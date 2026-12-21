@@ -4,6 +4,7 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { get, post } from "../api";
+import { setOpenIn } from "../openIn";
 import Card from "../components/Card";
 import Icon from "../components/Icon";
 import { PremiumLock, ShowPremiumContext, usePlan } from "../components/Premium";
@@ -38,6 +39,9 @@ interface SettingsData {
   autostart_supported: boolean;
   /** The music apps recorded on this computer (music/apps.py) */
   apps: { id: string; label: string; on: boolean }[];
+  /** Where songs open from Discover and the feed, on this computer (music/services.py) */
+  open_in: string;
+  services: Option[];
 }
 
 /** Opens the settings */
@@ -240,6 +244,7 @@ export default function Settings({ hidden }: { hidden: boolean }) {
       location.search = "?section=settings";
       return;
     }
+    setOpenIn(data.open_in);
     setMessage(result.message ?? "");
   };
 
@@ -258,6 +263,9 @@ export default function Settings({ hidden }: { hidden: boolean }) {
                   onChange={(language) => setData({ ...data, language })} />
           <Choice label={t("settings.theme")} options={data.themes} value={data.theme}
                   onChange={(theme) => setData({ ...data, theme })} />
+          <Choice label={t("settings.open_in")} options={data.services} value={data.open_in}
+                  onChange={(open_in) => setData({ ...data, open_in })} />
+          <p className="import-note muted">{t("settings.open_in_note")}</p>
           {data.layout === CLASSIC && (
             <Choice label={t("settings.backdrop")} value={data.backdrop}
                     options={data.backdrops.map((option) => option.locked

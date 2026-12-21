@@ -3,6 +3,7 @@
  * new artists and the unplayed songs by artists played. Every song and artist opens in the Spotify app, where
  * playing it is recorded, rather than in the browser, and every song's 30 second preview plays in the window. */
 
+import { useOpenLabel } from "../openIn";
 import { CSSProperties, useCallback, useEffect, useRef, useState } from "react";
 import { get, imageUrl, post } from "../api";
 import Card from "../components/Card";
@@ -197,6 +198,7 @@ function HideButton({ hidden, onHide, className = "" }: { hidden: Hidden; onHide
 
 /** The closest artist, large, with its songs */
 function TopPick({ artist, onHide, whyTitle }: { artist: Artist; onHide: Hide; whyTitle: string }) {
+  const openLabel = useOpenLabel();
   const { t } = useTexts();
   // Worked out weekly without Premium: the week's pick
   const weekly = (usePlan()?.limits.discover_days ?? 1) > 1;
@@ -210,9 +212,9 @@ function TopPick({ artist, onHide, whyTitle }: { artist: Artist; onHide: Hide; w
           <span className="hero-title">{artist.title}</span>
           <span className="hero-detail">{artist.subtitle}</span>
           <WhyList title={whyTitle} why={artist.why} />
-          <a className="button accent spotify discover-top-open" href={artist.link} target="_blank" rel="noreferrer"
+          <a className="button accent open-in discover-top-open" href={artist.link} target="_blank" rel="noreferrer"
              onClick={openSpotify(artist.title)}>
-            <Icon name="play" />{t("discover.open_spotify")}
+            <Icon name="play" />{openLabel}
           </a>
         </div>
         <HideButton hidden={{ kind: "artist", key: artist.key, name: artist.title }} onHide={onHide} className="on-hero" />
@@ -220,7 +222,7 @@ function TopPick({ artist, onHide, whyTitle }: { artist: Artist; onHide: Hide; w
           <ol className="discover-top-tracks">
             {artist.tracks.map((track) => (
               <li key={track.title}>
-                <a href={track.link} target="_blank" rel="noreferrer" title={t("discover.open_spotify")}
+                <a href={track.link} target="_blank" rel="noreferrer" title={openLabel}
                    onClick={openSpotify(track.subtitle, track.title)}>
                   <Picture src={track.image} alt={track.title} className="discover-top-cover" />
                   <span className="discover-track-title">{track.title}</span>
@@ -236,12 +238,13 @@ function TopPick({ artist, onHide, whyTitle }: { artist: Artist; onHide: Hide; w
 }
 
 function ArtistTile({ artist, index, onHide }: { artist: Artist; index: number; onHide: Hide }) {
+  const openLabel = useOpenLabel();
   const { t } = useTexts();
   return (
     <article className="discover-artist" style={{ animationDelay: `${index * 40}ms` }}>
       <HideButton hidden={{ kind: "artist", key: artist.key, name: artist.title }} onHide={onHide} className="corner" />
       <a className="discover-artist-head" href={artist.link} target="_blank" rel="noreferrer"
-         title={t("discover.open_spotify")} onClick={openSpotify(artist.title)}>
+         title={openLabel} onClick={openSpotify(artist.title)}>
         <Picture src={artist.image} alt={artist.title} round className="discover-artist-photo" />
         <span className="discover-artist-name">{artist.title}</span>
       </a>
@@ -252,7 +255,7 @@ function ArtistTile({ artist, index, onHide }: { artist: Artist; index: number; 
           {artist.tracks.map((track) => (
             <li key={track.title}>
               <PreviewButton artist={track.subtitle} title={track.title} className="small" />
-              <a href={track.link} target="_blank" rel="noreferrer" title={t("discover.open_spotify")}
+              <a href={track.link} target="_blank" rel="noreferrer" title={openLabel}
                  onClick={openSpotify(track.subtitle, track.title)}>
                 <span className="discover-track-title">{track.title}</span>
               </a>
@@ -267,6 +270,7 @@ function ArtistTile({ artist, index, onHide }: { artist: Artist; index: number; 
 function SongList({ title, summary, songs, openArtist, onHide }: {
   title: string; summary: string; songs: Song[]; openArtist: (key: string) => void; onHide: Hide;
 }) {
+  const openLabel = useOpenLabel();
   const { t } = useTexts();
   return (
     <Card icon="tracks" title={title} summary={summary}>
@@ -290,7 +294,7 @@ function SongList({ title, summary, songs, openArtist, onHide }: {
             </div>
             <div className="discover-song-actions">
               <PreviewButton artist={song.subtitle} title={song.title} />
-              <SpotifyLink href={song.link} label={t("discover.open_spotify")} artist={song.subtitle} title={song.title} />
+              <SpotifyLink href={song.link} label={openLabel} artist={song.subtitle} title={song.title} />
               <HideButton hidden={{ kind: "song", key: song.key, name: `${song.subtitle} · ${song.title}` }} onHide={onHide} />
             </div>
           </li>
@@ -302,6 +306,7 @@ function SongList({ title, summary, songs, openArtist, onHide }: {
 
 /** Which of the artists suggested in the last 30 days were played since */
 function DiscoveryReport({ report, openArtist }: { report: Report; openArtist: (key: string) => void }) {
+  const openLabel = useOpenLabel();
   const { t } = useTexts();
   const rows = report.rows;
   return (
@@ -318,7 +323,7 @@ function DiscoveryReport({ report, openArtist }: { report: Report; openArtist: (
         {rows.map((row) => (
           <li key={row.title}>
             <button className="report-row"
-                    title={row.artist_key ? t("discover.open_artist") : t("discover.open_spotify")}
+                    title={row.artist_key ? t("discover.open_artist") : openLabel}
                     onClick={(event) => row.artist_key ? openArtist(row.artist_key) : openSpotify(row.title)(event)}>
               <Picture src={row.image} alt={row.title} round className="report-photo" />
               <span className="report-text">

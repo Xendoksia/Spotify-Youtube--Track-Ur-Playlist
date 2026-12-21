@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta
 from typing import Callable
 
 from playlist_tracker.api.overview import artist_url
-from playlist_tracker.api.recommend import spotify_search
+from playlist_tracker.api.recommend import open_link
 from playlist_tracker.core import plan, sync
 from playlist_tracker.core.config import load_config, save_config
 from playlist_tracker.core.i18n import number, t
@@ -99,7 +99,7 @@ def _item(release: dict, today: date, watched: set[str] = frozenset()) -> dict:
         "rank": t("releases.rank", rank=number(release["rank"])),
         "singles": t("releases.singles", count=number(release["singles"])) if release["singles"] else "",
         "days_left": (day - today).days if coming else None,
-        "link": spotify_search(release["artist"], release["title"]),
+        "link": open_link(release["artist"], release["title"]),
         "preview_title": release["first_track"],
     }
 

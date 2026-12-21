@@ -12,7 +12,7 @@ from playlist_tracker import background
 from playlist_tracker.core import i18n, plan, sync
 from playlist_tracker.core.config import load_config, save_config
 from playlist_tracker.core.i18n import number, t
-from playlist_tracker.music import apps, history_import, listening
+from playlist_tracker.music import apps, history_import, listening, services
 
 THEMES = ("system", "light", "dark")
 # The statistics' backdrops in the cover's color (styles.css data-backdrop), the first the default. The free plan
@@ -64,6 +64,9 @@ def settings() -> dict:
         # The music apps recorded on this computer (music/apps.py), each with its name and whether it is on
         "apps": [{"id": app, "label": t("apps.browser") if app == "browser" else name, "on": app in apps.recorded(config)}
                  for app, name in apps.APPS.items()],
+        # Where songs open from Discover and the feed, on this computer (music/services.py)
+        "open_in": services.current(config),
+        "services": [{"id": k, "label": t(f"service.{k}")} for k in services.SERVICES],
     }
 
 
@@ -86,6 +89,8 @@ def save(body: dict, emit: Callable[..., None]) -> dict:
         sync.settings_changed(updated)
         if sync.syncer:
             sync.syncer.wake()
+    if body.get("open_in") in services.SERVICES:
+        updated[services.KEY] = body["open_in"]
     updated["CLOSE_TO_TRAY"] = bool(body.get("close_to_tray", True))
     if isinstance(body.get("apps"), list):
         updated[apps.RECORD_KEY] = [item["id"] for item in body["apps"]
@@ -123,6 +128,22 @@ def answer_browser(body: dict, emit: Callable[..., None]) -> dict:
     save_config(config)
     emit("settings")
     return {"ok": True}
+
+
+def open_in_question() -> dict:
+    """Whether to ask once, after signing in, which music app songs open in: not chosen yet on this computer"""
+    config = load_config()
+    return {"ask": config.get(services.KEY) not in services.SERVICES,
+            "services": [{"id": k, "label": t(f"service.{k}")} for k in services.SERVICES]}
+
+
+def answer_open_in(body: dict, emit: Callable[..., None]) -> dict:
+    """Keep the music app chosen, and do not ask again"""
+    config = load_config()
+    config[services.KEY] = body.get("open_in") if body.get("open_in") in services.SERVICES else services.DEFAULT
+    save_config(config)
+    emit("settings")
+    return {"ok": True, "open_in": config[services.KEY]}
 
 
 def import_history(paths: list[str], emit: Callable[..., None]) -> dict:

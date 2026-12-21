@@ -19,7 +19,7 @@ from playlist_tracker.api import (data, detail, legal, listening, memories, over
 from playlist_tracker.api.account import AVATAR_PATH, Account
 from playlist_tracker.core import i18n, plan
 from playlist_tracker.core.config import load_config
-from playlist_tracker.music import artwork, releases as music_releases
+from playlist_tracker.music import artwork, releases as music_releases, services
 
 
 class Api:
@@ -55,7 +55,7 @@ class Api:
             ("GET", "/api/search"): lambda query, body: search.search(query.get("q", "")),
             ("GET", "/api/recommend"): lambda query, body: recommend.recommendations(self.found("recommend")),
             ("POST", "/api/recommend/open"):
-                lambda query, body: recommend.open_spotify(body["artist"], body.get("title", "")),
+                lambda query, body: recommend.open_song(body["artist"], body.get("title", "")),
             ("POST", "/api/recommend/hide"):
                 lambda query, body: recommend.hide(body["kind"], body["key"], body["name"]),
             ("POST", "/api/recommend/show"): lambda query, body: recommend.show(body["kind"], body["key"]),
@@ -75,6 +75,8 @@ class Api:
             ("POST", "/api/settings"): lambda q, b: settings.save(b, emit),
             ("GET", "/api/settings/browser"): lambda q, b: settings.browser_question(),
             ("POST", "/api/settings/browser"): lambda q, b: settings.answer_browser(b, emit),
+            ("GET", "/api/settings/open-in"): lambda q, b: settings.open_in_question(),
+            ("POST", "/api/settings/open-in"): lambda q, b: settings.answer_open_in(b, emit),
             ("POST", "/api/import-history"): lambda q, b: settings.import_history(list(b["paths"]), emit),
             ("GET", "/api/help"): lambda q, b: settings.help_page(),
             ("GET", "/api/account"): lambda q, b: account.page(),
@@ -128,6 +130,7 @@ class Api:
                 "close_to_tray": config.get("CLOSE_TO_TRAY", True) is not False,
                 "backdrop": settings.current_backdrop(config),
                 "layout": settings.current_layout(config),
+                "open_in": services.current(config),
                 "strings": {**i18n.STRINGS[i18n.DEFAULT_LANGUAGE], **i18n.STRINGS[language]}}
 
     def overview(self, query, body):
