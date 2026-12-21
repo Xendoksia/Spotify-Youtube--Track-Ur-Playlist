@@ -27,7 +27,9 @@ OFF_UNLESS_ASKED = {"browser"}
 # own name after it ("- Opera"), so a site's name ends the title or comes before " - ". A play from a site keeps the
 # app id it counts as, so it counts with that app's plays, plain YouTube with YouTube Music's. Checked in this order,
 # each with whether its name alone tells it: Apple Music names the page open rather than the song, while plain
-# YouTube must name the song, as it may be open on another video while the song plays in a tab behind it
+# YouTube must name the song, as it may be open on another video while the song plays in a tab behind it. Spotify's
+# web player names its tab only "Song • Artist" while it plays ("Spotify – Web Player" when it does not), so it is
+# told by that dot beside the song's name, last as other pages may write a dot too
 _SITE_END = r"(?=\s+[-–—]\s+|$)"
 SITES = (
     ("ytmusic", re.compile(r"(^|\s[-–—|]\s)YouTube Music" + _SITE_END), True),
@@ -35,6 +37,8 @@ SITES = (
     ("soundcloud", re.compile(r"(^|\s[-–—|]\s|\son\s)SoundCloud" + _SITE_END), True),
     ("deezer", re.compile(r"(^|\s[-–—|]\s)Deezer" + _SITE_END), True),
     ("ytmusic", re.compile(r"(^|\s[-–—|]\s)YouTube" + _SITE_END), False),
+    ("spotify", re.compile(r"(^|\s[-–—|]\s)Spotify" + _SITE_END), False),
+    ("spotify", re.compile(r"\S\s•\s\S"), False),
 )
 # Marks some sites put in their titles to set the writing direction
 _MARKS = re.compile("[‎‏‪-‮⁦-⁩]")

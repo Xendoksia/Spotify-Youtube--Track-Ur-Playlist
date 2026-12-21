@@ -38,6 +38,12 @@ class AppsTest(unittest.TestCase):
         self.assertIsNone(apps.site_of("Numb", []))
         # The window naming the song wins over another one open on a music site
         self.assertEqual(apps.site_of("Numb", ["Numb - YouTube" + opera, "Apple Music - Web Player" + opera]), "ytmusic")
+        # Spotify's web player names its tab "Song • Artist" while it plays, nothing of Spotify in it
+        self.assertEqual(apps.site_of("Numb", ["Numb • Linkin Park" + opera]), "spotify")
+        self.assertEqual(apps.site_of("Numb", ["Numb • Linkin Park - Google Chrome"]), "spotify")
+        # Its page while nothing plays, or a dot on a page not naming the song, tells nothing alone
+        self.assertIsNone(apps.site_of("Numb", ["Spotify – Web Player" + opera]))
+        self.assertIsNone(apps.site_of("Numb", ["News • Today" + opera]))
 
     def test_browser_is_asked_once_and_answer_kept(self):
         config = {apps.RECORD_KEY: ["spotify", "apple"]}
