@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../data/artwork.dart';
 import '../../data/effects.dart';
 import '../../data/genres.dart';
+import '../../data/memories.dart';
 import '../../data/models.dart';
 import '../../data/plan.dart';
 import '../../data/mood.dart';
@@ -22,8 +23,10 @@ import '../../state/data_store.dart';
 import '../../theme/palette.dart';
 import '../../widgets/artwork_image.dart';
 import '../../widgets/format.dart';
+import 'day_screen.dart';
 import 'detail_screen.dart';
 import 'genre_cards.dart' show capitalized;
+import 'memory_card.dart' show memoryTexts;
 import 'wrapped_analog.dart';
 import 'wrapped_autumn.dart';
 import 'wrapped_ends.dart';
@@ -517,7 +520,15 @@ class WrappedInboxButton extends StatelessWidget {
               final items = WrappedInbox.instance.items;
               final past = WrappedInbox.instance.past;
               final again = AppScope.of(sheet).limits.wrappedAgain;
-              return Column(
+              final now = DateTime.now();
+              final memories = memoriesOf(
+                withinReach(store.plays, historyFloor(AppScope.of(sheet).limits.historyDays, now)),
+                now,
+                memoryTexts(context),
+              );
+              // Scrolls once the summaries and the memories are more than the sheet's height
+              return SingleChildScrollView(
+                child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -542,6 +553,32 @@ class WrappedInboxButton extends StatelessWidget {
                         openWrapped(context, store, range);
                       },
                     ),
+                  // Today's memories, which stay here while the card is hidden for the day
+                  if (memories.isNotEmpty) ...[
+                    const Divider(indent: 24, endIndent: 24),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+                      child: Text(context.t('memory.inbox'),
+                          style: TextStyle(color: Palette.of(context).muted, fontWeight: FontWeight.w600)),
+                    ),
+                    for (final memory in memories)
+                      ListTile(
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+                        leading: Icon(Icons.event, color: Palette.of(context).muted),
+                        title: Text(memory.label),
+                        subtitle: Text(memory.title),
+                        onTap: () {
+                          Navigator.of(sheet).pop();
+                          if (memory.kind == 'day') {
+                            Navigator.of(context).push(MaterialPageRoute(
+                              builder: (_) => DayScreen(store: store, day: memory.day!, months: memory.months),
+                            ));
+                          } else {
+                            openDetail(context, store, DetailTarget.artist(memory.artist!));
+                          }
+                        },
+                      ),
+                  ],
                   if (past.isNotEmpty) ...[
                     const Divider(indent: 24, endIndent: 24),
                     Padding(
@@ -576,6 +613,7 @@ class WrappedInboxButton extends StatelessWidget {
                   ],
                   const SizedBox(height: 8),
                 ],
+                ),
               );
             },
           ),

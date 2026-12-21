@@ -160,7 +160,7 @@ def memories(now: datetime | None = None, db_path: Path = listening.DB_PATH) -> 
         "today": today.isoformat(), "items": items,
         "strip": t("memory.strip.one") if len(items) == 1 else t("memory.strip.many", count=number(len(items))),
         "look": t("memory.look"), "close": t("memory.close"), "hide": t("memory.hide"),
-        "hidden": t("memory.hidden"), "undo": t("memory.undo"),
+        "hidden": t("memory.hidden"), "undo": t("memory.undo"), "inbox": t("memory.inbox"),
         "previous": t("memory.previous"), "next": t("memory.next"),
     }
 

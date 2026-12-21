@@ -6,6 +6,7 @@
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { get } from "../api";
 import { useTexts } from "../i18n";
+import { useOpenDetail } from "../navigation";
 import Icon from "./Icon";
 import { ShowPremiumContext } from "./Premium";
 
@@ -23,10 +24,22 @@ interface PastItem {
   locked: boolean;
 }
 
-export default function Inbox({ openSummary, version }: { openSummary: (id: string) => void; version: number }) {
+/** Today's memories (api/memories.py), which stay in the box while the card is hidden for the day */
+interface Memories {
+  inbox: string;
+  items: { kind: "day" | "artist"; months: number; label: string; title: string; day?: string; key?: string }[];
+}
+
+export default function Inbox({ openSummary, version, openDay }: {
+  openSummary: (id: string) => void; version: number;
+  /** Opens a day's page from a memory */
+  openDay?: (day: string, months: number) => void;
+}) {
   const { t, number } = useTexts();
   const [items, setItems] = useState<Item[]>([]);
   const [past, setPast] = useState<PastItem[]>([]);
+  const [memories, setMemories] = useState<Memories | null>(null);
+  const openDetail = useOpenDetail();
   const showPremium = useContext(ShowPremiumContext);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -37,6 +50,7 @@ export default function Inbox({ openSummary, version }: { openSummary: (id: stri
       setItems(result.items);
       setPast(result.past);
     }, () => {});
+    get<Memories>("/api/memories").then(setMemories, () => {});
   }, []);
   // version changes when a summary was opened, which is then no longer new
   useEffect(load, [load, version]);
@@ -100,6 +114,24 @@ export default function Inbox({ openSummary, version }: { openSummary: (id: stri
               </span>
             </button>
           ))}
+          {memories && memories.items.length > 0 && (
+            <>
+              <header className="inbox-header inbox-past"><span>{memories.inbox}</span></header>
+              {memories.items.map((memory, index) => (
+                <button key={index} className="inbox-item" onClick={() => {
+                  setOpen(false);
+                  if (memory.kind === "day") openDay?.(memory.day!, memory.months);
+                  else openDetail?.("artist_key", memory.key!);
+                }}>
+                  <Icon name="calendar" className="inbox-lock" />
+                  <span className="inbox-text">
+                    <strong>{memory.label}</strong>
+                    <span className="muted">{memory.title}</span>
+                  </span>
+                </button>
+              ))}
+            </>
+          )}
           {past.length > 0 && (
             <>
               <header className="inbox-header inbox-past"><span>{t("wrapped.inbox.past")}</span></header>

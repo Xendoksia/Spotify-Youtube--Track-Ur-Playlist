@@ -16,6 +16,7 @@ import 'package:playlist_tracker/layouts/layouts.dart';
 import 'package:playlist_tracker/screens/listening/day_screen.dart';
 import 'package:playlist_tracker/screens/listening/listening_chart.dart';
 import 'package:playlist_tracker/screens/listening/memory_card.dart';
+import 'package:playlist_tracker/screens/listening/wrapped_screen.dart' show WrappedInboxButton;
 import 'package:playlist_tracker/state/app_controller.dart';
 import 'package:playlist_tracker/state/data_store.dart';
 import 'package:playlist_tracker/theme/palette.dart';
@@ -118,7 +119,7 @@ void main() {
         await _save(tester, shot, '$layout-${brightness.name}-artist');
         await tester.tap(find.text('Bugünlük gizle'));
         await tester.pumpAndSettle();
-        expect(find.text('Bugünün anıları gizlendi.'), findsOneWidget);
+        expect(find.text('Bugünün anıları gizlendi. Zil kutusunda duruyorlar.'), findsOneWidget);
         await tester.tap(find.text('Geri al'));
         await tester.pumpAndSettle();
         expect(find.text('Anı kartına bak'), findsOneWidget);
@@ -142,4 +143,22 @@ void main() {
       });
     }
   }
+
+  testWidgets("the bell's box keeps the day's memories", (tester) async {
+    tester.view.physicalSize = const Size(360 * 2, 900 * 2);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await _pump(tester, 'klasik', Brightness.light, GlobalKey(),
+        (store) => Scaffold(body: Center(child: WrappedInboxButton(store: store))));
+    await tester.tap(find.byType(WrappedInboxButton));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Anılar'), findsOneWidget);
+    expect(find.text('Bir ay önce bugün'), findsOneWidget);
+    expect(find.text('Güneş ile 3 ay'), findsOneWidget);
+    await tester.tap(find.text('Bir ay önce bugün'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('o gün 3 kez'), findsOneWidget);
+  });
 }

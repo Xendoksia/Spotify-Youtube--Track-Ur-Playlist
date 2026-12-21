@@ -216,7 +216,7 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList, 
           <Icon name="share" />{t("share.button")}
         </button>
         <SearchBox />
-        <Inbox openSummary={openSummary} version={inboxVersion} />
+        <Inbox openSummary={openSummary} version={inboxVersion} openDay={openDay} />
       </header>
 
       {sharing && <ShareDialog period={period} offset={offset} onClose={closeShare} />}
