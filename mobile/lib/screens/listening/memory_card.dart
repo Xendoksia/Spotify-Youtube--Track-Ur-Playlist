@@ -154,29 +154,35 @@ class _MemoryCardState extends State<MemoryCard> {
             const SizedBox(height: 12),
             Row(
               children: [
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: accent,
-                    foregroundColor: accent.computeLuminance() > 0.45 ? Colors.black : Colors.white,
-                    visualDensity: VisualDensity.compact,
+                // The two buttons go under each other when the row is too narrow for both beside the arrows
+                Expanded(
+                  child: Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: accent,
+                          foregroundColor: accent.computeLuminance() > 0.45 ? Colors.black : Colors.white,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        onPressed: () => memory.kind == 'day'
+                            ? Navigator.of(context).push(MaterialPageRoute(
+                                builder: (_) => DayScreen(store: widget.store, day: memory.day!, months: memory.months),
+                              ))
+                            : openDetail(context, widget.store, DetailTarget.artist(memory.artist!)),
+                        child: Text(memory.action),
+                      ),
+                      TextButton(
+                        style: TextButton.styleFrom(foregroundColor: palette.muted, visualDensity: VisualDensity.compact),
+                        onPressed: () => _hide(today),
+                        child: Text(context.t('memory.hide'), style: const TextStyle(fontWeight: FontWeight.w600)),
+                      ),
+                    ],
                   ),
-                  onPressed: () => memory.kind == 'day'
-                      ? Navigator.of(context).push(MaterialPageRoute(
-                          builder: (_) => DayScreen(store: widget.store, day: memory.day!, months: memory.months),
-                        ))
-                      : openDetail(context, widget.store, DetailTarget.artist(memory.artist!)),
-                  child: Text(memory.action),
                 ),
                 const SizedBox(width: 4),
-                Flexible(
-                  child: TextButton(
-                    style: TextButton.styleFrom(foregroundColor: palette.muted, visualDensity: VisualDensity.compact),
-                    onPressed: () => _hide(today),
-                    child: Text(context.t('memory.hide'),
-                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  ),
-                ),
-                const Spacer(),
                 IconButton.outlined(
                   tooltip: context.t('memory.previous'),
                   visualDensity: VisualDensity.compact,
