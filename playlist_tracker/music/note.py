@@ -34,6 +34,12 @@ def note_day(today: date, every: int) -> date:
     return today - timedelta(days=(today - FIRST_MONDAY).days % every)
 
 
+def note_turn(day: date) -> int:
+    """The note's days since the first Monday, which picks each line's wording so the note does not read the same
+    every time (as the phone's noteTurn)."""
+    return (day - FIRST_MONDAY).days
+
+
 def _midnight(day: date) -> datetime:
     return datetime.combine(day, datetime.min.time()).astimezone()
 

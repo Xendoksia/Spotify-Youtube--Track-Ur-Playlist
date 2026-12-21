@@ -31,6 +31,19 @@ class NoteTest(ListeningTestCase):
         self.play("Metallica", "One", "2026-11-01 20:00")
         self.assertIsNone(note.note(1, now=NOW, db_path=self.db))
 
+    def test_the_wording_turns_with_the_notes_day_as_on_the_phone(self):
+        self.assertEqual(note.note_turn(date(2026, 1, 5)), 0)
+        self.assertEqual(note.note_turn(date(2026, 12, 21)), 350)
+        # Weekly notes on Mondays still go through every wording
+        self.assertEqual({note.note_turn(date(2026, 12, 7 + 7 * week)) % 3 for week in range(3)}, {0, 1, 2})
+
+    def test_every_wording_of_the_note_is_written_in_both_languages(self):
+        from playlist_tracker.core import i18n
+        for language in ("en", "tr"):
+            for key in ("note.top.0", "note.top.1", "note.top.2", "note.new.0", "note.new.1", "note.new_one.0",
+                        "note.new_one.1", "note.daily"):
+                self.assertIn(key, i18n.STRINGS[language], (language, key))
+
     def test_half_rounds_away_from_zero_as_on_the_phone(self):
         self.assertEqual((note._round(2.5), note._round(-2.5), note._round(-23.4)), (3, -3, -23))
 

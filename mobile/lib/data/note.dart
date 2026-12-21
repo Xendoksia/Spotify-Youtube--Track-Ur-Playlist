@@ -40,6 +40,12 @@ class Note {
       this.back);
 }
 
+/// The note's days since the first Monday, which picks each line's wording so the note does not read the same every
+/// time (as the desktop app's music/note.py note_turn)
+int noteTurn(DateTime day) => DateTime.utc(day.year, day.month, day.day)
+    .difference(DateTime.utc(_firstMonday.year, _firstMonday.month, _firstMonday.day))
+    .inDays;
+
 /// The day the note showing was worked out: today with a daily note, the last Monday with a weekly one
 DateTime noteDay(DateTime now, int every) {
   final today = DateTime(now.year, now.month, now.day);

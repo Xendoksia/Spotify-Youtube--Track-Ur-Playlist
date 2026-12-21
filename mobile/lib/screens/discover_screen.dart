@@ -875,10 +875,13 @@ class _NoteCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
     final change = note.change;
+    // The wording turns with the note's day: three ways to tell the top artist and two the new songs
+    final turn = noteTurn(note.day);
     final lines = [
-      if (note.top case final top?) context.t('note.top', {'artist': top.title, 'count': context.number(top.plays)}),
-      if (note.fresh == 1) context.t('note.new_one'),
-      if (note.fresh > 1) context.t('note.new', {'count': context.number(note.fresh)}),
+      if (note.top case final top?)
+        context.t('note.top.${turn % 3}', {'artist': top.title, 'count': context.number(top.plays)}),
+      if (note.fresh == 1) context.t('note.new_one.${turn % 2}'),
+      if (note.fresh > 1) context.t('note.new.${turn % 2}', {'count': context.number(note.fresh)}),
       if (note.part case final part?) context.t('note.part.$part'),
       if (change != null && change != 0)
         context.t(change > 0 ? 'note.more' : 'note.less', {'value': context.number(change.abs())}),

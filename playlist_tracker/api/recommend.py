@@ -10,6 +10,7 @@ import os
 import threading
 import time
 import webbrowser
+from datetime import date
 from typing import Callable
 from urllib.parse import quote
 
@@ -216,10 +217,13 @@ def weekly_note() -> dict | None:
     if not found:
         return None
     lines = []
+    # The wording turns with the note's day: three ways to tell the top artist and two the new songs
+    turn = note.note_turn(date.fromisoformat(found["day"]))
     if found["top"]:
-        lines.append(t("note.top", artist=found["top"]["name"], count=number(found["top"]["plays"])))
+        lines.append(t(f"note.top.{turn % 3}", artist=found["top"]["name"], count=number(found["top"]["plays"])))
     if found["new"]:
-        lines.append(t("note.new_one") if found["new"] == 1 else t("note.new", count=number(found["new"])))
+        lines.append(t(f"note.new_one.{turn % 2}") if found["new"] == 1
+                     else t(f"note.new.{turn % 2}", count=number(found["new"])))
     if found["part"]:
         lines.append(t(f"note.part.{found['part']}"))
     if found["change"] is not None and found["change"] != 0:
