@@ -19948,3 +19948,145 @@ button.discover-song-artist:hover {
     grid-template-columns: minmax(0, 1fr) 70px 70px 66px;
   }
 }
+/* The forgotten card's second tab, the songs and artists come back to (Sections.tsx Forgotten): each row's plays
+ * before the break as faint dots, the break's length between dashes and the plays since as full dots, in the row's
+ * own cover colors */
+.segmented.comeback-tabs {
+  align-self: stretch;
+  margin: 4px 0 8px;
+  padding: 3px;
+}
+
+.segmented.comeback-tabs button {
+  flex: 1;
+  padding: 7px 0;
+}
+
+.comebacks {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.comeback-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.comeback-story {
+  flex: 1 1 200px;
+  margin: 0;
+}
+
+.segmented.comeback-kinds {
+  flex: none;
+  margin: 0;
+  padding: 2px;
+}
+
+.segmented.comeback-kinds button {
+  padding: 4px 11px;
+  font-size: 12px;
+}
+
+.comeback-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.comeback-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.comeback-row .comeback-picture {
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+
+.comeback-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.comeback-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.comeback-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.comeback-row:hover .comeback-title {
+  color: var(--mood);
+}
+
+.comeback-after {
+  flex: none;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.comeback-sub {
+  overflow: hidden;
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.comeback-strip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 16px;
+  margin-top: 2px;
+}
+
+.comeback-count,
+.comeback-gap {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.comeback-gap {
+  padding: 0 2px;
+}
+
+.comeback-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--curve-1, var(--mood));
+}
+
+.comeback-dot.faint {
+  width: 6px;
+  height: 6px;
+  opacity: 0.4;
+}
+
+.comeback-dash {
+  flex: 1;
+  min-width: 8px;
+  border-top: 2px dashed var(--border);
+}

@@ -1,0 +1,58 @@
+{
+  "about": "The comebacks' cases (music/comebacks.py with api/sections.py, mobile lib/data/stats.dart comebacks): plays at local times and what both apps must find, with the English texts. A comeback is at least 3 plays, then 30 days without one, then at least 2 plays, told by its longest such break.",
+  "today": "2026-12-21T12:00:00",
+  "plays": [
+    ["2026-01-01T12:00:00", "Alpha", "A1", "Album A"],
+    ["2026-01-02T12:00:00", "Alpha", "A1", "Album A"],
+    ["2026-01-03T12:00:00", "Alpha", "A1", "Album A"],
+    ["2026-03-10T12:00:00", "Alpha", "A1", "Album A"],
+    ["2026-03-11T12:00:00", "Alpha", "A1", "Album A"],
+    ["2026-12-01T12:00:00", "Zeta, Alpha", "Z1", "Album Z"],
+    ["2024-05-05T12:00:00", "Beta", "B1", "Album B"],
+    ["2024-05-06T12:00:00", "Beta", "B1", "Album B"],
+    ["2024-05-07T12:00:00", "Beta", "B1", "Album B"],
+    ["2024-05-08T12:00:00", "Beta", "B1", "Album B"],
+    ["2026-11-20T12:00:00", "Beta", "B1", "Album B"],
+    ["2026-11-21T12:00:00", "Beta", "B1", "Album B"],
+    ["2026-11-22T12:00:00", "Beta", "B1", "Album B"],
+    ["2026-06-01T12:00:00", "Gamma", "G1", "Album G"],
+    ["2026-06-02T12:00:00", "Gamma", "G1", "Album G"],
+    ["2026-06-03T12:00:00", "Gamma", "G1", "Album G"],
+    ["2026-07-13T12:00:00", "Gamma", "G1", "Album G"],
+    ["2026-02-01T12:00:00", "Delta", "D1", "Album D"],
+    ["2026-02-02T12:00:00", "Delta", "D1", "Album D"],
+    ["2026-04-01T12:00:00", "Delta", "D1", "Album D"],
+    ["2026-04-02T12:00:00", "Delta", "D1", "Album D"],
+    ["2026-04-03T12:00:00", "Delta", "D1", "Album D"],
+    ["2025-01-01T12:00:00", "Eps", "E1", "Album E"],
+    ["2025-01-02T12:00:00", "Eps", "E1", "Album E"],
+    ["2025-01-03T12:00:00", "Eps", "E1", "Album E"],
+    ["2025-02-07T12:00:00", "Eps", "E1", "Album E"],
+    ["2025-02-08T12:00:00", "Eps", "E1", "Album E"],
+    ["2025-02-09T12:00:00", "Eps", "E1", "Album E"],
+    ["2025-06-01T12:00:00", "Eps", "E1", "Album E"],
+    ["2025-06-02T12:00:00", "Eps", "E1", "Album E"]
+  ],
+  "songs": {
+    "found": [
+      {"key": "beta|b1", "before": 4, "after": 3, "days": 926, "months": 30, "back": "2026-11-20"},
+      {"key": "eps|e1", "before": 6, "after": 2, "days": 112, "months": 3, "back": "2025-06-01"},
+      {"key": "alpha|a1", "before": 3, "after": 2, "days": 66, "months": 2, "back": "2026-03-10"}
+    ],
+    "story": "Songs you came back to this year: 2. The longest break was from B1.",
+    "subtitles": ["Beta  ·  back on 20 November", "Eps  ·  back in 2025", "Alpha  ·  back on 10 March"],
+    "gaps": ["2 yr 6 mo away", "3 mo away", "2 mo away"],
+    "afters": ["3 times", "2 times", "2 times"]
+  },
+  "artists": {
+    "found": [
+      {"key": "beta", "before": 4, "after": 3, "days": 926, "months": 30, "back": "2026-11-20"},
+      {"key": "eps", "before": 6, "after": 2, "days": 112, "months": 3, "back": "2025-06-01"},
+      {"key": "alpha", "before": 3, "after": 3, "days": 66, "months": 2, "back": "2026-03-10"}
+    ],
+    "story": "Artists you came back to this year: 2. The longest break was from Beta.",
+    "subtitles": ["back on 20 November", "back in 2025", "back on 10 March"],
+    "gaps": ["2 yr 6 mo away", "3 mo away", "2 mo away"],
+    "afters": ["3 times", "2 times", "3 times"]
+  }
+}

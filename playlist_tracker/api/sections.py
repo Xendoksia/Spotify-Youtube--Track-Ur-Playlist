@@ -13,7 +13,7 @@ from playlist_tracker.api.overview import (artist_url, bounds, cover_url, histor
                                            shape)
 from playlist_tracker.core.i18n import number, t
 from playlist_tracker.core.text import format_date
-from playlist_tracker.music import artist_info, artwork, collage, listening, years
+from playlist_tracker.music import artist_info, artwork, collage, comebacks, listening, years
 from playlist_tracker.music.listening import key, name_variants
 from playlist_tracker.music.text import month_name, plays_text, summary_text, tracks_text
 
@@ -106,16 +106,74 @@ def discoveries(start: datetime, end: datetime) -> dict:
     }
 
 
-def forgotten() -> dict:
-    """Over all time, the tracks once played a lot but not lately, as that looks back from today."""
-    today = datetime.now().astimezone()
+def forgotten(now: datetime | None = None, db_path=listening.DB_PATH) -> dict:
+    """Over all time, the tracks once played a lot but not lately, as that looks back from today, and beside them
+    the songs and artists come back to."""
+    today = (now or datetime.now()).astimezone()
     rows = []
-    for r in listening.forgotten(FORGOTTEN_DAYS, FORGOTTEN_MIN_PLAYS, FORGOTTEN_COUNT, since=history_floor()):
+    for r in listening.forgotten(FORGOTTEN_DAYS, FORGOTTEN_MIN_PLAYS, FORGOTTEN_COUNT, since=history_floor(),
+                                 db_path=db_path):
         days = (today - listening.from_utc(r["last_played"])).days
         rows.append(track_row(r, t("stats.forgotten.last", date=format_date(r["last_played"]), days=number(days))))
     return {"title": t("stats.forgotten"),
             "summary": t("stats.forgotten.summary", days=FORGOTTEN_DAYS, plays=FORGOTTEN_MIN_PLAYS),
-            "empty": t("stats.forgotten.none", days=FORGOTTEN_DAYS), "tracks": rows}
+            "empty": t("stats.forgotten.none", days=FORGOTTEN_DAYS), "tracks": rows,
+            "comebacks": {
+                "title": t("stats.comeback"), "summary": t("stats.comeback.summary"),
+                "empty": t("stats.comeback.none"), "shown": COMEBACK_SHOWN,
+                "kinds": [{"id": kind, "label": t(f"stats.comeback.{kind}")} for kind in ("songs", "artists")],
+                "songs": comeback_part(False, today, db_path), "artists": comeback_part(True, today, db_path),
+            }}
+
+
+# The comebacks shown before "show all", the faint dots of the plays before the break, and at most this many full
+# dots after it
+COMEBACK_SHOWN = 5
+COMEBACK_BEFORE_DOTS = 5
+COMEBACK_AFTER_DOTS = {False: 9, True: 6}
+
+
+def gap_text(item: dict) -> str:
+    """The break as days under two months, else as years and months"""
+    if item["days"] < 60:
+        return t("stats.comeback.gap.days", days=number(item["days"]))
+    years, months = divmod(item["months"], 12)
+    if years and months:
+        return t("stats.comeback.gap.both", years=number(years), months=number(months))
+    return t("stats.comeback.gap.years", years=number(years)) if years else t("stats.comeback.gap.months",
+                                                                              months=number(months))
+
+
+def back_text(back: datetime, today: datetime) -> str:
+    """When the comeback began: its day this year ("3 Kasım'da döndün"), else its year"""
+    if back.year != today.year:
+        return t("stats.comeback.back.year", year=back.year)
+    return t("stats.comeback.back.day", day=back.day, month=t("stats.comeback.months").split(",")[back.month - 1])
+
+
+def comeback_part(artists: bool, today: datetime, db_path=listening.DB_PATH) -> dict:
+    """The songs or artists come back to, the longest break first, with a sentence on how many this year"""
+    items = comebacks.comebacks(artists, history_floor(), db_path)
+    kind = "artists" if artists else "songs"
+    this_year = sum(1 for item in items if item["back"].year == today.year)
+    story = ""
+    if items:
+        story = t(f"stats.comeback.story.{kind}.{'year' if this_year else 'all'}",
+                  count=number(this_year or len(items)), name=items[0]["name"])
+    rows = []
+    for item in items:
+        when = back_text(item["back"], today)
+        rows.append({
+            "key": item["key"], "title": item["name"], "subtitle": when if artists else f"{item['artist']}  ·  {when}",
+            "column": "artist_key" if artists else "track_key",
+            "image": artist_url(item["name"]) if artists else cover_url(item["artist"], item["album"], item["name"]),
+            "colors": picture_colors(artwork.artist_path(item["name"]) if artists
+                                     else artwork.cover_path(item["artist"], item["album"], item["name"])),
+            "before": number(item["before"]), "before_dots": COMEBACK_BEFORE_DOTS, "gap": gap_text(item),
+            "after": t("stats.comeback.after", count=number(item["after"])),
+            "after_dots": min(item["after"], COMEBACK_AFTER_DOTS[artists]),
+        })
+    return {"story": story, "rows": rows, "more": t("stats.comeback.more", count=number(len(rows)))}
 
 
 # Diversity

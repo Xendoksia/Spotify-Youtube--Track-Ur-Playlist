@@ -13,6 +13,7 @@ import GenreRibbons from "../components/GenreRibbons";
 import { Series, StackedColumn } from "../components/StackedColumns";
 import { CardSkeleton } from "../components/Skeleton";
 import { useTexts } from "../i18n";
+import { curveStyle, Mood } from "../mood";
 import { shareElement } from "./Collages";
 
 interface YearAgoRow {
@@ -20,12 +21,30 @@ interface YearAgoRow {
   status: "top" | "still" | "gone"; status_text: string;
 }
 
+type ComebackKind = "songs" | "artists";
+
+/** A song or artist come back to (api/sections.py comeback_part): the plays before the break, its length and the
+ * plays since */
+interface ComebackRow {
+  key: string; title: string; subtitle: string; column: Column; image: string; colors: Mood | null;
+  before: string; before_dots: number; gap: string; after: string; after_dots: number;
+}
+
+interface ComebackPart { story: string; rows: ComebackRow[]; more: string }
+
 export interface SectionsData {
   discoveries: {
     title: string; summary: string; empty: string; tracks_title: string; artists_title: string;
     tracks: BarRow[]; artists: BarRow[];
   } | null;
-  forgotten: { title: string; summary: string; empty: string; tracks: BarRow[] } | null;
+  forgotten: {
+    title: string; summary: string; empty: string; tracks: BarRow[];
+    comebacks: {
+      title: string; summary: string; empty: string; shown: number;
+      kinds: { id: ComebackKind; label: string }[];
+      songs: ComebackPart; artists: ComebackPart;
+    };
+  } | null;
   diversity: {
     title: string; top_title: string; verdict: string;
     values: { label: string; value: number; text: string }[]; artists: BarRow[];
@@ -72,15 +91,78 @@ export interface GenresData {
   };
 }
 
+/** Over all time: the tracks forgotten lately, and beside them the songs and artists come back to after a break */
+function Forgotten({ data }: { data: NonNullable<SectionsData["forgotten"]> }) {
+  const comebacks = data.comebacks;
+  const [tab, setTab] = useState<"forgot" | "back">(
+    comebacks.songs.rows.length || comebacks.artists.rows.length ? "back" : "forgot");
+  const [kind, setKind] = useState<ComebackKind>("songs");
+  const [all, setAll] = useState(false);
+  const open = useOpenDetail();
+  const back = tab === "back";
+  const part = comebacks[kind];
+  const rows = all ? part.rows : part.rows.slice(0, comebacks.shown);
+  return (
+    <Card icon="history" title={back ? comebacks.title : data.title} className="forgotten-card">
+      <div className="segmented comeback-tabs" role="tablist">
+        <button role="tab" aria-selected={!back} className={back ? "" : "selected"} onClick={() => setTab("forgot")}>
+          {data.title}
+        </button>
+        <button role="tab" aria-selected={back} className={back ? "selected" : ""} onClick={() => setTab("back")}>
+          {comebacks.title}
+        </button>
+      </div>
+      <p className="card-summary">{back ? comebacks.summary : data.summary}</p>
+      {!back ? <BarList rows={data.tracks} empty={data.empty} column="track_key" /> : (
+        <div className="comebacks tm-rise">
+          <div className="comeback-head">
+            <p className="comeback-story">{part.story}</p>
+            <div className="segmented comeback-kinds">
+              {comebacks.kinds.map((item) => (
+                <button key={item.id} className={kind === item.id ? "selected" : ""} aria-pressed={kind === item.id}
+                        onClick={() => { setKind(item.id); setAll(false); }}>
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          {rows.length === 0 ? <p className="empty">{comebacks.empty}</p> : (
+            <ol className="comeback-list">
+              {rows.map((row) => (
+                <li key={row.key} className="comeback-row clickable" style={curveStyle(row.colors)}
+                    onClick={() => open?.(row.column, row.key)}>
+                  <Picture src={row.image} alt={row.title} round={row.column === "artist_key"} className="comeback-picture" />
+                  <span className="comeback-body">
+                    <span className="comeback-top">
+                      <strong className="comeback-title">{row.title}</strong>
+                      <strong className="comeback-after">{row.after}</strong>
+                    </span>
+                    <span className="muted comeback-sub">{row.subtitle}</span>
+                    <span className="comeback-strip" role="img"
+                          aria-label={`${row.before} · ${row.gap} · ${row.after}`}>
+                      <span className="muted comeback-count">{row.before}</span>
+                      {Array.from({ length: row.before_dots }, (_, index) => <span key={index} className="comeback-dot faint" />)}
+                      <span className="comeback-dash" />
+                      <span className="muted comeback-gap">{row.gap}</span>
+                      <span className="comeback-dash" />
+                      {Array.from({ length: row.after_dots }, (_, index) => <span key={index} className="comeback-dot" />)}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+          {!all && part.rows.length > comebacks.shown && (
+            <button className="list-more" onClick={() => setAll(true)}>{part.more}<Icon name="forward" /></button>
+          )}
+        </div>
+      )}
+    </Card>
+  );
+}
+
 export function Discoveries({ data }: { data: SectionsData }) {
-  if (data.forgotten) {
-    const forgotten = data.forgotten;
-    return (
-      <Card icon="history" title={forgotten.title} summary={forgotten.summary}>
-        <BarList rows={forgotten.tracks} empty={forgotten.empty} column="track_key" />
-      </Card>
-    );
-  }
+  if (data.forgotten) return <Forgotten data={data.forgotten} />;
   const discoveries = data.discoveries!;
   return (
     <Card icon="star" title={discoveries.title} summary={discoveries.summary}>
