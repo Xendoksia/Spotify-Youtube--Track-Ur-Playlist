@@ -119,6 +119,26 @@ class MusicBrainzTest(unittest.TestCase):
         self.assertEqual(picked, {"id": "Q2"})
         self.assertIsNone(nothing)
 
+    def test_a_track_list_comes_from_the_edition_played_or_else_the_earliest_release(self):
+        releases = {"releases": [{"id": "late", "title": "Record", "date": "2010"},
+                                 {"id": "deluxe", "title": "Record (Deluxe)", "date": "2005"},
+                                 {"id": "first", "title": "Record", "date": "2003"}]}
+
+        def get(path, **params):
+            if path == "/release":
+                return releases
+            return {"media": [{"tracks": [{"title": f"{path} one", "length": 1000}]},
+                              {"tracks": [{"title": f"{path} two", "length": None}]}]}
+
+        with mock.patch.object(musicbrainz, "wikidata_release_groups", return_value=iter(["group"])), \
+                mock.patch.object(musicbrainz, "get", side_effect=get):
+            deluxe = musicbrainz.tracklist(["Band"], "Record", "Record (Deluxe)", artwork._same)
+        with mock.patch.object(musicbrainz, "wikidata_release_groups", return_value=iter(["group"])), \
+                mock.patch.object(musicbrainz, "get", side_effect=get):
+            plain = musicbrainz.tracklist(["Band"], "Record", "Record", artwork._same)
+        self.assertEqual(deluxe, [{"title": "/release/deluxe one", "ms": 1000}, {"title": "/release/deluxe two", "ms": 0}])
+        self.assertEqual(plain[0]["title"], "/release/first one")
+
 
 if __name__ == "__main__":
     unittest.main()

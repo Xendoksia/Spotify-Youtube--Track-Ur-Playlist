@@ -201,6 +201,44 @@ void main() {
       expect(credit?.source, 'commons/File:Band.jpg');
     });
 
+    test("an album's track list comes from the edition played, else its earliest release", () async {
+      Map<String, Object?> answer(Uri url) => switch (url.path) {
+            _ when url.host == 'www.wikidata.org' => url.queryParameters['action'] == 'query'
+                ? {
+                    'query': {
+                      'search': [
+                        {'title': url.queryParameters['srsearch']!.contains('P175') ? 'Q2' : 'Q1'},
+                      ],
+                    },
+                  }
+                : {
+                    'entities': {
+                      'Q1': {'id': 'Q1', 'labels': {'en': {'value': 'Band'}}, 'claims': {'P434': [{'mainsnak': {'datavalue': {'value': 'mb'}}}]}},
+                      'Q2': {'id': 'Q2', 'labels': {'en': {'value': 'Record'}}, 'claims': {'P436': [{'mainsnak': {'datavalue': {'value': 'group'}}}]}},
+                    },
+                  },
+            '/ws/2/release' => {
+                'releases': [
+                  {'id': 'late', 'title': 'Record', 'date': '2010'},
+                  {'id': 'deluxe', 'title': 'Record (Deluxe)', 'date': '2005'},
+                  {'id': 'first', 'title': 'Record', 'date': '2003'},
+                ],
+              },
+            _ => {
+                'media': [
+                  {
+                    'tracks': [
+                      {'title': '${url.pathSegments.last} one', 'length': 180000},
+                    ],
+                  },
+                ],
+              },
+          };
+      final artwork = Artwork(musicBrainz: catalogs(answer), deezer: false);
+      expect(await artwork.tracklist('Band', 'Record (Deluxe)'), [('deluxe one', 180000)]);
+      expect(await artwork.tracklist('Band', 'Record'), [('first one', 180000)]);
+    });
+
     test('a cover and a photo found on Wikidata need no MusicBrainz request', () async {
       Map<String, Object?> entity(String id, String name, Map<String, Object?> claims) => {
             'id': id,

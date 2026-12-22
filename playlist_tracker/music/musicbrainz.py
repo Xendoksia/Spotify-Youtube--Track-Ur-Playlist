@@ -188,6 +188,7 @@ def recordings(who: str, title: str) -> list[dict]:
             "title": (recording.get("title") or "") + (f" ({note})" if note else ""),
             "artist": {"name": credits[0].get("name") or (credits[0].get("artist") or {}).get("name", "")},
             "contributors": [{"name": credit.get("name", "")} for credit in credits],
+            "length": recording.get("length") or 0,
         })
     return found
 
@@ -298,19 +299,55 @@ def wikidata_photo(entity: dict) -> tuple[str, dict] | None:
     return _commons_photo(files[0]) if files else None
 
 
-def wikidata_cover(artists: list[str], album: str, same: callable) -> str | None:
-    """An album's cover through its Wikidata item: the same title by one of the artist's items, its MusicBrainz release
-    group (P436) and that group's front at the Cover Art Archive. No MusicBrainz request is made."""
+def wikidata_release_groups(artists: list[str], album: str, same: callable):
+    """The MusicBrainz release groups (P436) of the album's Wikidata items: the same title by one of the artist's
+    items. No MusicBrainz request is made."""
     for who in artists:
         performers = {entity["id"] for entity in wikidata_artists(who, same)}
-        if not performers:
-            continue
         for performer in sorted(performers):
             for entity in _items_named(album, same, f"haswbstatement:P175={performer} haswbstatement:P436"):
-                for group_id in _values(entity, "P436"):
-                    found = _front_cover(group_id)
-                    if found:
-                        return found
+                yield from _values(entity, "P436")
+
+
+def wikidata_cover(artists: list[str], album: str, same: callable) -> str | None:
+    """An album's cover through its Wikidata item's release group, from the Cover Art Archive."""
+    for group_id in wikidata_release_groups(artists, album, same):
+        found = _front_cover(group_id)
+        if found:
+            return found
+    return None
+
+
+def _release_groups(artists: list[str], album: str, same: callable):
+    """The album's release groups: Wikidata's first, then MusicBrainz's search when Wikidata has none."""
+    found = False
+    for group_id in wikidata_release_groups(artists, album, same):
+        found = True
+        yield group_id
+    if found:
+        return
+    for who in artists:
+        for group in get("/release-group", query=f"releasegroup:{quoted(album)} AND artist:{quoted(who)}",
+                         limit=5).get("release-groups") or []:
+            if same(group.get("title", ""), album) and same(_credited(group), who):
+                yield group["id"]
+
+
+def tracklist(artists: list[str], album: str, edition: str, same: callable) -> list[dict] | None:
+    """An album's tracks in order with their length ({title, ms}), from one of its official releases at MusicBrainz:
+    the one named as the edition played ("Meteora (Bonus Edition)") when there is one, else the earliest. None when
+    MusicBrainz does not have the album."""
+    for group_id in _release_groups(artists, album, same):
+        releases = get("/release", **{"release-group": group_id, "status": "official", "limit": 50}).get("releases") or []
+        if not releases:
+            continue
+        named = [release for release in releases if (release.get("title") or "").casefold() == edition.casefold()]
+        release = min(named or releases, key=lambda release: release.get("date") or "9999")
+        details = get(f"/release/{release['id']}", inc="recordings")
+        tracks = [{"title": track.get("title") or "", "ms": track.get("length") or 0}
+                  for medium in details.get("media") or [] for track in medium.get("tracks") or []]
+        if tracks:
+            return tracks
     return None
 
 

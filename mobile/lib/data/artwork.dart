@@ -127,6 +127,12 @@ class Artwork {
     return _musicBrainz.coverUrl(nameVariants(artist), album.isEmpty ? '' : plainTitle(album), titles.toSet().toList(), _same);
   }
 
+  /// The album's track list as JSON from MusicBrainz, its release group found through Wikidata first
+  Future<String?> _freeTracklist(String artist, String album) async {
+    final tracks = await _musicBrainz.tracklist(nameVariants(artist), plainTitle(album), album, _same);
+    return tracks == null ? null : jsonEncode(tracks);
+  }
+
   /// A collaboration gets its main artist's photo. Wikidata's artist of the name gives it; only when several share
   /// the name is MusicBrainz asked which one the history's albums and songs belong to (the id kept from the genres'
   /// lookup when that came first), and only when Wikidata has none is the artist looked up there
@@ -165,7 +171,8 @@ class Artwork {
 
   /// The tracks of an album in album order with their length in milliseconds, or null when Deezer does not have it
   Future<List<(String, int)>?> tracklist(String artist, String album) async {
-    final found = await _lookup('tracks:${textKey(artist)}|${textKey(album)}', () => _findTracklist(artist, album));
+    final found = await _lookup('tracks:${textKey(artist)}|${textKey(album)}',
+        () => deezer ? _findTracklist(artist, album) : _freeTracklist(artist, album));
     if (found == null) return null;
     return [
       for (final track in (jsonDecode(found) as List).cast<Map<String, dynamic>>())

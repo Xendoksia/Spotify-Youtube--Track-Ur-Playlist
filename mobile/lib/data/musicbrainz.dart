@@ -339,19 +339,67 @@ class MusicBrainz {
     return files.isEmpty ? null : _commonsPhoto(files.first);
   }
 
-  /// An album's cover through its Wikidata item: the same title by one of the artist's items, its MusicBrainz release
-  /// group (P436) and that group's front at the Cover Art Archive. No MusicBrainz request is made
-  Future<String?> wikidataCover(List<String> artists, String album, bool Function(String, String) same) async {
+  /// The MusicBrainz release groups (P436) of the album's Wikidata items: the same title by one of the artist's items.
+  /// No MusicBrainz request is made
+  Future<List<String>> wikidataReleaseGroups(List<String> artists, String album, bool Function(String, String) same) async {
+    final groups = <String>[];
     for (final who in artists) {
       final performers = [for (final entity in await wikidataArtists(who, same)) entity['id'] as String]..sort();
       for (final performer in performers) {
         for (final entity in await _itemsNamed(album, same, 'haswbstatement:P175=$performer haswbstatement:P436')) {
-          for (final group in values(entity, 'P436')) {
-            final found = await _frontCover(group);
-            if (found != null) return found;
-          }
+          groups.addAll(values(entity, 'P436').where((group) => !groups.contains(group)));
         }
       }
+    }
+    return groups;
+  }
+
+  /// An album's cover through its Wikidata item's release group, from the Cover Art Archive
+  Future<String?> wikidataCover(List<String> artists, String album, bool Function(String, String) same) async {
+    for (final group in await wikidataReleaseGroups(artists, album, same)) {
+      final found = await _frontCover(group);
+      if (found != null) return found;
+    }
+    return null;
+  }
+
+  /// An album's tracks in order with their length ({title, ms}), from one of its official releases at MusicBrainz,
+  /// its release group found through Wikidata first: the release named as the edition played ("Meteora (Bonus
+  /// Edition)") when there is one, else the earliest, as the desktop app's tracklist. Null when MusicBrainz does not
+  /// have the album
+  Future<List<Map<String, Object>>?> tracklist(
+      List<String> artists, String album, String edition, bool Function(String, String) same) async {
+    var groups = await wikidataReleaseGroups(artists, album, same);
+    if (groups.isEmpty) {
+      groups = [
+        for (final who in artists)
+          for (final group in (((await get('/release-group',
+                      {'query': 'releasegroup:${quoted(album)} AND artist:${quoted(who)}', 'limit': '5'}))['release-groups']
+                  as List?) ??
+              const [])
+              .cast<Map>())
+            if (same(group['title'] as String? ?? '', album) && same(_credited(group), who)) group['id'] as String,
+      ];
+    }
+    for (final group in groups) {
+      final releases =
+          (((await get('/release', {'release-group': group, 'status': 'official', 'limit': '50'}))['releases'] as List?) ??
+                  const [])
+              .cast<Map>();
+      if (releases.isEmpty) continue;
+      final named = [
+        for (final release in releases)
+          if ((release['title'] as String? ?? '').toLowerCase() == edition.toLowerCase()) release,
+      ];
+      String date(Map release) => release['date'] as String? ?? '9999';
+      final release = (named.isNotEmpty ? named : releases).reduce((a, b) => date(b).compareTo(date(a)) < 0 ? b : a);
+      final details = await get('/release/${release['id']}', {'inc': 'recordings'});
+      final tracks = <Map<String, Object>>[
+        for (final medium in ((details['media'] as List?) ?? const []).cast<Map>())
+          for (final track in ((medium['tracks'] as List?) ?? const []).cast<Map>())
+            {'title': track['title'] as String? ?? '', 'ms': (track['length'] as num?)?.toInt() ?? 0},
+      ];
+      if (tracks.isNotEmpty) return tracks;
     }
     return null;
   }

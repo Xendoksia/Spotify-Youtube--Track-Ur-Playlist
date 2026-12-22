@@ -1,7 +1,7 @@
 """
-The year each played song first came out, for the "music age" card: its first release at MusicBrainz, else
-(MusicBrainz has none, or did not answer in time) the earliest year of its studio versions' albums at Deezer, which
-gives reissues their own dates. Looked up one song at a time on a background thread. Found years and misses are
+The year each played song first came out, for the "music age" card: its first release at MusicBrainz. With the
+DEEZER setting on, the earliest year of its studio versions' albums at Deezer comes first (MusicBrainz has none, or
+did not answer in time), Deezer giving reissues their own dates. Looked up one song at a time on a background thread. Found years and misses are
 kept in artwork/years.json: Deezer's year comes first, as MusicBrainz often answers slowly, and MusicBrainz is then
 asked about each song in turn (again after a week when it did not answer). A miss is tried again after a week. The
 phone reads them from the account (core/sync.py push_years, the song_years table).
@@ -17,7 +17,7 @@ import time
 import urllib.parse
 from typing import Callable
 
-from playlist_tracker.music import artist_info, artwork, listening
+from playlist_tracker.music import artist_info, artwork, listening, musicbrainz
 
 CACHE_PATH = artwork.ART_DIR / "years.json"
 RETRY_SECONDS = 7 * 24 * 3600
@@ -157,15 +157,20 @@ def _work() -> None:
                 callback()
             continue
         key = song_key(artist, name)
+        deezer = musicbrainz.deezer_on()
         try:
-            year = _deezer_year(listening._credit_parts(artist)[0], artwork._plain_title(name))
-        except Exception:  # offline or Deezer's limit: asked again when the card is next shown
+            main, title = listening._credit_parts(artist)[0], artwork._plain_title(name)
+            year = _deezer_year(main, title) if deezer else _first_release(main, title)
+        except Exception:  # offline, Deezer's limit or MusicBrainz busy: asked again when the card is next shown
             with _lock:
                 _waiting.discard(key)
-            time.sleep(5)
+            # MusicBrainz is left alone for minutes after a failure, so the queue waits longer for it
+            time.sleep(5 if deezer else 60)
             continue
         with _lock:
-            _load()[key] = {"year": year, "at": int(time.time()), "artist": artist, "name": name, "plays": plays}
+            _load()[key] = {"year": year, "at": int(time.time()), "artist": artist, "name": name, "plays": plays,
+                            # MusicBrainz's own year needs no confirming
+                            **({} if deezer else {"confirmed": True})}
             _waiting.discard(key)
             _save()
             callbacks = list(_callbacks)

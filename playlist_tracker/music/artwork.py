@@ -498,20 +498,24 @@ def cached_tracklist(artist: str, album: str) -> list[dict] | None:
 
 
 def fetch_tracklist(artist: str, album: str) -> None:
-    """Look up the tracks of an album on Deezer (title and length, in album order) and cache them."""
+    """Look up the tracks of an album (title and length, in album order) at MusicBrainz, its release group found
+    through Wikidata first (musicbrainz.tracklist), or with the DEEZER setting on at Deezer, and cache them."""
     tracks = None
-    for who, title in ((who, title) for who in name_variants(artist)
-                       for title in dict.fromkeys((album, _plain_title(album)))):
-        results = (_search("/search/album", f'artist:"{who}" album:"{title}"')
-                   or _search("/search/album", f"{who} {title}"))
-        for result in results:
-            if (key((result.get("artist") or {}).get("name", "")) == key(who)
-                    and key(_plain_title(result.get("title", ""))) == key(_plain_title(album))):
-                data = _get(f"{SEARCH_URL}/album/{result['id']}/tracks?limit=200").get("data") or []
-                tracks = [{"title": t["title"], "ms": (t.get("duration") or 0) * 1000} for t in data]
+    if not musicbrainz.deezer_on():
+        tracks = musicbrainz.tracklist(name_variants(artist), _plain_title(album), album, _same)
+    else:
+        for who, title in ((who, title) for who in name_variants(artist)
+                           for title in dict.fromkeys((album, _plain_title(album)))):
+            results = (_search("/search/album", f'artist:"{who}" album:"{title}"')
+                       or _search("/search/album", f"{who} {title}"))
+            for result in results:
+                if (key((result.get("artist") or {}).get("name", "")) == key(who)
+                        and key(_plain_title(result.get("title", ""))) == key(_plain_title(album))):
+                    data = _get(f"{SEARCH_URL}/album/{result['id']}/tracks?limit=200").get("data") or []
+                    tracks = [{"title": t["title"], "ms": (t.get("duration") or 0) * 1000} for t in data]
+                    break
+            if tracks:
                 break
-        if tracks:
-            break
     entry = {"tracks": tracks} if tracks else {"missing": time.time()}
     with _tracklists_lock:
         _load_tracklists()[f"{key(artist)}|{key(album)}"] = entry
@@ -525,7 +529,12 @@ def same_title(a: str, b: str) -> bool:
 
 
 def find_length(artist: str, name: str) -> int | None:
-    """The length of a track in milliseconds from Deezer, or None."""
+    """The length of a track in milliseconds from MusicBrainz (or Deezer with the DEEZER setting on), or None."""
+    if not musicbrainz.deezer_on():
+        for result in musicbrainz.recordings(artist, _plain_title(name)):
+            if key(result["artist"]["name"]) == key(artist) and result["length"] and same_title(result["title"], name):
+                return result["length"]
+        return None
     for title in dict.fromkeys((name, _plain_title(name))):
         results = _search("/search", f'artist:"{artist}" track:"{title}"') or _search("/search", f"{artist} {title}")
         for result in results:
