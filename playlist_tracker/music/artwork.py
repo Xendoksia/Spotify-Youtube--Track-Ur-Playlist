@@ -2,9 +2,11 @@
 Album covers and artist photos for the listening statistics, cached in the artwork folder.
 
 Covers are saved from Windows' media controls while a song plays (see nowplaying.py).
-Missing covers and artist photos are looked up once on Deezer's public search, which needs
-no account; only the artist and track names are sent. Images need the Pillow package;
-without it the statistics show placeholders.
+Missing covers are looked up once at MusicBrainz and the Cover Art Archive, and artist photos
+at Wikimedia Commons through MusicBrainz and Wikidata (musicbrainz.py), each photo with the
+credit its licence asks for; with the DEEZER setting on, on Deezer's public search instead.
+None needs an account, and only the artist, album and track names are sent. Images need the
+Pillow package; without it the statistics show placeholders.
 """
 
 from __future__ import annotations
@@ -23,7 +25,7 @@ from pathlib import Path
 from typing import Callable
 
 from playlist_tracker.core.config import BASE_DIR
-from playlist_tracker.music import apps, listening
+from playlist_tracker.music import apps, listening, musicbrainz
 from playlist_tracker.music.listening import key, name_variants
 
 try:
@@ -111,7 +113,7 @@ def _wait_for_deezer() -> None:
 def _get(url: str, as_json: bool = True):
     if url.startswith(SEARCH_URL):
         _wait_for_deezer()
-    request = urllib.request.Request(url, headers={"User-Agent": "PlaylistTracker/1.0"})
+    request = urllib.request.Request(url, headers={"User-Agent": musicbrainz.USER_AGENT})
     with urllib.request.urlopen(request, timeout=20, context=SSL_CONTEXT) as response:
         return json.load(response) if as_json else response.read()
 
@@ -336,7 +338,14 @@ def catalog_names(artist: str, name: str) -> tuple[str, str]:
     return ", ".join(part.strip() for part in _VIDEO_SEPARATORS.split(artist) if part.strip()) or artist, name
 
 
-def _find_cover(artist: str, name: str) -> str | None:
+def _same(a: str, b: str) -> bool:
+    return key(_plain_title(a)) == key(_plain_title(b))
+
+
+def _find_cover(artist: str, album: str, name: str) -> str | None:
+    if not musicbrainz.deezer_on():
+        return musicbrainz.cover_url(name_variants(artist), _plain_title(album) if album else "",
+                                     list(dict.fromkeys((name, _plain_title(name)))), _same)
     # A collaboration such as "Pera, Işıl Ayman" is under its main artist at Deezer, so that is searched second
     for who in name_variants(artist):
         for title in dict.fromkeys((name, _plain_title(name))):
@@ -347,7 +356,45 @@ def _find_cover(artist: str, name: str) -> str | None:
     return None
 
 
+PHOTO_CREDITS_PATH = ART_DIR / "photo_credits.json"
+_credits_lock = threading.Lock()
+
+
+def _load_credits() -> dict:
+    try:
+        return json.loads(PHOTO_CREDITS_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def photo_credit(artist: str) -> dict | None:
+    """Who took an artist's photo and under which licence ({author, license, source}), for a photo from Wikimedia
+    Commons; None for one from Deezer or the media controls."""
+    with _credits_lock:
+        return _load_credits().get(artist_path(artist).name)
+
+
+def _free_artist_photo(artist: str) -> str | None:
+    # Imported here: artist_info reads this module's folder
+    from playlist_tracker.music import artist_info
+    # A collaboration gets its main artist's photo
+    for who in name_variants(artist):
+        artist_id = artist_info.find_id(who)
+        found = musicbrainz.artist_photo(artist_id) if artist_id else None
+        if found:
+            url, credit = found
+            with _credits_lock:
+                credits = _load_credits()
+                credits[artist_path(artist).name] = credit
+                PHOTO_CREDITS_PATH.parent.mkdir(parents=True, exist_ok=True)
+                PHOTO_CREDITS_PATH.write_text(json.dumps(credits, ensure_ascii=False), encoding="utf-8")
+            return url
+    return None
+
+
 def _find_artist_photo(artist: str) -> str | None:
+    if not musicbrainz.deezer_on():
+        return _free_artist_photo(artist)
     # A collaboration gets its main artist's photo
     for who in name_variants(artist):
         for result in _search("/search/artist", who):
@@ -377,13 +424,13 @@ def _fetch_now(path: Path, find: Callable[[], str | None]) -> Path | None:
                 return path
             path.parent.mkdir(parents=True, exist_ok=True)
             _missing_marker(path).touch()
-        except Exception:  # offline or Deezer unavailable: try again next time
+        except Exception:  # offline or the catalog unavailable: try again next time
             pass
         return None
 
 
 def fetch_cover(artist: str, album: str, name: str) -> Path | None:
-    return _fetch_now(cover_path(artist, album, name), lambda: _find_cover(artist, name))
+    return _fetch_now(cover_path(artist, album, name), lambda: _find_cover(artist, album, name))
 
 
 def fetch_artist(artist: str) -> Path | None:

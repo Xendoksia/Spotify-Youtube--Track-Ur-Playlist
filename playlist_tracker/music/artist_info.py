@@ -16,22 +16,16 @@ import queue
 import re
 import threading
 import time
-import urllib.error
-import urllib.parse
-import urllib.request
 from typing import Callable
 
 from playlist_tracker.core.i18n import current as current_language, t
-from playlist_tracker.music import listening
-from playlist_tracker.music.artwork import ART_DIR, RETRY_SECONDS, SSL_CONTEXT
+from playlist_tracker.music import listening, musicbrainz
+from playlist_tracker.music.artwork import ART_DIR, RETRY_SECONDS
 from playlist_tracker.music.listening import key, name_variants
 
 CACHE_PATH = ART_DIR / "artist_info.json"
 MUSICBRAINZ_URL = "https://musicbrainz.org/ws/2"
 WIKIDATA_URL = "https://www.wikidata.org/w/api.php"
-USER_AGENT = "SpotifyPlaylistTracker/1.0 ( https://github.com/Xendoksia/Spotify-Youtube--Track-Ur-Playlist )"
-# MusicBrainz allows one request per second
-REQUEST_GAP = 1.1
 # Same named artists compared against the listening history, best search matches first
 MAX_CANDIDATES = 4
 GENRES = 3
@@ -46,7 +40,6 @@ _cache: dict | None = None
 _queue: queue.PriorityQueue = queue.PriorityQueue()
 _waiting: dict[str, list[Callable[[], None]]] = {}
 _worker: threading.Thread | None = None
-_last_request = 0.0
 _order = 0
 
 
@@ -70,26 +63,12 @@ def _save() -> None:
 
 
 def _get(url: str, params: dict) -> dict:
-    request = urllib.request.Request(f"{url}?{urllib.parse.urlencode(params)}", headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(request, timeout=20, context=SSL_CONTEXT) as response:
-        return json.load(response)
+    return musicbrainz.fetch(url, params)
 
 
 def _musicbrainz(path: str, **params) -> dict:
-    global _last_request
-    wait = _last_request + REQUEST_GAP - time.monotonic()
-    if wait > 0:
-        time.sleep(wait)
-    for attempt in range(3):
-        try:
-            return _get(MUSICBRAINZ_URL + path, {**params, "fmt": "json"})
-        except urllib.error.HTTPError as error:
-            # 503 means too many requests at the moment
-            if error.code != 503 or attempt == 2:
-                raise
-            time.sleep(REQUEST_GAP * (attempt + 2))
-        finally:
-            _last_request = time.monotonic()
+    # Through the app's one MusicBrainz queue (musicbrainz.py), shared with covers, photos and years
+    return musicbrainz.get(path, **params)
 
 
 def _title_key(title: str) -> str:
@@ -190,6 +169,14 @@ def cached(artist_key: str) -> dict | None:
     with _lock:
         facts = _load()["artists"].get(artist_key)
     return facts if facts and "missing" not in facts else None
+
+
+def find_id(artist: str) -> str | None:
+    """The artist's MusicBrainz id: the one its facts were read with, or matched against the history now."""
+    facts = cached(key(artist))
+    if facts:
+        return facts.get("id")
+    return _find_artist(artist, {_title_key(title) for title in listening.artist_titles(key(artist))} - {""})
 
 
 def waiting(artist_key: str) -> bool:

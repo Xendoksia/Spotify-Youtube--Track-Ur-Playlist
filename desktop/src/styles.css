@@ -2466,6 +2466,21 @@ polygon.web-before {
   font-size: 13px;
 }
 
+/* A Commons photo's credit, small under the artist's facts */
+.hero-credit {
+  max-width: 720px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hero-credit:hover {
+  text-decoration: underline;
+}
+
 .tile-value.text {
   overflow: hidden;
   font-size: 20px;

@@ -32,6 +32,8 @@ export interface HeroData {
   image: string;
   /** A sentence or two about the artist or the album's length, on detail pages */
   about?: string;
+  /** Who took an artist's photo from Wikimedia Commons and its licence, which the licence asks to show */
+  credit?: { text: string; source: string } | null;
   /** The number one's plays and the second's, for the Hi-Fi layout's meter */
   plays?: number;
   second?: number;
@@ -356,6 +358,10 @@ export default function Hero({ data, caption, empty, round, large = false, onCli
           )}
           <span className="hero-detail">{data.detail}</span>
           {data.about && <span className="hero-about">{data.about}</span>}
+          {data.credit && (
+            <a className="hero-credit" href={data.credit.source} target="_blank" rel="noreferrer"
+               onClick={(event) => event.stopPropagation()}>{data.credit.text}</a>
+          )}
           {data.change !== undefined && <Change change={data.change} long />}
         </div>
       </div>

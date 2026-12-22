@@ -43,6 +43,15 @@ _looked_up: set[tuple[str, str]] = set()
 _looked_up_lock = threading.Lock()
 
 
+def photo_credit(artist: str) -> dict | None:
+    """The credit a Wikimedia Commons photo's licence asks for, shown under the artist's page: {text, source}."""
+    credit = artwork.photo_credit(artist)
+    if not credit:
+        return None
+    parts = [part for part in (credit.get("author"), credit.get("license"), "Wikimedia Commons") if part]
+    return {"text": t("detail.photo_credit", credit=", ".join(parts)), "source": credit.get("source") or ""}
+
+
 def tracklist(artist: str, album: str, arrived: Callable[[], None]) -> list[dict] | None:
     """The album's tracks from Deezer, looked up in the background the first time; arrived() when found."""
     tracks = artwork.cached_tracklist(artist, album)
@@ -327,7 +336,7 @@ def detail(column: str, key: str, arrived: Callable[[], None]) -> dict | None:
     if kind == "artist":
         facts = artist_info.request(title, key, arrived)
         hero.update(subtitle=tracks_text(info["tracks"]), artists=[], image=artist_url(title),
-                    about=artist_info.describe(facts) if facts else "")
+                    about=artist_info.describe(facts) if facts else "", credit=photo_credit(title))
     page = {"kind": kind, "column": column, "key": key, "title": title, "hero": hero,
             "timeline": timeline(column, key, info)}
     tiles = [tile("plays", info["plays"], number(info["plays"])),
