@@ -60,6 +60,7 @@ class ListeningScreen extends StatefulWidget {
 class _ListeningScreenState extends State<ListeningScreen> {
   /// Keeps the ad's card, and the ad's view in it, when the period changes and the cards around it are new
   final _adKey = GlobalKey();
+  final _lowerAdKey = GlobalKey();
 
   // Opens on the current week, as the desktop app does
   var _period = Period.week;
@@ -402,8 +403,8 @@ class _ListeningScreenState extends State<ListeningScreen> {
                           ),
                         ),
                       ],
-                      // The free plan's one ad, between the songs and the artists (it brings its own gap)
-                      if (AppScope.of(context).limits.ads) AdCard(key: _adKey, gap: gap),
+                      // The free plan's first ad, between the songs and the artists (it brings its own gap)
+                      if (AppScope.of(context).limits.ads) AdCard(key: _adKey, slot: 'stats', gap: gap),
                       if (artists.length > 1) ...[
                         gap,
                         SectionCard(
@@ -488,6 +489,8 @@ class _ListeningScreenState extends State<ListeningScreen> {
                       ),
                       gap,
                       Discoveries(store: widget.store, period: drawn, range: range, plays: plays),
+                      // And the second, further down after the discoveries
+                      if (AppScope.of(context).limits.ads) AdCard(key: _lowerAdKey, slot: 'stats_lower', gap: gap),
                       gap,
                       DiversityCard(store: widget.store, previous: previousRange, range: range, plays: plays),
                       gap,

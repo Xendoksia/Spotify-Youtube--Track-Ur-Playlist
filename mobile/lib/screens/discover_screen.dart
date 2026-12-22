@@ -12,6 +12,7 @@ import '../l10n/strings.dart';
 import '../state/app_controller.dart';
 import '../state/data_store.dart';
 import '../theme/palette.dart';
+import '../widgets/ad_card.dart';
 import '../widgets/artwork_image.dart';
 import '../widgets/cards.dart';
 import '../widgets/format.dart';
@@ -338,6 +339,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               summary: context.t('discover.new_songs_summary'),
               songs: found.newSongs,
             ),
+            // The free plan's ad, between the two song lists rather than among their songs
+            if (AppScope.of(context).limits.ads) const AdCard(slot: 'discover', gap: SizedBox(height: 12)),
             const SizedBox(height: 12),
             _SongList(
               title: context.t('discover.known_songs'),

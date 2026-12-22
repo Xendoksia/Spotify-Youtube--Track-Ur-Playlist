@@ -10,6 +10,7 @@ import '../l10n/strings.dart';
 import '../state/app_controller.dart';
 import '../state/data_store.dart';
 import '../theme/palette.dart';
+import '../widgets/ad_card.dart';
 import '../widgets/artwork_image.dart';
 import '../widgets/cards.dart';
 import '../widgets/format.dart';
@@ -280,6 +281,8 @@ class FriendsHome extends StatelessWidget {
             style: TextStyle(color: palette.muted, fontSize: 12),
           ),
         ],
+        // The free plan's ad, under the friends
+        if (AppScope.of(context).limits.ads) const AdCard(slot: 'friends', gap: SizedBox(height: 18)),
         if (overview.board.length > 1) ...[
           const SizedBox(height: 18),
           Text(
