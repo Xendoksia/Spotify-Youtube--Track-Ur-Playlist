@@ -15,6 +15,13 @@ val uploadKey = Properties().apply {
 }
 val forPlay = gradle.startParameter.taskNames.any { it.contains("bundle", ignoreCase = true) }
 
+// The AdMob app the free plan's ads come from (config.json ADMOB_APP_ID, beside the Supabase settings). Without one
+// Google's test app is used, which serves only test ads
+val admobAppId = rootProject.file("../config.json").let { file ->
+    val found = if (file.exists()) Regex(""""ADMOB_APP_ID"\s*:\s*"([^"]+)"""").find(file.readText()) else null
+    found?.groupValues?.get(1) ?: "ca-app-pub-3940256099942544~3347511713"
+}
+
 android {
     namespace = "com.songlog.app"
     compileSdk = flutter.compileSdkVersion
@@ -38,6 +45,7 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["admobAppId"] = admobAppId
     }
 
     signingConfigs {

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/ads.dart';
 import '../data/artwork.dart';
 import '../data/billing.dart';
 import '../data/discover.dart';
@@ -44,7 +45,13 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   late final DataStore _store;
   late final AppController _controller;
 
-  void _ignoredChanged() => _store.ignore(_controller.ignored);
+  void _ignoredChanged() {
+    _store.ignore(_controller.ignored);
+    if (_asked) Ads.instance.follow(_controller.limits.ads);
+  }
+
+  /// The questions after logging in are answered, so Google's ad consent form may come after them
+  var _asked = false;
   final _nowPlaying = NowPlaying();
 
   /// The statistics page's color, which the bottom bar takes while that page is shown
@@ -86,8 +93,11 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     Billing.instance.start();
     refresh().whenComplete(_readySoon);
     // Then, once on this phone, which music app songs open in from Discover and the feed
-    _askAccess().whenComplete(() {
-      if (mounted && OpenIn.instance.value == null) askOpenIn(context);
+    _askAccess().whenComplete(() async {
+      if (mounted && OpenIn.instance.value == null) await askOpenIn(context);
+      // The free plan's ads, Google's consent form first where the law asks for one
+      _asked = true;
+      if (mounted) Ads.instance.follow(_controller.limits.ads);
     });
     // A new release's notification opens the Feed
     WrappedNotice.feedTapped.addListener(_openFeed);

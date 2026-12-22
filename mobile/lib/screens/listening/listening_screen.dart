@@ -17,6 +17,7 @@ import '../../l10n/strings.dart';
 import '../../state/app_controller.dart';
 import '../../state/data_store.dart';
 import '../../theme/palette.dart';
+import '../../widgets/ad_card.dart';
 import '../../widgets/artwork_image.dart';
 import '../../widgets/cards.dart';
 import '../../widgets/format.dart';
@@ -57,6 +58,9 @@ class ListeningScreen extends StatefulWidget {
 }
 
 class _ListeningScreenState extends State<ListeningScreen> {
+  /// Keeps the ad's card, and the ad's view in it, when the period changes and the cards around it are new
+  final _adKey = GlobalKey();
+
   // Opens on the current week, as the desktop app does
   var _period = Period.week;
   var _offset = 0;
@@ -398,6 +402,8 @@ class _ListeningScreenState extends State<ListeningScreen> {
                           ),
                         ),
                       ],
+                      // The free plan's one ad, between the songs and the artists (it brings its own gap)
+                      if (AppScope.of(context).limits.ads) AdCard(key: _adKey, gap: gap),
                       if (artists.length > 1) ...[
                         gap,
                         SectionCard(
@@ -519,7 +525,7 @@ class _ListeningScreenState extends State<ListeningScreen> {
                       ),
                     ])
               .indexed)
-        card is SizedBox
+        card is SizedBox || card is AdCard
             ? card
             : _Appear(
                 key: ValueKey('$_period/$_offset/${_picked?.start}/${_picked?.end}/$index'),

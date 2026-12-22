@@ -11,6 +11,7 @@ import '../data/history_import.dart';
 import '../data/membership.dart';
 import '../data/music_apps.dart';
 import '../data/now_playing.dart';
+import '../data/ads.dart';
 import '../data/open_in.dart';
 import '../data/plan.dart';
 import '../data/stats.dart';
@@ -101,6 +102,13 @@ class AccountScreen extends StatelessWidget {
                       ),
                     ),
                   ),
+                ),
+                // Where Google's consent form applies, the way to change the answer given to it
+                ListenableBuilder(
+                  listenable: Ads.instance,
+                  builder: (context, _) => Ads.instance.privacyOptions
+                      ? _Link(title: context.t('ads.privacy'), onTap: Ads.instance.showPrivacyOptions)
+                      : const SizedBox.shrink(),
                 ),
                 _Link(
                   title: context.t('social.settings'),

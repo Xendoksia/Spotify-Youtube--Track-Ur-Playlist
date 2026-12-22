@@ -1,8 +1,8 @@
 {
-  "version": "2026-12-21",
+  "version": "2026-12-22",
   "tr": {
     "title": "Gizlilik Politikası ve KVKK Aydınlatma Metni",
-    "updated": "Son güncelleme: 21 Aralık 2026",
+    "updated": "Son güncelleme: 22 Aralık 2026",
     "sections": [
       {
         "h": "Veri sorumlusu",
@@ -19,7 +19,8 @@
           "Ayarlar: dil, tema, bildirim tercihlerin, Keşfet'te gizlediğin öneriler ve şarkıların çıkış yılları gibi uygulama ayarların. Uygulamanın eski sürümlerinde çalma listesi takibi kullandıysan o kayıtlar da saklanır.",
           "Arkadaşlar özelliği: kullanıcı adın, görünen adın, gizlilik seçimlerin, arkadaşlık isteklerin ve arkadaşların, engellediğin kişiler, arkadaşlarına gösterilen dinleme özetlerin, o an dinlediğin şarkı ve gönderdiğin ya da aldığın tepkiler. Bu veriler yalnızca bu özelliği kullanırsan oluşur.",
           "Satın alma bilgileri: planın (ücretsiz ya da Premium), üyelik tarihlerin, mağazanın verdiği sipariş ve satın alma numaraları. Kart bilgilerin bize hiç ulaşmaz, çünkü ödemeyi Google Play ya da Paddle alır.",
-          "Teknik kayıtlar: sunucu sağlayıcımız güvenlik ve hata ayıklama için IP adresi gibi bağlantı kayıtlarını kısa bir süre tutar."
+          "Teknik kayıtlar: sunucu sağlayıcımız güvenlik ve hata ayıklama için IP adresi gibi bağlantı kayıtlarını kısa bir süre tutar.",
+          "Reklam: ücretsiz planda telefonda bir reklam gösterilirken Google AdMob cihazının reklam kimliğini, IP adresini ve reklamın gösterilip dokunulduğunu işler. Bu bilgiler uygulamadan doğrudan Google'a gider, bizim sunucularımıza gelmez. Premium'da reklam gösterilmez ve AdMob'a hiçbir bilgi gitmez."
         ]
       },
       {
@@ -37,6 +38,7 @@
           "İstatistiklerini, aylık ve yıllık özetlerini ve müzik önerilerini hazırlamak için.",
           "Arkadaşlar özelliğini, gizlilik ayarlarında seçtiğin ölçüde çalıştırmak için.",
           "Premium üyeliğini doğrulamak, satın alma kayıtlarını tutmak ve sana bildirim göndermek için.",
+          "Ücretsiz planı reklamla karşılamak için telefonda reklam göstermek amacıyla.",
           "Hizmetin güvenliğini sağlamak ve kötüye kullanımı önlemek için."
         ]
       },
@@ -45,6 +47,7 @@
         "p": [
           "Verilerin, uygulamayı kullandıkça telefon ve bilgisayar uygulamaları aracılığıyla elektronik ortamda ve otomatik yollarla toplanır.",
           "Hesap, dinleme, ayar ve arkadaşlar verilerini, aramızdaki kullanım sözleşmesinin kurulması ve ifası için gerekli oldukları için işliyoruz (KVKK m. 5/2-c). Satın alma kayıtlarını hukuki yükümlülüklerimizi yerine getirmek için (m. 5/2-ç), güvenlik kayıtlarını ise meşru menfaatimiz için (m. 5/2-f) tutuyoruz.",
+          "Ücretsiz plandaki reklamı da meşru menfaatimize dayanarak gösteriyoruz (m. 5/2-f). Bunun için yalnızca kişiselleştirilmemiş reklam istenir, yani reklam ilgi alanlarına göre seçilmez. Avrupa Ekonomik Alanı, Birleşik Krallık ya da İsviçre'deysen Google'ın onay penceresi ayrıca iznini sorar ve seçimini Hesap sayfasındaki reklam gizlilik seçeneklerinden değiştirebilirsin.",
           "Verilerin yurt dışındaki sunucularda saklandığı için bu aktarıma ayrıca açık rızanı alıyoruz (m. 9). Ayrıntısı Yurt Dışına Veri Aktarımı Açık Rıza Metni'nde yazıyor."
         ]
       },
@@ -52,7 +55,7 @@
         "h": "Verilerin kimlere aktarılır",
         "p": [
           "Supabase Inc.: veritabanı ve giriş hizmetimizi sağlar. Sunucular Amazon Web Services'in İrlanda'daki (Avrupa Birliği) veri merkezinde bulunur.",
-          "Google: Google ile giriş yaparken ve telefonda Google Play üzerinden satın alırken.",
+          "Google: Google ile giriş yaparken, telefonda Google Play üzerinden satın alırken ve ücretsiz planda telefonda reklam gösterilirken (Google AdMob).",
           "Paddle: bilgisayarda yapılan Premium satın almalarında ödeme ve fatura işlemleri için.",
           "Arkadaşların: yalnızca kabul ettiğin arkadaşlar, gizlilik ayarlarında açık bıraktığın bilgileri görür. Tüm dinleme geçmişin hiçbir zaman paylaşılmaz, arkadaşların yalnızca bir özet görür.",
           "Müzik bilgi servisleri: kapak, fotoğraf, tür ve çıkış yılı bulmak için şarkı ve sanatçı adları Deezer, MusicBrainz ve ListenBrainz'e sorulur. Bu isteklere hesabınla ilgili hiçbir bilgi eklenmez.",
@@ -97,7 +100,7 @@
   },
   "en": {
     "title": "Privacy Policy",
-    "updated": "Last updated: 21 December 2026",
+    "updated": "Last updated: 22 December 2026",
     "sections": [
       {
         "h": "Who is responsible",
@@ -114,7 +117,8 @@
           "Settings: your language, theme, notification choices, the suggestions you hid in Discover and similar app settings, along with the release years of your songs. If you used playlist tracking in earlier versions, those records are kept too.",
           "Friends: your username, display name, privacy choices, friend requests and friends, the people you blocked, the listening summaries shown to your friends, the song you are playing now and the reactions you send or receive. These exist only if you use this feature.",
           "Purchases: your plan (free or Premium), membership dates and the order and purchase numbers the store gives. Your card details never reach us, because Google Play or Paddle takes the payment.",
-          "Technical logs: our hosting provider keeps connection logs such as IP addresses for a short time for security and troubleshooting."
+          "Technical logs: our hosting provider keeps connection logs such as IP addresses for a short time for security and troubleshooting.",
+          "Ads: while an ad shows on the phone on the free plan, Google AdMob processes your device's advertising ID, IP address and whether the ad was shown and tapped. This goes from the app straight to Google and never reaches our servers. Premium shows no ads and sends nothing to AdMob."
         ]
       },
       {
@@ -132,6 +136,7 @@
           "To build your statistics, monthly and yearly summaries and music suggestions.",
           "To run the Friends feature, as far as your privacy settings allow.",
           "To check your Premium membership, keep purchase records and send you notifications.",
+          "To show ads on the phone, which pay for the free plan.",
           "To keep the service secure and prevent abuse."
         ]
       },
@@ -140,6 +145,7 @@
         "p": [
           "Your data is collected electronically and automatically by the phone and desktop apps as you use them.",
           "We process account, play, settings and Friends data because it is needed to provide the service you signed up for. We keep purchase records to meet legal obligations and security logs for our legitimate interest in a safe service.",
+          "We show the free plan's ad for our legitimate interest too, and only ads that are not personalized are asked for, so no ad is picked by your interests. If you are in the European Economic Area, the United Kingdom or Switzerland, Google's consent form also asks for your permission, and you can change your choice in the ad privacy options on the Account page.",
           "Because your data is stored on servers outside Turkey, we also ask for your explicit consent to this transfer. The details are in the Consent to Transfer Data Abroad."
         ]
       },
@@ -147,7 +153,7 @@
         "h": "Who receives it",
         "p": [
           "Supabase Inc.: provides our database and login service. The servers are in Amazon Web Services' data center in Ireland (European Union).",
-          "Google: when you log in with Google and when you buy through Google Play on the phone.",
+          "Google: when you log in with Google, when you buy through Google Play on the phone and when an ad shows on the phone on the free plan (Google AdMob).",
           "Paddle: for payment and invoicing of Premium purchases made on the computer.",
           "Your friends: only friends you accept see the details you left on in your privacy settings. Your full listening history is never shared, friends only see a summary.",
           "Music information services: song and artist names are looked up on Deezer, MusicBrainz and ListenBrainz to find covers, photos, genres and release years. Nothing about your account is sent with these requests.",

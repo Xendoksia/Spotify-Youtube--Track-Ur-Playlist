@@ -11,6 +11,10 @@
         android:label="Songlog"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- The AdMob app of the free plan's ads (data/ads.dart), from config.json or Google's test app -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="${admobAppId}"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"

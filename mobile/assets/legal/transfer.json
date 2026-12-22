@@ -1,8 +1,8 @@
 {
-  "version": "2026-12-09",
+  "version": "2026-12-22",
   "tr": {
     "title": "Yurt Dışına Veri Aktarımı Açık Rıza Metni",
-    "updated": "Son güncelleme: 9 Aralık 2026",
+    "updated": "Son güncelleme: 22 Aralık 2026",
     "sections": [
       {
         "h": "Neden rızanı istiyoruz",
@@ -20,14 +20,14 @@
         "h": "Kimlere ve nereye aktarılır",
         "p": [
           "Supabase Inc. (Amerika Birleşik Devletleri merkezli): veritabanı ve giriş hizmeti. Verilerin Amazon Web Services'in İrlanda'daki (Avrupa Birliği) veri merkezinde saklanır.",
-          "Google LLC (Amerika Birleşik Devletleri): Google ile giriş ve telefonda Google Play ödemeleri.",
+          "Google LLC (Amerika Birleşik Devletleri): Google ile giriş, telefonda Google Play ödemeleri ve ücretsiz planda telefondaki reklam (Google AdMob). Reklam için cihazın reklam kimliği ve IP adresi doğrudan Google'a gider.",
           "Paddle.com Market Ltd (Birleşik Krallık): bilgisayarda yapılan Premium satın almaları."
         ]
       },
       {
         "h": "Hangi amaçla aktarılır",
         "p": [
-          "Hesabının açılması, dinlemelerinin cihazların arasında eşitlenmesi, istatistiklerin ve arkadaşlar özelliğinin çalışması ve satın almalarının doğrulanması için."
+          "Hesabının açılması, dinlemelerinin cihazların arasında eşitlenmesi, istatistiklerin ve arkadaşlar özelliğinin çalışması, satın almalarının doğrulanması ve ücretsiz planda telefonda reklam gösterilmesi için."
         ]
       },
       {
@@ -46,7 +46,7 @@
   },
   "en": {
     "title": "Consent to Transfer Data Abroad",
-    "updated": "Last updated: 9 December 2026",
+    "updated": "Last updated: 22 December 2026",
     "sections": [
       {
         "h": "Why we ask",
@@ -64,14 +64,14 @@
         "h": "To whom and where",
         "p": [
           "Supabase Inc. (based in the United States): database and login service. Your data is stored in Amazon Web Services' data center in Ireland (European Union).",
-          "Google LLC (United States): logging in with Google and Google Play payments on the phone.",
+          "Google LLC (United States): logging in with Google, Google Play payments on the phone and the free plan's ad on the phone (Google AdMob). For the ad, the device's advertising ID and IP address go straight to Google.",
           "Paddle.com Market Ltd (United Kingdom): Premium purchases made on the computer."
         ]
       },
       {
         "h": "Why it is transferred",
         "p": [
-          "To create your account, keep your plays in sync across devices, run your statistics and the Friends feature and check your purchases."
+          "To create your account, keep your plays in sync across devices, run your statistics and the Friends feature, check your purchases and show the free plan's ad on the phone."
         ]
       },
       {

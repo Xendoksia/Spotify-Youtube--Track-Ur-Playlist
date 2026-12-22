@@ -104,7 +104,12 @@ Tick the two boxes on the login screen and log in with any Google account. An ac
 login. Recording plays needs a music app (Spotify, YouTube Music...) and notification access on the phone.
 ```
 
-**Reklamlar**: Hayır (uygulamada reklam yok).
+**Reklamlar**: Evet (ücretsiz planda İstatistik'te tek bir yerel reklam kartı, Google AdMob, Premium'da yok).
+AdMob'da uygulama ve yerel (native) reklam birimi açılınca kimlikler `mobile/config.json`'a yazılır:
+`ADMOB_APP_ID` (ca-app-pub-...~...) ve `ADMOB_NATIVE_ID` (ca-app-pub-.../...). Yazılmazsa Google'ın test
+kimlikleri kullanılır ve yalnız test reklamı çıkar. AdMob'da Gizlilik ve mesajlaşma → GDPR mesajını oluştur,
+yoksa Avrupa'daki kullanıcılara onay penceresi çıkmaz ve reklam istenmez. Uygulamayı Play'deki kaydına bağla,
+`app-ads.txt` dosyasını tanıtım sitesinin köküne koy.
 
 **İçerik derecelendirmesi (IARC)**: Kategori "Diğer" ya da müzik uygulaması. Kullanıcılar etkileşir: Evet
 (kullanıcı adı, arkadaşlık, hazır tepkiler, mesajlaşma yok). Konum paylaşımı: Hayır. Dijital satın alma: Evet.
@@ -123,6 +128,13 @@ login. Recording plays needs a music app (Spotify, YouTube Music...) and notific
 | Uygulama etkinliği: diğer işlemler (dinleme geçmişi) | Evet | Hayır | Uygulama işlevi, kişiselleştirme | Zorunlu |
 | Uygulama etkinliği: diğer kullanıcı içeriği (arkadaş profili, tepkiler) | Evet | Hayır | Uygulama işlevi | İsteğe bağlı |
 | Cihaz kimlikleri (uygulamanın cihaza verdiği kimlik) | Evet | Hayır | Uygulama işlevi | Zorunlu |
+| Cihaz kimlikleri (reklam kimliği, AdMob) | Evet | Evet (Google) | Reklam | Zorunlu (ücretsiz planda) |
+| Uygulama etkinliği: uygulama etkileşimleri (reklam gösterimi ve dokunma, AdMob) | Evet | Evet (Google) | Reklam, sahtekarlık önleme | Zorunlu (ücretsiz planda) |
+| Konum: yaklaşık konum (IP adresinden, AdMob) | Evet | Evet (Google) | Reklam | Zorunlu (ücretsiz planda) |
+
+AdMob satırları Google'ın kendi "Data disclosure" sayfasına göre. Reklam kimliği izni
+(`com.google.android.gms.permission.AD_ID`) paketle gelir, Console'daki "Reklam kimliği" sorusuna Evet ve amaç
+"Reklam" işaretlenir.
 
 - Veriler aktarım sırasında şifreleniyor mu: **Evet** (HTTPS).
 - Kullanıcı verilerinin silinmesini isteyebilir mi: **Evet**, uygulamadan ve `delete.html` adresinden.
