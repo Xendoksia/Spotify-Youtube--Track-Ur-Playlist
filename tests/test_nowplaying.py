@@ -58,6 +58,38 @@ class TrackerTest(unittest.TestCase):
         self.assertEqual(self.records[0]["name"], "Snuff")
         self.assertGreaterEqual(self.records[0]["ms"], 30_000)
 
+    position = 0
+
+    def video(self, seconds: float, known):
+        """A YouTube Music play for a while, the catalog check answering `known` each time it is asked."""
+        answers = []
+
+        def in_catalog(artist, name):
+            answers.append(known)
+            return known
+
+        with mock.patch.object(nowplaying.artwork, "in_catalog", side_effect=in_catalog),                 mock.patch.object(nowplaying.artwork, "catalog_names", side_effect=lambda artist, name: (artist, name)):
+            for _ in range(int(seconds // 3)):
+                self.now += 3
+                self.position += 3000
+                self.tracker._tick(Snapshot("Some Channel", "Some Video", "", True, self.position, SONG, app="ytmusic"))
+        return answers
+
+    def test_a_video_the_catalog_cannot_judge_waits_and_is_asked_again_later(self):
+        self.tracker._tick(Snapshot("Some Channel", "Some Video", "", True, 0, SONG, app="ytmusic"))
+        asked = self.video(90, None)
+        # Not recorded while unknown (MusicBrainz busy or offline), asked again every half minute
+        self.assertEqual(self.records, [])
+        self.assertEqual(len(asked), 3)
+        self.video(30, True)
+        self.assertEqual(len(self.records), 1)
+
+    def test_a_video_the_catalog_says_is_no_song_is_never_recorded(self):
+        self.tracker._tick(Snapshot("Some Channel", "Some Video", "", True, 0, SONG, app="ytmusic"))
+        self.video(120, False)
+        self.assertEqual(self.records, [])
+        self.assertTrue(self.tracker._play["not_song"])
+
     def test_a_song_skipped_early_is_not_recorded(self):
         self.tracker._tick(song(position=0))
         self.run_for(15, song(), 0)

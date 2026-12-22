@@ -25,6 +25,8 @@ IDLE_AFTER_SECONDS = 30
 IDLE_POLL_SECONDS = 10
 # Recorded listening time of a running play is written at most this often
 SAVE_EVERY_MS = 30_000
+# A video app's play the catalog could not judge yet is asked about again after this long
+CATALOG_RETRY_SECONDS = 30
 # A tick longer than this means the computer slept, so the gap is not counted as listening
 MAX_TICK_MS = POLL_SECONDS * 3 * 1000
 # A song seen again this soon after its play ended, past its start, is the same play going on (Spotify was
@@ -321,12 +323,21 @@ class LocalTracker:
         self.state = "playing" if snapshot.playing else "paused"
 
         if play["ms"] >= listening.MIN_PLAY_MS and play["id"] is None:
-            # What a video app plays counts only when Deezer knows it as a song; offline it is recorded
-            if play.get("app") not in (None, "spotify") and artwork.in_catalog(play["artist"], play["name"]) is False:
-                play["id"] = 0  # 0: not stored, and not asked again for this play
-                play["not_song"] = True  # the mini player says it is not counted
-                self.version += 1
-                return
+            # What a video app or a browser plays counts only when the catalog knows it as a song. When it cannot say
+            # (offline, or MusicBrainz busy) the play waits and is asked again a while later, as the phone keeps such
+            # a play back (data/now_playing.dart): recorded unasked, every video and film site counted (2026-12-22)
+            if play.get("app") not in (None, "spotify"):
+                if now - play.get("asked_at", 0.0) < CATALOG_RETRY_SECONDS:
+                    return
+                play["asked_at"] = now
+                known = artwork.in_catalog(play["artist"], play["name"])
+                if known is None:
+                    return
+                if known is False:
+                    play["id"] = 0  # 0: not stored, and not asked again for this play
+                    play["not_song"] = True  # the mini player says it is not counted
+                    self.version += 1
+                    return
             if play.get("app") not in (None, "spotify"):
                 play["artist"], play["name"] = artwork.catalog_names(play["artist"], play["name"])
             play["id"] = listening.record_local(play) or 0  # 0: already recorded
