@@ -5,9 +5,11 @@ library;
 
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 
 import 'models.dart' show nameVariants, textKey;
+import 'musicbrainz.dart';
 
 final _known = <String, bool>{};
 
@@ -256,9 +258,22 @@ Future<List<Map<String, dynamic>>> _search(String query) async {
   return [for (final row in answer['data'] as List? ?? []) row as Map<String, dynamic>];
 }
 
-/// The searches for a song: the exact one first and then a plain one, which finds what the exact one misses now and
-/// then, as for the covers
-List<String> _queries(String who, String title) => ['artist:"$who" track:"$title"', '$who $title'];
+/// Whether the check asks Deezer rather than MusicBrainz (musicbrainz.dart), as the build says; tests read the rules
+/// through Deezer's answers
+@visibleForTesting
+var catalogDeezer = deezerOn;
+
+/// The catalog's answers for a song, asked one at a time (the desktop app's _results): MusicBrainz's recordings, or
+/// with Deezer on its exact search first and then a plain one, which finds what the exact one misses now and then
+Stream<List<Map<String, dynamic>>> _results(String who, String title) async* {
+  if (!catalogDeezer) {
+    yield await MusicBrainz.instance.recordings(who, title);
+    return;
+  }
+  for (final query in ['artist:"$who" track:"$title"', '$who $title']) {
+    yield await _search(query);
+  }
+}
 
 /// Whether Deezer has the song itself under the artist, not only a take on it: "Bring Me To Life (EPIC VERSION)" on
 /// Boris Harizanov's name is his take on Evanescence's song, as he has no plain Bring Me To Life. The answers already
@@ -269,8 +284,8 @@ Future<bool> _original(String who, List<String> titles, List<Map<String, dynamic
       _isSong(result, who, titles) && own.containsAll(versions((result['title'] as String?) ?? ''));
   if (seen.any(plain)) return true;
   for (final title in titles) {
-    for (final query in _queries(who, title)) {
-      if ((await _search(query)).any(plain)) return true;
+    await for (final results in _results(who, title)) {
+      if (results.any(plain)) return true;
     }
   }
   return false;
@@ -301,16 +316,21 @@ Future<bool> _sungByAnother(String who, String name) async {
 Future<Map<String, dynamic>?> _match(String who, List<String> titles, Set<String> takes, List<String> others) async {
   final seen = <Map<String, dynamic>>[];
   for (final title in titles) {
-    for (final query in _queries(who, title)) {
-      final results = await _search(query);
+    await for (final results in _results(who, title)) {
       seen.addAll(results);
       for (final result in results) {
         if (!_isSong(result, who, titles) || !versions((result['title'] as String?) ?? '').containsAll(takes)) {
           continue;
         }
         if (others.isNotEmpty) {
-          if (result['id'] == null) continue;
-          final track = await _deezer('/track/${result['id']}');
+          // MusicBrainz's answers carry their credited artists, Deezer's are asked for them
+          final Map<String, dynamic>? track;
+          if (result.containsKey('contributors')) {
+            track = result;
+          } else {
+            if (result['id'] == null) continue;
+            track = await _deezer('/track/${result['id']}');
+          }
           if (track == null) throw _NoAnswer();
           if (!creditsAll(track, others)) continue;
         }

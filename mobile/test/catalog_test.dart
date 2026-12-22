@@ -25,6 +25,9 @@ Future<bool?> askWith(List<(String, String)> rows, String artist, String name) =
 );
 
 void main() {
+  // The rules, read through Deezer's answers, as the MusicBrainz ones are shaped alike (the free group below)
+  setUp(() => catalogDeezer = true);
+
   test('titles lose their version notes, as the desktop app\'s', () {
     expect(plainTitle('Numb - Remastered 2026'), 'Numb');
     expect(plainTitle('Monster (Deluxe) [Live]'), 'Monster');
@@ -136,5 +139,52 @@ void main() {
     expect(await askWith([('Linkin Park', 'Numb (Live)'), ('Linkin Park', 'Numb')], 'Linkin Park', 'Numb (Live in Texas)'),
         isTrue);
     expect(await askWith([('Starset', 'Monster (Live)')], 'Starset', 'Monster (Live at Ahoy)'), isFalse);
+  });
+
+  group('MusicBrainz', () {
+    setUp(() => catalogDeezer = false);
+
+    Map<String, Object?> recording(String title, List<String> artists, [String note = '']) => {
+          'id': title,
+          'title': title,
+          'disambiguation': note,
+          'artist-credit': [
+            for (final (index, artist) in artists.indexed) {'name': artist, 'joinphrase': index < artists.length - 1 ? ' & ' : ''},
+          ],
+        };
+
+    /// Asks inCatalog with MusicBrainz answering the recordings whose first artist the search names
+    Future<bool?> ask(List<Map<String, Object?>> recordings, String artist, String name) => http.runWithClient(
+          () => inCatalog(artist, name),
+          () => MockClient((request) async {
+            final query = (request.url.queryParameters['query'] ?? '').toLowerCase();
+            final found = [
+              for (final recording in recordings)
+                if (query.contains(((recording['artist-credit'] as List).first['name'] as String).toLowerCase())) recording,
+            ];
+            return http.Response(jsonEncode({'recordings': found}), 200,
+                headers: {'content-type': 'application/json; charset=utf-8'});
+          }),
+        );
+
+    test("the artist's recording counts, another artist's does not", () async {
+      expect(await ask([recording('Monster', ['Starset'])], 'Starset', 'Monster (Official Video)'), isTrue);
+      expect(await ask([recording('Monster', ['Skillet'])], 'Starset', 'Halo'), isFalse);
+    });
+
+    test('a live take counts only when MusicBrainz has it and the song itself', () async {
+      final songs = [recording('Numb', ['Linkin Park']), recording('Numb', ['Linkin Park'], 'live, 2003-06-01')];
+      expect(await ask(songs, 'Linkin Park', 'Numb (Live)'), isTrue);
+      expect(await ask([recording('Crawling', ['Linkin Park'])], 'Linkin Park', 'Crawling (Live)'), isFalse);
+    });
+
+    test('two artists in a title count only when both are credited', () async {
+      expect(await ask([recording('Numb', ['Linkin Park'])], 'Mashup Channel', 'Linkin Park & Eminem - NUMB'), isFalse);
+      expect(
+        await ask([recording('Monster', ['Starset', 'Breaking Benjamin'])], 'Some Channel',
+            'Starset & Breaking Benjamin - Monster (Lyrics)'),
+        isTrue,
+      );
+    });
   });
 }

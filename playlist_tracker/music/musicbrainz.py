@@ -171,6 +171,27 @@ def cover_url(artists: list[str], album: str, titles: list[str], same: callable)
     return None
 
 
+def recordings(who: str, title: str) -> list[dict]:
+    """MusicBrainz's recordings of a song under an artist, shaped as Deezer's search answers so the catalog check's
+    rules read them alike: {id, title, artist: {name}, contributors: [{name}]}. A recording's disambiguation ("live,
+    2003-06-01", "acoustic") joins its title in brackets, where the rules look for a take's words, and every credited
+    artist is a contributor, so a song two artists share needs no second request."""
+    answer = get("/recording", query=f"recording:{quoted(title)} AND artist:{quoted(who)}", limit=25)
+    found = []
+    for recording in answer.get("recordings") or []:
+        credits = recording.get("artist-credit") or []
+        if not credits:
+            continue
+        note = recording.get("disambiguation")
+        found.append({
+            "id": recording.get("id"),
+            "title": (recording.get("title") or "") + (f" ({note})" if note else ""),
+            "artist": {"name": credits[0].get("name") or (credits[0].get("artist") or {}).get("name", "")},
+            "contributors": [{"name": credit.get("name", "")} for credit in credits],
+        })
+    return found
+
+
 def _wikidata_id(artist_id: str) -> str | None:
     details = get(f"/artist/{artist_id}", inc="url-rels")
     return next((relation["url"]["resource"].rstrip("/").rsplit("/", 1)[-1]

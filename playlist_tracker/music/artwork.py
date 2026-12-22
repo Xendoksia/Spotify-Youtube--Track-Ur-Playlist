@@ -215,11 +215,15 @@ def _credits(result: dict, others: list[str]) -> bool:
     """Whether Deezer credits a song with the other artists a video's title names with its artist, among its
     contributors or in its title: "Linkin Park & Eminem - NUMB" is a mashup, as Deezer's Numb is Linkin Park's
     alone."""
-    if not result.get("id"):
-        return False
-    answer = _get(f"{SEARCH_URL}/track/{result['id']}")
-    if "error" in answer:
-        raise LookupError(answer["error"])
+    # MusicBrainz's answers carry their credited artists, Deezer's are asked for them
+    if "contributors" in result:
+        answer = result
+    else:
+        if not result.get("id"):
+            return False
+        answer = _get(f"{SEARCH_URL}/track/{result['id']}")
+        if "error" in answer:
+            raise LookupError(answer["error"])
     names = {key(person.get("name", "")) for person in answer.get("contributors") or []}
     title = key(result.get("title") or "")
     return all(key(other) in names or key(other) in title for other in others)
@@ -234,8 +238,12 @@ def _is(result: dict, who: str, titles: list[str]) -> bool:
 
 
 def _results(who: str, title: str):
-    """Deezer's answers for a song, the exact search first and then a plain one, which finds what the exact one
-    misses now and then, as for the covers: asked one at a time, so the plain one only when needed."""
+    """The catalog's answers for a song: MusicBrainz's recordings (musicbrainz.recordings), or with the DEEZER setting
+    on, Deezer's exact search first and then a plain one, which finds what the exact one misses now and then, as for
+    the covers: asked one at a time, so the plain one only when needed."""
+    if not musicbrainz.deezer_on():
+        yield musicbrainz.recordings(who, title)
+        return
     for query in (f'artist:"{who}" track:"{title}"', f"{who} {title}"):
         yield _search("/search", query)
 
@@ -319,7 +327,7 @@ def in_catalog(artist: str, name: str) -> bool | None:
             elif who != artist:
                 _under_main.add(song)
             break
-    except Exception:  # offline or Deezer's limit: not known
+    except Exception:  # offline, Deezer's limit or MusicBrainz left alone for a while: not known
         return None
     _catalog[song] = found
     return found

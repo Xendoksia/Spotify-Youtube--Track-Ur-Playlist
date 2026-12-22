@@ -176,6 +176,26 @@ class MusicBrainz {
     return null;
   }
 
+  /// MusicBrainz's recordings of a song under an artist, shaped as Deezer's search answers so the catalog check's rules
+  /// read them alike (the desktop app's recordings): a recording's disambiguation ("live, 2003-06-01") joins its title
+  /// in brackets, and every credited artist is a contributor, so a song two artists share needs no second request
+  Future<List<Map<String, dynamic>>> recordings(String who, String title) async {
+    final answer = await get('/recording', {'query': 'recording:${quoted(title)} AND artist:${quoted(who)}', 'limit': '25'});
+    return [
+      for (final recording in ((answer['recordings'] as List?) ?? const []).cast<Map>())
+        if (((recording['artist-credit'] as List?) ?? const []).cast<Map>() case final credits when credits.isNotEmpty)
+          {
+            'id': recording['id'],
+            'title': '${recording['title'] ?? ''}'
+                '${(recording['disambiguation'] as String?)?.isNotEmpty ?? false ? ' (${recording['disambiguation']})' : ''}',
+            'artist': {'name': credits.first['name'] ?? (credits.first['artist'] as Map?)?['name'] ?? ''},
+            'contributors': [
+              for (final credit in credits) {'name': credit['name'] ?? ''},
+            ],
+          },
+    ];
+  }
+
   /// The MusicBrainz id of an artist whose releases match the album or track names heard, as the desktop app's
   /// artist_info.find_artist, so a different artist of the same name is not taken
   Future<String?> artistId(String artist, Set<String> heard, String Function(String) titleKey) async {

@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from playlist_tracker.music import artwork
+from playlist_tracker.music import artwork, musicbrainz
 
 # Video titles and what the rules make of them, shared with the phone's Dart and Kotlin tests
 TITLES = json.loads((Path(__file__).parent / "video_titles.json").read_text(encoding="utf-8"))
@@ -18,6 +18,10 @@ class CatalogTest(unittest.TestCase):
         artwork._catalog.clear()
         artwork._under_main.clear()
         artwork._renamed.clear()
+        # The rules, read through Deezer's answers (the free catalog's are shaped alike, MusicBrainzCatalogTest)
+        deezer = mock.patch.object(musicbrainz, "deezer_on", return_value=True)
+        deezer.start()
+        self.addCleanup(deezer.stop)
 
     def test_a_song_counts_when_deezer_has_its_artist_and_title(self):
         with mock.patch.object(artwork, "_search", return_value=answers(("Starset", "Monster (Remastered)"))):
@@ -166,6 +170,56 @@ class CatalogTest(unittest.TestCase):
             self.assertIs(artwork.in_catalog("A", "B"), True)
         with mock.patch.object(artwork, "_search", side_effect=AssertionError("asked again")):
             self.assertIs(artwork.in_catalog("A", "B"), True)
+
+
+
+def recording(title, *artists, note=""):
+    return {"id": title, "title": title, "disambiguation": note,
+            "artist-credit": [{"name": artist, "joinphrase": " & " if index < len(artists) - 1 else ""}
+                              for index, artist in enumerate(artists)]}
+
+
+class MusicBrainzCatalogTest(unittest.TestCase):
+    """The same rules with MusicBrainz's recordings, which the free catalog check reads when Deezer is off."""
+
+    def setUp(self):
+        artwork._catalog.clear()
+        artwork._under_main.clear()
+        artwork._renamed.clear()
+        deezer = mock.patch.object(musicbrainz, "deezer_on", return_value=False)
+        deezer.start()
+        self.addCleanup(deezer.stop)
+
+    def ask(self, recordings, artist, name):
+        with mock.patch.object(musicbrainz, "get", side_effect=lambda path, **params: {
+                "recordings": [r for r in recordings if r["artist-credit"][0]["name"].lower()
+                               in params["query"].lower()]}):
+            return artwork.in_catalog(artist, name)
+
+    def test_the_artists_recording_counts_and_another_artists_does_not(self):
+        self.assertIs(self.ask([recording("Monster", "Starset")], "Starset", "Monster (Official Video)"), True)
+        artwork._catalog.clear()
+        self.assertIs(self.ask([recording("Monster", "Skillet")], "Starset", "Monster"), False)
+
+    def test_a_live_take_counts_only_when_musicbrainz_has_it_and_the_song_itself(self):
+        songs = [recording("Numb", "Linkin Park"), recording("Numb", "Linkin Park", note="live, 2003-06-01")]
+        self.assertIs(self.ask(songs, "Linkin Park", "Numb (Live)"), True)
+        artwork._catalog.clear()
+        self.assertIs(self.ask([recording("Numb", "Linkin Park")], "Linkin Park", "Numb (Live)"), False)
+
+    def test_two_artists_in_a_title_count_only_when_both_are_credited(self):
+        self.assertIs(self.ask([recording("Numb", "Linkin Park")], "Mashup Channel", "Linkin Park & Eminem - NUMB"),
+                      False)
+        artwork._catalog.clear()
+        self.assertIs(self.ask([recording("Monster", "Starset", "Breaking Benjamin")], "Some Channel",
+                               "Starset & Breaking Benjamin - Monster (Lyrics)"), True)
+
+    def test_a_cover_channel_is_not_counted(self):
+        self.assertIs(self.ask([recording("Numb", "Linkin Park")], "Cover Channel", "Numb (Linkin Park Cover)"), False)
+
+    def test_musicbrainz_left_alone_for_a_while_leaves_the_song_unknown(self):
+        with mock.patch.object(musicbrainz, "get", side_effect=musicbrainz.Unavailable("resting")):
+            self.assertIsNone(artwork.in_catalog("A", "B"))
 
 
 if __name__ == "__main__":
