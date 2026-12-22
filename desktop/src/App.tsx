@@ -9,6 +9,7 @@ import Listening, { OpenRequest } from "./pages/Listening";
 import Discover from "./pages/Discover";
 import Releases from "./pages/Releases";
 import Friends, { OpenFriendsSettingsContext } from "./pages/Friends";
+import { OpenFriendsContext } from "./navigation";
 import { ConsentScreen, useConsentState } from "./components/Legal";
 import { BrowserQuestion, useBrowserQuestion } from "./components/BrowserQuestion";
 import { OpenInQuestion, useOpenInQuestion } from "./components/OpenInQuestion";
@@ -65,6 +66,7 @@ export default function App() {
     setSection("friends");
     setFriendsEdit((count) => count + 1);
   }, []);
+  const openFriends = useCallback(() => setSection("friends"), []);
   const [request, setRequest] = useState<OpenRequest | null>(null);
   const [narrow, setNarrowState] = useState(storedNarrow);
   // Chosen in the settings, applied at once
@@ -168,6 +170,7 @@ export default function App() {
       <AccountContext.Provider value={account}>
       <OpenSettingsContext.Provider value={openSettings}>
       <OpenFriendsSettingsContext.Provider value={openFriendsSettings}>
+      <OpenFriendsContext.Provider value={openFriends}>
       <NarrowContext.Provider value={sidebar}>
       {/* Moves the window, along the top where Windows' title bar was; its buttons sit on the right */}
       <div className="title-bar" />
@@ -222,6 +225,7 @@ export default function App() {
       {!loginScreen && account.data?.profile && consent.state && consent.state.missing.length === 0 && openIn.known
         && !openIn.question && browser.ask && <BrowserQuestion onDone={browser.done} />}
       </NarrowContext.Provider>
+      </OpenFriendsContext.Provider>
       </OpenFriendsSettingsContext.Provider>
       </OpenSettingsContext.Provider>
       </AccountContext.Provider>

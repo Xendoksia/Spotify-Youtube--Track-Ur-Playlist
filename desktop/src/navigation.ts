@@ -10,3 +10,6 @@ export const OpenDetailContext = createContext<OpenDetail | null>(null);
 
 /** The opener of the page shown around the caller; null outside the statistics */
 export const useOpenDetail = () => useContext(OpenDetailContext);
+
+/** Shows the Friends section (App.tsx), for a card that leads there */
+export const OpenFriendsContext = createContext<() => void>(() => {});

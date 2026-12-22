@@ -15,6 +15,7 @@ import { useOpenDetail } from "../navigation";
 import SearchBox from "../components/SearchBox";
 import RangePicker from "../components/RangePicker";
 import { ShowPremiumContext, usePlan } from "../components/Premium";
+import Promo from "../components/Promo";
 import Recent from "./Recent";
 import ShareDialog from "./Share";
 import TimeMachine from "./TimeMachine";
@@ -260,6 +261,8 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList, 
               )}
             </Card>
           </div>
+          {/* The free plan's first ad place, after the top lists */}
+          <Promo slot="stats" />
           <div className="pair charts">
             <Card icon="calendar" title={data.timeline.title}>
               <ColumnChart buckets={data.timeline.buckets} empty={empty} values
@@ -273,6 +276,8 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList, 
           {sections && (
             <>
               <Discoveries data={sections} />
+              {/* And the second, after the discoveries */}
+              <Promo slot="stats_lower" />
               <div className="pair">
                 <Diversity data={sections.diversity} />
                 <GenreShift data={genres?.shift ?? null} />

@@ -10,6 +10,7 @@ import Card from "../components/Card";
 import Icon from "../components/Icon";
 import Picture from "../components/Picture";
 import { PremiumLock, usePlan } from "../components/Premium";
+import Promo from "../components/Promo";
 import { DiscoverSkeleton } from "../components/Skeleton";
 import { useTexts } from "../i18n";
 import { stopPreview, usePreview } from "../preview";
@@ -443,6 +444,8 @@ export default function Discover({ hidden, openArtist }: { hidden: boolean; open
             <SongList title={t("discover.known_songs")} summary={t("discover.known_songs_summary")}
                       songs={data.known_songs} openArtist={openArtist} onHide={hide} />
           </div>
+          {/* The free plan's ad place, after the song lists rather than among their songs */}
+          <Promo slot="discover" />
           {data.premium_note && <PremiumLock text={data.premium_note} feature="discover" />}
           {data.report && <DiscoveryReport report={data.report} openArtist={openArtist} />}
         </div>

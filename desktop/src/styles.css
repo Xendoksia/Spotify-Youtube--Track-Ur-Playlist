@@ -3169,6 +3169,39 @@ polygon.web-before {
   font-size: 13px;
 }
 
+/* The free plan's ad place, filled with Songlog's own card (components/Promo.tsx): a ringed icon, what Premium or
+   Friends brings, and the way to it */
+.promo-body {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.promo-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: color-mix(in oklch, var(--added), transparent 82%);
+  color: var(--added);
+  font-size: 20px;
+}
+
+.promo-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.promo-text strong {
+  font-size: 15px;
+}
+
 /* The premium plan, next to the account's details */
 .plan-badge {
   margin-left: auto;

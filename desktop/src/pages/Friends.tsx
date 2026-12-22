@@ -10,6 +10,7 @@ import { useDialogs } from "../components/Dialog";
 import Icon, { IconName } from "../components/Icon";
 import Picture from "../components/Picture";
 import { PremiumLock, ShowPremiumContext } from "../components/Premium";
+import Promo from "../components/Promo";
 import { useTexts } from "../i18n";
 import { PreviewButton } from "./Discover";
 
@@ -446,6 +447,8 @@ function Home({ data, open, add }: { data: SocialData; open: (view: View) => voi
         ))}
       </div>
       {data.limit && <p className="muted friends-limit">{data.limit}</p>}
+      {/* The free plan's ad place, under the friends */}
+      <Promo slot="friends" />
       {(data.board?.length ?? 0) > 1 && (
         <>
           <h2 className="social-heading">{t(data.last_week ? "social.board.last_week" : "social.board.title")}</h2>
