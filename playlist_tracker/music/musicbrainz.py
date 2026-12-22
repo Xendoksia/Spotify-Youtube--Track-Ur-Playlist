@@ -1,11 +1,13 @@
 """
-The free catalogs the app's music facts come from when Deezer is off (the DEEZER setting, off unless turned on):
-MusicBrainz for releases and recordings, the Cover Art Archive for covers, Wikidata and Wikimedia Commons for artist
-photos. None needs an account. Only artist, album and song names and these catalogs' own ids are sent, with the app's
-name and public page as the User-Agent MusicBrainz asks for, never anything about the user.
+The free catalogs the app's music facts come from when Deezer is off (the DEEZER setting, off unless turned on).
+Wikidata comes first: an artist's item gives its photo (P18, from Wikimedia Commons) and MusicBrainz id (P434), an
+album's item its MusicBrainz release group (P436), whose cover the Cover Art Archive gives. MusicBrainz is asked only
+for what Wikidata does not have. None needs an account. Only artist, album and song names and these catalogs' own ids
+are sent, with the app's name and public page as the User-Agent, never anything about the user.
 
-MusicBrainz allows one request a second from one address, so every request of the app goes through one lock here
-(artist facts, years, covers and photos alike).
+MusicBrainz allows one request a second from one address (shared with the phone on the same network), so every
+request of the app goes through one lock here, a busy answer holds them all, and after a request that still failed
+MusicBrainz is left alone for a few minutes (BREAK_SECONDS), the lookups then raising at once to be tried later.
 """
 
 from __future__ import annotations
@@ -37,8 +39,16 @@ try:
 except ImportError:
     SSL_CONTEXT = ssl.create_default_context()
 
+# After a MusicBrainz request that still failed, it is not asked for this long
+BREAK_SECONDS = 300
+
 _lock = threading.Lock()
 _next = 0.0
+_closed_until = 0.0
+
+
+class Unavailable(OSError):
+    """MusicBrainz was not asked, as it failed a short while ago: the lookup is tried another time."""
 
 
 def deezer_on() -> bool:
@@ -77,18 +87,28 @@ def get(path: str, **params) -> dict:
     """A MusicBrainz answer, waiting for this address's turn. A 503 (too many requests, also when the phone on the
     same network asks at the same time) holds the whole queue for as long as the server's Retry-After asks, else 2, 4,
     8 and 16 seconds, then is raised, so the lookup is tried another time rather than taken as found nothing."""
+    global _closed_until
     for attempt in range(5):
+        if time.monotonic() < _closed_until:
+            raise Unavailable("MusicBrainz failed a short while ago")
         _wait_turn()
         try:
             return fetch(MUSICBRAINZ_URL + path, {**params, "fmt": "json"})
         except urllib.error.HTTPError as error:
-            if error.code != 503 or attempt == 4:
-                raise
-            try:
-                pause = float(error.headers.get("Retry-After") or 0)
-            except ValueError:
-                pause = 0
-            _hold_everyone(max(pause, 2 ** (attempt + 1)))
+            if error.code == 503 and attempt < 4:
+                try:
+                    pause = float(error.headers.get("Retry-After") or 0)
+                except ValueError:
+                    pause = 0
+                _hold_everyone(max(pause, 2 ** (attempt + 1)))
+                continue
+            if error.code >= 500:
+                _closed_until = time.monotonic() + BREAK_SECONDS
+            raise
+        except OSError:
+            # Offline, a timeout or the connection dropped (as MusicBrainz does to an address asking too much)
+            _closed_until = time.monotonic() + BREAK_SECONDS
+            raise
     return {}
 
 
@@ -161,19 +181,9 @@ def _plain(html: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", html or "")).strip()
 
 
-def artist_photo(artist_id: str) -> tuple[str, dict] | None:
-    """An artist's photo from Wikimedia Commons, through its Wikidata item (P18), with the credit its licence asks
-    for: (address, {author, license, source}). None when the artist has no photo there."""
-    item = _wikidata_id(artist_id)
-    if not item:
-        return None
-    entity = fetch(WIKIDATA_URL, {"action": "wbgetentities", "ids": item, "props": "claims", "format": "json"})
-    claims = ((entity.get("entities") or {}).get(item) or {}).get("claims") or {}
-    files = [claim["mainsnak"]["datavalue"]["value"] for claim in claims.get("P18") or []
-             if claim.get("mainsnak", {}).get("datavalue")]
-    if not files:
-        return None
-    answer = fetch(COMMONS_URL, {"action": "query", "titles": f"File:{files[0]}", "prop": "imageinfo",
+def _commons_photo(file: str) -> tuple[str, dict] | None:
+    """A Commons file's address at PHOTO_WIDTH with the credit its licence asks for: {author, license, source}."""
+    answer = fetch(COMMONS_URL, {"action": "query", "titles": f"File:{file}", "prop": "imageinfo",
                                  "iiprop": "url|extmetadata", "iiurlwidth": PHOTO_WIDTH, "format": "json"})
     for page in (answer.get("query") or {}).get("pages", {}).values():
         for info in page.get("imageinfo") or []:
@@ -185,3 +195,92 @@ def artist_photo(artist_id: str) -> tuple[str, dict] | None:
             }
             return info.get("thumburl") or info.get("url"), credit
     return None
+
+
+# Wikidata asks for no fixed pace, only not too many requests at once
+_wikidata_slots = threading.Semaphore(2)
+
+
+def _wikidata(**params) -> dict:
+    with _wikidata_slots:
+        return fetch(WIKIDATA_URL, {**params, "format": "json"})
+
+
+def _values(entity: dict, prop: str) -> list:
+    """A Wikidata item's values of one property: strings as they are, items as their ids."""
+    found = []
+    for claim in (entity.get("claims") or {}).get(prop) or []:
+        value = (claim.get("mainsnak") or {}).get("datavalue", {}).get("value")
+        if isinstance(value, dict):
+            value = value.get("id")
+        if value:
+            found.append(value)
+    return found
+
+
+def _names(entity: dict) -> list[str]:
+    return ([label["value"] for label in (entity.get("labels") or {}).values()]
+            + [alias["value"] for aliases in (entity.get("aliases") or {}).values() for alias in aliases])
+
+
+def _items_named(name: str, same: callable, filters: str) -> list[dict]:
+    """The Wikidata items called `name` (a label or another name in any language, without regard to case) that the
+    search `filters` keep, such as "haswbstatement:P434" for items holding a MusicBrainz artist id."""
+    answer = _wikidata(action="query", list="search", srsearch=f"{name} {filters}", srnamespace=0, srlimit=10)
+    ids = [hit["title"] for hit in (answer.get("query") or {}).get("search") or []]
+    if not ids:
+        return []
+    entities = _wikidata(action="wbgetentities", ids="|".join(ids), props="claims|labels|aliases").get("entities") or {}
+    return [entities[item] for item in ids
+            if item in entities and any(same(other, name) for other in _names(entities[item]))]
+
+
+# Wikidata's artists by name, kept while the app runs: every cover of an artist asks for them
+_artists: dict[str, list[dict]] = {}
+_artists_lock = threading.Lock()
+
+
+def wikidata_artists(name: str, same: callable) -> list[dict]:
+    """Wikidata's artists of this name: items holding a MusicBrainz artist id."""
+    with _artists_lock:
+        known = _artists.get(name.casefold())
+    if known is not None:
+        return known
+    found = _items_named(name, same, "haswbstatement:P434")
+    with _artists_lock:
+        if len(_artists) > 2000:
+            _artists.clear()
+        _artists[name.casefold()] = found
+    return found
+
+
+def wikidata_photo(entity: dict) -> tuple[str, dict] | None:
+    """An artist item's photo (P18) from Commons with its credit; None when it has none."""
+    files = _values(entity, "P18")
+    return _commons_photo(files[0]) if files else None
+
+
+def wikidata_cover(artists: list[str], album: str, same: callable) -> str | None:
+    """An album's cover through its Wikidata item: the same title by one of the artist's items, its MusicBrainz release
+    group (P436) and that group's front at the Cover Art Archive. No MusicBrainz request is made."""
+    for who in artists:
+        performers = {entity["id"] for entity in wikidata_artists(who, same)}
+        if not performers:
+            continue
+        for performer in sorted(performers):
+            for entity in _items_named(album, same, f"haswbstatement:P175={performer} haswbstatement:P436"):
+                for group_id in _values(entity, "P436"):
+                    found = _front_cover(group_id)
+                    if found:
+                        return found
+    return None
+
+
+def artist_photo(artist_id: str) -> tuple[str, dict] | None:
+    """An artist's photo from Wikimedia Commons, through its MusicBrainz id's Wikidata item (P18), with the credit its
+    licence asks for: (address, {author, license, source}). None when the artist has no photo there."""
+    item = _wikidata_id(artist_id)
+    if not item:
+        return None
+    entity = (_wikidata(action="wbgetentities", ids=item, props="claims").get("entities") or {}).get(item) or {}
+    return wikidata_photo(entity)

@@ -70,6 +70,41 @@ class MusicBrainzTest(unittest.TestCase):
             self.assertGreaterEqual(musicbrainz._next, 105.0)
         self.assertEqual(slept, [5.0])
 
+    def test_after_a_dropped_connection_musicbrainz_is_left_alone_for_a_while(self):
+        calls = []
+
+        def fetch(*_):
+            calls.append(1)
+            raise ConnectionResetError("dropped")
+
+        with mock.patch.object(musicbrainz, "fetch", side_effect=fetch), \
+                mock.patch.object(musicbrainz.time, "sleep"), \
+                mock.patch.object(musicbrainz, "_next", 0.0), \
+                mock.patch.object(musicbrainz, "_closed_until", 0.0), \
+                mock.patch.object(musicbrainz.time, "monotonic", return_value=100.0):
+            with self.assertRaises(ConnectionResetError):
+                musicbrainz.get("/artist/x")
+            with self.assertRaises(musicbrainz.Unavailable):
+                musicbrainz.get("/artist/y")
+            self.assertEqual(len(calls), 1)
+
+    def test_an_album_cover_found_on_wikidata_needs_no_musicbrainz_request(self):
+        def entity(id_, name, **claims):
+            return {"id": id_, "labels": {"en": {"value": name}},
+                    "claims": {prop: [{"mainsnak": {"datavalue": {"value": value}}}] for prop, value in claims.items()}}
+
+        def wikidata(**params):
+            if params["action"] == "query":
+                return {"query": {"search": [{"title": "Q2"}] if "P175" in params["srsearch"] else [{"title": "Q1"}]}}
+            return {"entities": {"Q1": entity("Q1", "Linkin Park", P434="mb-artist"),
+                                 "Q2": entity("Q2", "Meteora", P436="meteora", P175={"id": "Q1"})}}
+
+        with mock.patch.object(musicbrainz, "_wikidata", side_effect=wikidata), \
+                mock.patch.object(musicbrainz, "_front_cover", side_effect=lambda id_: f"cover/{id_}"), \
+                mock.patch.object(musicbrainz, "get", side_effect=AssertionError("MusicBrainz asked")), \
+                mock.patch.object(musicbrainz, "_artists", {}):
+            self.assertEqual(musicbrainz.wikidata_cover(["Linkin Park"], "Meteora", artwork._same), "cover/meteora")
+
 
 if __name__ == "__main__":
     unittest.main()

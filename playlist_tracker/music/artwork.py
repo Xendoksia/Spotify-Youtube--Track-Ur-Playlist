@@ -344,6 +344,11 @@ def _same(a: str, b: str) -> bool:
 
 def _find_cover(artist: str, album: str, name: str) -> str | None:
     if not musicbrainz.deezer_on():
+        # Wikidata first, which needs no MusicBrainz request, then MusicBrainz for what it does not have
+        if album:
+            found = musicbrainz.wikidata_cover(name_variants(artist), _plain_title(album), _same)
+            if found:
+                return found
         return musicbrainz.cover_url(name_variants(artist), _plain_title(album) if album else "",
                                      list(dict.fromkeys((name, _plain_title(name)))), _same)
     # A collaboration such as "Pera, Işıl Ayman" is under its main artist at Deezer, so that is searched second
@@ -375,12 +380,21 @@ def photo_credit(artist: str) -> dict | None:
 
 
 def _free_artist_photo(artist: str) -> str | None:
+    """Wikidata's artist of the name gives the photo; only when several share it is MusicBrainz asked which one the
+    history's albums and songs belong to, and only when Wikidata has none is the artist looked up there."""
     # Imported here: artist_info reads this module's folder
     from playlist_tracker.music import artist_info
     # A collaboration gets its main artist's photo
     for who in name_variants(artist):
-        artist_id = artist_info.find_id(who)
-        found = musicbrainz.artist_photo(artist_id) if artist_id else None
+        items = musicbrainz.wikidata_artists(who, _same)
+        if len(items) > 1:
+            artist_id = artist_info.find_id(who)
+            items = [item for item in items if artist_id in musicbrainz._values(item, "P434")]
+        if items:
+            found = musicbrainz.wikidata_photo(items[0])
+        else:
+            artist_id = artist_info.find_id(who)
+            found = musicbrainz.artist_photo(artist_id) if artist_id else None
         if found:
             url, credit = found
             with _credits_lock:
