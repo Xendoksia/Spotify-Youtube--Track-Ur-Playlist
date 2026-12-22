@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playlist_tracker/data/artwork.dart';
+import 'package:playlist_tracker/data/musicbrainz.dart';
 import 'package:playlist_tracker/data/stats.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -36,7 +37,7 @@ void main() {
       '/search artist:"Band" track:"Song - Remastered"': [track('Other Band', 'wrong.jpg')],
       '/search artist:"Band" track:"Song"': [track('band', 'right.jpg')],
     });
-    final artwork = Artwork(fetch: deezer.fetch);
+    final artwork = Artwork(fetch: deezer.fetch, deezer: true);
     expect(await artwork.cover('Band', 'Album', 'Song - Remastered'), 'right.jpg');
   });
 
@@ -46,7 +47,7 @@ void main() {
         {'name': 'Band', 'picture_big': 'https://e-cdns-images.dzcdn.net/images/artist//500x500.jpg'},
       ],
     });
-    expect(await Artwork(fetch: deezer.fetch).artistPhoto('Band'), isNull);
+    expect(await Artwork(fetch: deezer.fetch, deezer: true).artistPhoto('Band'), isNull);
   });
 
   test('a collaboration gets its main artist\'s photo and covers', () async {
@@ -56,7 +57,7 @@ void main() {
       ],
       '/search artist:"Pera" track:"Song"': [track('Pera', 'song.jpg')],
     });
-    final artwork = Artwork(fetch: deezer.fetch);
+    final artwork = Artwork(fetch: deezer.fetch, deezer: true);
     expect(await artwork.artistPhoto('Pera, Işıl Ayman'), 'pera.jpg');
     expect(await artwork.cover('Pera, Işıl Ayman', '', 'Song'), 'song.jpg');
   });
@@ -64,7 +65,7 @@ void main() {
   test('what was found is not looked up again, nothing found is tried again after a week', () async {
     var now = DateTime(2026, 11, 8);
     final deezer = FakeDeezer({});
-    final artwork = Artwork(fetch: deezer.fetch, clock: () => now);
+    final artwork = Artwork(fetch: deezer.fetch, clock: () => now, deezer: true);
     expect(await artwork.artistPhoto('Band'), isNull);
     final asked = deezer.requests.length;
     expect(await artwork.artistPhoto('Band'), isNull);
@@ -78,7 +79,7 @@ void main() {
     final deezer = FakeDeezer({
       '/search artist:"Band" track:"One"': [track('Band', 'album.jpg')],
     });
-    final artwork = Artwork(fetch: deezer.fetch);
+    final artwork = Artwork(fetch: deezer.fetch, deezer: true);
     expect(await artwork.cover('Band', 'Album', 'One'), 'album.jpg');
     expect(await artwork.cover('Band', 'Album', 'Two'), 'album.jpg');
     expect(deezer.requests, hasLength(1));
@@ -91,7 +92,7 @@ void main() {
         {'id': 2, 'title': 'Record', 'artist': {'name': 'Band'}},
       ],
     });
-    final artwork = Artwork(fetch: (url) async {
+    final artwork = Artwork(deezer: true, fetch: (url) async {
       if (url.path == '/album/2/tracks') {
         return {
           'data': [
@@ -103,5 +104,101 @@ void main() {
       return deezer.fetch(url);
     });
     expect(await artwork.tracklist('Band', 'Record (Deluxe)'), [('One', 180000), ('Two', 200000)]);
+  });
+
+  group('free catalogs', () {
+    Map<String, Object?> group(String id, String title, String artist, [String type = 'Album', List<String> secondary = const []]) =>
+        {'id': id, 'title': title, 'primary-type': type, 'secondary-types': secondary, 'artist-credit': [{'name': artist}]};
+
+    /// MusicBrainz, the Cover Art Archive, Wikidata and Commons answering from what a test gives
+    MusicBrainz catalogs(Map<String, Object?> Function(Uri url) answer) =>
+        MusicBrainz(gap: Duration.zero, fetch: (url) async => answer(url));
+
+    Map<String, Object?> front(String id) => {
+          'images': [
+            {'front': true, 'thumbnails': {'500': 'caa/$id.jpg'}},
+          ],
+        };
+
+    test('a cover is the album release group of the same artist, a single only without one', () async {
+      final musicBrainz = catalogs((url) => switch (url.host) {
+            'coverartarchive.org' => front(url.pathSegments.last),
+            _ when url.path.endsWith('/release-group') => {
+                'release-groups': [group('other', 'Hybrid Theory', 'Band'), group('record', 'Record', 'Band')],
+              },
+            _ => {
+                'recordings': [
+                  {
+                    'title': 'Song',
+                    'artist-credit': [{'name': 'Band'}],
+                    'releases': [
+                      {'date': '2001', 'release-group': group('best', 'Best', 'Band', 'Album', ['Compilation'])},
+                      {'date': '2003', 'release-group': group('single', 'Song', 'Band', 'Single')},
+                      {'date': '2004', 'release-group': group('later', 'Later', 'Band')},
+                    ],
+                  },
+                ],
+              },
+          });
+      final artwork = Artwork(musicBrainz: musicBrainz, deezer: false);
+      expect(await artwork.cover('Band', 'Record (Deluxe)', 'Song'), 'caa/record.jpg');
+      expect(await artwork.cover('Band', '', 'Song'), 'caa/later.jpg');
+    });
+
+    test("an artist's photo comes from Commons with its credit, for the artist whose songs were heard", () async {
+      final musicBrainz = catalogs((url) => switch (url.host) {
+            'www.wikidata.org' => {
+                'entities': {
+                  'Q1': {
+                    'claims': {
+                      'P18': [
+                        {'mainsnak': {'datavalue': {'value': 'Band.jpg'}}},
+                      ],
+                    },
+                  },
+                },
+              },
+            'commons.wikimedia.org' => {
+                'query': {
+                  'pages': {
+                    '1': {
+                      'imageinfo': [
+                        {
+                          'thumburl': 'commons/Band.jpg',
+                          'descriptionurl': 'commons/File:Band.jpg',
+                          'extmetadata': {
+                            'Artist': {'value': '<a href="x">Someone</a>'},
+                            'LicenseShortName': {'value': 'CC BY-SA 4.0'},
+                          },
+                        },
+                      ],
+                    },
+                  },
+                },
+              },
+            _ when url.path.endsWith('/artist/') => {
+                'artists': [
+                  {'id': 'other', 'name': 'Band'},
+                  {'id': 'band', 'name': 'Band'},
+                ],
+              },
+            _ when url.path.endsWith('/release-group') => {
+                'release-groups': [
+                  {'title': url.queryParameters['artist'] == 'band' ? 'Record' : 'Elsewhere'},
+                ],
+              },
+            _ => {
+                'relations': [
+                  {'type': 'wikidata', 'url': {'resource': 'https://www.wikidata.org/wiki/Q1'}},
+                ],
+              },
+          });
+      final artwork = Artwork(musicBrainz: musicBrainz, deezer: false)..heard = (_) => {'Record'};
+      expect(await artwork.artistPhoto('Band'), 'commons/Band.jpg');
+      final credit = await artwork.photoCredit('Band');
+      expect(credit?.author, 'Someone');
+      expect(credit?.license, 'CC BY-SA 4.0');
+      expect(credit?.source, 'commons/File:Band.jpg');
+    });
   });
 }

@@ -8,33 +8,14 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'artwork.dart' show Fetch, retryAfter;
+import 'artwork.dart' show retryAfter;
+import 'musicbrainz.dart';
 import 'models.dart';
 import 'stats.dart';
 
-const _musicBrainz = 'https://musicbrainz.org/ws/2';
-const _userAgent = 'SpotifyPlaylistTracker/1.0 ( https://github.com/Xendoksia/Spotify-Youtube--Track-Ur-Playlist )';
-const _gap = Duration(milliseconds: 1100);
-
-/// Same named artists compared against the listening history, best search matches first
-const _candidates = 4;
 const _kept = 3;
-
-Future<Object?> _fetch(Uri url) async {
-  for (var attempt = 0;; attempt++) {
-    final response = await http.get(url, headers: {'User-Agent': _userAgent}).timeout(const Duration(seconds: 20));
-    // 503 means too many requests at the moment
-    if (response.statusCode == 503 && attempt < 2) {
-      await Future<void>.delayed(_gap * (attempt + 2));
-      continue;
-    }
-    if (response.statusCode != 200) throw http.ClientException('HTTP ${response.statusCode}', url);
-    return jsonDecode(utf8.decode(response.bodyBytes));
-  }
-}
 
 /// Compare titles without version notes such as " - Remastered" or " (Deluxe Edition)"
 String titleKey(String title) => textKey(plainTitle(title));
@@ -42,10 +23,13 @@ String titleKey(String title) => textKey(plainTitle(title));
 class Genres extends ChangeNotifier {
   static final instance = Genres();
 
-  final Fetch fetch;
+  final MusicBrainz _musicBrainz;
   final DateTime Function() clock;
 
-  Genres({this.fetch = _fetch, DateTime Function()? clock}) : clock = clock ?? DateTime.now;
+  /// Asking through the phone's one MusicBrainz queue (musicbrainz.dart), shared with covers and photos
+  Genres({Fetch? fetch, DateTime Function()? clock})
+      : _musicBrainz = fetch == null ? MusicBrainz.instance : MusicBrainz(fetch: fetch),
+        clock = clock ?? DateTime.now;
 
   /// artist key → {"genres": [...]} or {"missing": seconds since epoch}
   Map<String, Object?> _cache = {};
@@ -53,7 +37,6 @@ class Genres extends ChangeNotifier {
   final _queue = <(String, String, Set<String>)>[];
   final _waiting = <String>{};
   var _working = false;
-  DateTime? _lastRequest;
   Timer? _notify;
 
   Future<void> load() async {
@@ -80,6 +63,12 @@ class Genres extends ChangeNotifier {
   }
 
   String? mainGenre(String artistKey) => genres(artistKey)?.firstOrNull;
+
+  /// The artist's MusicBrainz id, once its genres were looked up
+  String? idOf(String artistKey) {
+    final facts = _cache[artistKey];
+    return facts is Map ? facts['id'] as String? : null;
+  }
 
   bool waiting(String artistKey) => _waiting.contains(artistKey);
 
@@ -118,43 +107,15 @@ class Genres extends ChangeNotifier {
     _working = false;
   }
 
-  Future<Map<String, Object?>> _get(String path, Map<String, String> params) async {
-    final wait = _lastRequest == null ? Duration.zero : _gap - clock().difference(_lastRequest!);
-    if (wait > Duration.zero) await Future<void>.delayed(wait);
-    try {
-      final result = await fetch(Uri.parse('$_musicBrainz$path').replace(queryParameters: {...params, 'fmt': 'json'}));
-      return (result as Map).cast<String, Object?>();
-    } finally {
-      _lastRequest = clock();
-    }
-  }
-
   Future<Map<String, Object?>> _lookUp(String artist, Set<String> titles) async {
     final heard = titles.map(titleKey).where((t) => t.isNotEmpty).toSet();
-    String? id;
-    for (final name in nameVariants(artist)) {
-      final results = ((await _get('/artist/', {'query': 'artist:"$name"', 'limit': '10'}))['artists'] as List?) ?? [];
-      final sameName = results.cast<Map>().where((a) =>
-          textKey(a['name'] as String?) == textKey(name) ||
-          ((a['aliases'] as List?) ?? []).cast<Map>().any((alias) => textKey(alias['name'] as String?) == textKey(name)));
-      var bestHits = 0;
-      for (final candidate in sameName.take(_candidates)) {
-        final groups = ((await _get('/release-group', {'artist': candidate['id'] as String, 'limit': '100'}))[
-                'release-groups'] as List?) ??
-            [];
-        final hits = groups.cast<Map>().map((g) => titleKey(g['title'] as String? ?? '')).toSet().intersection(heard);
-        if (hits.length > bestHits) {
-          id = candidate['id'] as String;
-          bestHits = hits.length;
-        }
-      }
-      if (id != null) break;
-    }
+    final id = await _musicBrainz.artistId(artist, heard, titleKey);
     if (id == null) return {'missing': clock().millisecondsSinceEpoch ~/ 1000};
-    final details = await _get('/artist/$id', {'inc': 'genres'});
+    final details = await _musicBrainz.get('/artist/$id', {'inc': 'genres'});
     final genres = ((details['genres'] as List?) ?? []).cast<Map>().where((g) => (g['count'] as num? ?? 0) > 0).toList()
       ..sort((a, b) => (b['count'] as num).compareTo(a['count'] as num));
-    return {'genres': [for (final g in genres.take(_kept)) g['name'] as String]};
+    // The id is kept for the artist's photo (artwork.dart), which would otherwise look the artist up again
+    return {'genres': [for (final g in genres.take(_kept)) g['name'] as String], 'id': id};
   }
 }
 

@@ -1,6 +1,7 @@
-/// Album covers and artist photos from Deezer's search, which needs no account, found the same way as the
-/// desktop app's artwork.py. The picture addresses are kept on the phone; the pictures themselves are cached by
-/// cached_network_image.
+/// Album covers and artist photos, found the same way as the desktop app's artwork.py: covers at MusicBrainz and the
+/// Cover Art Archive, artist photos at Wikimedia Commons through MusicBrainz and Wikidata, each with the credit its
+/// licence asks for (musicbrainz.dart), or at Deezer's search when built with DEEZER on. None needs an account. The
+/// picture addresses are kept on the phone; the pictures themselves are cached by cached_network_image.
 library;
 
 import 'dart:async';
@@ -9,8 +10,12 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'genres.dart';
 import 'models.dart';
+import 'musicbrainz.dart';
 import 'stats.dart';
+
+export 'musicbrainz.dart' show Fetch, PhotoCredit;
 
 const _searchUrl = 'https://api.deezer.com';
 
@@ -22,8 +27,6 @@ const _emptyPicture = '/images/artist//';
 
 /// Raised when misses should be looked up again: 3 since collaborations are also searched by their main artist
 const _cacheVersion = 3;
-
-typedef Fetch = Future<Object?> Function(Uri url);
 
 Future<Object?> _fetch(Uri url) async {
   final response = await http.get(url).timeout(const Duration(seconds: 20));
@@ -40,7 +43,18 @@ class Artwork {
   /// Deezer allows about 50 requests in 5 seconds; a long list must not run into it
   final int parallel;
 
-  Artwork({this.fetch = _fetch, DateTime Function()? clock, this.parallel = 4}) : clock = clock ?? DateTime.now;
+  /// Whether covers and photos come from Deezer rather than the free catalogs
+  final bool deezer;
+
+  final MusicBrainz _musicBrainz;
+
+  /// The album and track names heard from an artist (by its key), to tell it from another of the same name; set
+  /// by the home screen once the plays are loaded
+  Set<String> Function(String artistKey) heard = (_) => const {};
+
+  Artwork({this.fetch = _fetch, DateTime Function()? clock, this.parallel = 4, this.deezer = deezerOn, MusicBrainz? musicBrainz})
+      : clock = clock ?? DateTime.now,
+        _musicBrainz = musicBrainz ?? MusicBrainz.instance;
 
   /// key → picture address, or "" with the time when nothing was found
   Map<String, Object?>? _cache;
@@ -78,13 +92,50 @@ class Artwork {
   /// The cover of a track; tracks of one album share it, as in the desktop app
   Future<String?> cover(String artist, String album, String name) => _lookup(
     album.isNotEmpty ? 'cover:${textKey(artist)}|${textKey(album)}' : 'cover:${textKey(artist)}||${textKey(name)}',
-    () => _findCover(artist, name),
+    () => deezer ? _findCover(artist, name) : _freeCover(artist, album, [name, plainTitle(name)]),
   );
 
-  Future<String?> albumCover(String artist, String album) =>
-      _lookup('cover:${textKey(artist)}|${textKey(album)}', () => _findAlbumCover(artist, album));
+  Future<String?> albumCover(String artist, String album) => _lookup(
+    'cover:${textKey(artist)}|${textKey(album)}',
+    () => deezer ? _findAlbumCover(artist, album) : _freeCover(artist, album, const []),
+  );
 
-  Future<String?> artistPhoto(String artist) => _lookup('artist:${textKey(artist)}', () => _findArtistPhoto(artist));
+  Future<String?> artistPhoto(String artist) =>
+      _lookup('artist:${textKey(artist)}', () => deezer ? _findArtistPhoto(artist) : _freeArtistPhoto(artist));
+
+  /// Who took an artist's Commons photo and its licence, once the photo was found; null for a Deezer one
+  Future<PhotoCredit?> photoCredit(String artist) async {
+    await artistPhoto(artist);
+    try {
+      final saved = (await _load())['credit:${textKey(artist)}'];
+      if (saved is! String) return null;
+      final credit = jsonDecode(saved) as Map;
+      return (author: credit['author'] as String, license: credit['license'] as String, source: credit['source'] as String);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static bool _same(String a, String b) => textKey(plainTitle(a)) == textKey(plainTitle(b));
+
+  Future<String?> _freeCover(String artist, String album, List<String> titles) => _musicBrainz.coverUrl(
+      nameVariants(artist), album.isEmpty ? '' : plainTitle(album), titles.toSet().toList(), _same);
+
+  /// A collaboration gets its main artist's photo; the artist's id from its genres' lookup when that came first
+  Future<String?> _freeArtistPhoto(String artist) async {
+    for (final who in nameVariants(artist)) {
+      final heard = this.heard(textKey(who)).map(titleKey).where((t) => t.isNotEmpty).toSet();
+      final id = Genres.instance.idOf(textKey(who)) ?? await _musicBrainz.artistId(who, heard, titleKey);
+      final found = id == null ? null : await _musicBrainz.artistPhoto(id);
+      if (found != null) {
+        final (url, credit) = found;
+        (await _load())['credit:${textKey(artist)}'] =
+            jsonEncode({'author': credit.author, 'license': credit.license, 'source': credit.source});
+        return url;
+      }
+    }
+    return null;
+  }
 
   /// The tracks of an album in album order with their length in milliseconds, or null when Deezer does not have it
   Future<List<(String, int)>?> tracklist(String artist, String album) async {

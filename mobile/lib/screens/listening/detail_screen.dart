@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/artwork.dart';
 import '../../data/models.dart';
@@ -535,6 +536,31 @@ class _Header extends StatelessWidget {
                 ],
               ],
             ),
+          ),
+        // A Commons photo's author and licence, which its licence asks to show, opening its page when tapped
+        if (target.kind == DetailKind.artist)
+          FutureBuilder<PhotoCredit?>(
+            future: Artwork.instance.photoCredit(target.artist),
+            builder: (context, snapshot) {
+              final credit = snapshot.data;
+              if (credit == null) return const SizedBox.shrink();
+              final text = [credit.author, credit.license, 'Wikimedia Commons'].where((part) => part.isNotEmpty).join(', ');
+              return InkWell(
+                onTap: credit.source.isEmpty
+                    ? null
+                    : () => launchUrl(Uri.parse(credit.source), mode: LaunchMode.externalApplication),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    context.t('detail.photo_credit', {'credit': text}),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: palette.muted, fontSize: 11),
+                  ),
+                ),
+              );
+            },
           ),
         if (tracklist != null)
           FutureBuilder<List<(String, int)>?>(

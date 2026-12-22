@@ -81,6 +81,11 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
         tracklists: (artist, album, {required fetch}) => Artwork.instance.titles(artist, album, fetch: fetch));
     // What is not counted, from here or another device's settings, reaches the statistics at once
     _controller = controller;
+    // An artist's photo is looked up only for the artist whose albums and songs were heard (artwork.dart)
+    Artwork.instance.heard = (artistKey) => {
+          for (final play in _store.allPlays)
+            if (play.artistKey == artistKey) ...[play.name, play.album],
+        };
     _store.ignore(controller.ignored);
     controller.addListener(_ignoredChanged);
     _sending = Timer.periodic(const Duration(minutes: 1), (_) => _sendPlays());
