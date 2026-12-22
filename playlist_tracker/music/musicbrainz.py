@@ -254,6 +254,23 @@ def wikidata_artists(name: str, same: callable) -> list[dict]:
     return found
 
 
+def wikidata_by_works(items: list[dict], heard: set[str], title_key: callable) -> dict | None:
+    """Of same named artists, the one whose works on Wikidata (items it performs, P175) match most of the album and song
+    names heard (as `title_key` gives them); None when none matches, so MusicBrainz is asked instead."""
+    best, best_hits = None, 0
+    for entity in items:
+        answer = _wikidata(action="query", list="search", srsearch=f"haswbstatement:P175={entity['id']}",
+                           srnamespace=0, srlimit=50)
+        ids = [hit["title"] for hit in (answer.get("query") or {}).get("search") or []]
+        if not ids:
+            continue
+        works = _wikidata(action="wbgetentities", ids="|".join(ids), props="labels|aliases").get("entities") or {}
+        hits = len({title_key(name) for work in works.values() for name in _names(work)} & heard)
+        if hits > best_hits:
+            best, best_hits = entity, hits
+    return best
+
+
 def wikidata_photo(entity: dict) -> tuple[str, dict] | None:
     """An artist item's photo (P18) from Commons with its credit; None when it has none."""
     files = _values(entity, "P18")

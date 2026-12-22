@@ -388,8 +388,14 @@ def _free_artist_photo(artist: str) -> str | None:
     for who in name_variants(artist):
         items = musicbrainz.wikidata_artists(who, _same)
         if len(items) > 1:
-            artist_id = artist_info.find_id(who)
-            items = [item for item in items if artist_id in musicbrainz._values(item, "P434")]
+            # Told apart on Wikidata by the albums and songs heard, MusicBrainz only when that does not settle it
+            heard = {key(_plain_title(title)) for title in listening.artist_titles(key(who))} - {""}
+            picked = musicbrainz.wikidata_by_works(items, heard, lambda title: key(_plain_title(title)))
+            if picked:
+                items = [picked]
+            else:
+                artist_id = artist_info.find_id(who)
+                items = [item for item in items if artist_id in musicbrainz._values(item, "P434")]
         if items:
             found = musicbrainz.wikidata_photo(items[0])
         else:

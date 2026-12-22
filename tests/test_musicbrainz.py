@@ -105,6 +105,20 @@ class MusicBrainzTest(unittest.TestCase):
                 mock.patch.object(musicbrainz, "_artists", {}):
             self.assertEqual(musicbrainz.wikidata_cover(["Linkin Park"], "Meteora", artwork._same), "cover/meteora")
 
+    def test_same_named_artists_are_told_apart_by_the_works_heard(self):
+        def wikidata(**params):
+            if params["action"] == "query":
+                works = {"Q1": [{"title": "W1"}], "Q2": [{"title": "W2"}, {"title": "W3"}]}
+                return {"query": {"search": works[params["srsearch"].rsplit("=", 1)[1]]}}
+            names = {"W1": "Other Record", "W2": "Record", "W3": "Song"}
+            return {"entities": {id_: {"labels": {"en": {"value": names[id_]}}} for id_ in params["ids"].split("|")}}
+
+        with mock.patch.object(musicbrainz, "_wikidata", side_effect=wikidata):
+            picked = musicbrainz.wikidata_by_works([{"id": "Q1"}, {"id": "Q2"}], {"record", "song"}, str.lower)
+            nothing = musicbrainz.wikidata_by_works([{"id": "Q1"}, {"id": "Q2"}], {"elsewhere"}, str.lower)
+        self.assertEqual(picked, {"id": "Q2"})
+        self.assertIsNone(nothing)
+
 
 if __name__ == "__main__":
     unittest.main()

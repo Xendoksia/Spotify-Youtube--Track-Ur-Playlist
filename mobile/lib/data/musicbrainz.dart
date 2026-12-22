@@ -284,6 +284,35 @@ class MusicBrainz {
     });
   }
 
+  /// Of same named artists, the one whose works on Wikidata (items it performs, P175) match most of the album and song
+  /// names [heard] (as [titleKey] gives them); null when none matches, so MusicBrainz is asked instead
+  Future<Map?> wikidataByWorks(List<Map> items, Set<String> heard, String Function(String) titleKey) async {
+    Map? best;
+    var bestHits = 0;
+    for (final entity in items) {
+      final answer = await _wikidata({
+        'action': 'query',
+        'list': 'search',
+        'srsearch': 'haswbstatement:P175=${entity['id']}',
+        'srnamespace': '0',
+        'srlimit': '50',
+      });
+      final ids = [
+        for (final hit in ((answer['query'] as Map?)?['search'] as List? ?? const []).cast<Map>()) hit['title'] as String,
+      ];
+      if (ids.isEmpty) continue;
+      final works = ((await _wikidata({'action': 'wbgetentities', 'ids': ids.join('|'), 'props': 'labels|aliases'}))[
+              'entities'] as Map?) ??
+          const {};
+      final hits = {for (final work in works.values.cast<Map>()) ..._names(work).map(titleKey)}.intersection(heard).length;
+      if (hits > bestHits) {
+        best = entity;
+        bestHits = hits;
+      }
+    }
+    return best;
+  }
+
   /// An artist item's photo (P18) from Commons with its credit; null when it has none
   Future<(String, PhotoCredit)?> wikidataPhoto(Map entity) async {
     final files = values(entity, 'P18');

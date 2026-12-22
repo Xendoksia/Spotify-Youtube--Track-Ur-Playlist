@@ -132,15 +132,19 @@ class Artwork {
   /// lookup when that came first), and only when Wikidata has none is the artist looked up there
   Future<String?> _freeArtistPhoto(String artist) async {
     for (final who in nameVariants(artist)) {
-      Future<String?> id() async {
-        final heard = this.heard(textKey(who)).map(titleKey).where((t) => t.isNotEmpty).toSet();
-        return Genres.instance.idOf(textKey(who)) ?? await _musicBrainz.artistId(who, heard, titleKey);
-      }
+      final heard = this.heard(textKey(who)).map(titleKey).where((t) => t.isNotEmpty).toSet();
+      Future<String?> id() async => Genres.instance.idOf(textKey(who)) ?? await _musicBrainz.artistId(who, heard, titleKey);
 
       var items = await _musicBrainz.wikidataArtists(who, _same);
       if (items.length > 1) {
-        final known = await id();
-        items = [for (final item in items) if (MusicBrainz.values(item, 'P434').contains(known)) item];
+        // Told apart on Wikidata by the albums and songs heard, MusicBrainz only when that does not settle it
+        final picked = await _musicBrainz.wikidataByWorks(items, heard, titleKey);
+        if (picked != null) {
+          items = [picked];
+        } else {
+          final known = await id();
+          items = [for (final item in items) if (MusicBrainz.values(item, 'P434').contains(known)) item];
+        }
       }
       final (String, PhotoCredit)? found;
       if (items.isNotEmpty) {
