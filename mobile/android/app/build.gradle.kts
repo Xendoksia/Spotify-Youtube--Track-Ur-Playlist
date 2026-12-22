@@ -61,6 +61,7 @@ android {
 
     buildTypes {
         release {
+            proguardFiles("proguard-rules.pro")
             signingConfig = if (forPlay) {
                 check(!uploadKey.isEmpty) { "android/key.properties is missing: Play takes bundles signed with the upload key" }
                 signingConfigs.getByName("upload")
