@@ -1,9 +1,11 @@
 /// The free catalogs the phone's music facts come from while Deezer is off (built with --dart-define=DEEZER=true to
-/// turn it on), as the desktop app's music/musicbrainz.py: MusicBrainz for releases and recordings, the Cover Art
-/// Archive for covers, Wikidata and Wikimedia Commons for artist photos. None needs an account. Only artist, album and
-/// song names and the catalogs' own ids are sent, with the app's name and public page as the User-Agent MusicBrainz
-/// asks for, never anything about the user. MusicBrainz allows one request a second, so every request of the phone
-/// (genres, covers and photos alike) waits its turn here.
+/// turn it on), as the desktop app's music/musicbrainz.py. Wikidata comes first: an artist's item gives its photo (P18,
+/// from Wikimedia Commons) and MusicBrainz id (P434), an album's item its MusicBrainz release group (P436), whose cover
+/// the Cover Art Archive gives. MusicBrainz is asked only for what Wikidata does not have. None needs an account. Only
+/// artist, album and song names and the catalogs' own ids are sent, with the app's name and public page as the
+/// User-Agent, never anything about the user. MusicBrainz allows one request a second from one address (shared with the
+/// computer on the same network), so every request of the phone waits its turn here, a busy answer holds them all, and
+/// after a request that still failed MusicBrainz is left alone for a few minutes.
 library;
 
 import 'dart:async';
@@ -34,6 +36,14 @@ class Busy implements Exception {
 
   const Busy([this.retryAfter = Duration.zero]);
 }
+
+/// MusicBrainz was not asked, as it failed a short while ago: the lookup is tried another time
+class Unavailable implements Exception {
+  const Unavailable();
+}
+
+/// After a MusicBrainz request that still failed, it is not asked for this long
+const _breakFor = Duration(minutes: 5);
 
 Future<Object?> _fetch(Uri url) async {
   final response = await http.get(url, headers: {'User-Agent': userAgent}).timeout(const Duration(seconds: 20));
@@ -69,9 +79,12 @@ class MusicBrainz {
   /// The pause between two requests, shorter only in tests
   final Duration gap;
 
-  MusicBrainz({this.fetch = _fetch, this.gap = _gap});
+  final DateTime Function() clock;
+
+  MusicBrainz({this.fetch = _fetch, this.gap = _gap, DateTime Function()? clock}) : clock = clock ?? DateTime.now;
 
   Future<void> _turn = Future.value();
+  DateTime? _closedUntil;
 
   /// Runs a request when the one before it has ended and a second has gone by since
   Future<T> _queued<T>(Future<T> Function() task) {
@@ -93,13 +106,24 @@ class MusicBrainz {
   Future<Map<String, Object?>> get(String path, Map<String, String> params) async {
     final url = Uri.parse('$musicBrainzUrl$path').replace(queryParameters: {...params, 'fmt': 'json'});
     for (var attempt = 0;; attempt++) {
+      if (_closedUntil != null && clock().isBefore(_closedUntil!)) throw const Unavailable();
       try {
         final answer = await _queued(() => fetch(url));
         return answer is Map ? answer.cast<String, Object?>() : {};
       } on Busy catch (busy) {
-        if (attempt == 4) rethrow;
+        if (attempt == 4) {
+          _closedUntil = clock().add(_breakFor);
+          rethrow;
+        }
         final backoff = Duration(seconds: 2 << attempt);
         _holdEveryone(busy.retryAfter > backoff ? busy.retryAfter : backoff);
+      } on http.ClientException catch (error) {
+        // A server error, or the connection dropped (as MusicBrainz does to an address asking too much)
+        if (!RegExp(r'HTTP 4\d\d').hasMatch(error.message)) _closedUntil = clock().add(_breakFor);
+        rethrow;
+      } on TimeoutException {
+        _closedUntil = clock().add(_breakFor);
+        rethrow;
       }
     }
   }
@@ -177,7 +201,8 @@ class MusicBrainz {
     return null;
   }
 
-  /// An artist's photo from Wikimedia Commons through its Wikidata item (P18), with its credit; null without one
+  /// An artist's photo from Wikimedia Commons through its MusicBrainz id's Wikidata item (P18), with its credit; null
+  /// without one
   Future<(String, PhotoCredit)?> artistPhoto(String artistId) async {
     final details = await get('/artist/$artistId', {'inc': 'url-rels'});
     final item = ((details['relations'] as List?) ?? const [])
@@ -186,15 +211,104 @@ class MusicBrainz {
         .map((relation) => ((relation['url'] as Map)['resource'] as String).replaceAll(RegExp(r'/+$'), '').split('/').last)
         .firstOrNull;
     if (item == null) return null;
-    final entity = await fetch(Uri.parse(_wikidataUrl)
-        .replace(queryParameters: {'action': 'wbgetentities', 'ids': item, 'props': 'claims', 'format': 'json'}));
-    final claims = (((entity as Map?)?['entities'] as Map?)?[item] as Map?)?['claims'] as Map?;
-    final file = ((claims?['P18'] as List?) ?? const [])
-        .cast<Map>()
-        .map((claim) => ((claim['mainsnak'] as Map?)?['datavalue'] as Map?)?['value'])
-        .whereType<String>()
-        .firstOrNull;
-    if (file == null) return null;
+    final entities = (await _wikidata({'action': 'wbgetentities', 'ids': item, 'props': 'claims'}))['entities'] as Map?;
+    final entity = entities?[item] as Map?;
+    return entity == null ? null : wikidataPhoto(entity);
+  }
+
+  var _wikidataRunning = 0;
+  final _wikidataWaiting = <Completer<void>>[];
+
+  /// A Wikidata answer, at most two at a time: Wikidata asks for no fixed pace, only not too many at once
+  Future<Map<String, Object?>> _wikidata(Map<String, String> params) async {
+    while (_wikidataRunning >= 2) {
+      final turn = Completer<void>();
+      _wikidataWaiting.add(turn);
+      await turn.future;
+    }
+    _wikidataRunning++;
+    try {
+      final answer = await fetch(Uri.parse(_wikidataUrl).replace(queryParameters: {...params, 'format': 'json'}));
+      return answer is Map ? answer.cast<String, Object?>() : {};
+    } finally {
+      _wikidataRunning--;
+      if (_wikidataWaiting.isNotEmpty) _wikidataWaiting.removeAt(0).complete();
+    }
+  }
+
+  /// A Wikidata item's values of one property: strings as they are, items as their ids
+  static List<String> values(Map entity, String property) => [
+        for (final claim in (((entity['claims'] as Map?)?[property] as List?) ?? const []).cast<Map>())
+          switch (((claim['mainsnak'] as Map?)?['datavalue'] as Map?)?['value']) {
+            final String text => text,
+            final Map item when item['id'] is String => item['id'] as String,
+            _ => null,
+          },
+      ].whereType<String>().toList();
+
+  static List<String> _names(Map entity) => [
+        for (final label in ((entity['labels'] as Map?) ?? const {}).values.cast<Map>()) label['value'] as String,
+        for (final aliases in ((entity['aliases'] as Map?) ?? const {}).values.cast<List>())
+          for (final alias in aliases.cast<Map>()) alias['value'] as String,
+      ];
+
+  /// The Wikidata items called [name] (a label or another name in any language, without regard to case) that the
+  /// search [filters] keep, such as "haswbstatement:P434" for items holding a MusicBrainz artist id
+  Future<List<Map>> _itemsNamed(String name, bool Function(String, String) same, String filters) async {
+    final answer = await _wikidata(
+        {'action': 'query', 'list': 'search', 'srsearch': '$name $filters', 'srnamespace': '0', 'srlimit': '10'});
+    final ids = [
+      for (final hit in ((answer['query'] as Map?)?['search'] as List? ?? const []).cast<Map>()) hit['title'] as String,
+    ];
+    if (ids.isEmpty) return [];
+    final entities =
+        ((await _wikidata({'action': 'wbgetentities', 'ids': ids.join('|'), 'props': 'claims|labels|aliases'}))['entities']
+                as Map?) ??
+            const {};
+    return [
+      for (final id in ids)
+        if (entities[id] case final Map entity when _names(entity).any((other) => same(other, name))) entity,
+    ];
+  }
+
+  /// Wikidata's artists by name, kept while the app runs: every cover of an artist asks for them
+  final _artists = <String, Future<List<Map>>>{};
+
+  /// Wikidata's artists of this name: items holding a MusicBrainz artist id
+  Future<List<Map>> wikidataArtists(String name, bool Function(String, String) same) {
+    final key = name.toLowerCase();
+    if (_artists.length > 2000) _artists.clear();
+    return _artists[key] ??= _itemsNamed(name, same, 'haswbstatement:P434').catchError((Object error) {
+      _artists.remove(key);
+      throw error;
+    });
+  }
+
+  /// An artist item's photo (P18) from Commons with its credit; null when it has none
+  Future<(String, PhotoCredit)?> wikidataPhoto(Map entity) async {
+    final files = values(entity, 'P18');
+    return files.isEmpty ? null : _commonsPhoto(files.first);
+  }
+
+  /// An album's cover through its Wikidata item: the same title by one of the artist's items, its MusicBrainz release
+  /// group (P436) and that group's front at the Cover Art Archive. No MusicBrainz request is made
+  Future<String?> wikidataCover(List<String> artists, String album, bool Function(String, String) same) async {
+    for (final who in artists) {
+      final performers = [for (final entity in await wikidataArtists(who, same)) entity['id'] as String]..sort();
+      for (final performer in performers) {
+        for (final entity in await _itemsNamed(album, same, 'haswbstatement:P175=$performer haswbstatement:P436')) {
+          for (final group in values(entity, 'P436')) {
+            final found = await _frontCover(group);
+            if (found != null) return found;
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  /// A Commons file's address at the photo width with the credit its licence asks for
+  Future<(String, PhotoCredit)?> _commonsPhoto(String file) async {
     final answer = await fetch(Uri.parse(_commonsUrl).replace(queryParameters: {
       'action': 'query',
       'titles': 'File:$file',

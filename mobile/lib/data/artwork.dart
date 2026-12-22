@@ -118,15 +118,37 @@ class Artwork {
 
   static bool _same(String a, String b) => textKey(plainTitle(a)) == textKey(plainTitle(b));
 
-  Future<String?> _freeCover(String artist, String album, List<String> titles) => _musicBrainz.coverUrl(
-      nameVariants(artist), album.isEmpty ? '' : plainTitle(album), titles.toSet().toList(), _same);
+  /// Wikidata first, which needs no MusicBrainz request, then MusicBrainz for what it does not have
+  Future<String?> _freeCover(String artist, String album, List<String> titles) async {
+    if (album.isNotEmpty) {
+      final found = await _musicBrainz.wikidataCover(nameVariants(artist), plainTitle(album), _same);
+      if (found != null) return found;
+    }
+    return _musicBrainz.coverUrl(nameVariants(artist), album.isEmpty ? '' : plainTitle(album), titles.toSet().toList(), _same);
+  }
 
-  /// A collaboration gets its main artist's photo; the artist's id from its genres' lookup when that came first
+  /// A collaboration gets its main artist's photo. Wikidata's artist of the name gives it; only when several share
+  /// the name is MusicBrainz asked which one the history's albums and songs belong to (the id kept from the genres'
+  /// lookup when that came first), and only when Wikidata has none is the artist looked up there
   Future<String?> _freeArtistPhoto(String artist) async {
     for (final who in nameVariants(artist)) {
-      final heard = this.heard(textKey(who)).map(titleKey).where((t) => t.isNotEmpty).toSet();
-      final id = Genres.instance.idOf(textKey(who)) ?? await _musicBrainz.artistId(who, heard, titleKey);
-      final found = id == null ? null : await _musicBrainz.artistPhoto(id);
+      Future<String?> id() async {
+        final heard = this.heard(textKey(who)).map(titleKey).where((t) => t.isNotEmpty).toSet();
+        return Genres.instance.idOf(textKey(who)) ?? await _musicBrainz.artistId(who, heard, titleKey);
+      }
+
+      var items = await _musicBrainz.wikidataArtists(who, _same);
+      if (items.length > 1) {
+        final known = await id();
+        items = [for (final item in items) if (MusicBrainz.values(item, 'P434').contains(known)) item];
+      }
+      final (String, PhotoCredit)? found;
+      if (items.isNotEmpty) {
+        found = await _musicBrainz.wikidataPhoto(items.first);
+      } else {
+        final known = await id();
+        found = known == null ? null : await _musicBrainz.artistPhoto(known);
+      }
       if (found != null) {
         final (url, credit) = found;
         (await _load())['credit:${textKey(artist)}'] =

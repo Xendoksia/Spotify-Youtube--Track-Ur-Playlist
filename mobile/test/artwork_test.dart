@@ -200,5 +200,53 @@ void main() {
       expect(credit?.license, 'CC BY-SA 4.0');
       expect(credit?.source, 'commons/File:Band.jpg');
     });
+
+    test('a cover and a photo found on Wikidata need no MusicBrainz request', () async {
+      Map<String, Object?> entity(String id, String name, Map<String, Object?> claims) => {
+            'id': id,
+            'labels': {'en': {'value': name}},
+            'claims': {
+              for (final MapEntry(:key, :value) in claims.entries)
+                key: [
+                  {'mainsnak': {'datavalue': {'value': value}}},
+                ],
+            },
+          };
+      final asked = <String>[];
+      final musicBrainz = catalogs((url) {
+        asked.add(url.host);
+        return switch (url.host) {
+          'coverartarchive.org' => front(url.pathSegments.last),
+          'commons.wikimedia.org' => {
+              'query': {
+                'pages': {
+                  '1': {
+                    'imageinfo': [
+                      {'thumburl': 'commons/Band.jpg', 'descriptionurl': 'commons/File:Band.jpg', 'extmetadata': {}},
+                    ],
+                  },
+                },
+              },
+            },
+          _ when url.queryParameters['action'] == 'query' => {
+              'query': {
+                'search': [
+                  {'title': url.queryParameters['srsearch']!.contains('P175') ? 'Q2' : 'Q1'},
+                ],
+              },
+            },
+          _ => {
+              'entities': {
+                'Q1': entity('Q1', 'BAND', {'P434': 'mb-band', 'P18': 'Band.jpg'}),
+                'Q2': entity('Q2', 'Record', {'P436': 'record', 'P175': {'id': 'Q1'}}),
+              },
+            },
+        };
+      });
+      final artwork = Artwork(musicBrainz: musicBrainz, deezer: false);
+      expect(await artwork.cover('Band', 'Record (Deluxe)', 'Song'), 'caa/record.jpg');
+      expect(await artwork.artistPhoto('Band'), 'commons/Band.jpg');
+      expect(asked, isNot(contains('musicbrainz.org')));
+    });
   });
 }
