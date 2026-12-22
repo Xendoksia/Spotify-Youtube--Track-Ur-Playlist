@@ -8,6 +8,7 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
 
 import 'package:http/http.dart' as http;
 
@@ -49,7 +50,9 @@ const _typeOrder = {'Album': 0, 'EP': 1, 'Single': 2};
 typedef PhotoCredit = ({String author, String license, String source});
 
 class MusicBrainz {
-  static final instance = MusicBrainz();
+  /// Without the pause under `flutter test`, where every request fails at once and a pause left waiting fails a
+  /// widget test
+  static final instance = MusicBrainz(gap: Platform.environment.containsKey('FLUTTER_TEST') ? Duration.zero : _gap);
 
   final Fetch fetch;
 
@@ -63,7 +66,8 @@ class MusicBrainz {
   /// Runs a request when the one before it has ended and a second has gone by since
   Future<T> _queued<T>(Future<T> Function() task) {
     final run = _turn.then((_) => task());
-    _turn = run.then((_) => Future<void>.delayed(gap), onError: (_) => Future<void>.delayed(gap));
+    Future<void> pause() => gap == Duration.zero ? Future.value() : Future<void>.delayed(gap);
+    _turn = run.then((_) => pause(), onError: (_) => pause());
     return run;
   }
 
