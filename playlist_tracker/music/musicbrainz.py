@@ -66,18 +66,29 @@ def _wait_turn() -> None:
         time.sleep(wait)
 
 
+def _hold_everyone(seconds: float) -> None:
+    """Push the whole queue's next turn back: after a 503 every waiting lookup pauses, not just the one refused."""
+    global _next
+    with _lock:
+        _next = max(_next, time.monotonic() + seconds)
+
+
 def get(path: str, **params) -> dict:
     """A MusicBrainz answer, waiting for this address's turn. A 503 (too many requests, also when the phone on the
-    same network asks at the same time) is tried again after 2, 4 and 8 seconds, then raised, so the lookup is
-    tried another time rather than taken as found nothing."""
-    for attempt in range(4):
+    same network asks at the same time) holds the whole queue for as long as the server's Retry-After asks, else 2, 4,
+    8 and 16 seconds, then is raised, so the lookup is tried another time rather than taken as found nothing."""
+    for attempt in range(5):
         _wait_turn()
         try:
             return fetch(MUSICBRAINZ_URL + path, {**params, "fmt": "json"})
         except urllib.error.HTTPError as error:
-            if error.code != 503 or attempt == 3:
+            if error.code != 503 or attempt == 4:
                 raise
-            time.sleep(2 ** (attempt + 1))
+            try:
+                pause = float(error.headers.get("Retry-After") or 0)
+            except ValueError:
+                pause = 0
+            _hold_everyone(max(pause, 2 ** (attempt + 1)))
     return {}
 
 

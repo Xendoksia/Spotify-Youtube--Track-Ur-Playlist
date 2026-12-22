@@ -1,4 +1,6 @@
+import email.message
 import unittest
+import urllib.error
 from unittest import mock
 
 from playlist_tracker.music import artwork, musicbrainz
@@ -45,6 +47,28 @@ class MusicBrainzTest(unittest.TestCase):
         with mock.patch.object(musicbrainz, "get", return_value={"recordings": [recording]}), \
                 mock.patch.object(musicbrainz, "_front_cover", side_effect=lambda id_: f"cover/{id_}"):
             self.assertIsNone(musicbrainz.cover_url(["Linkin Park"], "", ["Numb"], artwork._same))
+
+    def test_a_busy_server_holds_the_whole_queue_as_long_as_it_asks(self):
+        headers = email.message.Message()
+        headers["Retry-After"] = "5"
+        busy = urllib.error.HTTPError("url", 503, "busy", headers, None)
+        answers = [busy, {"ok": True}]
+
+        def fetch(*_):
+            answer = answers.pop(0)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+        slept = []
+        with mock.patch.object(musicbrainz, "fetch", side_effect=fetch), \
+                mock.patch.object(musicbrainz.time, "sleep", side_effect=slept.append), \
+                mock.patch.object(musicbrainz, "_next", 0.0), \
+                mock.patch.object(musicbrainz.time, "monotonic", return_value=100.0):
+            self.assertEqual(musicbrainz.get("/artist/x"), {"ok": True})
+            # The next turn for everyone was pushed past the 5 seconds the server asked for
+            self.assertGreaterEqual(musicbrainz._next, 105.0)
+        self.assertEqual(slept, [5.0])
 
 
 if __name__ == "__main__":

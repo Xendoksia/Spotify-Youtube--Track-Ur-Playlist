@@ -28,9 +28,19 @@ const _photoWidth = 500;
 /// A plain answer: the decoded JSON, null for a 404 (nothing there), raised for anything else so it is asked again
 typedef Fetch = Future<Object?> Function(Uri url);
 
+/// MusicBrainz is busy (503), with the pause its Retry-After asks for when it gives one
+class Busy implements Exception {
+  final Duration retryAfter;
+
+  const Busy([this.retryAfter = Duration.zero]);
+}
+
 Future<Object?> _fetch(Uri url) async {
   final response = await http.get(url, headers: {'User-Agent': userAgent}).timeout(const Duration(seconds: 20));
   if (response.statusCode == 404) return null;
+  if (response.statusCode == 503) {
+    throw Busy(Duration(seconds: int.tryParse(response.headers['retry-after'] ?? '') ?? 0));
+  }
   if (response.statusCode != 200) throw http.ClientException('HTTP ${response.statusCode}', url);
   return jsonDecode(utf8.decode(response.bodyBytes));
 }
@@ -71,17 +81,25 @@ class MusicBrainz {
     return run;
   }
 
+  /// Holds the whole queue: after a 503 every waiting lookup pauses, not just the one refused
+  void _holdEveryone(Duration pause) {
+    if (gap == Duration.zero) return;
+    _turn = _turn.then((_) => Future<void>.delayed(pause));
+  }
+
   /// A MusicBrainz answer in this phone's turn. A 503 (too many requests, also when the computer on the same network
-  /// asks at the same time) is tried again after 2, 4 and 8 seconds, then raised, so it is asked another time
+  /// asks at the same time) holds the whole queue for as long as the server's Retry-After asks, else 2, 4, 8 and 16
+  /// seconds, then is raised, so it is asked another time rather than taken as found nothing
   Future<Map<String, Object?>> get(String path, Map<String, String> params) async {
     final url = Uri.parse('$musicBrainzUrl$path').replace(queryParameters: {...params, 'fmt': 'json'});
     for (var attempt = 0;; attempt++) {
       try {
         final answer = await _queued(() => fetch(url));
         return answer is Map ? answer.cast<String, Object?>() : {};
-      } on http.ClientException catch (error) {
-        if (!error.message.contains('503') || attempt == 3) rethrow;
-        await Future<void>.delayed(Duration(seconds: 2 << attempt));
+      } on Busy catch (busy) {
+        if (attempt == 4) rethrow;
+        final backoff = Duration(seconds: 2 << attempt);
+        _holdEveryone(busy.retryAfter > backoff ? busy.retryAfter : backoff);
       }
     }
   }
