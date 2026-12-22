@@ -46,6 +46,11 @@ class Genres extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       _cache = (jsonDecode(prefs.getString('ARTIST_GENRES') ?? '{}') as Map).cast<String, Object?>();
     } catch (_) {}
+    // Genres kept from before Wikidata are read again behind the ones shown (the artist's name is not needed then)
+    for (final MapEntry(:key, :value) in _cache.entries) {
+      if (_needsGenres(value) && _waiting.add(key)) _queue.add((key, key, const <String>{}));
+    }
+    if (_queue.isNotEmpty && !_working) unawaited(_work());
     notifyListeners();
   }
 
@@ -76,7 +81,7 @@ class Genres extends ChangeNotifier {
   void request(String artist, String artistKey, Set<String> titles) {
     if (!_loaded || _waiting.contains(artistKey)) return;
     final facts = _cache[artistKey];
-    if (facts is Map) {
+    if (facts is Map && !_needsGenres(facts)) {
       final missing = facts['missing'];
       if (missing is! num) return;
       final since = clock().difference(DateTime.fromMillisecondsSinceEpoch(missing.toInt() * 1000));
@@ -92,7 +97,8 @@ class Genres extends ChangeNotifier {
     while (_queue.isNotEmpty) {
       final (artist, key, titles) = _queue.removeAt(0);
       try {
-        _cache[key] = await _lookUp(artist, titles);
+        final kept = _cache[key];
+        _cache[key] = _needsGenres(kept) ? await _refresh(kept as Map) : await _lookUp(artist, titles);
         unawaited(_save());
       } catch (_) {
         // Offline or MusicBrainz unavailable: asked again next time
@@ -107,15 +113,46 @@ class Genres extends ChangeNotifier {
     _working = false;
   }
 
+  /// The artist's genres from its Wikidata item (P136), whose data is free for any use, or when Wikidata has none,
+  /// MusicBrainz's, with its MusicBrainz id (kept for its photo, artwork.dart) and where the genres came from. The item
+  /// is Wikidata's artist of the name, told apart by the works heard when several share it; MusicBrainz is asked only
+  /// for an artist Wikidata does not know, as the desktop app's artist_info
   Future<Map<String, Object?>> _lookUp(String artist, Set<String> titles) async {
     final heard = titles.map(titleKey).where((t) => t.isNotEmpty).toSet();
-    final id = await _musicBrainz.artistId(artist, heard, titleKey);
-    if (id == null) return {'missing': clock().millisecondsSinceEpoch ~/ 1000};
+    Map? item;
+    for (final name in nameVariants(artist)) {
+      final items = await _musicBrainz.wikidataArtists(name, _same);
+      item = items.length == 1 ? items.first : await _musicBrainz.wikidataByWorks(items, heard, titleKey);
+      if (item != null) break;
+    }
+    var id = item == null ? null : MusicBrainz.values(item, 'P434').firstOrNull;
+    if (item == null) {
+      id = await _musicBrainz.artistId(artist, heard, titleKey);
+      if (id == null) return {'missing': clock().millisecondsSinceEpoch ~/ 1000};
+      item = await _musicBrainz.wikidataItem(id).catchError((Object _) => null);
+    }
+    final found = item == null ? const <String>[] : await _musicBrainz.wikidataGenres(item);
+    if (found.isNotEmpty) return {'genres': found.take(_kept).toList(), 'id': id, 'source': 'wikidata'};
     final details = await _musicBrainz.get('/artist/$id', {'inc': 'genres'});
     final genres = ((details['genres'] as List?) ?? []).cast<Map>().where((g) => (g['count'] as num? ?? 0) > 0).toList()
       ..sort((a, b) => (b['count'] as num).compareTo(a['count'] as num));
-    // The id is kept for the artist's photo (artwork.dart), which would otherwise look the artist up again
-    return {'genres': [for (final g in genres.take(_kept)) g['name'] as String], 'id': id};
+    return {'genres': [for (final g in genres.take(_kept)) g['name'] as String], 'id': id, 'source': 'musicbrainz'};
+  }
+
+  static bool _same(String a, String b) => titleKey(a) == titleKey(b);
+
+  /// Genres kept from before they came from Wikidata (2026-12-22): read again through the MusicBrainz id they hold,
+  /// so no MusicBrainz request is made, the kept ones staying when Wikidata has none
+  bool _needsGenres(Object? facts) => facts is Map && facts['id'] is String && facts['source'] == null;
+
+  Future<Map<String, Object?>> _refresh(Map facts) async {
+    final item = await _musicBrainz.wikidataItem(facts['id'] as String);
+    final found = item == null ? const <String>[] : await _musicBrainz.wikidataGenres(item);
+    return {
+      ...facts.cast<String, Object?>(),
+      if (found.isNotEmpty) 'genres': found.take(_kept).toList(),
+      'source': found.isNotEmpty ? 'wikidata' : 'musicbrainz',
+    };
   }
 }
 

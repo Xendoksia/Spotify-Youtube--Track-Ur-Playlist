@@ -48,4 +48,83 @@ void main() {
     expect(genres.mainGenre('slipknot'), 'metal');
     expect(asked.last, '/ws/2/artist/real');
   });
+
+  /// Wikidata answering for one artist (Q1, MusicBrainz id mb) with hip-hop, alternative rock and nu metal, whose two
+  /// works name alternative rock twice and nu metal once
+  Future<Object?> wikidata(Uri url, List<String> asked) async {
+    asked.add(url.host);
+    Map claim(String genre) => {'rank': 'normal', 'mainsnak': {'datavalue': {'value': {'id': genre}}}};
+    final params = url.queryParameters;
+    if (params['action'] == 'query') {
+      final works = params['srsearch']!.contains('P175');
+      return {
+        'query': {
+          'search': works
+              ? [
+                  {'title': 'W1'},
+                  {'title': 'W2'},
+                ]
+              : [
+                  {'title': 'Q1'},
+                ],
+        },
+      };
+    }
+    if (params['props'] == 'labels') {
+      const names = {'hiphop': 'hip-hop', 'altrock': 'alternative rock music', 'numetal': 'nu metal'};
+      return {
+        'entities': {
+          for (final id in params['ids']!.split('|')) id: {'labels': {'en': {'value': names[id]}}},
+        },
+      };
+    }
+    return {
+      'entities': {
+        'Q1': {
+          'id': 'Q1',
+          'labels': {'en': {'value': 'Band'}},
+          'claims': {
+            'P434': [
+              {'mainsnak': {'datavalue': {'value': 'mb'}}},
+            ],
+            'P136': [claim('hiphop'), claim('altrock'), claim('numetal')],
+          },
+        },
+        'W1': {
+          'claims': {'P136': [claim('altrock'), claim('numetal')]},
+        },
+        'W2': {
+          'claims': {'P136': [claim('altrock')]},
+        },
+      },
+    };
+  }
+
+  test("Wikidata's genres come first, ranked by the artist's works, with no MusicBrainz request", () async {
+    SharedPreferences.setMockInitialValues({});
+    final asked = <String>[];
+    final genres = Genres(fetch: (url) => wikidata(url, asked));
+    await genres.load();
+    genres.request('Band', 'band', {'Record'});
+    while (genres.waiting('band')) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    expect(genres.genres('band'), ['alternative rock', 'nu metal', 'hip-hop']);
+    expect(genres.idOf('band'), 'mb');
+    expect(asked, isNot(contains('musicbrainz.org')));
+  });
+
+  test('genres kept from before Wikidata are read again through the id they hold', () async {
+    SharedPreferences.setMockInitialValues({
+      'ARTIST_GENRES': '{"band": {"genres": ["metal"], "id": "mb"}}',
+    });
+    final asked = <String>[];
+    final genres = Genres(fetch: (url) => wikidata(url, asked));
+    await genres.load();
+    while (genres.waiting('band')) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    expect(genres.mainGenre('band'), 'alternative rock');
+    expect(asked, isNot(contains('musicbrainz.org')));
+  });
 }

@@ -139,6 +139,31 @@ class MusicBrainzTest(unittest.TestCase):
         self.assertEqual(deluxe, [{"title": "/release/deluxe one", "ms": 1000}, {"title": "/release/deluxe two", "ms": 0}])
         self.assertEqual(plain[0]["title"], "/release/first one")
 
+    def test_genre_names_drop_a_closing_music(self):
+        self.assertEqual(musicbrainz.genre_name("Rock music"), "rock")
+        self.assertEqual(musicbrainz.genre_name("Turkish pop music"), "turkish pop")
+        self.assertEqual(musicbrainz.genre_name("nu metal"), "nu metal")
+        self.assertEqual(musicbrainz.genre_name("music"), "")
+
+    def test_an_artists_genres_are_ranked_by_its_works(self):
+        def claim(genre, rank="normal"):
+            return {"rank": rank, "mainsnak": {"datavalue": {"value": {"id": genre}}}}
+
+        artist = {"id": "Q1", "claims": {"P136": [claim("hiphop"), claim("altrock"), claim("numetal"),
+                                                  claim("old", "deprecated")]}}
+        labels = {"hiphop": "hip-hop", "altrock": "alternative rock", "numetal": "nu metal", "old": "old"}
+
+        def wikidata(**params):
+            if params["action"] == "query":
+                return {"query": {"search": [{"title": "W1"}, {"title": "W2"}]}}
+            if params.get("props") == "claims":
+                return {"entities": {"W1": {"claims": {"P136": [claim("altrock"), claim("numetal")]}},
+                                     "W2": {"claims": {"P136": [claim("altrock")]}}}}
+            return {"entities": {id_: {"labels": {"en": {"value": labels[id_]}}} for id_ in params["ids"].split("|")}}
+
+        with mock.patch.object(musicbrainz, "_wikidata", side_effect=wikidata):
+            self.assertEqual(musicbrainz.wikidata_genres(artist), ["alternative rock", "nu metal", "hip-hop"])
+
 
 if __name__ == "__main__":
     unittest.main()

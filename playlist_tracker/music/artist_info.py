@@ -123,8 +123,6 @@ def _look_up(artist: str, artist_key: str) -> dict:
         return {"missing": time.time()}
     details = _musicbrainz(f"/artist/{artist_id}", inc="genres+artist-rels")
     life = details.get("life-span") or {}
-    genres = sorted((g for g in details.get("genres") or [] if g.get("count", 0) > 0),
-                    key=lambda g: -g["count"])
     members = [r["artist"]["name"] for r in details.get("relations") or []
                if r.get("type") == "member of band" and r.get("direction") == "backward" and not r.get("ended")]
     return {
@@ -135,9 +133,32 @@ def _look_up(artist: str, artist_key: str) -> dict:
         "begin": (life.get("begin") or "")[:4],
         "end": (life.get("end") or "")[:4],
         "ended": bool(life.get("ended")),
-        "genres": [g["name"] for g in genres[:GENRES]],
         "members": list(dict.fromkeys(members)),
+        **_genres(artist_id, details),
     }
+
+
+def _genres(artist_id: str, details: dict | None) -> dict:
+    """The artist's genres from its Wikidata item (P136), whose data is free for any use, or when Wikidata has none,
+    MusicBrainz's (from the artist's details when they were read, else the genres kept), with where they came from:
+    {genres, genre_source}. MusicBrainz's genres come from its users' tags, licensed for non-commercial use only."""
+    try:
+        entity = musicbrainz.wikidata_item(artist_id)
+        found = musicbrainz.wikidata_genres(entity) if entity else []
+    except Exception:  # Wikidata unreachable: MusicBrainz's genres for now
+        found = []
+    if found:
+        return {"genres": found[:GENRES], "genre_source": "wikidata"}
+    if details is None:
+        return {"genre_source": "musicbrainz"}
+    voted = sorted((g for g in details.get("genres") or [] if g.get("count", 0) > 0), key=lambda g: -g["count"])
+    return {"genres": [g["name"] for g in voted[:GENRES]], "genre_source": "musicbrainz"}
+
+
+def _needs_genres(facts: dict | None) -> bool:
+    """Facts kept from before the genres came from Wikidata (2026-12-22): only their genres are looked up again,
+    through the MusicBrainz id they hold, so no MusicBrainz request is made."""
+    return bool(facts and facts.get("id") and "missing" not in facts and "genre_source" not in facts)
 
 
 def _work():
@@ -147,8 +168,10 @@ def _work():
             # Asked again with a higher priority and already answered
             if artist_key not in _waiting:
                 continue
+        with _lock:
+            kept = _load()["artists"].get(artist_key)
         try:
-            facts = _look_up(artist, artist_key)
+            facts = {**kept, **_genres(kept["id"], None)} if _needs_genres(kept) else _look_up(artist, artist_key)
         except Exception:  # offline or MusicBrainz unavailable: asked again next time
             facts = None
         with _lock:
@@ -191,6 +214,14 @@ def request(artist: str, artist_key: str, done: Callable[[], None], priority: in
     with _lock:
         facts = _load()["artists"].get(artist_key)
         if facts is not None and ("missing" not in facts or time.time() - facts["missing"] < RETRY_SECONDS):
+            if _needs_genres(facts) and artist_key not in _waiting:
+                # The kept facts show meanwhile, their genres are read again from Wikidata behind them
+                _waiting[artist_key] = [done]
+                _order += 1
+                _queue.put((LATER, _order, artist, artist_key))
+                if _worker is None:
+                    _worker = threading.Thread(target=_work, name="artist-info", daemon=True)
+                    _worker.start()
             return facts if "missing" not in facts else None
         first_request = artist_key not in _waiting
         callbacks = _waiting.setdefault(artist_key, [])

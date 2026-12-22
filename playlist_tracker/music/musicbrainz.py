@@ -351,6 +351,62 @@ def tracklist(artists: list[str], album: str, edition: str, same: callable) -> l
     return None
 
 
+def wikidata_item(artist_id: str) -> dict | None:
+    """The Wikidata item holding a MusicBrainz artist id (P434), found by Wikidata's own search: no MusicBrainz
+    request is made."""
+    answer = _wikidata(action="query", list="search", srsearch=f"haswbstatement:P434={artist_id}", srnamespace=0,
+                       srlimit=1)
+    ids = [hit["title"] for hit in (answer.get("query") or {}).get("search") or []]
+    if not ids:
+        return None
+    return (_wikidata(action="wbgetentities", ids=ids[0], props="claims").get("entities") or {}).get(ids[0])
+
+
+def genre_name(label: str) -> str:
+    """A Wikidata genre's English label as the app names genres: lower case, without a closing "music" ("rock music"
+    is "rock", "Turkish pop music" is "turkish pop")."""
+    name = re.sub(r"\s+music$", "", label.strip(), flags=re.IGNORECASE).casefold()
+    return "" if name == "music" else name
+
+
+def _work_genres(item: str) -> dict[str, int]:
+    """How many of an artist's works on Wikidata (items it performs, P175) name each genre (P136)."""
+    answer = _wikidata(action="query", list="search", srsearch=f"haswbstatement:P175={item} haswbstatement:P136",
+                       srnamespace=0, srlimit=50)
+    ids = [hit["title"] for hit in (answer.get("query") or {}).get("search") or []]
+    if not ids:
+        return {}
+    works = _wikidata(action="wbgetentities", ids="|".join(ids), props="claims").get("entities") or {}
+    votes: dict[str, int] = {}
+    for work in works.values():
+        for genre in set(_values(work, "P136")):
+            votes[genre] = votes.get(genre, 0) + 1
+    return votes
+
+
+def wikidata_genres(entity: dict) -> list[str]:
+    """An artist item's genres (P136), its main genre first. Wikidata keeps no order of them (Linkin Park's list
+    starts with hip-hop), so they are ranked by how many of the artist's works name them (alternative rock, then nu
+    metal), the ones its editors marked preferred first among equals; an artist without genres of its own takes its
+    works' most named. A deprecated one is left out."""
+    claims = [claim for claim in (entity.get("claims") or {}).get("P136") or [] if claim.get("rank") != "deprecated"]
+    claims.sort(key=lambda claim: claim.get("rank") != "preferred")
+    own = list(dict.fromkeys(value["id"] for claim in claims
+                             if isinstance(value := (claim.get("mainsnak") or {}).get("datavalue", {}).get("value"),
+                                           dict) and value.get("id")))
+    try:
+        votes = _work_genres(entity["id"]) if entity.get("id") else {}
+    except Exception:  # unranked then
+        votes = {}
+    ids = sorted(own, key=lambda genre: -votes.get(genre, 0)) if own else sorted(votes, key=lambda g: -votes[g])[:3]
+    if not ids:
+        return []
+    labels = _wikidata(action="wbgetentities", ids="|".join(ids[:50]), props="labels",
+                       languages="en").get("entities") or {}
+    names = [genre_name(((labels.get(item) or {}).get("labels") or {}).get("en", {}).get("value", "")) for item in ids]
+    return list(dict.fromkeys(name for name in names if name))
+
+
 def artist_photo(artist_id: str) -> tuple[str, dict] | None:
     """An artist's photo from Wikimedia Commons, through its MusicBrainz id's Wikidata item (P18), with the credit its
     licence asks for: (address, {author, license, source}). None when the artist has no photo there."""

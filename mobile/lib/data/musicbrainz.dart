@@ -333,6 +333,83 @@ class MusicBrainz {
     return best;
   }
 
+  /// The Wikidata item holding a MusicBrainz artist id (P434), found by Wikidata's own search: no MusicBrainz request
+  Future<Map?> wikidataItem(String artistId) async {
+    final answer = await _wikidata(
+        {'action': 'query', 'list': 'search', 'srsearch': 'haswbstatement:P434=$artistId', 'srnamespace': '0', 'srlimit': '1'});
+    final hits = ((answer['query'] as Map?)?['search'] as List? ?? const []).cast<Map>();
+    if (hits.isEmpty) return null;
+    final id = hits.first['title'] as String;
+    return ((await _wikidata({'action': 'wbgetentities', 'ids': id, 'props': 'claims'}))['entities'] as Map?)?[id] as Map?;
+  }
+
+  /// A Wikidata genre's English label as the app names genres: lower case, without a closing "music" ("rock music"
+  /// is "rock"), as the desktop app's genre_name
+  static String genreName(String label) {
+    final name = label.trim().replaceFirst(RegExp(r'\s+music$', caseSensitive: false), '').toLowerCase();
+    return name == 'music' ? '' : name;
+  }
+
+  /// An artist item's genres (P136), its main genre first, as the desktop app's wikidata_genres: ranked by how many of
+  /// the artist's works name them, as Wikidata keeps no order (Linkin Park's list starts with hip-hop), the preferred
+  /// ones first among equals; an artist without genres of its own takes its works' most named
+  Future<List<String>> wikidataGenres(Map entity) async {
+    final claims = [
+      for (final claim in (((entity['claims'] as Map?)?['P136'] as List?) ?? const []).cast<Map>())
+        if (claim['rank'] != 'deprecated') claim,
+    ];
+    final ordered = [...claims.where((c) => c['rank'] == 'preferred'), ...claims.where((c) => c['rank'] != 'preferred')];
+    final own = <String>[];
+    for (final claim in ordered) {
+      final value = ((claim['mainsnak'] as Map?)?['datavalue'] as Map?)?['value'];
+      if (value is Map && value['id'] is String && !own.contains(value['id'])) own.add(value['id'] as String);
+    }
+    final votes = <String, int>{};
+    try {
+      if (entity['id'] is String) {
+        final answer = await _wikidata({
+          'action': 'query',
+          'list': 'search',
+          'srsearch': 'haswbstatement:P175=${entity['id']} haswbstatement:P136',
+          'srnamespace': '0',
+          'srlimit': '50',
+        });
+        final ids = [
+          for (final hit in ((answer['query'] as Map?)?['search'] as List? ?? const []).cast<Map>()) hit['title'] as String,
+        ];
+        if (ids.isNotEmpty) {
+          final works =
+              ((await _wikidata({'action': 'wbgetentities', 'ids': ids.join('|'), 'props': 'claims'}))['entities'] as Map?) ??
+                  const {};
+          for (final work in works.values.cast<Map>()) {
+            for (final genre in values(work, 'P136').toSet()) {
+              votes[genre] = (votes[genre] ?? 0) + 1;
+            }
+          }
+        }
+      }
+    } catch (_) {
+      // Unranked then
+    }
+    int byVotes(String a, String b) => (votes[b] ?? 0).compareTo(votes[a] ?? 0);
+    // A stable sort keeps the preferred and the item's order among equals
+    final ids = own.isNotEmpty
+        ? (own.indexed.toList()..sort((a, b) => byVotes(a.$2, b.$2) != 0 ? byVotes(a.$2, b.$2) : a.$1.compareTo(b.$1)))
+            .map((each) => each.$2)
+            .toList()
+        : (votes.keys.toList()..sort(byVotes)).take(3).toList();
+    if (ids.isEmpty) return [];
+    final labels = ((await _wikidata({'action': 'wbgetentities', 'ids': ids.take(50).join('|'), 'props': 'labels', 'languages': 'en'}))[
+            'entities'] as Map?) ??
+        const {};
+    final names = <String>[];
+    for (final id in ids) {
+      final name = genreName((((labels[id] as Map?)?['labels'] as Map?)?['en'] as Map?)?['value'] as String? ?? '');
+      if (name.isNotEmpty && !names.contains(name)) names.add(name);
+    }
+    return names;
+  }
+
   /// An artist item's photo (P18) from Commons with its credit; null when it has none
   Future<(String, PhotoCredit)?> wikidataPhoto(Map entity) async {
     final files = values(entity, 'P18');
