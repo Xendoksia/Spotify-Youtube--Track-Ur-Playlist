@@ -1,3 +1,4 @@
+import 'dart:io' show File;
 import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -146,6 +147,13 @@ class _ArtworkImageState extends State<ArtworkImage> {
     // Decoded at full size (Deezer's are 500 px) for small and big alike, so the big one is already in memory
     final image = _url == null
         ? placeholder
+        // A cover the music app gave, kept on the phone (Artwork's device covers)
+        : _url!.startsWith('file://')
+        ? Image.file(
+            File(_url!.substring('file://'.length)),
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => widget.fallback ?? placeholder,
+          )
         : CachedNetworkImage(
             imageUrl: _url!,
             fit: BoxFit.cover,

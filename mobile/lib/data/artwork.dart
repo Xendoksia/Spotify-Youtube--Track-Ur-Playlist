@@ -6,8 +6,10 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Directory, File;
 
 import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'genres.dart';
@@ -52,7 +54,16 @@ class Artwork {
   /// by the home screen once the plays are loaded
   Set<String> Function(String artistKey) heard = (_) => const {};
 
-  Artwork({this.fetch = _fetch, DateTime Function()? clock, this.parallel = 4, this.deezer = deezerOn, MusicBrainz? musicBrainz})
+  /// The app's own folder, where the recorder keeps the covers the music apps gave (another one in tests)
+  final Future<Directory> Function() supportFolder;
+
+  Artwork(
+      {this.fetch = _fetch,
+      DateTime Function()? clock,
+      this.parallel = 4,
+      this.deezer = deezerOn,
+      MusicBrainz? musicBrainz,
+      this.supportFolder = getApplicationSupportDirectory})
       : clock = clock ?? DateTime.now,
         _musicBrainz = musicBrainz ?? MusicBrainz.instance;
 
@@ -202,9 +213,50 @@ class Artwork {
     return null;
   }
 
+  /// The covers the music apps gave with the songs played, kept by the phone's recorder (DeviceCovers.kt), by cover
+  /// key: a file address. Read again when the recorder has listed more
+  final _device = <String, String>{};
+  var _deviceRead = -1;
+  Directory? _deviceFolder;
+  var _noDevice = false;
+
+  /// A played song's cover as its app showed it, found by the keys [cover] and [albumCover] use, the album with and
+  /// without its edition note; null when the recorder kept none
+  Future<String?> _deviceCover(String key) async {
+    if (_noDevice) return null;
+    try {
+      final folder = _deviceFolder ??= Directory('${(await supportFolder()).path}/device_covers');
+      final index = File('${folder.path}/index.tsv');
+      final length = index.existsSync() ? index.lengthSync() : 0;
+      if (length != _deviceRead) {
+        _deviceRead = length;
+        for (final line in length == 0 ? const <String>[] : index.readAsLinesSync()) {
+          final parts = line.split('\t');
+          if (parts.length != 4) continue;
+          final (artist, album, title, file) = (parts[0], parts[1], parts[2], parts[3]);
+          final keys = album.isEmpty
+              ? ['cover:${textKey(artist)}||${textKey(title)}']
+              : ['cover:${textKey(artist)}|${textKey(plainAlbum(album))}', 'cover:${textKey(artist)}|${textKey(album)}'];
+          for (final key in keys) {
+            _device.putIfAbsent(key, () => 'file://${folder.path}/$file');
+          }
+        }
+      }
+      return _device[key];
+    } catch (_) {
+      // No folder to read (tests, or another platform): the catalogs as before
+      _noDevice = true;
+      return null;
+    }
+  }
+
   Future<String?> _lookup(String key, Future<String?> Function() find) {
     return _pending[key] ??= () async {
       try {
+        if (key.startsWith('cover:')) {
+          final kept = await _deviceCover(key);
+          if (kept != null) return kept;
+        }
         final cache = await _load();
         final known = _known(cache, key);
         if (known != null) return known.isEmpty ? null : known;

@@ -3,6 +3,7 @@
 library;
 
 import 'dart:async';
+import 'dart:io' show File;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -149,7 +150,10 @@ double _lift(double hue) => 0.14 * math.max(0.0, 1 - (hue - 95).abs() / 55);
 
 Future<_Analysis?> _analyse(String url) => _analyses[url] ??= () async {
   try {
-    final provider = ResizeImage(CachedNetworkImageProvider(url), width: 40, height: 40);
+    // A cover kept on the phone (Artwork's device covers) or one from the catalogs
+    final ImageProvider source =
+        url.startsWith('file://') ? FileImage(File(url.substring('file://'.length))) : CachedNetworkImageProvider(url);
+    final provider = ResizeImage(source, width: 40, height: 40);
     final done = Completer<ui.Image>();
     final stream = provider.resolve(ImageConfiguration.empty);
     late final ImageStreamListener listener;

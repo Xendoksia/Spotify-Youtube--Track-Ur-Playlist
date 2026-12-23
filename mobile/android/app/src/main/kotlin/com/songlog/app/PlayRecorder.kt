@@ -231,6 +231,10 @@ class PlayRecorder(private val context: Context, private val listener: Component
             current.savedMs = current.ms
             recordedKey = current.key
             onRecorded?.invoke()
+            // Its cover as the app shows it, so it needs no catalog; YouTube's picture is the video's
+            if (player.packageName != "com.google.android.youtube") {
+                DeviceCovers.keep(context, metadata, current.artist, current.album, current.name)
+            }
         } else if (current.uid != null && current.ms - current.savedMs >= SAVE_EVERY_MS) {
             save(current)
         }

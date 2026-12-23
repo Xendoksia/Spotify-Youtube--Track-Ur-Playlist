@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playlist_tracker/data/artwork.dart';
 import 'package:playlist_tracker/data/musicbrainz.dart';
@@ -39,6 +41,37 @@ void main() {
     });
     final artwork = Artwork(fetch: deezer.fetch, deezer: true);
     expect(await artwork.cover('Band', 'Album', 'Song - Remastered'), 'right.jpg');
+  });
+
+  test("a played song's cover is the one its app gave, kept on the phone, before any catalog", () async {
+    final folder = Directory.systemTemp.createTempSync('songlog_covers');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final covers = Directory('${folder.path}/device_covers')..createSync();
+    File('${covers.path}/index.tsv').writeAsStringSync(
+        'Linkin Park\tMeteora (Bonus Edition)\tNumb\tmeteora.jpg\n'
+        'Hilal Bilen\t\tStay With Me\tsingle.jpg\n'
+        'broken line\n');
+    var asked = 0;
+    final artwork = Artwork(
+        fetch: (url) async {
+          asked++;
+          return null;
+        },
+        musicBrainz: MusicBrainz(fetch: (url) async {
+          asked++;
+          return null;
+        }, gap: Duration.zero),
+        supportFolder: () async => folder);
+    final meteora = 'file://${covers.path}/meteora.jpg';
+    // By the album with and without its edition note, as the album pages name it
+    expect(await artwork.cover('Linkin Park', 'Meteora (Bonus Edition)', 'Faint'), meteora);
+    expect(await artwork.albumCover('LINKIN PARK', 'Meteora'), meteora);
+    // A song without an album by its title
+    expect(await artwork.cover('Hilal Bilen', '', 'Stay With Me'), 'file://${covers.path}/single.jpg');
+    expect(asked, 0);
+    // One the recorder lists later is found without the app starting again
+    File('${covers.path}/index.tsv').writeAsStringSync('Starset\tVessels\tMonster\tvessels.jpg\n', mode: FileMode.append);
+    expect(await artwork.cover('Starset', 'Vessels', 'Monster'), 'file://${covers.path}/vessels.jpg');
   });
 
   test('an artist without a photo has none', () async {
