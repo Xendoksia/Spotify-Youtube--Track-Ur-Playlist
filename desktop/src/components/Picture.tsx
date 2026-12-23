@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { imageUrl } from "../api";
 
-/** A cover or artist photo from the backend, which looks missing ones up on Deezer; the initial without one.
+/** A cover or artist photo from the backend, which looks missing ones up (Wikidata, MusicBrainz, the Cover Art
+ * Archive, or Deezer with its setting on); the initial without one.
  * `eager` loads at once and shows without fading in, for a picture already in the cache that moves itself.
- * `fallback` is tried when src has no picture, such as the artist's photo for a cover Deezer does not have. */
+ * `fallback` is tried when src has no picture, such as the artist's photo for a song without a cover. */
 export default function Picture({ src, alt, round = false, className = "", eager = false, fallback }: {
   src: string; alt: string; round?: boolean; className?: string; eager?: boolean; fallback?: string;
 }) {

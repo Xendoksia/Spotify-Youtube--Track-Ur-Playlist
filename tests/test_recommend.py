@@ -7,7 +7,7 @@ from unittest import mock
 
 from playlist_tracker.api import recommend as recommend_api
 from playlist_tracker.core import i18n
-from playlist_tracker.music import model, recommend
+from playlist_tracker.music import listenbrainz, model, musicbrainz, recommend
 from tests.test_listening import ListeningTestCase, utc
 
 NOW = utc("2026-11-20 12:00")
@@ -58,6 +58,12 @@ class RecommendTestCase(ListeningTestCase):
             self.addCleanup(patcher.stop)
         model._songs_of = None
         self.addCleanup(setattr, model, "_songs_of", None)
+        # Deezer on, as most of these tests ask the fake Deezer: FreeCatalogTest turns it off
+        patcher = mock.patch.object(musicbrainz, "deezer_on", return_value=self.deezer_on)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    deezer_on = True
 
     def write_model(self, kind: str, items: list[dict], neighbours: list[list[int]], width: int = 3,
                     rp3: list[list[int]] | None = None):
@@ -461,3 +467,113 @@ class PreviewTest(RecommendTestCase):
             self.assertEqual(recommend_api.preview("A", "B"), {"url": None})
         with mock.patch.object(artwork, "_search", side_effect=OSError):
             self.assertEqual(recommend_api.preview("C", "D"), {"url": None})
+
+
+class FakeListenBrainz:
+    """Answers the ListenBrainz addresses recommend.py asks for without Deezer, counting the requests."""
+
+    def __init__(self, similar: dict[str, list[tuple[str, str]]], top: dict[str, list[str]]):
+        self.similar = similar  # artist id → [(id, name)]
+        self.top = top  # artist id → titles, most listened first
+        self.requests = 0
+
+    def __call__(self, url: str, params: dict | None = None):
+        self.requests += 1
+        if url == listenbrainz.SIMILAR_URL:
+            return [{"artist_mbid": i, "name": n, "score": 1} for i, n in self.similar.get(params["artist_mbids"], [])]
+        # The radio's picks, in no order, with how often each was listened
+        artist_id = url.rsplit("/", 1)[-1]
+        titles = self.top.get(artist_id, [])
+        return {artist_id: [{"recording_mbid": f"{artist_id}#{n}", "total_listen_count": 100 - n}
+                            for n in reversed(range(len(titles)))]}
+
+    def musicbrainz(self, path: str, **params) -> dict:
+        """MusicBrainz's search of the picked recordings by id, in its own order."""
+        self.requests += 1
+        ids = [part.removeprefix("rid:") for part in params["query"].split(" OR ")]
+        found = []
+        for recording_id in sorted(ids):
+            artist_id, n = recording_id.split("#")
+            found.append({"id": recording_id, "title": self.top[artist_id][int(n)],
+                          "artist-credit": [{"name": f"Name {artist_id}", "artist": {"id": artist_id}}],
+                          "releases": [{"title": "Album"}]})
+        return {"recordings": found}
+
+
+class FreeCatalogTest(ModelTest):
+    """Without Deezer: an artist the model does not know is looked up on ListenBrainz, fame is the model's alone and
+    songs have no previews."""
+
+    deezer_on = False
+
+    def setUp(self):
+        super().setUp()
+        self.listenbrainz = FakeListenBrainz(
+            {"kenan-id": [("tarkan-id", "Tarkan"), ("sertab-id", "Sertab Erener")]},
+            {"tarkan-id": ["Şımarık", "Kuzu Kuzu", "Şımarık - Remix", "Dudu", "Hepsi Senin Mi?"]})
+        patcher = mock.patch.object(listenbrainz, "_get", self.listenbrainz)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        patcher = mock.patch.object(musicbrainz, "get", self.listenbrainz.musicbrainz)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        patcher = mock.patch.object(recommend, "artist_mbid", lambda name: {"Kenan Doğulu": "kenan-id"}.get(name))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_the_model_suggests_unplayed_artists_with_their_unplayed_songs_and_asks_deezer_only_their_fans(self):
+        # Without Deezer nothing is asked for an artist the model knows
+        self.play("Metallica", "One - Remastered", "2026-11-19 10:00")
+        deezer = FakeDeezer({}, {})
+        found = recommend.suggestions(fetch=True, get=deezer, now=NOW, db_path=self.db)
+        self.assertEqual([a["name"] for a in found["artists"]], ["Megadeth", "Slayer"])
+        self.assertEqual((deezer.requests, self.listenbrainz.requests, found["complete"]), (0, 0, True))
+
+    def test_an_artist_the_model_does_not_know_falls_back_to_deezer(self):
+        pass  # ListenBrainz instead, below
+
+    def test_an_artist_the_model_does_not_know_falls_back_to_listenbrainz(self):
+        self.play("Kenan Doğulu", "Tutamıyorum Zamanı", "2026-11-19 10:00")
+        self.play("Tarkan", "Dudu", "2026-11-19 10:05")
+        deezer = FakeDeezer({}, {})
+        found = recommend.suggestions(fetch=True, get=deezer, now=NOW, db_path=self.db)
+        names = [a["name"] for a in found["artists"]]
+        # Tarkan is played, so left out; Sertab Erener's songs come from the model, its listeners too
+        self.assertEqual(names, ["Sertab Erener"])
+        self.assertEqual(found["artists"][0]["listeners"], 200)
+        self.assertNotIn("deezer_fans", found["artists"][0])
+        self.assertEqual((deezer.requests, found["complete"]), (0, True))
+
+    def test_songs_of_an_artist_the_model_does_not_know_come_from_listenbrainz_without_the_played_ones(self):
+        self.play("Kenan Doğulu", "Tutamıyorum Zamanı", "2026-11-19 10:00")
+        self.play("Name tarkan-id", "Dudu", "2026-11-19 10:05")
+        found = recommend.suggestions(fetch=True, now=NOW, db_path=self.db)
+        tarkan = next(a for a in found["artists"] if a["name"] == "Tarkan")
+        # A remix of a song already listed is the same song, the played one is left out, three are shown
+        self.assertEqual([t["title"] for t in tarkan["tracks"]], ["Şımarık", "Kuzu Kuzu", "Hepsi Senin Mi?"])
+        self.assertEqual(tarkan["listeners"], 0)
+        # Kept: asked again neither for the artist nor for its songs
+        asked = self.listenbrainz.requests
+        recommend._cache = None
+        recommend.suggestions(fetch=False, now=NOW, db_path=self.db)
+        self.assertEqual(self.listenbrainz.requests, asked)
+
+    def test_an_artist_listenbrainz_does_not_have_is_missing_and_not_asked_without_fetch(self):
+        self.play("Nobody", "Song", "2026-11-19 10:00")
+        found = recommend.suggestions(fetch=False, now=NOW, db_path=self.db)
+        self.assertEqual((found["artists"], found["complete"]), ([], False))
+        found = recommend.suggestions(fetch=True, now=NOW, db_path=self.db)
+        self.assertEqual((found["artists"], found["complete"]), ([], True))
+        self.assertTrue(recommend._load()["artists"]["lb:nobody"]["missing"])
+        self.assertEqual(self.listenbrainz.requests, 0)
+
+    def test_the_deezer_source_setting_is_the_hybrid_one(self):
+        with mock.patch.object(recommend, "load_config", return_value={"RECOMMEND_SOURCE": "deezer"}):
+            self.assertEqual(recommend.source(), "hybrid")
+
+    def test_no_previews(self):
+        from playlist_tracker.music import artwork
+        with mock.patch.object(artwork, "_search") as search:
+            self.assertEqual(recommend_api.preview("Linkin Park", "Faint"), {"url": None})
+        self.assertEqual(recommend_api.previews(), {"on": False})
+        search.assert_not_called()

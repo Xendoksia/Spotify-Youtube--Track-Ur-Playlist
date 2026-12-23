@@ -1,10 +1,11 @@
 """
 Artists and songs to discover, found from what is played most lately. The artist model (music/model.py) lists
 the artists alike to each of the artists played, and an artist alike to several of them, or high in their lists,
-comes first. An artist the model does not know is looked up in Deezer's public API instead (RECOMMEND_SOURCE:
-"hybrid", or "model" or "deezer" alone). The song model does the same from the songs played most. Artists and
-songs already played are left out, while an unplayed song of an artist played is kept. Deezer needs no account and
-only artist names and Deezer ids are sent. Its lookups are cached in artwork/related.json.
+comes first. An artist the model does not know is looked up on ListenBrainz instead (music/listenbrainz.py, by its
+MusicBrainz id), or with the DEEZER setting on, in Deezer's public API (RECOMMEND_SOURCE: "hybrid", or "model" or
+"deezer" alone). The song model does the same from the songs played most. Artists and songs already played are left
+out, while an unplayed song of an artist played is kept. Neither needs an account and only artist names and the
+catalogs' ids are sent. Their lookups are cached in artwork/related.json.
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ from urllib.parse import urlencode
 
 from playlist_tracker.core import plan
 from playlist_tracker.core.config import load_config
-from playlist_tracker.music import listening, model
+from playlist_tracker.music import listenbrainz, listening, model, musicbrainz
 from playlist_tracker.music.model import loose
 from playlist_tracker.music.artwork import ART_DIR, RETRY_SECONDS, SEARCH_URL, _get, _plain_title
 from playlist_tracker.music.listening import DB_PATH, key
@@ -31,7 +32,7 @@ CACHE_PATH = ART_DIR / "related.json"
 # (core/plan.py, daily with Premium and weekly without): between two, what is played since is only taken out of them
 DISCOVER_PATH = ART_DIR / "discover.json"
 # Raised when the models in models/ change, so the saved suggestions are worked out again with them at once
-MODEL_VERSION = 5
+MODEL_VERSION = 6
 # The artists suggested each day, kept for the discovery report: which of them were played afterwards
 HISTORY_PATH = ART_DIR / "discover_history.json"
 # The songs suggested each day, so the next days suggest others
@@ -159,10 +160,13 @@ def heard_songs(db_path: Path = DB_PATH) -> set[str]:
 
 
 def source() -> str:
-    """Where the related artists come from: "hybrid" (the model, Deezer for an artist it does not know), "model"
-    or "deezer". Deezer alone when the model's files are missing."""
+    """Where the related artists come from: "hybrid" (the model, the catalog for an artist it does not know),
+    "model" or "deezer". The catalog alone when the model's files are missing. Without Deezer the catalog is
+    ListenBrainz, and "deezer" is "hybrid"."""
     chosen = load_config().get("RECOMMEND_SOURCE", "hybrid")
     chosen = chosen if chosen in ("hybrid", "model", "deezer") else "hybrid"
+    if chosen == "deezer" and not musicbrainz.deezer_on():
+        chosen = "hybrid"
     return chosen if chosen == "deezer" or model.artists.available() else "deezer"
 
 
@@ -198,9 +202,75 @@ def _find_id(name: str, get: Callable) -> int | None:
     return found["id"] if found else None
 
 
+def artist_mbid(name: str) -> str | None:
+    """A played artist's MusicBrainz id: the one its facts were read with, else Wikidata's artist of the name (told
+    apart by the albums and songs heard when several share it), else MusicBrainz's."""
+    # Imported here: artist_info reads artwork's folder
+    from playlist_tracker.music import artist_info
+    from playlist_tracker.music.artwork import _same
+    facts = artist_info.cached(key(name))
+    if facts and facts.get("id"):
+        return facts["id"]
+    items = musicbrainz.wikidata_artists(name, _same)
+    if len(items) > 1:
+        heard = {key(_plain_title(title)) for title in listening.artist_titles(key(name))} - {""}
+        picked = musicbrainz.wikidata_by_works(items, heard, lambda title: key(_plain_title(title)))
+        items = [picked] if picked else []
+    ids = musicbrainz._values(items[0], "P434") if items else []
+    return ids[0] if ids else artist_info.find_id(name)
+
+
+def _free_related(name: str, fetch: bool) -> list[dict] | None:
+    """ListenBrainz's artists alike to an artist, best first, [{name, mbid, fans, listeners}], the listeners the
+    model's (0 for an artist it does not know either). [] when not found, None when not looked up yet and fetch is
+    off."""
+    with _lock:
+        entry = _load()["artists"].get("lb:" + key(name))
+    if not _fresh(entry):
+        if not fetch:
+            return None
+        artist_id = artist_mbid(name)
+        found = listenbrainz.similar_artists(artist_id, RELATED) if artist_id else []
+        entry = {"at": time.time(), "mbid": artist_id, "related": found}
+        if not found:
+            entry["missing"] = True
+        with _lock:
+            _load()["artists"]["lb:" + key(name)] = entry
+            _save()
+    alike = []
+    for artist in entry["related"]:
+        index = model.artists.find(fold(artist["name"])) if model.artists.available() else None
+        listeners = model.artists.items[index]["listeners"] if index is not None else 0
+        alike.append({**artist, "fans": listeners, "listeners": listeners})
+    return alike
+
+
+def free_tracks(artist_id: str, fetch: bool = True) -> list[dict] | None:
+    """An artist's most listened recordings on ListenBrainz, [{title, artist, album, link}], or None when not looked
+    up yet and fetch is off."""
+    with _lock:
+        entry = _load()["tracks"].get("mb:" + artist_id)
+    empty = entry is not None and not entry["tracks"]
+    if not (time.time() - entry["at"] < EMPTY_RETRY_SECONDS if empty else _fresh(entry)):
+        if not fetch:
+            return None
+        tracks: dict[str, dict] = {}
+        for t in listenbrainz.top_recordings(artist_id):
+            tracks.setdefault(fold(_plain_title(t["title"])), {**t, "link": ""})
+            if len(tracks) == TOP_TRACKS_READ:
+                break
+        entry = {"at": time.time(), "tracks": list(tracks.values())}
+        with _lock:
+            _load()["tracks"]["mb:" + artist_id] = entry
+            _save()
+    return entry["tracks"]
+
+
 def related(name: str, get: Callable = _get, fetch: bool = True) -> list[dict] | None:
-    """Deezer's related artists of an artist, best first, [{id, name, fans}]. [] when Deezer does not know it,
-    None when not looked up yet and fetch is off."""
+    """Deezer's related artists of an artist, best first, [{id, name, fans}], or without Deezer ListenBrainz's
+    (_free_related). [] when the catalog does not know it, None when not looked up yet and fetch is off."""
+    if not musicbrainz.deezer_on():
+        return _free_related(name, fetch)
     with _lock:
         entry = _load()["artists"].get(key(name))
     if not _fresh(entry):
@@ -390,7 +460,7 @@ def suggestions(limit: int = 12, fetch: bool = True, get: Callable = _get, now: 
         if found is None and chosen != "model":
             try:
                 found = related(seed["name"], get, fetch)
-            except Exception:  # offline or Deezer unavailable: tried again next time
+            except Exception:  # offline or the catalog unavailable: tried again next time
                 found = None
             if found is None:
                 complete = False
@@ -405,7 +475,7 @@ def suggestions(limit: int = 12, fetch: bool = True, get: Callable = _get, now: 
         if "listeners" not in artist:
             # A Deezer related artist's fans are Deezer's own
             artist["deezer_fans"] = artist.get("fans", 0)
-        elif chosen != "model":
+        elif chosen != "model" and musicbrainz.deezer_on():
             try:
                 artist["deezer_fans"] = _artist_entry(artist["name"], get, fetch)["fans"]
             except Exception:  # not looked up yet, offline or Deezer unavailable: tried again next time
@@ -413,13 +483,17 @@ def suggestions(limit: int = 12, fetch: bool = True, get: Callable = _get, now: 
         tracks = model_tracks(artist["name"], played_songs) if use_model else []
         if not tracks and chosen != "model":
             try:
-                artist_id = artist.get("id") or _artist_id(artist["name"], get, fetch)
-                tracks = top_tracks(artist_id, get, fetch) if artist_id else []
+                if not musicbrainz.deezer_on():
+                    # Without Deezer, an artist ListenBrainz suggested has its id with it
+                    tracks = free_tracks(artist["mbid"], fetch) if artist.get("mbid") else []
+                else:
+                    artist_id = artist.get("id") or _artist_id(artist["name"], get, fetch)
+                    tracks = top_tracks(artist_id, get, fetch) if artist_id else []
             except Exception:
                 tracks = None
             if tracks is None:
                 complete = False
-            tracks = [t for t in tracks or [] if song_key(t["artist"], t["title"]) not in played_songs]
+            tracks = [t for t in tracks or [] if song_key(t["artist"], t["title"]) not in played_songs][:TOP_TRACKS]
         artist["tracks"] = tracks or []
     return {"artists": artists, "complete": complete}
 
@@ -545,16 +619,20 @@ def discover(limit: int = 12, song_limit: int = 10, fetch: bool = False, force: 
                    for s in pick_songs([s for s in songs[kind] if loose(s["key"]) not in played_songs], song_limit,
                                        hidden_songs, recent["songs"])], now, SONG_HISTORY_PATH)
     else:
-        # An artist saved without songs or fans, as Deezer could not be reached, takes them once they are found
+        # An artist saved without songs or fans, as the catalog could not be reached, takes them once they are found
         filled = False
+        deezer = musicbrainz.deezer_on()
         for artist in saved["artists"]:
-            if "deezer_fans" not in artist and source() == "hybrid":
+            if "deezer_fans" not in artist and source() == "hybrid" and deezer:
                 try:
                     artist["deezer_fans"], filled = _artist_entry(artist["name"], get, fetch=False)["fans"], True
                 except LookupError:
                     saved["complete"] = False
-            if not artist["tracks"] and artist.get("id"):
-                tracks = top_tracks(artist["id"], get, fetch=False)
+            if not artist["tracks"] and (artist.get("id") if deezer else artist.get("mbid")):
+                tracks = (top_tracks(artist["id"], get, fetch=False) if deezer
+                          else free_tracks(artist["mbid"], fetch=False))
+                if tracks:
+                    tracks = tracks[:TOP_TRACKS]
                 if tracks:
                     artist["tracks"], filled = tracks, True
                 elif tracks is None:

@@ -481,6 +481,15 @@ class MusicBrainz {
     return null;
   }
 
+  /// The song titles of a release, in order, as the desktop app's release_titles
+  Future<List<String>> releaseTitles(String releaseId) async {
+    final details = await get('/release/$releaseId', {'inc': 'recordings'});
+    return [
+      for (final medium in ((details['media'] as List?) ?? const []).cast<Map>())
+        for (final track in ((medium['tracks'] as List?) ?? const []).cast<Map>()) track['title'] as String? ?? '',
+    ];
+  }
+
   /// A Commons file's address at the photo width with the credit its licence asks for
   Future<(String, PhotoCredit)?> _commonsPhoto(String file) async {
     final answer = await fetch(Uri.parse(_commonsUrl).replace(queryParameters: {

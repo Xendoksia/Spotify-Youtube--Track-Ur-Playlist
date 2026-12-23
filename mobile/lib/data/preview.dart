@@ -1,10 +1,12 @@
-/// Deezer's 30 second previews of suggested songs, one at a time, as the desktop app's preview.ts
+/// Deezer's 30 second previews of suggested songs, one at a time, as the desktop app's preview.ts. Only while Deezer
+/// is on (built with DEEZER): without it there are none and their buttons are not shown
 library;
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/widgets.dart';
 
 import 'artwork.dart';
+import 'musicbrainz.dart' show deezerOn;
 
 enum PreviewState { idle, loading, playing, none }
 
@@ -57,6 +59,7 @@ class Preview extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> toggle(String artist, String title, {Duration from = Duration.zero}) async {
+    if (!deezerOn) return;
     final key = _keyOf(artist, title);
     if (key == _key) return stop();
     await _player?.stop();
@@ -91,6 +94,7 @@ class Preview extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Look up a preview's address ahead, so it starts sooner when played (the summary's songs)
   Future<void> prefetch(String artist, String title) async {
+    if (!deezerOn) return;
     final key = _keyOf(artist, title);
     final kept = _urls[key];
     if (kept != null && DateTime.now().difference(kept.$2) < keep) return;

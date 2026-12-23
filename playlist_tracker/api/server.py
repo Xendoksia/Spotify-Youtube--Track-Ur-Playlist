@@ -61,6 +61,7 @@ class Api:
             ("POST", "/api/recommend/show"): lambda query, body: recommend.show(body["kind"], body["key"]),
             ("GET", "/api/recommend/hidden"): lambda query, body: recommend.hidden_list(),
             ("POST", "/api/recommend/fame"): lambda query, body: recommend.set_fame(body["fame"]),
+            ("GET", "/api/recommend/previews"): lambda query, body: recommend.previews(),
             ("GET", "/api/recommend/preview"):
                 lambda query, body: recommend.preview(query.get("artist", ""), query.get("title", "")),
             ("GET", "/api/releases"): lambda query, body: releases.page(self.found("releases")),

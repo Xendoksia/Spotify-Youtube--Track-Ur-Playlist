@@ -5,7 +5,7 @@ from unittest import mock
 
 from playlist_tracker.api import releases as releases_api
 from playlist_tracker.core import i18n, plan
-from playlist_tracker.music import recommend, releases
+from playlist_tracker.music import listenbrainz, musicbrainz, recommend, releases
 from tests.test_listening import ListeningTestCase
 
 TODAY = date(2026, 12, 5)
@@ -39,6 +39,17 @@ class ReleasesTestCase(ListeningTestCase):
             self.addCleanup(patcher.stop)
             module._cache = None
             self.addCleanup(setattr, module, "_cache", None)
+        # Deezer on, as most of these tests ask the fake Deezer: FreeReleasesTest turns it off
+        patcher = mock.patch.object(musicbrainz, "deezer_on", return_value=self.deezer_on)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        # No artist's MusicBrainz id known unless a test says so
+        patcher = mock.patch.object(releases, "_known_id", lambda artist: self.known_ids.get(artist["name"]))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    deezer_on = True
+    known_ids: dict[str, str] = {}
 
     def plays(self, artist: str, songs: list[str], times: int):
         for i in range(times):
@@ -156,6 +167,86 @@ class ReleasesTest(ReleasesTestCase):
                 releases_api.watch({"id": "6", "title": "Next", "artist": "Starset", "date": "2027-03-19",
                                     "watch": True}, TODAY)
         self.assertEqual([w["id"] for w in config["RELEASES_WATCH"]], ["6"])
+
+
+def fresh(release_id: int, title: str, day: str, kind: str = "Album", credit: str = "Starset",
+          artists: tuple[str, ...] = ("starset-id",)) -> dict:
+    """A release as ListenBrainz's fresh releases list it."""
+    return {"release_group_mbid": str(release_id), "release_mbid": f"r{release_id}", "release_name": title,
+            "release_date": day, "release_group_primary_type": kind, "artist_credit_name": credit,
+            "artist_mbids": list(artists), "caa_id": release_id, "caa_release_mbid": f"r{release_id}"}
+
+
+class FreeReleasesTest(ReleasesTest):
+    """Every test of ReleasesTest again without Deezer: the same releases from ListenBrainz's fresh releases, their
+    songs from MusicBrainz."""
+
+    deezer_on = False
+
+    def setUp(self):
+        super().setUp()
+        self.listed = [
+            fresh(1, "Revelations", "2026-12-04"),
+            fresh(2, "Voyager", "2026-11-13", "Single"),
+            fresh(3, "Other Single", "2026-11-20", "Single"),
+            fresh(4, "Old Album (Deluxe Edition)", "2026-11-10"),
+            fresh(6, "Next", "2027-03-19"),
+            # Another edition of the album, later: one per release group, the earliest
+            {**fresh(1, "Revelations", "2026-12-11"), "release_mbid": "r1b"},
+            # Of other artists: a same named one is taken by name alone, a collaboration led by another is not
+            fresh(7, "Broadcast", "2026-12-01", "Broadcast"),
+            fresh(8, "Their Song", "2026-12-02", "Single", "Another feat. Starset", ("another-id", "starset-id")),
+        ]
+        self.titles = {"r1": ["Voyager", "Intro"], "r2": ["Voyager"], "r3": ["Other Single"], "r4": ["Monster"]}
+        self.asked: list[str] = []
+
+        def zipped(url: str, params: dict):
+            self.asked.append(url)
+            return {"payload": {"releases": self.listed}}
+
+        def titles(release_id: str):
+            self.asked.append(release_id)
+            return self.titles[release_id]
+
+        for module, name, fake in ((listenbrainz, "_get_zipped", zipped), (musicbrainz, "release_titles", titles)):
+            patcher = mock.patch.object(module, name, fake)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_lookups_are_kept_for_a_day(self):
+        self.found()
+        self.assertFalse(releases.needs_refresh(self.db))
+        asked = len(self.asked)
+        self.assertFalse(releases.refresh(TODAY, self.get, self.db))
+        self.assertEqual(len(self.asked), asked)
+        self.assertEqual(releases.cover_url("1"), "https://coverartarchive.org/release/r1/1-500.jpg")
+        # One list for every artist, and the songs of the four out, once each
+        self.assertEqual(self.asked.count(listenbrainz.FRESH_URL), 1)
+        self.assertEqual(sorted(a for a in self.asked if a != listenbrainz.FRESH_URL), ["r1", "r2", "r3", "r4"])
+
+    def test_an_artist_whose_id_is_known_takes_only_its_own_releases(self):
+        self.listed.append(fresh(9, "Same Name's Album", "2026-12-03", artists=("other-starset-id",)))
+        self.known_ids = {"Starset": "starset-id"}
+        self.titles["r9"] = ["Elsewhere"]
+        self.assertNotIn("Same Name's Album", [r["title"] for r in self.found()["out"]])
+        self.known_ids = {}
+        releases._cache = None
+        releases.CACHE_PATH.unlink()
+        self.assertIn("Same Name's Album", [r["title"] for r in self.found()["out"]])
+
+    def test_a_failed_lookup_keeps_the_songs_found_and_is_tried_again(self):
+        def busy(release_id: str):
+            if release_id == "r3":
+                raise musicbrainz.Unavailable("busy")
+            self.asked.append(release_id)
+            return self.titles[release_id]
+        with mock.patch.object(musicbrainz, "release_titles", busy):
+            self.assertFalse(releases.refresh(TODAY, self.get, self.db))
+        self.assertTrue(releases.needs_refresh(self.db))
+        self.asked.clear()
+        self.found()
+        self.assertEqual(sorted(a for a in self.asked if a != listenbrainz.FRESH_URL), ["r3", "r4"])
+
 
 if __name__ == "__main__":
     unittest.main()

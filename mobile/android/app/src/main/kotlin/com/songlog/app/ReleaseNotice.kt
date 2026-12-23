@@ -23,8 +23,11 @@ import java.util.Locale
  * the app on the Feed.
  *
  * What it reads Flutter keeps in its shared preferences (data/releases.dart): RELEASE_ALERT_ARTISTS (the artists'
- * Deezer ids, empty without Premium), RELEASES_WATCH (the releases asked for), ACCOUNT_PLAN and LANGUAGE. It keeps
- * RELEASES_ALERTED (the day it last looked) and RELEASES_NOTIFIED (the releases told of).
+ * Deezer ids, or without Deezer their names and MusicBrainz ids when known, empty without Premium), RELEASES_WATCH
+ * (the releases asked for), ACCOUNT_PLAN and LANGUAGE. It keeps RELEASES_ALERTED (the day it last looked) and
+ * RELEASES_NOTIFIED (the releases told of). Without Deezer the releases come from ListenBrainz's list of the last
+ * days' releases at MusicBrainz, matched by the artist's id when known, else by its first credited name, as the
+ * Feed matches them.
  */
 object ReleaseNotice {
     /** In the intent of a tapped notification */
@@ -47,6 +50,22 @@ object ReleaseNotice {
     private var looking = false
 
     private class Found(val id: String, val artist: String, val title: String, val kind: String)
+
+    private val kinds = mapOf("Album" to "album", "EP" to "ep", "Single" to "single")
+
+    /** As search.dart's fold: lower case, without accents or Turkish letters, single spaces */
+    private fun fold(text: String): String =
+        java.text.Normalizer.normalize(text.replace("ı", "i").replace("İ", "i").lowercase(Locale.ROOT),
+            java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{Mn}+"), "")
+            .trim()
+            .split(Regex("\\s+"))
+            .joinToString(" ")
+
+    /** An artist name's first credited artist, as models.dart's creditParts */
+    private fun firstCredit(name: String): String =
+        name.split(Regex(",| feat\\.? | ft\\.? ", RegexOption.IGNORE_CASE)).map { it.trim() }.firstOrNull { it.isNotEmpty() }
+            ?: name
 
     fun check(context: Context) {
         if (Calendar.getInstance().get(Calendar.HOUR_OF_DAY) < FROM_HOUR || looking) return
@@ -77,7 +96,9 @@ object ReleaseNotice {
         val since = if (last == null) yesterday else maxOf(last, oldest)
         val found = mutableListOf<Found>()
         val artists = JSONArray(prefs.getString("flutter.RELEASE_ALERT_ARTISTS", null) ?: "[]")
-        for (i in 0 until artists.length()) {
+        if (artists.length() > 0 && !artists.getJSONObject(0).has("id")) {
+            found += fresh(artists, since, today)
+        } else for (i in 0 until artists.length()) {
             val artist = artists.getJSONObject(i)
             val albums = get("https://api.deezer.com/artist/${artist.getLong("id")}/albums?limit=10")
                 .optJSONArray("data") ?: JSONArray()
@@ -113,6 +134,33 @@ object ReleaseNotice {
             .putString("flutter.RELEASES_NOTIFIED", JSONArray(told.takeLast(KEEP_NOTIFIED)).toString())
             .putString("flutter.RELEASES_ALERTED", today)
             .apply()
+    }
+
+    /** The artists' releases out after since up to today, from ListenBrainz's list of the last DAYS_BACK days */
+    private fun fresh(artists: JSONArray, since: String, today: String): List<Found> {
+        val byId = mutableMapOf<String, String>()
+        val byName = mutableMapOf<String, String>()
+        for (i in 0 until artists.length()) {
+            val artist = artists.getJSONObject(i)
+            val name = artist.getString("name")
+            if (artist.has("mbid")) byId[artist.getString("mbid")] = name else byName[fold(name)] = name
+        }
+        val releases = get("https://api.listenbrainz.org/1/explore/fresh-releases/?days=$DAYS_BACK&future=false")
+            .optJSONObject("payload")?.optJSONArray("releases") ?: JSONArray()
+        val found = mutableListOf<Found>()
+        for (j in 0 until releases.length()) {
+            val release = releases.getJSONObject(j)
+            val date = release.optString("release_date").take(10)
+            val title = release.optString("release_name")
+            val kind = kinds[release.optString("release_group_primary_type")] ?: continue
+            if (date <= since || date > today || version.containsMatchIn(title)) continue
+            val main = release.optJSONArray("artist_mbids")?.optString(0)
+            val artist = (if (main != null) byId[main] else null)
+                ?: byName[fold(firstCredit(release.optString("artist_credit_name")))]
+                ?: continue
+            found += Found(release.optString("release_group_mbid"), artist, title, kind)
+        }
+        return found
     }
 
     private fun get(address: String): JSONObject {

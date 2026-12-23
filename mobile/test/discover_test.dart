@@ -6,6 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playlist_tracker/data/discover.dart';
 import 'package:playlist_tracker/data/errors.dart';
+import 'package:playlist_tracker/data/listenbrainz.dart';
+import 'package:playlist_tracker/data/models.dart' show textKey;
+import 'package:playlist_tracker/data/musicbrainz.dart';
 
 final now = DateTime.utc(2026, 11, 20, 12).millisecondsSinceEpoch;
 
@@ -51,10 +54,88 @@ class NoDeezer extends Deezer {
   }
 }
 
+/// ListenBrainz's answers from a small catalog, and MusicBrainz's search of the picked recordings by id, counting the
+/// requests: Kenan Doğulu is alike to Tarkan and Sertab Erener, and Tarkan's radio picks five songs in no order
+class FakeListenBrainz {
+  var asked = 0;
+  final top = {'tarkan-id': ['Şımarık', 'Kuzu Kuzu', 'Şımarık - Remix', 'Dudu', 'Hepsi Senin Mi?']};
+
+  Future<Object?> listenBrainz(Uri url) async {
+    asked++;
+    if (url.toString().startsWith(similarUrl)) {
+      return url.queryParameters['artist_mbids'] == 'kenan-id'
+          ? [
+              {'artist_mbid': 'tarkan-id', 'name': 'Tarkan'},
+              {'artist_mbid': 'sertab-id', 'name': 'Sertab Erener'},
+            ]
+          : [];
+    }
+    final id = url.pathSegments.last;
+    final titles = top[id] ?? const [];
+    return {
+      id: [for (var n = titles.length - 1; n >= 0; n--) {'recording_mbid': '$id#$n', 'total_listen_count': 100 - n}],
+    };
+  }
+
+  Future<Object?> musicBrainz(Uri url) async {
+    asked++;
+    if (url.host.contains('wikidata')) return {'query': {'search': []}};
+    if (url.path.endsWith('/artist/')) return {'artists': []};
+    final ids = (url.queryParameters['query'] ?? '').split(' OR ').map((part) => part.substring(4)).toList()..sort();
+    return {
+      'recordings': [
+        for (final id in ids)
+          {
+            'id': id,
+            'title': top[id.split('#').first]![int.parse(id.split('#').last)],
+            'artist-credit': [
+              {'name': 'Tarkan', 'artist': {'id': id.split('#').first}},
+            ],
+          },
+      ],
+    };
+  }
+
+  ListenBrainz get client =>
+      ListenBrainz(fetch: listenBrainz, musicBrainz: MusicBrainz(fetch: musicBrainz, gap: Duration.zero), gap: Duration.zero);
+}
+
 void main() {
+  group('without Deezer', () {
+    test('an artist the model does not know is looked up on ListenBrainz, its fame from the model alone', () async {
+      final free = FakeListenBrainz();
+      final deezer = NoDeezer();
+      final found = await workOut(models, [play('Kenan Doğulu', 'Tutamıyorum Zamanı'), play('Tarkan', 'Dudu')], now,
+          deezer: deezer, listenBrainz: free.client, ids: {textKey('Kenan Doğulu'): 'kenan-id'});
+      final artists = (found['artists'] as List).cast<Map>();
+      // Tarkan is played, so left out; Sertab Erener's listeners come from the model
+      expect(artists.map((a) => a['name']), ['Sertab Erener']);
+      expect(artists.first['listeners'], 200);
+      expect(artists.first.containsKey('deezer_fans'), false);
+      expect((deezer.asked, found['complete']), (0, true));
+    });
+
+    test("an artist's songs come from ListenBrainz's radio, the most listened first, without the played ones", () async {
+      final free = FakeListenBrainz();
+      final found = await workOut(models, [play('Kenan Doğulu', 'Tutamıyorum Zamanı'), play('Name', 'Dudu')], now,
+          deezer: NoDeezer(), listenBrainz: free.client, ids: {textKey('Kenan Doğulu'): 'kenan-id'});
+      final tarkan = (found['artists'] as List).cast<Map>().firstWhere((a) => a['name'] == 'Tarkan');
+      // A remix of a song already listed is the same song
+      expect((tarkan['tracks'] as List).map((t) => (t as Map)['title']), ['Şımarık', 'Kuzu Kuzu', 'Dudu']);
+      expect(tarkan['listeners'], 0);
+    });
+
+    test('an artist found nowhere suggests nothing and asks Deezer nothing', () async {
+      final free = FakeListenBrainz();
+      final deezer = NoDeezer();
+      final found = await workOut(models, [play('Nobody', 'Song')], now, deezer: deezer, listenBrainz: free.client);
+      expect(((found['artists'] as List).length, found['complete'], deezer.asked), (0, true, 0));
+    });
+  });
+
   test('unplayed artists with their unplayed songs, and Deezer is asked only for their fans, once', () async {
     final deezer = NoDeezer();
-    final found = await workOut(models, [play('Metallica', 'One - Remastered')], now, deezer: deezer);
+    final found = await workOut(models, [play('Metallica', 'One - Remastered')], now, deezer: deezer, useDeezer: true);
     final artists = (found['artists'] as List).cast<Map>();
     expect(artists.map((a) => a['name']), ['Megadeth', 'Slayer']);
     expect((artists[1]['tracks'] as List).first['title'], 'Raining Blood');
@@ -62,7 +143,7 @@ void main() {
     expect(found['complete'], true);
     final again = NoDeezer();
     await workOut(models, [play('Metallica', 'One - Remastered')], now,
-        deezer: again, fans: (found['fans'] as Map).cast<String, Object?>());
+        deezer: again, useDeezer: true, fans: (found['fans'] as Map).cast<String, Object?>());
     expect(again.asked, 0);
   });
 

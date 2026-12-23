@@ -1,7 +1,7 @@
 """
 Artists and songs to discover (music/recommend.py) for the window's Discover section. They are worked out once a
-day and saved. When Deezer still had something to look up, it is looked up on a background thread, at most once
-an hour, after which arrived() lets the window ask again.
+day and saved. When the catalog (ListenBrainz, or Deezer) still had something to look up, it is looked up on a
+background thread, at most once an hour, after which arrived() lets the window ask again.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ from playlist_tracker.music.model import loose
 
 # A preview's address is signed for a while, so it is kept this long
 PREVIEW_SECONDS = 30 * 60
-# An incomplete answer (Deezer unreachable) is tried again after this long, not on every visit
+# An incomplete answer (the catalog unreachable) is tried again after this long, not on every visit
 LOOKUP_RETRY_SECONDS = 3600
 
 _lookup: threading.Thread | None = None
@@ -87,8 +87,17 @@ def open_song(artist: str, title: str = "") -> dict:
     return {"opened": "browser"}
 
 
+def previews() -> dict:
+    """Whether songs have previews: only from Deezer, so not while it is off (the songs still open in the app)."""
+    from playlist_tracker.music import musicbrainz
+    return {"on": musicbrainz.deezer_on()}
+
+
 def preview(artist: str, title: str) -> dict:
-    """The address of a suggested song's 30 second preview on Deezer, played in the window, or None."""
+    """The address of a suggested song's 30 second preview on Deezer, played in the window, or None (always without
+    Deezer)."""
+    if not previews()["on"]:
+        return {"url": None}
     now = time.monotonic()
     url, at = _previews.get((artist, title), (None, -PREVIEW_SECONDS))
     if now - at >= PREVIEW_SECONDS:

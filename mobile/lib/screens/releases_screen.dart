@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/musicbrainz.dart' show deezerOn;
 import '../data/open_in.dart';
 import '../data/plan.dart' show openPremium;
 import '../data/preview.dart';
@@ -664,8 +665,10 @@ class _Hero extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
-                PreviewButton(artist: release.artist, title: release.firstTrack, size: 44),
+                if (deezerOn) ...[
+                  const SizedBox(width: 10),
+                  PreviewButton(artist: release.artist, title: release.firstTrack, size: 44),
+                ],
               ],
             ),
           ],

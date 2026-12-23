@@ -5,7 +5,9 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:playlist_tracker/data/discover.dart' show Deezer;
+import 'package:playlist_tracker/data/listenbrainz.dart';
 import 'package:playlist_tracker/data/models.dart';
+import 'package:playlist_tracker/data/musicbrainz.dart';
 import 'package:playlist_tracker/data/releases.dart';
 import 'package:playlist_tracker/data/repository.dart';
 import 'package:playlist_tracker/screens/releases_screen.dart';
@@ -51,8 +53,124 @@ Deezer fakeDeezer() => Deezer((url) async {
   return {'data': [for (final title in tracks ?? const []) {'title': title}]};
 });
 
+Map<String, Object?> fresh(int id, String title, String date,
+        {String kind = 'Album', String credit = 'Starset', List<String> artists = const ['starset-id']}) =>
+    {
+      'release_group_mbid': '$id',
+      'release_mbid': 'r$id',
+      'release_name': title,
+      'release_date': date,
+      'release_group_primary_type': kind,
+      'artist_credit_name': credit,
+      'artist_mbids': artists,
+      'caa_id': id,
+      'caa_release_mbid': 'r$id',
+    };
+
+/// ListenBrainz's fresh releases with Starset's, and MusicBrainz's songs of each release, counting the requests
+class FakeFresh {
+  final listed = [
+    fresh(1, 'Revelations', '2026-12-04'),
+    fresh(2, 'Voyager', '2026-11-13', kind: 'Single'),
+    fresh(3, 'Other Single', '2026-11-20', kind: 'Single'),
+    fresh(4, 'Old Album (Deluxe Edition)', '2026-11-10'),
+    fresh(6, 'Next', '2027-03-19'),
+    // Another edition of the album, later: one per release group, the earliest
+    {...fresh(1, 'Revelations', '2026-12-11'), 'release_mbid': 'r1b'},
+    // Not a release of its own kind, and a collaboration led by another artist
+    fresh(7, 'Broadcast', '2026-12-01', kind: 'Broadcast'),
+    fresh(8, 'Their Song', '2026-12-02', kind: 'Single', credit: 'Another feat. Starset', artists: ['another-id', 'starset-id']),
+    // A same named artist, told apart only by its id
+    fresh(9, "Same Name's Album", '2026-12-03', artists: ['other-starset-id']),
+  ];
+  final titles = {
+    'r1': ['Voyager', 'Intro'],
+    'r2': ['Voyager'],
+    'r3': ['Other Single'],
+    'r4': ['Monster'],
+    'r9': ['Elsewhere'],
+  };
+  final asked = <String>[];
+
+  ListenBrainz get client => ListenBrainz(
+      fetch: (url) async {
+        asked.add('fresh');
+        return {'payload': {'releases': listed}};
+      },
+      musicBrainz: MusicBrainz(
+          fetch: (url) async {
+            final id = url.pathSegments.last;
+            asked.add(id);
+            return {
+              'media': [
+                {'tracks': [for (final title in titles[id]!) {'title': title}]},
+              ],
+            };
+          },
+          gap: Duration.zero),
+      gap: Duration.zero);
+}
+
 void main() {
   setUpAll(() => initializeDateFormatting());
+
+  group('without Deezer', () {
+    test('the same releases come from ListenBrainz in one list, their songs once each', () async {
+      SharedPreferences.setMockInitialValues({});
+      final all = plays('Starset', ['Monster', 'Voyager'], 6);
+      final artists = followedArtists(all);
+      final cache = ReleaseCache({});
+      final fake = FakeFresh();
+      expect(await refreshReleases(cache, artists, _today, listenBrainz: fake.client, ids: {}), isTrue);
+      final found = releasesOf(cache, artists, all, _today);
+      // The same named artist's album is taken by name, as no id is known
+      expect(found.out.map((r) => r.title), ['Revelations', "Same Name's Album", 'Other Single']);
+      expect(found.out.first.singles, 1);
+      expect(found.out.first.songs, 2);
+      expect(found.out.first.heard, isTrue);
+      expect(found.out.first.cover, 'https://coverartarchive.org/release/r1/1-500.jpg');
+      expect(found.versions.map((r) => r.title), ['Old Album (Deluxe Edition)']);
+      expect(found.coming.map((r) => r.title), ['Next']);
+      expect(fake.asked..sort(), ['fresh', 'r1', 'r2', 'r3', 'r4', 'r9']);
+      // Kept for a day
+      expect(await refreshReleases(cache, artists, _today, listenBrainz: fake.client, ids: {}), isFalse);
+      // A day later the list is asked for again, the songs kept
+      fake.asked.clear();
+      await refreshReleases(cache, artists, _today.add(const Duration(days: 1)), listenBrainz: fake.client, ids: {});
+      expect(fake.asked, ['fresh']);
+
+      // The background check is told the names, and the ids known, with Premium only
+      await rememberAlertArtists(cache, artists, on: true, ids: {});
+      final prefs = await SharedPreferences.getInstance();
+      expect(jsonDecode(prefs.getString(alertArtistsSetting)!), [
+        {'name': 'Starset'},
+      ]);
+      await rememberAlertArtists(cache, artists, on: true, ids: {artists.single.key: 'starset-id'});
+      expect(jsonDecode(prefs.getString(alertArtistsSetting)!), [
+        {'name': 'Starset', 'mbid': 'starset-id'},
+      ]);
+      await rememberAlertArtists(cache, artists, on: false);
+      expect(jsonDecode(prefs.getString(alertArtistsSetting)!), isEmpty);
+    });
+
+    test("an artist whose id is known takes only its own releases", () async {
+      SharedPreferences.setMockInitialValues({});
+      final all = plays('Starset', ['Monster', 'Voyager'], 6);
+      final artists = followedArtists(all);
+      final cache = ReleaseCache({});
+      await refreshReleases(cache, artists, _today, listenBrainz: FakeFresh().client, ids: {artists.single.key: 'starset-id'});
+      expect(releasesOf(cache, artists, all, _today).out.map((r) => r.title), ['Revelations', 'Other Single']);
+    });
+
+    test('a list that could not be asked for leaves the kept ones and is tried again', () async {
+      SharedPreferences.setMockInitialValues({});
+      final artists = followedArtists(plays('Starset', ['Monster', 'Voyager'], 6));
+      final cache = ReleaseCache({});
+      final offline = ListenBrainz(fetch: (url) async => throw const SocketExceptionLike(), gap: Duration.zero);
+      expect(await refreshReleases(cache, artists, _today, listenBrainz: offline, ids: {}), isFalse);
+      expect(cache.stale(artists.single.key, _today), isTrue);
+    });
+  });
 
   test('an artist counts from five plays of two songs, as on the desktop', () {
     final all = [
@@ -79,7 +197,7 @@ void main() {
     final all = plays('Starset', ['Monster', 'Voyager'], 6);
     final artists = followedArtists(all);
     final cache = ReleaseCache({});
-    expect(await refreshReleases(cache, artists, _today, deezer: fakeDeezer()), isTrue);
+    expect(await refreshReleases(cache, artists, _today, deezer: fakeDeezer(), useDeezer: true), isTrue);
     final found = releasesOf(cache, artists, all, _today);
     expect(found.out.map((r) => r.title), ['Revelations', 'Other Single']);
     expect(found.out.first.singles, 1);
@@ -89,15 +207,15 @@ void main() {
     expect(found.versions.map((r) => r.title), ['Old Album (Deluxe Edition)']);
     expect(found.coming.map((r) => r.title), ['Next']);
     // Kept for a day
-    expect(await refreshReleases(cache, artists, _today, deezer: fakeDeezer()), isFalse);
+    expect(await refreshReleases(cache, artists, _today, deezer: fakeDeezer(), useDeezer: true), isFalse);
 
     // The background check is told the artists' Deezer ids with Premium only
-    await rememberAlertArtists(cache, artists, on: true);
+    await rememberAlertArtists(cache, artists, on: true, useDeezer: true);
     final prefs = await SharedPreferences.getInstance();
     expect(jsonDecode(prefs.getString(alertArtistsSetting)!), [
       {'id': 100, 'name': 'Starset'},
     ]);
-    await rememberAlertArtists(cache, artists, on: false);
+    await rememberAlertArtists(cache, artists, on: false, useDeezer: true);
     expect(jsonDecode(prefs.getString(alertArtistsSetting)!), isEmpty);
   });
 
@@ -159,4 +277,8 @@ void main() {
       });
     }
   }
+}
+
+class SocketExceptionLike implements Exception {
+  const SocketExceptionLike();
 }

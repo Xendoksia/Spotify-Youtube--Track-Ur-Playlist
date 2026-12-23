@@ -59,10 +59,30 @@ def deezer_on() -> bool:
         return False
 
 
+# MetaBrainz's gateway (MusicBrainz, ListenBrainz, the Cover Art Archive) now and then breaks off the secure
+# handshake or shows another site's certificate, so such a failure is tried again at once, a few times
+HANDSHAKE_TRIES = 3
+
+
+def handshake_failed(error: Exception) -> bool:
+    return isinstance(error, ssl.SSLError) or (
+        isinstance(error, urllib.error.URLError) and isinstance(error.reason, ssl.SSLError))
+
+
+def open_url(request: urllib.request.Request, timeout: float = 20):
+    for attempt in range(HANDSHAKE_TRIES):
+        try:
+            return urllib.request.urlopen(request, timeout=timeout, context=SSL_CONTEXT)
+        except (ssl.SSLError, urllib.error.URLError) as error:
+            if not handshake_failed(error) or attempt == HANDSHAKE_TRIES - 1:
+                raise
+            time.sleep(0.5)
+
+
 def fetch(url: str, params: dict | None = None, as_json: bool = True):
     address = f"{url}?{urllib.parse.urlencode(params)}" if params else url
     request = urllib.request.Request(address, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(request, timeout=20, context=SSL_CONTEXT) as response:
+    with open_url(request) as response:
         return json.load(response) if as_json else response.read()
 
 
@@ -349,6 +369,12 @@ def tracklist(artists: list[str], album: str, edition: str, same: callable) -> l
         if tracks:
             return tracks
     return None
+
+
+def release_titles(release_id: str) -> list[str]:
+    """The song titles of a release, in order."""
+    details = get(f"/release/{release_id}", inc="recordings")
+    return [track.get("title") or "" for medium in details.get("media") or [] for track in medium.get("tracks") or []]
 
 
 def wikidata_item(artist_id: str) -> dict | None:

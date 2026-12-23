@@ -1,7 +1,8 @@
 /** The Discover section: artists and songs not played yet, picked from what is played (api/recommend.py). The
  * closest artist on top over its blurred photo, the other artists as tiles with their songs, then the songs by
  * new artists and the unplayed songs by artists played. Every song and artist opens in the Spotify app, where
- * playing it is recorded, rather than in the browser, and every song's 30 second preview plays in the window. */
+ * playing it is recorded, rather than in the browser, and with Deezer on every song's 30 second preview plays in the
+ * window. */
 
 import { useOpenLabel } from "../openIn";
 import { CSSProperties, useCallback, useEffect, useRef, useState } from "react";
@@ -45,7 +46,7 @@ interface Song extends Track {
   key: string;
   why: Why[];
   because: string;
-  /** Shown when Deezer has no cover for the song */
+  /** Shown when no cover is found for the song */
   artist_image: string;
   /** The page of the song's artist, for an artist played */
   artist_key: string | null;
@@ -144,10 +145,11 @@ function SpotifyLink({ href, label, artist, title }: { href: string; label: stri
   );
 }
 
-/** Plays or stops the song's 30 second preview, with a ring filling as it plays */
+/** Plays or stops the song's 30 second preview, with a ring filling as it plays; nothing while previews are off */
 export function PreviewButton({ artist, title, className = "" }: { artist: string; title: string; className?: string }) {
   const { t } = useTexts();
-  const { state, progress, toggle } = usePreview(artist, title);
+  const { on, state, progress, toggle } = usePreview(artist, title);
+  if (!on) return null;
   const label = t(state === "none" ? "discover.preview_none" : state === "idle" ? "discover.preview" : "discover.preview_stop");
   return (
     <button className={`preview-button ${state} ${className}`} title={label} aria-label={label}

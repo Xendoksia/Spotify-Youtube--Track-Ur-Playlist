@@ -1,10 +1,15 @@
 /// New releases of the artists played, the Feed tab, as the desktop app's music/releases.py: their albums, EPs and
-/// singles of the last [recentDays] days and the coming ones Deezer already lists, up to [aheadDays] ahead. An
-/// artist counts once played at least [minPlays] times across at least [minTracks] songs.
+/// singles of the last [recentDays] days and the coming ones already listed. An artist counts once played at least
+/// [minPlays] times across at least [minTracks] songs.
+///
+/// They come from MusicBrainz, through ListenBrainz's list of every release of the last [recentDays] days and as many
+/// ahead (listenbrainz.dart), matched to the artists by their MusicBrainz id when it is known, else by name; only the
+/// songs of the ones out are asked of MusicBrainz, once for each. Built with DEEZER on they come from Deezer instead,
+/// each artist's up to [aheadDays] ahead.
 ///
 /// Versions of an earlier record (remastered, instrumental, deluxe and the like) are kept apart, to be named in a
 /// line. A single that is on an album of the same artist in the list goes into that album. A release counts as
-/// heard when one of its songs was played. Deezer's answers are kept in the settings and looked up again once a day.
+/// heard when one of its songs was played. The answers are kept in the settings and looked up again once a day.
 library;
 
 import 'dart:convert';
@@ -12,7 +17,10 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'discover.dart' show Deezer, songKey;
+import 'genres.dart' show Genres;
+import 'listenbrainz.dart';
 import 'models.dart';
+import 'musicbrainz.dart' show deezerOn;
 import 'search.dart' show fold;
 import 'stats.dart' show plainTitle;
 
@@ -38,7 +46,7 @@ const _cacheKey = 'RELEASES_CACHE';
 const watchSetting = 'RELEASES_WATCH';
 
 /// What the phone's background check (ReleaseNotice.kt) looks up: the most played artists' Deezer ids, [{id, name}],
-/// empty without Premium
+/// or without Deezer their names and MusicBrainz ids when known, [{name, mbid}], empty without Premium
 const alertArtistsSetting = 'RELEASE_ALERT_ARTISTS';
 
 /// The most played artists whose every release brings a notification on its day (Premium)
@@ -195,11 +203,25 @@ Future<Map<String, Object?>> lookUp(Deezer deezer, String name, DateTime now) as
   return {'at': now.millisecondsSinceEpoch, 'deezer': id, 'releases': found};
 }
 
+/// The followed artists' MusicBrainz ids known from their genres (genres.dart), by artist key
+Map<String, String> knownIds(List<FollowedArtist> artists) => {
+      for (final artist in artists)
+        if (Genres.instance.idOf(artist.key) case final String id) artist.key: id,
+    };
+
 /// Look up the artists not looked up in the last day, all at once at Deezer's pace, the most played first; true
 /// when any was. [found] is told after each artist, so the tab fills as they come. An artist that fails (offline,
-/// Deezer's limit) is tried again on the next visit.
+/// Deezer's limit) is tried again on the next visit. Without Deezer ([useDeezer] off), every artist at once from
+/// ListenBrainz's list ([refreshFree])
 Future<bool> refreshReleases(ReleaseCache cache, List<FollowedArtist> artists, DateTime now,
-    {Deezer? deezer, void Function()? found}) async {
+    {Deezer? deezer,
+    ListenBrainz? listenBrainz,
+    bool useDeezer = deezerOn,
+    Map<String, String>? ids,
+    void Function()? found}) async {
+  if (!useDeezer) {
+    return refreshFree(cache, artists, now, listenBrainz ?? ListenBrainz(), ids ?? knownIds(artists), found: found);
+  }
   final client = deezer ?? Deezer();
   var changed = false;
   await Future.wait([
@@ -215,6 +237,64 @@ Future<bool> refreshReleases(ReleaseCache cache, List<FollowedArtist> artists, D
           found?.call();
         }(),
   ]);
+  if (changed) await cache.save();
+  return changed;
+}
+
+/// Every artist's releases from ListenBrainz's list, asked for once when any artist was not looked up in the last
+/// day, as the desktop app's refresh_free: a release is an artist's when the artist is its first credited one, by
+/// MusicBrainz id when the artist's is known ([ids]), else by name. The songs of the ones out come from MusicBrainz,
+/// once for each release; an artist whose songs could not be asked for is tried again on the next visit
+Future<bool> refreshFree(
+    ReleaseCache cache, List<FollowedArtist> artists, DateTime now, ListenBrainz free, Map<String, String> ids,
+    {void Function()? found}) async {
+  if (!artists.any((a) => cache.stale(a.key, now))) return false;
+  final List<Map<String, Object?>> listed;
+  try {
+    listed = await free.fresh(recentDays);
+  } catch (_) {
+    return false;
+  }
+  final byName = <String, List<Map<String, Object?>>>{}, byId = <String, List<Map<String, Object?>>>{};
+  for (final release in listed) {
+    final credit = release['credit'] as String;
+    (byName[fold(credit.isEmpty ? '' : creditParts(credit).first)] ??= []).add(release);
+    final mbids = release['artists'] as List<String>;
+    if (mbids.isNotEmpty) (byId[mbids.first] ??= []).add(release);
+  }
+  // The songs found before, by MusicBrainz release: they do not change
+  final songs = <String, List<String>>{
+    for (final entry in cache.artists.values)
+      for (final r in ((entry['releases'] as List?) ?? const []).whereType<Map>())
+        if (r['release'] is String && (r['tracks'] as List?)?.isNotEmpty == true)
+          r['release'] as String: (r['tracks'] as List).cast<String>(),
+  };
+  final today = isoDay(now);
+  var changed = false;
+  for (final artist in artists) {
+    final id = ids[artist.key];
+    final kept = <Map<String, Object?>>[];
+    try {
+      for (final release in (id != null ? byId[id] : byName[fold(artist.name)]) ?? const <Map<String, Object?>>[]) {
+        final out = (release['date'] as String).compareTo(today) <= 0;
+        final releaseId = release['release'] as String;
+        kept.add({
+          'id': release['id'],
+          'release': releaseId,
+          'title': release['title'],
+          'type': release['type'],
+          'date': release['date'],
+          'cover': release['cover'],
+          'tracks': out && releaseId.isNotEmpty ? songs[releaseId] ??= await free.musicBrainz.releaseTitles(releaseId) : <String>[],
+        });
+      }
+    } catch (_) {
+      continue;
+    }
+    cache.artists[artist.key] = {'at': now.millisecondsSinceEpoch, 'releases': kept};
+    changed = true;
+    found?.call();
+  }
   if (changed) await cache.save();
   return changed;
 }
@@ -284,12 +364,17 @@ Releases releasesOf(ReleaseCache cache, List<FollowedArtist> artists, List<Play>
 }
 
 /// Tell the background check which artists to look up: the [alertArtists] most played with their Deezer ids, or
-/// none without Premium
-Future<void> rememberAlertArtists(ReleaseCache cache, List<FollowedArtist> artists, {required bool on}) async {
+/// without Deezer their names and the MusicBrainz ids known ([ids]), or none without Premium
+Future<void> rememberAlertArtists(ReleaseCache cache, List<FollowedArtist> artists,
+    {required bool on, bool useDeezer = deezerOn, Map<String, String>? ids}) async {
+  final known = useDeezer ? const <String, String>{} : ids ?? knownIds(artists);
   final found = [
-    if (on)
+    if (on && useDeezer)
       for (final artist in artists.take(alertArtists))
         if (cache.artists[artist.key]?['deezer'] case final int id) {'id': id, 'name': artist.name},
+    if (on && !useDeezer)
+      for (final artist in artists.take(alertArtists))
+        {'name': artist.name, if (known[artist.key] case final String id) 'mbid': id},
   ];
   await (await SharedPreferences.getInstance()).setString(alertArtistsSetting, jsonEncode(found));
 }

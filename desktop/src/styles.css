@@ -7635,7 +7635,8 @@ button.discover-song-artist:hover {
   position: relative;
 }
 
-.discover-top-tracks a {
+/* Room for the preview button, when previews are on */
+.discover-top-tracks li:has(.preview-button) a {
   padding-right: 48px;
 }
 

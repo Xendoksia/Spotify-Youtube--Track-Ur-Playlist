@@ -1,11 +1,16 @@
 """
 New releases of the artists played (the New releases section, chosen 2026-12-05): their albums, EPs and singles of
-the last RECENT_DAYS days and the coming ones Deezer already lists, up to AHEAD_DAYS ahead. An artist counts once
-played at least MIN_PLAYS times across at least MIN_TRACKS songs, so one heard by chance does not fill the list.
+the last RECENT_DAYS days and the coming ones already listed. An artist counts once played at least MIN_PLAYS times
+across at least MIN_TRACKS songs, so one heard by chance does not fill the list.
+
+They come from MusicBrainz, through ListenBrainz's list of every release of the last RECENT_DAYS days and as many
+ahead (music/listenbrainz.py), asked for once a day and matched to the artists by their MusicBrainz id when it is
+known, else by name; only the songs of the ones out are asked of MusicBrainz, once for each. With the DEEZER setting on
+they come from Deezer instead, each artist's up to AHEAD_DAYS ahead.
 
 Versions of an earlier record (remastered, instrumental, a cappella, deluxe and the like) are not releases of their
 own: they are kept apart, to be named in a line. A single that is on an album of the same artist in the list goes
-into that album. A release counts as heard when one of its songs was played. Deezer needs no account, and its
+into that album. A release counts as heard when one of its songs was played. Neither needs an account, and the
 answers are kept in artwork/releases.json and looked up again once a day.
 """
 
@@ -19,7 +24,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Callable
 
-from playlist_tracker.music import artwork, listening
+from playlist_tracker.music import artwork, listenbrainz, listening, musicbrainz
 from playlist_tracker.music.artwork import ART_DIR, SEARCH_URL, _get, _plain_title
 from playlist_tracker.music.listening import DB_PATH
 from playlist_tracker.music.recommend import _artist_entry, _data, fold, heard_songs, song_key
@@ -52,6 +57,8 @@ def _load() -> dict:
             _cache = {}
         _cache.setdefault("artists", {})
         _cache.setdefault("covers", {})
+        # The songs of the releases out, by MusicBrainz release id: they do not change
+        _cache.setdefault("tracks", {})
     return _cache
 
 
@@ -108,10 +115,72 @@ def look_up(name: str, today: date, get: Callable = _get) -> dict:
     return {"at": time.time(), "releases": found}
 
 
+def _known_id(artist: dict) -> str | None:
+    """An artist's MusicBrainz id, when its facts were read (artist_info), so a same named artist is not taken."""
+    # Imported here: artist_info reads artwork's folder
+    from playlist_tracker.music import artist_info
+    facts = artist_info.cached(artist["key"])
+    return facts.get("id") if facts else None
+
+
+def _titles(release_id: str) -> list[str]:
+    with _lock:
+        kept = _load()["tracks"].get(release_id)
+    if kept is None:
+        kept = musicbrainz.release_titles(release_id)
+        with _lock:
+            _load()["tracks"][release_id] = kept
+    return kept
+
+
+def refresh_free(today: date, db_path: Path = DB_PATH) -> bool:
+    """Look up every artist's releases at once from ListenBrainz's list, unless looked up in the last day; True
+    when they were. A release is an artist's when the artist is its first credited one: by id when the artist's is
+    known, else by name. Raises when ListenBrainz or MusicBrainz fails, the songs found so far kept."""
+    with _lock:
+        if time.time() - _load().get("fresh_at", 0) < REFRESH_SECONDS:
+            return False
+    found = listenbrainz.fresh_releases(RECENT_DAYS)
+    by_name: dict[str, list[dict]] = {}
+    for release in found:
+        first = listening._credit_parts(release["credit"])[0] if release["credit"] else ""
+        by_name.setdefault(fold(first), []).append(release)
+    by_id = {}
+    for release in found:
+        if release["artists"]:
+            by_id.setdefault(release["artists"][0], []).append(release)
+    entries = {}
+    try:
+        for artist in artists(db_path):
+            known = _known_id(artist)
+            kept = []
+            for release in by_id.get(known, []) if known else by_name.get(fold(artist["name"]), []):
+                out = release["date"] <= today.isoformat()
+                kept.append({"id": release["id"], "title": release["title"], "type": release["type"],
+                             "date": release["date"], "tracks": _titles(release["release"]) if out else []})
+                if release["cover"]:
+                    with _lock:
+                        _load()["covers"][release["id"]] = release["cover"]
+            entries[artist["key"]] = {"at": time.time(), "releases": kept}
+    finally:
+        with _lock:
+            _save()
+    with _lock:
+        _load()["artists"].update(entries)
+        _load()["fresh_at"] = time.time()
+        _save()
+    return True
+
+
 def refresh(today: date | None = None, get: Callable = _get, db_path: Path = DB_PATH) -> bool:
     """Look up the artists not looked up in the last day; True when any was. Stops at Deezer's first error, as the
-    rest would fail too, and keeps what came."""
+    rest would fail too, and keeps what came. Without Deezer, all at once (refresh_free)."""
     today = today or date.today()
+    if not musicbrainz.deezer_on():
+        try:
+            return refresh_free(today, db_path)
+        except Exception:  # offline, or ListenBrainz or MusicBrainz busy: tried again on the next visit
+            return False
     changed = False
     for artist in artists(db_path):
         with _lock:
@@ -130,6 +199,9 @@ def refresh(today: date | None = None, get: Callable = _get, db_path: Path = DB_
 
 
 def needs_refresh(db_path: Path = DB_PATH) -> bool:
+    if not musicbrainz.deezer_on():
+        with _lock:
+            return time.time() - _load().get("fresh_at", 0) >= REFRESH_SECONDS
     with _lock:
         cached = _load()["artists"]
     return any(_stale(cached.get(a["key"])) for a in artists(db_path))

@@ -1,4 +1,5 @@
-/** Deezer's 30 second previews of suggested songs (api/recommend.py), one at a time, played in the window. */
+/** Deezer's 30 second previews of suggested songs (api/recommend.py), one at a time, played in the window. Only while
+ * Deezer is on (the backend's DEEZER setting): without it there are none and their buttons are not shown. */
 
 import { useSyncExternalStore } from "react";
 import { get } from "./api";
@@ -25,7 +26,15 @@ const urls = new Map<string, { url: string | null; at: number }>();
 // Loaded ahead, so they start at once (kept so the browser keeps their data)
 const loaded = new Map<string, HTMLAudioElement>();
 
+// Whether previews are on, asked once; null until known, when no button is shown either
+let previewsOn: boolean | null = null;
+get<{ on: boolean }>("/api/recommend/previews").then(({ on }) => {
+  previewsOn = on;
+  listeners.forEach((listener) => listener());
+}, () => undefined);
+
 async function urlOf(artist: string, title: string): Promise<string | null> {
+  if (!previewsOn) return null;
   const key = `${artist}|${title}`;
   const kept = urls.get(key);
   if (kept && Date.now() - kept.at < KEEP_MS) return kept.url;
@@ -76,6 +85,7 @@ export function stopPreview() {
 }
 
 async function toggle(artist: string, title: string, from = 0) {
+  if (!previewsOn) return;
   const key = `${artist}|${title}`;
   if (current.key === key) {
     stopPreview();
@@ -116,6 +126,7 @@ function subscribe(listener: () => void) {
 export function usePreview(artist: string, title: string) {
   const key = `${artist}|${title}`;
   const playing = useSyncExternalStore(subscribe, () => current);
+  const on = useSyncExternalStore(subscribe, () => previewsOn);
   const state: PreviewState = missing.has(key) ? "none" : playing.key === key ? playing.state : "idle";
-  return { state, progress: playing.key === key ? playing.progress : 0, toggle: () => toggle(artist, title) };
+  return { on: on === true, state, progress: playing.key === key ? playing.progress : 0, toggle: () => toggle(artist, title) };
 }

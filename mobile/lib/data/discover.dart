@@ -1,6 +1,7 @@
 /// Artists and songs to discover, as the desktop app's music/recommend.py: the artist and song models in the
 /// repository's models/ folder (bundled with the app) list what is alike to the artists and songs played most
-/// lately, an artist the model does not know is looked up on Deezer, and what is already played is left out.
+/// lately, an artist the model does not know is looked up on ListenBrainz (listenbrainz.dart), or with DEEZER on, on
+/// Deezer, and what is already played is left out.
 /// Worked out at most once a day on a background isolate and saved, and between two only the artists and songs
 /// played since are taken out.
 library;
@@ -16,7 +17,10 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'genres.dart' show Genres;
+import 'listenbrainz.dart';
 import 'models.dart';
+import 'musicbrainz.dart' show deezerOn;
 import 'plan.dart';
 import 'search.dart' show fold;
 import 'stats.dart' show plainTitle;
@@ -39,7 +43,7 @@ const songsPerArtist = 2;
 /// and weekly without), and an incomplete answer (Deezer unreachable) after [retryIncomplete]
 
 /// Raised when the models change, so the saved suggestions are worked out again with them at once
-const modelVersion = 5;
+const modelVersion = 6;
 
 /// Worked out weekly, the two weeks before, as the desktop app's rotate_days
 int rotateFor(int discoverDays) => max(rotateDays, 2 * discoverDays);
@@ -308,6 +312,23 @@ class Deezer {
   }
 }
 
+/// ListenBrainz's artists alike to a seed the model does not know, best first, [{name, mbid, fans, listeners}], the
+/// listeners the model's (none for an artist it does not know either), as the desktop app's recommend._free_related
+Future<List<Item>> _freeRelated(ListenBrainz free, Item seed, Map<String, String> ids, List<PlayRow> plays, Model model) async {
+  final name = seed['name'] as String;
+  final heard = {for (final play in plays) if (creditParts(play.artist).contains(name)) textKey(plainTitle(play.name))};
+  final id = await free.artistId(name, known: ids[seed['key']], heard: heard);
+  if (id == null) return [];
+  return [
+    for (final artist in await free.similar(id))
+      () {
+        final index = model.find(fold(artist['name'] as String));
+        final listeners = index == null ? 0 : model.listeners[index];
+        return <String, Object?>{...artist, 'fans': listeners, 'listeners': listeners};
+      }(),
+  ];
+}
+
 /// How well known an artist is, about 2 to 7: the larger of its Deezer fans and its ListenBrainz listeners on the
 /// same scale, in powers of ten
 double fame(int listeners, int fans) =>
@@ -365,15 +386,21 @@ List<Item> pickSongs(List<Item> songs, int limit, {Set<String> recent = const {}
 
 /// Everything worked out from the models: {at, complete, artists, new, known, fans}. [fans] are the Deezer fans
 /// looked up before, by artist key, {fans, at}, given back with the new ones; the songs leave out the artists
-/// shown, the first [artistLimit] not [hidden] in the [setting]'s order
+/// shown, the first [artistLimit] not [hidden] in the [setting]'s order. Without Deezer ([useDeezer] off) an artist
+/// the model does not know is looked up on ListenBrainz by its MusicBrainz id ([ids], by artist key, the ones known
+/// already), how well known an artist is comes from the model alone, and no fans are looked up
 Future<Map<String, Object?>> workOut(List<Uint8List> files, List<PlayRow> plays, int now,
     {Deezer? deezer,
+    ListenBrainz? listenBrainz,
+    bool useDeezer = deezerOn,
+    Map<String, String> ids = const {},
     Map<String, Object?> fans = const {},
     Set<String> hidden = const {},
     String setting = 'balanced',
     Set<String> recent = const {},
     int artistCount = artistLimit}) async {
   final client = deezer ?? Deezer();
+  final free = listenBrainz ?? (useDeezer ? null : ListenBrainz());
   final knownFans = {...fans};
   final artistModel = Model.parse(files[0], files[1], songs: false);
   final songModel = Model.parse(files[2], files[3], songs: true, rp3: files.length > 4 ? files[4] : null);
@@ -396,7 +423,8 @@ Future<Map<String, Object?>> workOut(List<Uint8List> files, List<PlayRow> plays,
           ];
         } else {
           try {
-            relatedOf[seed['key'] as String] = await client.related(seed['name'] as String);
+            relatedOf[seed['key'] as String] =
+                useDeezer ? await client.related(seed['name'] as String) : await _freeRelated(free!, seed, ids, plays, artistModel);
           } catch (_) {
             complete = false;
           }
@@ -419,7 +447,7 @@ Future<Map<String, Object?>> workOut(List<Uint8List> files, List<PlayRow> plays,
         if (artist['listeners'] == null) {
           // A Deezer related artist's fans are Deezer's own
           artist['deezer_fans'] = artist['fans'];
-        } else {
+        } else if (useDeezer) {
           final kept = (knownFans[artistMatch(name)] as Map?)?.cast<String, Object?>();
           if (kept != null && now - (kept['at'] as int) < fansEvery.inMilliseconds) {
             artist['deezer_fans'] = kept['fans'];
@@ -441,7 +469,20 @@ Future<Map<String, Object?>> workOut(List<Uint8List> files, List<PlayRow> plays,
           for (final i in own)
             if (seen.add(loose(songModel.keys[i]))) {'title': songModel.names[i], 'artist': songModel.artists[i]},
         ].take(topTracks).toList();
-        if (tracks.isEmpty) {
+        if (tracks.isEmpty && !useDeezer) {
+          // Without Deezer, an artist ListenBrainz suggested has its id with it
+          try {
+            if (artist['mbid'] case final String id) {
+              tracks = (await free!.top(id))
+                  .where((t) => !playedSongs.contains(songKey(t['artist'] as String, t['title'] as String)))
+                  .where((t) => seen.add(loose(songKey(t['artist'] as String, t['title'] as String))))
+                  .take(topTracks)
+                  .toList();
+            }
+          } catch (_) {
+            complete = false;
+          }
+        } else if (tracks.isEmpty) {
           try {
             final id = (artist['id'] as int?) ?? await client.artistId(artist['name'] as String);
             if (id != null) {
@@ -820,9 +861,15 @@ Future<Suggestions> _discover(List<Play> plays, DateTime? now, Limits limits, {b
     try {
       fans = (jsonDecode(prefs.getString(_fansKey) ?? '{}') as Map).cast<String, Object?>();
     } catch (_) {}
+    // The MusicBrainz ids known from the artists' genres, so ListenBrainz is asked without looking them up
+    final genres = Genres.instance;
+    final ids = {
+      for (final seed in artistSeeds(rows, moment))
+        if (genres.idOf(seed['key'] as String) case final String id) seed['key'] as String: id,
+    };
     final found = await Isolate.run(
         () => workOut(files, rows, moment,
-            fans: fans, hidden: hiddenArtists, setting: setting, recent: recentArtists, artistCount: limits.discoverArtists));
+            ids: ids, fans: fans, hidden: hiddenArtists, setting: setting, recent: recentArtists, artistCount: limits.discoverArtists));
     await prefs.setString(_fansKey, jsonEncode(found.remove('fans')));
     saved = found;
     await prefs.setString(_savedKey, jsonEncode(saved));

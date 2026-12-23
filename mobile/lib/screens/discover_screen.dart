@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../data/artwork.dart';
 import '../data/discover.dart';
+import '../data/musicbrainz.dart' show deezerOn;
 import '../data/note.dart';
 import '../data/open_in.dart';
 import '../data/preview.dart';
@@ -459,7 +460,7 @@ class _TopPick extends StatelessWidget {
   }
 }
 
-/// Plays or stops a song's 30 second preview, with a ring filling as it plays
+/// Plays or stops a song's 30 second preview, with a ring filling as it plays; nothing while previews are off
 class PreviewButton extends StatelessWidget {
   final String artist;
   final String title;
@@ -469,6 +470,7 @@ class PreviewButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!deezerOn) return const SizedBox.shrink();
     final palette = Palette.of(context);
     final accent = Theme.of(context).colorScheme.primary;
     final preview = Preview.instance;
