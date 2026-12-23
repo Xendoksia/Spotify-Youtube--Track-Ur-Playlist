@@ -234,6 +234,14 @@ class FreeReleasesTest(ReleasesTest):
         releases.CACHE_PATH.unlink()
         self.assertIn("Same Name's Album", [r["title"] for r in self.found()["out"]])
 
+    def test_a_release_two_artists_share_is_the_first_one_s(self):
+        self.listed.append(fresh(10, "Together", "2026-12-03", "Single", "Starset & Sega Bodega",
+                                 ("starset-id", "sega-id")))
+        self.titles["r10"] = ["Together"]
+        self.assertIn("Together", [r["title"] for r in self.found()["out"]])
+        self.assertEqual(releases.lead_names("Simon & Garfunkel"), ["simon & garfunkel", "simon"])
+        self.assertEqual(releases.lead_names("Another feat. Starset"), ["another"])
+
     def test_a_failed_lookup_keeps_the_songs_found_and_is_tried_again(self):
         def busy(release_id: str):
             if release_id == "r3":

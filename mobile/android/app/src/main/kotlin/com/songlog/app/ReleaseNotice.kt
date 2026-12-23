@@ -62,6 +62,9 @@ object ReleaseNotice {
             .split(Regex("\\s+"))
             .joinToString(" ")
 
+    /** The words joining two artists credited together, as releases.dart's leadNames */
+    private val joined = Regex(" (?:&|x|and|with) ", RegexOption.IGNORE_CASE)
+
     /** An artist name's first credited artist, as models.dart's creditParts */
     private fun firstCredit(name: String): String =
         name.split(Regex(",| feat\\.? | ft\\.? ", RegexOption.IGNORE_CASE)).map { it.trim() }.firstOrNull { it.isNotEmpty() }
@@ -155,8 +158,11 @@ object ReleaseNotice {
             val kind = kinds[release.optString("release_group_primary_type")] ?: continue
             if (date <= since || date > today || version.containsMatchIn(title)) continue
             val main = release.optJSONArray("artist_mbids")?.optString(0)
+            val first = firstCredit(release.optString("artist_credit_name"))
+            // "Bring Me the Horizon & Sega Bodega" is Bring Me the Horizon's, "Simon & Garfunkel" still its own
             val artist = (if (main != null) byId[main] else null)
-                ?: byName[fold(firstCredit(release.optString("artist_credit_name")))]
+                ?: byName[fold(first)]
+                ?: byName[fold(first.split(joined).first())]
                 ?: continue
             found += Found(release.optString("release_group_mbid"), artist, title, kind)
         }

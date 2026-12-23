@@ -241,6 +241,17 @@ Future<bool> refreshReleases(ReleaseCache cache, List<FollowedArtist> artists, D
   return changed;
 }
 
+/// The words joining two artists credited together that the plays' credits keep in one name ("Bring Me the Horizon &
+/// Sega Bodega"), as a band may carry one in its own ("Simon & Garfunkel")
+final _joined = RegExp(r' (?:&|x|and|with) ', caseSensitive: false);
+
+/// The names a release's credit may be an artist's under, folded, as the desktop app's lead_names: its first credited
+/// artist, and that name up to a joining word
+List<String> leadNames(String credit) {
+  final first = credit.isEmpty ? '' : creditParts(credit).first;
+  return {fold(first), fold(first.split(_joined).first)}.toList();
+}
+
 /// Every artist's releases from ListenBrainz's list, asked for once when any artist was not looked up in the last
 /// day, as the desktop app's refresh_free: a release is an artist's when the artist is its first credited one, by
 /// MusicBrainz id when the artist's is known ([ids]), else by name. The songs of the ones out come from MusicBrainz,
@@ -257,8 +268,9 @@ Future<bool> refreshFree(
   }
   final byName = <String, List<Map<String, Object?>>>{}, byId = <String, List<Map<String, Object?>>>{};
   for (final release in listed) {
-    final credit = release['credit'] as String;
-    (byName[fold(credit.isEmpty ? '' : creditParts(credit).first)] ??= []).add(release);
+    for (final name in leadNames(release['credit'] as String)) {
+      (byName[name] ??= []).add(release);
+    }
     final mbids = release['artists'] as List<String>;
     if (mbids.isNotEmpty) (byId[mbids.first] ??= []).add(release);
   }

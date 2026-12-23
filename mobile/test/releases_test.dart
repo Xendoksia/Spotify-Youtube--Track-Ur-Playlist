@@ -162,6 +162,20 @@ void main() {
       expect(releasesOf(cache, artists, all, _today).out.map((r) => r.title), ['Revelations', 'Other Single']);
     });
 
+    test("a release two artists share is the first one's, as on the desktop", () async {
+      SharedPreferences.setMockInitialValues({});
+      final all = plays('Starset', ['Monster', 'Voyager'], 6);
+      final artists = followedArtists(all);
+      final cache = ReleaseCache({});
+      final fake = FakeFresh()
+        ..listed.add(fresh(10, 'Together', '2026-12-03', kind: 'Single', credit: 'Starset & Sega Bodega'))
+        ..titles['r10'] = ['Together'];
+      await refreshReleases(cache, artists, _today, listenBrainz: fake.client, ids: {});
+      expect(releasesOf(cache, artists, all, _today).out.map((r) => r.title), contains('Together'));
+      expect(leadNames('Simon & Garfunkel'), ['simon & garfunkel', 'simon']);
+      expect(leadNames('Another feat. Starset'), ['another']);
+    });
+
     test('a list that could not be asked for leaves the kept ones and is tried again', () async {
       SharedPreferences.setMockInitialValues({});
       final artists = followedArtists(plays('Starset', ['Monster', 'Voyager'], 6));

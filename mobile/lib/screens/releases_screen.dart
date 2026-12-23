@@ -590,6 +590,16 @@ class _Cover extends StatelessWidget {
       name: release.title,
       size: size,
       corner: corner,
+      // A cover that cannot be loaded now gives its place to the artist's photo, tried again on the next visit
+      fallback: cover == null
+          ? null
+          : ArtworkImage(
+              find: (artwork) => artwork.artistPhoto(release.artist),
+              which: 'release-artist:${release.artistKey}',
+              name: release.title,
+              size: size,
+              corner: corner,
+            ),
     );
     if (!release.day.isAfter(today)) return image;
     return Stack(

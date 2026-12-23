@@ -114,7 +114,8 @@ def _get(url: str, as_json: bool = True):
     if url.startswith(SEARCH_URL):
         _wait_for_deezer()
     request = urllib.request.Request(url, headers={"User-Agent": musicbrainz.USER_AGENT})
-    with urllib.request.urlopen(request, timeout=20, context=SSL_CONTEXT) as response:
+    # A broken off handshake (the Cover Art Archive's, at times) is tried again at once
+    with musicbrainz.open_url(request) as response:
         return json.load(response) if as_json else response.read()
 
 

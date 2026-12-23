@@ -133,6 +133,19 @@ def _titles(release_id: str) -> list[str]:
     return kept
 
 
+# The words joining two artists credited together that the plays' credits keep in one name ("Bring Me the Horizon &
+# Sega Bodega"), as a band may carry one in its own ("Simon & Garfunkel")
+_JOINED = re.compile(r" (?:&|x|and|with) ", re.IGNORECASE)
+
+
+def lead_names(credit: str) -> list[str]:
+    """The names a release's credit may be an artist's under, folded: its first credited artist, and that name up
+    to a joining word, so "Bring Me the Horizon & Sega Bodega" is Bring Me the Horizon's and "Simon & Garfunkel"
+    still Simon & Garfunkel's."""
+    first = listening._credit_parts(credit)[0] if credit else ""
+    return list(dict.fromkeys([fold(first), fold(_JOINED.split(first)[0])]))
+
+
 def refresh_free(today: date, db_path: Path = DB_PATH) -> bool:
     """Look up every artist's releases at once from ListenBrainz's list, unless looked up in the last day; True
     when they were. A release is an artist's when the artist is its first credited one: by id when the artist's is
@@ -143,8 +156,8 @@ def refresh_free(today: date, db_path: Path = DB_PATH) -> bool:
     found = listenbrainz.fresh_releases(RECENT_DAYS)
     by_name: dict[str, list[dict]] = {}
     for release in found:
-        first = listening._credit_parts(release["credit"])[0] if release["credit"] else ""
-        by_name.setdefault(fold(first), []).append(release)
+        for name in lead_names(release["credit"]):
+            by_name.setdefault(name, []).append(release)
     by_id = {}
     for release in found:
         if release["artists"]:

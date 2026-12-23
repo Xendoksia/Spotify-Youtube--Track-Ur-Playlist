@@ -29,6 +29,10 @@ class ArtworkImage extends StatefulWidget {
   /// The square's corners; by default rounded with its size
   final double? corner;
 
+  /// Shown instead of the placeholder when the picture found cannot be loaded (a release's cover the Cover Art
+  /// Archive does not give at the time stands in for its artist's photo)
+  final Widget? fallback;
+
   const ArtworkImage({
     super.key,
     required this.find,
@@ -38,6 +42,7 @@ class ArtworkImage extends StatefulWidget {
     this.round = false,
     this.hero,
     this.corner,
+    this.fallback,
   });
 
   /// With [artistFallback] the artist's photo stands in when Deezer has no cover for the song (a suggested song
@@ -148,7 +153,7 @@ class _ArtworkImageState extends State<ArtworkImage> {
             fadeInDuration: Duration.zero,
             fadeOutDuration: Duration.zero,
             placeholder: (_, _) => placeholder,
-            errorWidget: (_, _, _) => placeholder,
+            errorWidget: (_, _, _) => widget.fallback ?? placeholder,
           );
     final clipped = SizedBox.square(
       dimension: widget.size,
