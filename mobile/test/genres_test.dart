@@ -10,7 +10,7 @@ void main() {
     expect(nameVariants('Linkin Park feat. JAY-Z'), ['Linkin Park feat. JAY-Z', 'Linkin Park']);
   });
 
-  test('the same named artist whose releases were heard gives the genres, most voted first', () async {
+  test("an artist Wikidata does not know is found on MusicBrainz, whose own genres are not taken", () async {
     SharedPreferences.setMockInitialValues({});
     final asked = <String>[];
     final genres = Genres(fetch: (url) async {
@@ -44,9 +44,10 @@ void main() {
     while (genres.waiting('slipknot')) {
       await Future<void>.delayed(const Duration(milliseconds: 50));
     }
-    expect(genres.genres('slipknot'), ['metal', 'nu metal']);
-    expect(genres.mainGenre('slipknot'), 'metal');
-    expect(asked.last, '/ws/2/artist/real');
+    // MusicBrainz's genres are its users' tags, non-commercial only: none rather than theirs, and not asked for
+    expect(genres.genres('slipknot'), isEmpty);
+    expect(genres.idOf('slipknot'), 'real');
+    expect(asked, isNot(contains('/ws/2/artist/real')));
   });
 
   /// Wikidata answering for one artist (Q1, MusicBrainz id mb) with hip-hop, alternative rock and nu metal, whose two
@@ -111,6 +112,20 @@ void main() {
     }
     expect(genres.genres('band'), ['alternative rock', 'nu metal', 'hip-hop']);
     expect(genres.idOf('band'), 'mb');
+    expect(asked, isNot(contains('musicbrainz.org')));
+  });
+
+  test('genres kept from MusicBrainz are dropped and read again from Wikidata through the id they hold', () async {
+    SharedPreferences.setMockInitialValues({
+      'ARTIST_GENRES': '{"band": {"genres": ["metal"], "id": "mb", "source": "musicbrainz"}}',
+    });
+    final asked = <String>[];
+    final genres = Genres(fetch: (url) => wikidata(url, asked));
+    await genres.load();
+    while (genres.waiting('band')) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    expect(genres.mainGenre('band'), 'alternative rock');
     expect(asked, isNot(contains('musicbrainz.org')));
   });
 

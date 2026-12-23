@@ -3,8 +3,9 @@ Short facts about an artist: whether it is a band or a solo artist, where it com
 its genres and its members. They are written out as a sentence or two on the artist's page, and the
 genres feed the genre share in the statistics.
 
-Facts come from MusicBrainz and place names in the interface language from Wikidata; neither needs an
-account. Only the artist's name and MusicBrainz ids are sent. To avoid showing a different artist of the
+Facts come from MusicBrainz, the genres and place names in the interface language from Wikidata; neither needs
+an account. MusicBrainz's own genres are not used: they come from its users' tags, licensed for non-commercial use
+only. Only the artist's name and MusicBrainz ids are sent. To avoid showing a different artist of the
 same name, a MusicBrainz artist is used only when some of its releases match the album or track names
 in the listening history. Everything is cached in artwork/artist_info.json.
 """
@@ -52,6 +53,12 @@ def _load() -> dict:
             _cache = {}
         _cache.setdefault("artists", {})
         _cache.setdefault("areas", {})
+        # Genres kept from MusicBrainz before only Wikidata's were used (2026-12-23) are dropped and read again from
+        # Wikidata through the MusicBrainz id they hold
+        for facts in _cache["artists"].values():
+            if facts.get("genre_source") == "musicbrainz":
+                facts.pop("genres", None)
+                facts.pop("genre_source", None)
     return _cache
 
 
@@ -121,7 +128,7 @@ def _look_up(artist: str, artist_key: str) -> dict:
     artist_id = _find_artist(artist, {_title_key(title) for title in listening.artist_titles(artist_key)} - {""})
     if not artist_id:
         return {"missing": time.time()}
-    details = _musicbrainz(f"/artist/{artist_id}", inc="genres+artist-rels")
+    details = _musicbrainz(f"/artist/{artist_id}", inc="artist-rels")
     life = details.get("life-span") or {}
     members = [r["artist"]["name"] for r in details.get("relations") or []
                if r.get("type") == "member of band" and r.get("direction") == "backward" and not r.get("ended")]
@@ -134,30 +141,21 @@ def _look_up(artist: str, artist_key: str) -> dict:
         "end": (life.get("end") or "")[:4],
         "ended": bool(life.get("ended")),
         "members": list(dict.fromkeys(members)),
-        **_genres(artist_id, details),
+        **_genres(artist_id),
     }
 
 
-def _genres(artist_id: str, details: dict | None) -> dict:
-    """The artist's genres from its Wikidata item (P136), whose data is free for any use, or when Wikidata has none,
-    MusicBrainz's (from the artist's details when they were read, else the genres kept), with where they came from:
-    {genres, genre_source}. MusicBrainz's genres come from its users' tags, licensed for non-commercial use only."""
-    try:
-        entity = musicbrainz.wikidata_item(artist_id)
-        found = musicbrainz.wikidata_genres(entity) if entity else []
-    except Exception:  # Wikidata unreachable: MusicBrainz's genres for now
-        found = []
-    if found:
-        return {"genres": found[:GENRES], "genre_source": "wikidata"}
-    if details is None:
-        return {"genre_source": "musicbrainz"}
-    voted = sorted((g for g in details.get("genres") or [] if g.get("count", 0) > 0), key=lambda g: -g["count"])
-    return {"genres": [g["name"] for g in voted[:GENRES]], "genre_source": "musicbrainz"}
+def _genres(artist_id: str) -> dict:
+    """The artist's genres from its Wikidata item (P136), whose data is free for any use, none when Wikidata has
+    none: {genres, genre_source}. Raises when Wikidata cannot be reached, so they are asked for again."""
+    entity = musicbrainz.wikidata_item(artist_id)
+    found = musicbrainz.wikidata_genres(entity) if entity else []
+    return {"genres": found[:GENRES], "genre_source": "wikidata"}
 
 
 def _needs_genres(facts: dict | None) -> bool:
-    """Facts kept from before the genres came from Wikidata (2026-12-22): only their genres are looked up again,
-    through the MusicBrainz id they hold, so no MusicBrainz request is made."""
+    """Facts kept from before the genres came from Wikidata alone (2026-12-23): only their genres are looked up
+    again, through the MusicBrainz id they hold, so no MusicBrainz request is made."""
     return bool(facts and facts.get("id") and "missing" not in facts and "genre_source" not in facts)
 
 
@@ -171,7 +169,7 @@ def _work():
         with _lock:
             kept = _load()["artists"].get(artist_key)
         try:
-            facts = {**kept, **_genres(kept["id"], None)} if _needs_genres(kept) else _look_up(artist, artist_key)
+            facts = {**kept, **_genres(kept["id"])} if _needs_genres(kept) else _look_up(artist, artist_key)
         except Exception:  # offline or MusicBrainz unavailable: asked again next time
             facts = None
         with _lock:
