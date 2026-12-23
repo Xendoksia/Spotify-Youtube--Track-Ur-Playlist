@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Callable
 
 from playlist_tracker.core.config import BASE_DIR
-from playlist_tracker.music import apps, listening, musicbrainz
+from playlist_tracker.music import apps, listening, musicbrainz, shared_cache
 from playlist_tracker.music.listening import key, name_variants
 
 try:
@@ -238,12 +238,19 @@ def _is(result: dict, who: str, titles: list[str]) -> bool:
             and not _not_the_song(title))
 
 
+def recordings(who: str, title: str) -> list[dict]:
+    """MusicBrainz's recordings of a song (musicbrainz.recordings), from the cache every user shares when another
+    device asked for them already."""
+    return shared_cache.lookup(shared_cache.cache_key("recordings", who, title),
+                               lambda: musicbrainz.recordings(who, title)) or []
+
+
 def _results(who: str, title: str):
     """The catalog's answers for a song: MusicBrainz's recordings (musicbrainz.recordings), or with the DEEZER setting
     on, Deezer's exact search first and then a plain one, which finds what the exact one misses now and then, as for
     the covers: asked one at a time, so the plain one only when needed."""
     if not musicbrainz.deezer_on():
-        yield musicbrainz.recordings(who, title)
+        yield recordings(who, title)
         return
     for query in (f'artist:"{who}" track:"{title}"', f"{who} {title}"):
         yield _search("/search", query)
@@ -351,15 +358,22 @@ def _same(a: str, b: str) -> bool:
     return key(_plain_title(a)) == key(_plain_title(b))
 
 
+def _free_cover(artist: str, album: str, name: str) -> str | None:
+    # Wikidata first, which needs no MusicBrainz request, then MusicBrainz for what it does not have
+    if album:
+        found = musicbrainz.wikidata_cover(name_variants(artist), _plain_title(album), _same)
+        if found:
+            return found
+    return musicbrainz.cover_url(name_variants(artist), _plain_title(album) if album else "",
+                                 list(dict.fromkeys((name, _plain_title(name)))), _same)
+
+
 def _find_cover(artist: str, album: str, name: str) -> str | None:
     if not musicbrainz.deezer_on():
-        # Wikidata first, which needs no MusicBrainz request, then MusicBrainz for what it does not have
-        if album:
-            found = musicbrainz.wikidata_cover(name_variants(artist), _plain_title(album), _same)
-            if found:
-                return found
-        return musicbrainz.cover_url(name_variants(artist), _plain_title(album) if album else "",
-                                     list(dict.fromkeys((name, _plain_title(name)))), _same)
+        # An album's cover is the same for every song of it, and for everyone (shared_cache)
+        cover_key = (shared_cache.cache_key("cover", artist, _plain_title(album)) if album
+                     else shared_cache.cache_key("cover", artist, "", name))
+        return shared_cache.lookup(cover_key, lambda: _free_cover(artist, album, name))
     # A collaboration such as "Pera, Işıl Ayman" is under its main artist at Deezer, so that is searched second
     for who in name_variants(artist):
         for title in dict.fromkeys((name, _plain_title(name))):
@@ -503,7 +517,9 @@ def fetch_tracklist(artist: str, album: str) -> None:
     through Wikidata first (musicbrainz.tracklist), or with the DEEZER setting on at Deezer, and cache them."""
     tracks = None
     if not musicbrainz.deezer_on():
-        tracks = musicbrainz.tracklist(name_variants(artist), _plain_title(album), album, _same)
+        tracks = shared_cache.lookup(shared_cache.cache_key("tracklist", artist, album),
+                                     lambda: musicbrainz.tracklist(name_variants(artist), _plain_title(album), album,
+                                                                   _same))
     else:
         for who, title in ((who, title) for who in name_variants(artist)
                            for title in dict.fromkeys((album, _plain_title(album)))):
@@ -532,7 +548,7 @@ def same_title(a: str, b: str) -> bool:
 def find_length(artist: str, name: str) -> int | None:
     """The length of a track in milliseconds from MusicBrainz (or Deezer with the DEEZER setting on), or None."""
     if not musicbrainz.deezer_on():
-        for result in musicbrainz.recordings(artist, _plain_title(name)):
+        for result in recordings(artist, _plain_title(name)):
             if key(result["artist"]["name"]) == key(artist) and result["length"] and same_title(result["title"], name):
                 return result["length"]
         return None

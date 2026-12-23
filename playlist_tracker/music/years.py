@@ -17,7 +17,7 @@ import time
 import urllib.parse
 from typing import Callable
 
-from playlist_tracker.music import artist_info, artwork, listening, musicbrainz
+from playlist_tracker.music import artist_info, artwork, listening, musicbrainz, shared_cache
 
 CACHE_PATH = artwork.ART_DIR / "years.json"
 RETRY_SECONDS = 7 * 24 * 3600
@@ -160,7 +160,9 @@ def _work() -> None:
         deezer = musicbrainz.deezer_on()
         try:
             main, title = listening._credit_parts(artist)[0], artwork._plain_title(name)
-            year = _deezer_year(main, title) if deezer else _first_release(main, title)
+            # The year of a song is the same for everyone (shared_cache)
+            year = _deezer_year(main, title) if deezer else shared_cache.lookup(
+                shared_cache.cache_key("year", main, title), lambda: _first_release(main, title))
         except Exception:  # offline, Deezer's limit or MusicBrainz busy: asked again when the card is next shown
             with _lock:
                 _waiting.discard(key)

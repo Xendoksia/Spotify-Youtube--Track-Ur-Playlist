@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'genres.dart';
 import 'models.dart';
 import 'musicbrainz.dart';
+import 'shared_cache.dart';
 import 'stats.dart';
 
 export 'musicbrainz.dart' show Fetch, PhotoCredit;
@@ -63,9 +64,14 @@ class Artwork {
       this.parallel = 4,
       this.deezer = deezerOn,
       MusicBrainz? musicBrainz,
-      this.supportFolder = getApplicationSupportDirectory})
+      this.supportFolder = getApplicationSupportDirectory,
+      SharedCache? shared})
       : clock = clock ?? DateTime.now,
-        _musicBrainz = musicBrainz ?? MusicBrainz.instance;
+        _musicBrainz = musicBrainz ?? MusicBrainz.instance,
+        _shared = shared ?? SharedCache.instance;
+
+  /// What other devices found already (shared_cache.dart)
+  final SharedCache _shared;
 
   /// key → picture address, or "" with the time when nothing was found
   Map<String, Object?>? _cache;
@@ -131,6 +137,14 @@ class Artwork {
 
   /// Wikidata first, which needs no MusicBrainz request, then MusicBrainz for what it does not have
   Future<String?> _freeCover(String artist, String album, List<String> titles) async {
+    // An album's cover is the same for every song of it, and for everyone
+    final key = album.isNotEmpty
+        ? SharedCache.key('cover', [artist, plainTitle(album)])
+        : SharedCache.key('cover', [artist, '', titles.first]);
+    return await _shared.lookup(key, () => _catalogCover(artist, album, titles)) as String?;
+  }
+
+  Future<String?> _catalogCover(String artist, String album, List<String> titles) async {
     if (album.isNotEmpty) {
       final found = await _musicBrainz.wikidataCover(nameVariants(artist), plainTitle(album), _same);
       if (found != null) return found;
@@ -140,7 +154,8 @@ class Artwork {
 
   /// The album's track list as JSON from MusicBrainz, its release group found through Wikidata first
   Future<String?> _freeTracklist(String artist, String album) async {
-    final tracks = await _musicBrainz.tracklist(nameVariants(artist), plainTitle(album), album, _same);
+    final tracks = await _shared.lookup(SharedCache.key('tracklist', [artist, album]),
+        () => _musicBrainz.tracklist(nameVariants(artist), plainTitle(album), album, _same));
     return tracks == null ? null : jsonEncode(tracks);
   }
 

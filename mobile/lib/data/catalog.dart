@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 
 import 'models.dart' show nameVariants, textKey;
 import 'musicbrainz.dart';
+import 'shared_cache.dart';
 
 final _known = <String, bool>{};
 
@@ -267,7 +268,10 @@ var catalogDeezer = deezerOn;
 /// with Deezer on its exact search first and then a plain one, which finds what the exact one misses now and then
 Stream<List<Map<String, dynamic>>> _results(String who, String title) async* {
   if (!catalogDeezer) {
-    yield await MusicBrainz.instance.recordings(who, title);
+    // A song's recordings are the same for everyone (shared_cache.dart)
+    final found = await SharedCache.instance
+        .lookup(SharedCache.key('recordings', [who, title]), () => MusicBrainz.instance.recordings(who, title));
+    yield [for (final recording in (found as List?) ?? const []) (recording as Map).cast<String, dynamic>()];
     return;
   }
   for (final query in ['artist:"$who" track:"$title"', '$who $title']) {
