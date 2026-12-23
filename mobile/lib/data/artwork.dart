@@ -6,7 +6,7 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show Directory, File;
+import 'dart:io' show Directory, File, Platform;
 
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
@@ -218,7 +218,10 @@ class Artwork {
   final _device = <String, String>{};
   var _deviceRead = -1;
   Directory? _deviceFolder;
-  var _noDevice = false;
+  /// Under `flutter test` the app's folder is not asked for, as a widget test waits for the answer forever; a test
+  /// gives its own folder
+  late var _noDevice =
+      supportFolder == getApplicationSupportDirectory && Platform.environment.containsKey('FLUTTER_TEST');
 
   /// A played song's cover as its app showed it, found by the keys [cover] and [albumCover] use, the album with and
   /// without its edition note; null when the recorder kept none
