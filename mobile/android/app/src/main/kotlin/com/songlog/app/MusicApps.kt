@@ -136,8 +136,9 @@ object MusicApps {
         for (separator in listOf(" - ", " – ", " — ", ": ")) {
             val at = name.indexOf(separator)
             // Compared without spaces, so "LinkinParkVEVO" finds "Linkin Park - Numb", whose artist is the better one
-            val head = name.substring(0, maxOf(at, 0)).trim()
-            if (at > 0 && same(head, singer) && at + separator.length < name.length) {
+            if (at <= 0) continue
+            val head = name.substring(0, at).trim()
+            if (same(head, singer) && at + separator.length < name.length) {
                 singer = head
                 name = name.substring(at + separator.length).trim()
                 break
@@ -145,9 +146,11 @@ object MusicApps {
         }
         for (separator in listOf(" - ", " – ", " — ")) {
             val at = name.lastIndexOf(separator)
-            // The artist written at the end instead, as YouTube's "Numb (Official Music Video) – Linkin Park"
-            val tail = name.substring(maxOf(at, 0) + separator.length)
-            if (at > 0 && same(tail, singer)) {
+            // The artist written at the end instead, as YouTube's "Numb (Official Music Video) – Linkin Park". Not
+            // looked for in a title shorter than the dash, such as an empty one, which would end before it
+            if (at <= 0) continue
+            val tail = name.substring(at + separator.length)
+            if (same(tail, singer)) {
                 name = name.substring(0, at).trim()
                 break
             }

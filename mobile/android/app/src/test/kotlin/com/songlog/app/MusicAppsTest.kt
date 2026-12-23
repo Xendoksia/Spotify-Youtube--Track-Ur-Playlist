@@ -24,6 +24,14 @@ class MusicAppsTest {
     }
 
     @Test
+    fun aTitleShorterThanADashIsKept() {
+        // An app's session with an empty or very short title crashed the listener (2026-12-23)
+        for (title in listOf("", "a", "ab")) {
+            assertEquals("Artist" to title, MusicApps.clean("ytmusic", "Artist", title))
+        }
+    }
+
+    @Test
     fun spotifyKeepsItsOwnNames() {
         assertEquals("A - Topic" to "Song (Official Video)", MusicApps.clean("spotify", "A - Topic", "Song (Official Video)"))
     }
