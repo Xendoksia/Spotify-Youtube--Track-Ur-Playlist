@@ -4,8 +4,9 @@
 ///
 /// They come from MusicBrainz, through ListenBrainz's list of every release of the last [recentDays] days and as many
 /// ahead (listenbrainz.dart), matched to the artists by their MusicBrainz id when it is known, else by name; only the
-/// songs of the ones out are asked of MusicBrainz, once for each. Built with DEEZER on they come from Deezer instead,
-/// each artist's up to [aheadDays] ahead.
+/// songs of the ones out are asked of MusicBrainz, once for each. With Premium, which looks further ahead than that
+/// list reaches, the coming ones up to [aheadDays] ahead are searched for at MusicBrainz too, [farGroup] artists in one
+/// search. Built with DEEZER on they come from Deezer instead, each artist's up to [aheadDays] ahead.
 ///
 /// Versions of an earlier record (remastered, instrumental, deluxe and the like) are kept apart, to be named in a
 /// line. A single that is on an album of the same artist in the list goes into that album. A release counts as
@@ -20,7 +21,7 @@ import 'discover.dart' show Deezer, songKey;
 import 'genres.dart' show Genres;
 import 'listenbrainz.dart';
 import 'models.dart';
-import 'musicbrainz.dart' show deezerOn;
+import 'musicbrainz.dart' show MusicBrainz, deezerOn;
 import 'search.dart' show fold;
 import 'stats.dart' show plainTitle;
 
@@ -35,11 +36,15 @@ const refreshAfter = Duration(hours: 24);
 /// Enough of an artist's releases to hold the last month and the coming ones
 const albumsRead = 50;
 const releaseKinds = ['album', 'ep', 'single'];
+
+/// The artists searched for together at MusicBrainz for the releases further ahead, so a day's search is a few requests
+const farGroup = 20;
 final _version = RegExp(
     r'\b(remaster(ed)?|instrumentals?|a ?cappellas?|acapellas?|deluxe|anniversary|expanded|sped up|slowed|karaoke|'
     r're-?recorded|commentary)\b',
     caseSensitive: false);
 const _cacheKey = 'RELEASES_CACHE';
+const _farKey = 'RELEASES_FAR';
 
 /// The coming releases a notification on their day was asked for, as the desktop app's RELEASES_WATCH: [{id, title,
 /// artist, date}], synced with the other devices
@@ -139,25 +144,37 @@ class Releases {
   static const empty = Releases([], [], []);
 }
 
-/// The lookups kept: by artist key {at, releases: [{id, title, type, date, tracks, cover}]}
+/// The lookups kept: by artist key {at, releases: [{id, title, type, date, tracks, cover}]}, and apart from them the
+/// coming ones further ahead ([far], {at, artists: {key: releases}})
 class ReleaseCache {
   final Map<String, Map<String, Object?>> artists;
+  Map<String, Object?> far;
 
-  ReleaseCache(this.artists);
+  ReleaseCache(this.artists, [Map<String, Object?>? far]) : far = far ?? {};
 
   static Future<ReleaseCache> load() async {
     final prefs = await SharedPreferences.getInstance();
+    Map<String, Object?> far = {};
+    try {
+      far = (jsonDecode(prefs.getString(_farKey) ?? '{}') as Map).cast<String, Object?>();
+    } catch (_) {}
     try {
       final saved = (jsonDecode(prefs.getString(_cacheKey) ?? '{}') as Map).cast<String, Object?>();
-      return ReleaseCache({for (final e in saved.entries) e.key: (e.value as Map).cast<String, Object?>()});
+      return ReleaseCache({for (final e in saved.entries) e.key: (e.value as Map).cast<String, Object?>()}, far);
     } catch (_) {
-      return ReleaseCache({});
+      return ReleaseCache({}, far);
     }
   }
 
   Future<void> save() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_cacheKey, jsonEncode(artists));
+    await prefs.setString(_farKey, jsonEncode(far));
+  }
+
+  bool farStale(DateTime now) {
+    final at = far['at'] as int?;
+    return at == null || now.difference(DateTime.fromMillisecondsSinceEpoch(at)) >= refreshAfter;
   }
 
   bool stale(String key, DateTime now) {
@@ -218,9 +235,14 @@ Future<bool> refreshReleases(ReleaseCache cache, List<FollowedArtist> artists, D
     ListenBrainz? listenBrainz,
     bool useDeezer = deezerOn,
     Map<String, String>? ids,
+    int ahead = recentDays,
     void Function()? found}) async {
   if (!useDeezer) {
-    return refreshFree(cache, artists, now, listenBrainz ?? ListenBrainz(), ids ?? knownIds(artists), found: found);
+    final free = listenBrainz ?? ListenBrainz();
+    final known = ids ?? knownIds(artists);
+    var changed = await refreshFree(cache, artists, now, free, known, found: found);
+    if (ahead > recentDays) changed = await refreshFar(cache, artists, now, free.musicBrainz, known) || changed;
+    return changed;
   }
   final client = deezer ?? Deezer();
   var changed = false;
@@ -311,8 +333,62 @@ Future<bool> refreshFree(
   return changed;
 }
 
+/// Whether the tab should look up: an artist not looked up in the last day, or with Premium ([ahead] past ListenBrainz's
+/// list, without Deezer) the ones further ahead not searched for in the last day
+bool releasesStale(ReleaseCache cache, List<FollowedArtist> artists, DateTime now, {int ahead = recentDays, bool useDeezer = deezerOn}) =>
+    artists.any((a) => cache.stale(a.key, now)) || (!useDeezer && ahead > recentDays && cache.farStale(now));
+
+/// Search MusicBrainz for the artists' coming releases past ListenBrainz's list, up to [aheadDays] ahead, unless
+/// searched in the last day, as the desktop app's refresh_far; true when they were. A release is an artist's as in
+/// [refreshFree]. One that fails is tried again on the next visit
+Future<bool> refreshFar(
+    ReleaseCache cache, List<FollowedArtist> artists, DateTime now, MusicBrainz musicBrainz, Map<String, String> ids) async {
+  if (!cache.farStale(now)) return false;
+  final today = DateTime(now.year, now.month, now.day);
+  final first = isoDay(today.add(const Duration(days: recentDays + 1)));
+  final last = isoDay(today.add(const Duration(days: aheadDays)));
+  final found = <String, List<Map<String, Object?>>>{};
+  try {
+    for (var start = 0; start < artists.length; start += farGroup) {
+      final group = artists.skip(start).take(farGroup).toList();
+      final coming = await musicBrainz.comingReleases([
+        for (final artist in group)
+          if (ids[artist.key] case final String id) id,
+      ], [
+        for (final artist in group)
+          if (ids[artist.key] == null) artist.name,
+      ], first, last);
+      for (final release in coming) {
+        for (final artist in group) {
+          final known = ids[artist.key];
+          final mine = known != null
+              ? (release['artists'] as List).firstOrNull == known
+              : leadNames(release['credit'] as String).contains(fold(artist.name));
+          if (!mine) continue;
+          (found[artist.key] ??= []).add({
+            'id': release['id'],
+            'title': release['title'],
+            'type': release['type'],
+            'date': release['date'],
+            'tracks': <String>[],
+          });
+          break;
+        }
+      }
+    }
+  } catch (_) {
+    return false;
+  }
+  cache.far = {'at': now.millisecondsSinceEpoch, 'artists': found};
+  await cache.save();
+  return true;
+}
+
 /// What the tab shows, from the kept lookups
-Releases releasesOf(ReleaseCache cache, List<FollowedArtist> artists, List<Play> plays, DateTime now) {
+Releases releasesOf(ReleaseCache cache, List<FollowedArtist> artists, List<Play> plays, DateTime now,
+    {bool useDeezer = deezerOn}) {
+  // The ones further ahead, kept apart ([refreshFar]), only without Deezer
+  final far = useDeezer ? const {} : (cache.far['artists'] as Map?) ?? const {};
   final today = isoDay(now);
   final first = isoDay(DateTime(now.year, now.month, now.day).subtract(const Duration(days: recentDays)));
   final heard = {for (final play in plays) songKey(play.artist, play.name)};
@@ -322,6 +398,11 @@ Releases releasesOf(ReleaseCache cache, List<FollowedArtist> artists, List<Play>
       for (final r in (cache.artists[artist.key]?['releases'] as List?) ?? const [])
         if (((r as Map)['date'] as String).compareTo(first) >= 0) r.cast<String, Object?>(),
     ];
+    final ids = {for (final r in found) r['id']};
+    found.addAll([
+      for (final r in (far[artist.key] as List?) ?? const [])
+        if (!ids.contains((r as Map)['id'])) r.cast<String, Object?>(),
+    ]);
     List<String> tracksOf(Map<String, Object?> r) => ((r['tracks'] as List?) ?? const []).cast<String>();
     // The songs of each album or EP out already, by its id, to find the singles that are on it
     final albums = {

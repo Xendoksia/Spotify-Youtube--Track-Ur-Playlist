@@ -5,8 +5,10 @@ across at least MIN_TRACKS songs, so one heard by chance does not fill the list.
 
 They come from MusicBrainz, through ListenBrainz's list of every release of the last RECENT_DAYS days and as many
 ahead (music/listenbrainz.py), asked for once a day and matched to the artists by their MusicBrainz id when it is
-known, else by name; only the songs of the ones out are asked of MusicBrainz, once for each. With the DEEZER setting on
-they come from Deezer instead, each artist's up to AHEAD_DAYS ahead.
+known, else by name; only the songs of the ones out are asked of MusicBrainz, once for each. With Premium, which looks
+further ahead than that list reaches, the coming ones up to AHEAD_DAYS ahead are searched for at MusicBrainz too,
+FAR_GROUP artists in one search. With the DEEZER setting on they come from Deezer instead, each artist's up to
+AHEAD_DAYS ahead.
 
 Versions of an earlier record (remastered, instrumental, a cappella, deluxe and the like) are not releases of their
 own: they are kept apart, to be named in a line. A single that is on an album of the same artist in the list goes
@@ -41,6 +43,8 @@ REFRESH_SECONDS = 24 * 3600
 # Deezer lists an artist's releases newest first, mostly: enough of them to hold the last month and the coming ones
 ALBUMS_READ = 50
 TYPES = ("album", "ep", "single")
+# The artists searched for together at MusicBrainz for the releases further ahead, so a day's search is a few requests
+FAR_GROUP = 20
 VERSION = re.compile(r"\b(remaster(ed)?|instrumentals?|a ?cappellas?|acapellas?|deluxe|anniversary|expanded|"
                      r"sped up|slowed|karaoke|re-?recorded|commentary)\b", re.IGNORECASE)
 
@@ -185,15 +189,61 @@ def refresh_free(today: date, db_path: Path = DB_PATH) -> bool:
     return True
 
 
+def _far_wanted() -> bool:
+    """Whether the plan looks further ahead than ListenBrainz's list reaches (Premium)."""
+    from playlist_tracker.core import plan
+    return plan.limits()["release_ahead_days"] > RECENT_DAYS
+
+
+def _far_stale() -> bool:
+    with _lock:
+        return time.time() - (_load().get("far") or {}).get("at", 0) >= REFRESH_SECONDS
+
+
+def refresh_far(today: date, db_path: Path = DB_PATH) -> bool:
+    """Search MusicBrainz for the artists' coming releases past ListenBrainz's list, up to AHEAD_DAYS ahead, unless
+    searched in the last day; True when they were. A release is an artist's as in refresh_free. Raises when
+    MusicBrainz fails, to be tried again on the next visit."""
+    if not _far_stale():
+        return False
+    followed = artists(db_path)
+    first = (today + timedelta(days=RECENT_DAYS + 1)).isoformat()
+    last = (today + timedelta(days=AHEAD_DAYS)).isoformat()
+    found: dict[str, list[dict]] = {}
+    for start in range(0, len(followed), FAR_GROUP):
+        group = [(artist, _known_id(artist)) for artist in followed[start:start + FAR_GROUP]]
+        coming = musicbrainz.coming_releases([known for _, known in group if known],
+                                             [artist["name"] for artist, known in group if not known], first, last)
+        for release in coming:
+            for artist, known in group:
+                if release["artists"][:1] == [known] if known else fold(artist["name"]) in lead_names(release["credit"]):
+                    found.setdefault(artist["key"], []).append(
+                        {"id": release["id"], "title": release["title"], "type": release["type"],
+                         "date": release["date"], "tracks": []})
+                    break
+    with _lock:
+        _load()["far"] = {"at": time.time(), "artists": found}
+        _save()
+    return True
+
+
 def refresh(today: date | None = None, get: Callable = _get, db_path: Path = DB_PATH) -> bool:
     """Look up the artists not looked up in the last day; True when any was. Stops at Deezer's first error, as the
-    rest would fail too, and keeps what came. Without Deezer, all at once (refresh_free)."""
+    rest would fail too, and keeps what came. Without Deezer, all at once (refresh_free), and with Premium the ones
+    further ahead (refresh_far)."""
     today = today or date.today()
     if not musicbrainz.deezer_on():
+        changed = False
         try:
-            return refresh_free(today, db_path)
+            changed = refresh_free(today, db_path)
         except Exception:  # offline, or ListenBrainz or MusicBrainz busy: tried again on the next visit
-            return False
+            pass
+        if _far_wanted():
+            try:
+                changed = refresh_far(today, db_path) or changed
+            except Exception:  # MusicBrainz busy: tried again on the next visit
+                pass
+        return changed
     changed = False
     for artist in artists(db_path):
         with _lock:
@@ -214,7 +264,8 @@ def refresh(today: date | None = None, get: Callable = _get, db_path: Path = DB_
 def needs_refresh(db_path: Path = DB_PATH) -> bool:
     if not musicbrainz.deezer_on():
         with _lock:
-            return time.time() - _load().get("fresh_at", 0) >= REFRESH_SECONDS
+            fresh_stale = time.time() - _load().get("fresh_at", 0) >= REFRESH_SECONDS
+        return fresh_stale or (_far_wanted() and _far_stale())
     with _lock:
         cached = _load()["artists"]
     return any(_stale(cached.get(a["key"])) for a in artists(db_path))
@@ -234,9 +285,12 @@ def releases(today: date | None = None, db_path: Path = DB_PATH) -> dict:
     heard = heard_songs(db_path)
     with _lock:
         cached = dict(_load()["artists"])
+        # The ones further ahead, kept apart (refresh_far), only without Deezer
+        far = {} if musicbrainz.deezer_on() else dict((_load().get("far") or {}).get("artists") or {})
     out, coming, versions = [], [], []
     for artist in artists(db_path):
         found = [r for r in (cached.get(artist["key"]) or {}).get("releases", []) if r["date"] >= first]
+        found += [r for r in far.get(artist["key"], []) if r["id"] not in {f["id"] for f in found}]
         # The songs of each album or EP out already, by its id, to find the singles that are on it
         albums = {str(r["id"]): {plain(song) for song in r["tracks"]} for r in found
                   if r["type"] != "single" and r["date"] <= today.isoformat() and not is_version(r["title"])}

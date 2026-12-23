@@ -102,7 +102,8 @@ class _ReleasesScreenState extends State<ReleasesScreen> {
       _found = releasesOf(cache, _artists, store.plays, now);
       _ready = true;
     });
-    if (_working || !_artists.any((a) => cache.stale(a.key, now))) return;
+    final ahead = AppScope.read(context).limits.releaseAheadDays;
+    if (_working || !releasesStale(cache, _artists, now, ahead: ahead)) return;
     setState(() => _working = true);
     // The tab fills as the artists come, at most every second
     var shownAt = DateTime(0);
@@ -112,7 +113,7 @@ class _ReleasesScreenState extends State<ReleasesScreen> {
       setState(() => _found = releasesOf(cache, _artists, widget.store.plays, DateTime.now()));
     }
     try {
-      await refreshReleases(cache, _artists, now, found: show);
+      await refreshReleases(cache, _artists, now, ahead: ahead, found: show);
       if (mounted) await rememberAlertArtists(cache, _artists, on: AppScope.read(context).limits.releaseAlerts);
     } finally {
       if (mounted) {
@@ -177,7 +178,7 @@ class _ReleasesScreenState extends State<ReleasesScreen> {
                 children: [
                   const SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2)),
                   const SizedBox(width: 10),
-                  Text(context.t('releases.loading'), style: TextStyle(color: palette.muted)),
+                  Flexible(child: Text(context.t('releases.loading'), style: TextStyle(color: palette.muted))),
                 ],
               ),
             ),

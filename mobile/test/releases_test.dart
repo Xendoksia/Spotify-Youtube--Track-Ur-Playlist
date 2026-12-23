@@ -100,6 +100,34 @@ class FakeFresh {
       musicBrainz: MusicBrainz(
           fetch: (url) async {
             final id = url.pathSegments.last;
+            if (id == 'release-group') {
+              // The search for the coming ones further ahead: one of Starset's, one of another artist
+              asked.add('far ${url.queryParameters['query']}');
+              return {
+                'release-groups': [
+                  {
+                    'id': 'far1',
+                    'title': 'Far Away',
+                    'primary-type': 'Album',
+                    'first-release-date': '2027-03-19',
+                    'artist-credit': [
+                      {'name': 'Starset', 'artist': {'id': 'starset-id'}},
+                    ],
+                  },
+                  {
+                    'id': 'far2',
+                    'title': "Someone Else's",
+                    'primary-type': 'Album',
+                    'first-release-date': '2027-03-20',
+                    'artist-credit': [
+                      {'name': 'Someone Else', 'artist': {'id': 'else-id'}},
+                    ],
+                  },
+                  // A month alone is not a day
+                  {'id': 'far3', 'title': 'Someday', 'primary-type': 'Album', 'first-release-date': '2027-04'},
+                ],
+              };
+            }
             asked.add(id);
             return {
               'media': [
@@ -174,6 +202,31 @@ void main() {
       expect(releasesOf(cache, artists, all, _today).out.map((r) => r.title), contains('Together'));
       expect(leadNames('Simon & Garfunkel'), ['simon & garfunkel', 'simon']);
       expect(leadNames('Another feat. Starset'), ['another']);
+    });
+
+    test('with Premium the coming ones further ahead come from MusicBrainz, once a day', () async {
+      SharedPreferences.setMockInitialValues({});
+      final all = plays('Starset', ['Monster', 'Voyager'], 6);
+      final artists = followedArtists(all);
+      final cache = ReleaseCache({});
+      final fake = FakeFresh();
+      expect(releasesStale(cache, artists, _today, ahead: 150, useDeezer: false), isTrue);
+      await refreshReleases(cache, artists, _today, listenBrainz: fake.client, ids: {}, ahead: 150);
+      final far = fake.asked.where((a) => a.startsWith('far')).toList();
+      // One search, by name as no id is known, from the 31st day to the 150th
+      expect(far, [
+        'far firstreleasedate:[2027-01-05 TO 2027-05-04] AND (artistname:"Starset") '
+            'AND (primarytype:album OR primarytype:ep OR primarytype:single)',
+      ]);
+      expect(releasesOf(cache, artists, all, _today, useDeezer: false).coming.map((r) => r.title), ['Next', 'Far Away']);
+      expect(releasesStale(cache, artists, _today, ahead: 150, useDeezer: false), isFalse);
+      // Kept with the rest
+      final again = await ReleaseCache.load();
+      expect(releasesOf(again, artists, all, _today, useDeezer: false).coming.map((r) => r.title), ['Next', 'Far Away']);
+      // Without Premium no search is made
+      final free = FakeFresh();
+      await refreshReleases(ReleaseCache({}), artists, _today, listenBrainz: free.client, ids: {});
+      expect(free.asked.where((a) => a.startsWith('far')), isEmpty);
     });
 
     test('a list that could not be asked for leaves the kept ones and is tried again', () async {

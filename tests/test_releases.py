@@ -208,10 +208,47 @@ class FreeReleasesTest(ReleasesTest):
             self.asked.append(release_id)
             return self.titles[release_id]
 
-        for module, name, fake in ((listenbrainz, "_get_zipped", zipped), (musicbrainz, "release_titles", titles)):
+        self.far = [{"id": "far1", "title": "Far Away", "type": "album", "date": "2027-03-19", "credit": "Starset",
+                     "artists": ["starset-id"]},
+                    {"id": "far2", "title": "Someone Else's", "type": "album", "date": "2027-03-20",
+                     "credit": "Someone Else", "artists": ["else-id"]}]
+        self.far_asked: list[tuple] = []
+
+        def coming(ids, names, first, last):
+            self.far_asked.append((tuple(ids), tuple(names), first, last))
+            return self.far
+
+        for module, name, fake in ((listenbrainz, "_get_zipped", zipped), (musicbrainz, "release_titles", titles),
+                                   (musicbrainz, "coming_releases", coming),
+                                   # Without Premium unless a test says so: only ListenBrainz's list
+                                   (releases, "_far_wanted", lambda: self.far_wanted)):
             patcher = mock.patch.object(module, name, fake)
             patcher.start()
             self.addCleanup(patcher.stop)
+
+    far_wanted = False
+
+    def test_with_premium_the_coming_ones_further_ahead_come_from_musicbrainz_once_a_day(self):
+        self.far_wanted = True
+        found = self.found()
+        self.assertEqual([r["title"] for r in found["coming"]], ["Next", "Far Away"])
+        # One search for the followed artists, by name as no id is known, from the 31st day to the 150th
+        self.assertEqual(self.far_asked, [((), ("Starset",), "2027-01-05", "2027-05-04")])
+        self.assertFalse(releases.needs_refresh(self.db))
+        releases.refresh(TODAY, self.get, self.db)
+        self.assertEqual(len(self.far_asked), 1)
+
+    def test_without_premium_no_search_is_made(self):
+        self.found()
+        self.assertEqual(self.far_asked, [])
+        self.assertFalse(releases.needs_refresh(self.db))
+
+    def test_a_far_search_that_fails_leaves_the_list_and_is_tried_again(self):
+        self.far_wanted = True
+        with mock.patch.object(musicbrainz, "coming_releases", side_effect=musicbrainz.Unavailable("busy")):
+            self.assertTrue(releases.refresh(TODAY, self.get, self.db))
+        self.assertIn("Revelations", [r["title"] for r in releases.releases(TODAY, self.db)["out"]])
+        self.assertTrue(releases.needs_refresh(self.db))
 
     def test_lookups_are_kept_for_a_day(self):
         self.found()

@@ -481,6 +481,35 @@ class MusicBrainz {
     return null;
   }
 
+  /// The albums, EPs and singles of some artists (by MusicBrainz id, or by name when the id is not known) whose first
+  /// release falls between two days, in one search, as the desktop app's coming_releases: [{id (the release group),
+  /// title, type, date, credit, artists (their ids, the main one first)}], only those with a whole date
+  Future<List<Map<String, Object?>>> comingReleases(List<String> ids, List<String> names, String first, String last) async {
+    final who = [for (final id in ids) 'arid:$id', for (final name in names) 'artistname:${quoted(name)}'];
+    if (who.isEmpty) return [];
+    final query = 'firstreleasedate:[$first TO $last] AND (${who.join(' OR ')}) '
+        'AND (primarytype:album OR primarytype:ep OR primarytype:single)';
+    const kinds = {'Album': 'album', 'EP': 'ep', 'Single': 'single'};
+    return [
+      for (final group in (((await get('/release-group', {'query': query, 'limit': '100'}))['release-groups'] as List?) ??
+              const [])
+          .cast<Map>())
+        if (kinds[group['primary-type']] case final String kind)
+          if ((group['first-release-date'] as String? ?? '').length == 10)
+            {
+              'id': group['id'] as String,
+              'title': group['title'] as String? ?? '',
+              'type': kind,
+              'date': group['first-release-date'] as String,
+              'credit': _credited(group),
+              'artists': [
+                for (final credit in ((group['artist-credit'] as List?) ?? const []).cast<Map>())
+                  (credit['artist'] as Map?)?['id'] as String? ?? '',
+              ],
+            },
+    ];
+  }
+
   /// The song titles of a release, in order, as the desktop app's release_titles
   Future<List<String>> releaseTitles(String releaseId) async {
     final details = await get('/release/$releaseId', {'inc': 'recordings'});

@@ -371,6 +371,29 @@ def tracklist(artists: list[str], album: str, edition: str, same: callable) -> l
     return None
 
 
+_KINDS = {"Album": "album", "EP": "ep", "Single": "single"}
+
+
+def coming_releases(ids: list[str], names: list[str], first: str, last: str) -> list[dict]:
+    """The albums, EPs and singles of some artists (by MusicBrainz id, or by name when the id is not known) whose first
+    release falls between two days, in one search: [{id (the release group), title, type, date, credit, artists
+    (their ids, the main one first)}]. Only those with a whole date, a month alone not being a day."""
+    who = [f"arid:{artist_id}" for artist_id in ids] + [f"artistname:{quoted(name)}" for name in names]
+    if not who:
+        return []
+    query = (f"firstreleasedate:[{first} TO {last}] AND ({' OR '.join(who)}) "
+             "AND (primarytype:album OR primarytype:ep OR primarytype:single)")
+    found = []
+    for group in get("/release-group", query=query, limit=100).get("release-groups") or []:
+        kind, day = _KINDS.get(group.get("primary-type")), group.get("first-release-date") or ""
+        if not kind or len(day) != 10:
+            continue
+        found.append({"id": group["id"], "title": group.get("title") or "", "type": kind, "date": day,
+                      "credit": _credited(group),
+                      "artists": [(c.get("artist") or {}).get("id") for c in group.get("artist-credit") or []]})
+    return found
+
+
 def release_titles(release_id: str) -> list[str]:
     """The song titles of a release, in order."""
     details = get(f"/release/{release_id}", inc="recordings")
