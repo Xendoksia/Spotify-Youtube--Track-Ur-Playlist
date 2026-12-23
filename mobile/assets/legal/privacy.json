@@ -1,8 +1,8 @@
 {
-  "version": "2026-12-22",
+  "version": "2026-12-23",
   "tr": {
     "title": "Gizlilik Politikası ve KVKK Aydınlatma Metni",
-    "updated": "Son güncelleme: 22 Aralık 2026",
+    "updated": "Son güncelleme: 23 Aralık 2026",
     "sections": [
       {
         "h": "Veri sorumlusu",
@@ -58,7 +58,7 @@
           "Google: Google ile giriş yaparken, telefonda Google Play üzerinden satın alırken ve ücretsiz planda telefonda reklam gösterilirken (Google AdMob).",
           "Paddle: bilgisayarda yapılan Premium satın almalarında ödeme ve fatura işlemleri için.",
           "Arkadaşların: yalnızca kabul ettiğin arkadaşlar, gizlilik ayarlarında açık bıraktığın bilgileri görür. Tüm dinleme geçmişin hiçbir zaman paylaşılmaz, arkadaşların yalnızca bir özet görür.",
-          "Müzik bilgi servisleri: kapak, fotoğraf, tür ve çıkış yılı bulmak için şarkı ve sanatçı adları Deezer, MusicBrainz ve ListenBrainz'e sorulur. Bu isteklere hesabınla ilgili hiçbir bilgi eklenmez.",
+          "Müzik bilgi servisleri: kapak, fotoğraf, tür, çıkış yılı, benzer sanatçı ve yeni çıkanları bulmak için şarkı, albüm ve sanatçı adları MusicBrainz, ListenBrainz, Wikidata, Wikimedia Commons ve Cover Art Archive'a sorulur. Bu isteklere hesabınla ilgili hiçbir bilgi eklenmez.",
           "Yetkili kurumlar: yalnızca hukuka uygun bir talep olduğunda ve yasanın gerektirdiği ölçüde.",
           "Verilerin satılmaz."
         ]
@@ -100,7 +100,7 @@
   },
   "en": {
     "title": "Privacy Policy",
-    "updated": "Last updated: 22 December 2026",
+    "updated": "Last updated: 23 December 2026",
     "sections": [
       {
         "h": "Who is responsible",
@@ -156,7 +156,7 @@
           "Google: when you log in with Google, when you buy through Google Play on the phone and when an ad shows on the phone on the free plan (Google AdMob).",
           "Paddle: for payment and invoicing of Premium purchases made on the computer.",
           "Your friends: only friends you accept see the details you left on in your privacy settings. Your full listening history is never shared, friends only see a summary.",
-          "Music information services: song and artist names are looked up on Deezer, MusicBrainz and ListenBrainz to find covers, photos, genres and release years. Nothing about your account is sent with these requests.",
+          "Music information services: song, album and artist names are looked up on MusicBrainz, ListenBrainz, Wikidata, Wikimedia Commons and the Cover Art Archive to find covers, photos, genres, release years, similar artists and new releases. Nothing about your account is sent with these requests.",
           "Authorities: only on a lawful request and as far as the law requires.",
           "Your data is never sold."
         ]

@@ -139,8 +139,9 @@ AdMob satırları Google'ın kendi "Data disclosure" sayfasına göre. Reklam ki
 - Veriler aktarım sırasında şifreleniyor mu: **Evet** (HTTPS).
 - Kullanıcı verilerinin silinmesini isteyebilir mi: **Evet**, uygulamadan ve `delete.html` adresinden.
 - "Paylaşılıyor" sütunu Hayır, çünkü Supabase ve Google hizmet sağlayıcı olarak işliyor. Arkadaşlara gösterilen
-  özet, kullanıcının kendi isteğiyle açtığı bir paylaşım. Kapak ve tür bulmak için Deezer, MusicBrainz ve
-  ListenBrainz'e yalnızca şarkı ve sanatçı adı gidiyor, hesapla ilgili bir bilgi gitmiyor. Bunu "paylaşım" sayıp
+  özet, kullanıcının kendi isteğiyle açtığı bir paylaşım. Kapak, tür ve yeni çıkanları bulmak için MusicBrainz,
+  ListenBrainz, Wikidata, Wikimedia Commons ve Cover Art Archive'a yalnızca şarkı, albüm ve sanatçı adı gidiyor,
+  hesapla ilgili bir bilgi gitmiyor. Bunu "paylaşım" sayıp
   saymamak bir yorum konusu. Temkinli olmak istersen "Uygulama etkinliği" için paylaşımı Evet işaretle.
 
 **Hükümet uygulaması, haber, sağlık, finans**: Hayır.
