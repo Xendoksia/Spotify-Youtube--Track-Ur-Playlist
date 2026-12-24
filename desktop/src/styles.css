@@ -17545,15 +17545,15 @@ button.discover-song-artist:hover {
   font-size: 13px;
 }
 
-.sc-moment.milestone .sc-moment-label {
+.sc-moment-milestone .sc-moment-label {
   color: #d29922;
 }
 
-.sc-moment.discovery .sc-moment-label {
+.sc-moment-discovery .sc-moment-label {
   color: #a98be8;
 }
 
-.sc-moment.device .sc-moment-label {
+.sc-moment-device .sc-moment-label {
   color: #58a6ff;
 }
 
@@ -17588,11 +17588,11 @@ button.discover-song-artist:hover {
   font-weight: 800;
 }
 
-.moment.discovery .moment-dot {
+.moment-discovery .moment-dot {
   --moment: var(--series-4);
 }
 
-.moment.device .moment-dot {
+.moment-device .moment-dot {
   --moment: var(--series-0);
 }
 
@@ -17621,15 +17621,15 @@ button.discover-song-artist:hover {
   text-transform: uppercase;
 }
 
-.moment.milestone .moment-label {
+.moment-milestone .moment-label {
   --moment: var(--series-3);
 }
 
-.moment.discovery .moment-label {
+.moment-discovery .moment-label {
   --moment: var(--series-4);
 }
 
-.moment.device .moment-label {
+.moment-device .moment-label {
   --moment: var(--series-0);
 }
 

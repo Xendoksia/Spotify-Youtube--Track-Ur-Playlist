@@ -31,7 +31,7 @@ export function MomentRows({ items }: { items: Moment[] }) {
   return (
     <ul className="moments">
       {items.map((moment) => (
-        <li key={moment.kind} className={`moment ${moment.kind}`}>
+        <li key={moment.kind} className={`moment moment-${moment.kind}`}>
           <span className="moment-dot">{moment.badge}</span>
           <span className="moment-text">
             <span className="moment-label">{moment.label}</span>

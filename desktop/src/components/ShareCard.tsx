@@ -230,7 +230,7 @@ function Moments({ data }: { data: ShareData }) {
       <div className="sc-moments-list">
         {data.moments.length === 0 && <span className="sc-moments-empty">{data.moments_empty}</span>}
         {data.moments.map((moment) => (
-          <div key={moment.kind} className={`sc-moment ${moment.kind}`}>
+          <div key={moment.kind} className={`sc-moment sc-moment-${moment.kind}`}>
             <span className="sc-moment-label">{moment.label}</span>
             <strong>{moment.title}</strong>
             <span className="sc-moment-detail">{moment.detail}</span>
