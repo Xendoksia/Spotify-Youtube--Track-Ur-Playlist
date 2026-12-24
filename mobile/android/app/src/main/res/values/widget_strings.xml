@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widgets' names and the texts of their previews in the widget list; what they show is in WidgetState.kt -->
+<resources>
+    <string name="widget_main_name">Songlog</string>
+    <string name="widget_main_description">Now playing, today and your streak</string>
+    <string name="widget_today_name">Today</string>
+    <string name="widget_today_description">Today\'s listening by the hour</string>
+    <string name="widget_now">NOW PLAYING</string>
+    <string name="widget_today">TODAY</string>
+    <string name="widget_streak">STREAK</string>
+</resources>

@@ -74,6 +74,8 @@ class PlayRecorder(private val context: Context, private val listener: Component
         val key: String, val artist: String, val name: String, var album: String, val playedAt: String,
         var ms: Long = 0, var savedMs: Long = 0, var uid: String? = null, var position: Long? = null,
         val app: String? = null,
+        /** The listening time the home screen widgets have counted of it */
+        var widgetMs: Long = 0,
     )
 
     private val store = PlayStore(context)
@@ -87,6 +89,9 @@ class PlayRecorder(private val context: Context, private val listener: Component
     private val unseen = mutableSetOf<MediaSession.Token>()
     private var play: Play? = null
     private var ended: Pair<Play, Long>? = null
+    // The song and its playing the widgets were last told about, so they are drawn on a change only
+    private var widgetKey: String? = null
+    private var widgetPlaying = false
     private var lastTick = SystemClock.elapsedRealtime()
 
     private val sessionsChanged = MediaSessionManager.OnActiveSessionsChangedListener { follow(it) }
@@ -162,7 +167,13 @@ class PlayRecorder(private val context: Context, private val listener: Component
         // Spotify Connect and casting: the phone controls a song playing on another device, which records it itself
         val remote = player?.playbackInfo?.playbackType == MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE
         if (player == null || metadata == null || song == null || remote) {
-            if (player == null || remote) finish()
+            if (player == null || remote) {
+                finish()
+                if (widgetPlaying) {
+                    widgetPlaying = false
+                    SonglogWidget.stopped(context)
+                }
+            }
             return
         }
         val (artist, title) = song
@@ -220,6 +231,11 @@ class PlayRecorder(private val context: Context, private val listener: Component
         }
         if (position != null) current.position = position
         if (current.album.isEmpty()) current.album = album
+        if (key != widgetKey || playing != widgetPlaying) {
+            widgetKey = key
+            widgetPlaying = playing
+            SonglogWidget.nowPlaying(context, artist, title, playing, metadata)
+        }
 
         if (current.ms >= MIN_PLAY_MS && current.uid == null) {
             current.uid = UUID.randomUUID().toString()
@@ -231,6 +247,8 @@ class PlayRecorder(private val context: Context, private val listener: Component
             current.savedMs = current.ms
             recordedKey = current.key
             onRecorded?.invoke()
+            current.widgetMs = current.ms
+            SonglogWidget.played(context, current.ms, newPlay = true)
             // Its cover as the app shows it, so it needs no catalog; YouTube's picture is the video's
             if (player.packageName != "com.google.android.youtube") {
                 DeviceCovers.keep(context, metadata, current.artist, current.album, current.name)
@@ -268,6 +286,11 @@ class PlayRecorder(private val context: Context, private val listener: Component
         current.uid?.let {
             store.update(it, current.ms)
             PlaySender.schedule(context)
+            // The time listened since, added to today on the widgets
+            if (current.ms > current.widgetMs) {
+                SonglogWidget.played(context, current.ms - current.widgetMs, newPlay = false)
+                current.widgetMs = current.ms
+            }
         }
         current.savedMs = current.ms
     }

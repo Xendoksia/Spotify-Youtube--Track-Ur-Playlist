@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/ads.dart';
 import '../data/artwork.dart';
 import '../data/billing.dart';
-import '../data/discover.dart';
+import '../data/discover.dart' hide topTracks;
 import '../data/friends.dart';
 import '../data/mood.dart';
 import '../l10n/strings.dart';
@@ -15,6 +15,7 @@ import '../data/open_in.dart';
 import '../data/week_note.dart';
 import '../data/plan.dart';
 import '../data/social.dart';
+import '../data/stats.dart' show DateRange, playsIn, streakOf, topTracks;
 import '../layouts/area.dart';
 import '../state/app_controller.dart';
 import '../state/data_store.dart';
@@ -74,6 +75,40 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   late final _fade = CurvedAnimation(parent: _shown, curve: Curves.easeOut);
   late final _rise = Tween(begin: const Offset(0, 0.02), end: Offset.zero).animate(_fade);
 
+  /// What the home screen widgets show (SonglogWidget.kt): today's plays of both devices with their uids, so the
+  /// phone's plays not sent yet are added once, the streak, the last play, yesterday's most played song, the language
+  /// and the theme. Nothing before the plays have come.
+  void _pushWidget() {
+    if (!mounted || _store.allPlays.isEmpty) return;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    String day(DateTime d) =>
+        '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    final plays = playsIn(_store.plays, DateRange(today, DateTime(now.year, now.month, now.day + 1)));
+    final slices = List.filled(6, 0);
+    for (final play in plays) {
+      slices[play.playedAt.hour ~/ 4]++;
+    }
+    final streak = streakOf(_store.plays, now);
+    final yesterday = topTracks(playsIn(_store.plays, DateRange(DateTime(now.year, now.month, now.day - 1), today)), limit: 1);
+    final last = _store.allPlays.reduce((a, b) => b.playedAt.isAfter(a.playedAt) ? b : a);
+    NowPlaying.updateWidget({
+      'date': day(today),
+      'plays': plays.length,
+      'ms': plays.fold<int>(0, (sum, play) => sum + play.msPlayed),
+      'slices': slices,
+      'uids': [for (final play in plays) play.uid],
+      'streak': streak.current,
+      'streakThrough': streak.current == 0 ? '' : day(streak.today ? today : DateTime(now.year, now.month, now.day - 1)),
+      'yesterdayTop': yesterday.isEmpty ? '' : yesterday.first.title,
+      'lastTitle': last.name,
+      'lastArtist': last.artist,
+      'lastAt': last.playedAt.add(Duration(milliseconds: last.msPlayed)).millisecondsSinceEpoch,
+      'language': _controller.language,
+      'dark': Theme.of(context).brightness == Brightness.dark,
+    });
+  }
+
   /// The Recording settings page, once on an Honor or Huawei phone with notification access, where Songlog is
   /// closed in the background unless the maker's app launch rule is set by hand
   Future<void> _showRecordingSetup() async {
@@ -106,6 +141,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
         };
     _store.ignore(controller.ignored);
     controller.addListener(_ignoredChanged);
+    // The home screen widgets take the fresh numbers each time the plays change
+    _store.addListener(_pushWidget);
     _sending = Timer.periodic(const Duration(minutes: 1), (_) => _sendPlays());
     _nowPlaying.addListener(_songChanged);
     WidgetsBinding.instance.addObserver(this);
@@ -267,6 +304,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
 
   @override
   void dispose() {
+    _store.removeListener(_pushWidget);
     _controller.removeListener(_ignoredChanged);
     WidgetsBinding.instance.removeObserver(this);
     showPremium.removeListener(_openOffer);

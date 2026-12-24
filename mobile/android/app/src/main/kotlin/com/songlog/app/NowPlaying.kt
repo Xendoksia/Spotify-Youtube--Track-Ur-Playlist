@@ -78,6 +78,11 @@ class NowPlaying(private val context: Context, messenger: BinaryMessenger) : Eve
                 // The Recording settings page: the phone's maker, whether battery saving leaves the app alone, and
                 // the pages where that and the maker's own app launch rules are set
                 "maker" -> result.success(Build.MANUFACTURER.lowercase())
+                // What the home screen widgets show, from the app's fresh data (SonglogWidget.fromApp)
+                "updateWidget" -> {
+                    (call.arguments as? Map<*, *>)?.let { SonglogWidget.fromApp(context, it) }
+                    result.success(null)
+                }
                 "batteryOk" -> result.success(
                     (context.getSystemService(Context.POWER_SERVICE) as PowerManager)
                         .isIgnoringBatteryOptimizations(context.packageName)

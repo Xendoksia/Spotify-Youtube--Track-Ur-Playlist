@@ -234,6 +234,16 @@ class NowPlaying extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// What the home screen widgets show (SonglogWidget.kt fromApp): today's plays of both devices, the streak, the last
+  /// play, yesterday's most played song, the language and the theme
+  static Future<void> updateWidget(Map<String, Object?> values) async {
+    try {
+      await _methods.invokeMethod('updateWidget', values);
+    } on MissingPluginException {
+      // Tests and platforms without the widgets
+    }
+  }
+
   /// Android's list of apps battery saving leaves alone
   static Future<void> openBattery() => _methods.invokeMethod('openBattery');
 

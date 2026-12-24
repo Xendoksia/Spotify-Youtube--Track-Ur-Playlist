@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_main_name">Songlog</string>
+    <string name="widget_main_description">Şu an çalan, bugün ve serin</string>
+    <string name="widget_today_name">Bugün</string>
+    <string name="widget_today_description">Bugünün dinlemesi, saat saat</string>
+    <string name="widget_now">ŞU AN ÇALIYOR</string>
+    <string name="widget_today">BUGÜN</string>
+    <string name="widget_streak">SERİ</string>
+</resources>
