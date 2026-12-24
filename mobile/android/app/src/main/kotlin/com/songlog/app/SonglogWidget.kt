@@ -66,7 +66,10 @@ object SonglogWidget {
                 playing = json.optBoolean("playing"), at = json.optLong("at"),
                 mood = if (json.has("mood")) json.optInt("mood") else null,
                 yesterdayTop = json.optString("yesterdayTop"), language = json.optString("language", "en"),
-                dark = json.optBoolean("dark", true),
+                dark = json.optBoolean("dark", true), layout = json.optString("layout"),
+                themeColors = json.optJSONArray("themeColors")?.let { array -> List(array.length()) { array.optInt(it) } }
+                    ?: emptyList(),
+                mainGround = json.optString("mainGround"), todayGround = json.optString("todayGround"),
             )
         } catch (_: Exception) {
             WidgetState()
@@ -80,6 +83,8 @@ object SonglogWidget {
             put("streakThrough", state.streakThrough); put("title", state.title); put("artist", state.artist)
             put("playing", state.playing); put("at", state.at); state.mood?.let { put("mood", it) }
             put("yesterdayTop", state.yesterdayTop); put("language", state.language); put("dark", state.dark)
+            put("layout", state.layout); put("themeColors", JSONArray(state.themeColors))
+            put("mainGround", state.mainGround); put("todayGround", state.todayGround)
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(STATE, json.toString()).apply()
     }
@@ -153,6 +158,11 @@ object SonglogWidget {
                 .get(Calendar.HOUR_OF_DAY)
             slices[hour / 4] += 1
         }
+        // The layout's look, sent with its grounds drawn when the layout or the theme changed
+        val look = values["look"] as? Map<*, *>
+        val lookColors = (look?.get("colors") as? Map<*, *>)?.let { colors ->
+            listOf("ground", "box", "text", "muted", "accent").mapNotNull { (colors[it] as? Number)?.toInt() }
+        }
         change(context) { state ->
             val lastAt = (values["lastAt"] as? Number)?.toLong() ?: 0L
             // The app's last play is a computer's or older one: it shows while nothing plays here since
@@ -171,6 +181,10 @@ object SonglogWidget {
                 artist = if (takeLast) values["lastArtist"] as? String ?: state.artist else state.artist,
                 at = if (takeLast) lastAt else state.at,
                 mood = if (takeLast) null else state.mood,
+                layout = look?.get("layout") as? String ?: state.layout,
+                themeColors = lookColors?.takeIf { it.size == 5 } ?: state.themeColors,
+                mainGround = if (look != null) look["mainGround"] as? String ?: "" else state.mainGround,
+                todayGround = if (look != null) look["todayGround"] as? String ?: "" else state.todayGround,
             ).also { if (takeLast) cover = null }
         }
     }
@@ -201,12 +215,44 @@ object SonglogWidget {
         }
     }
 
-    private fun colors(state: WidgetState) = if (state.dark) DARK else LIGHT
+    /** The layout's colors when the app sent them, else the plain card's */
+    private fun colors(state: WidgetState): Colors {
+        val theme = state.themeColors.takeIf { it.size == 5 } ?: return if (state.dark) DARK else LIGHT
+        return Colors(theme[0], theme[1], theme[2], theme[3], theme[4])
+    }
+
+    /** Whether the card turns to the playing song's cover color, over the layout's ground */
+    private fun moodShown(state: WidgetState) = state.playing && state.mood != null
+
+    // The layout's grounds read once from their files, again only when a file changed
+    private val grounds = mutableMapOf<String, Pair<Long, Bitmap>>()
+
+    private fun groundPicture(path: String): Bitmap? {
+        if (path.isEmpty()) return null
+        val file = java.io.File(path)
+        if (!file.exists()) return null
+        grounds[path]?.let { (stamp, picture) -> if (stamp == file.lastModified()) return picture }
+        val picture = android.graphics.BitmapFactory.decodeFile(path) ?: return null
+        grounds[path] = file.lastModified() to picture
+        return picture
+    }
+
+    /** The card's ground: the layout's picture, or the drawn card in one color (the cover's while a song plays) */
+    private fun paintGround(views: RemoteViews, path: String, color: Int, picture: Boolean) {
+        val ground = if (picture) groundPicture(path) else null
+        if (ground != null) {
+            views.setImageViewBitmap(R.id.widget_ground, ground)
+            views.setInt(R.id.widget_ground, "setColorFilter", Color.TRANSPARENT)
+        } else {
+            views.setImageViewResource(R.id.widget_ground, R.drawable.widget_ground)
+            views.setInt(R.id.widget_ground, "setColorFilter", color)
+        }
+    }
 
     /** The ground, inner box, text, muted and caption colors of the card, the cover's while a song plays */
     private fun palette(state: WidgetState): Colors {
         val plain = colors(state)
-        val mood = state.mood?.takeIf { state.playing } ?: return plain
+        val mood = state.mood?.takeIf { moodShown(state) } ?: return plain
         val hue = WidgetState.hueOf(mood)
         fun tone(saturation: Float, lightness: Float) = WidgetState.hsl(hue, saturation, lightness)
         return if (state.dark) {
@@ -227,7 +273,7 @@ object SonglogWidget {
         val language = state.language
         val colors = palette(state)
         val views = RemoteViews(context.packageName, R.layout.widget_main)
-        views.setInt(R.id.widget_ground, "setColorFilter", colors.ground)
+        paintGround(views, state.mainGround, colors.ground, picture = !moodShown(state))
         views.setInt(R.id.widget_box_today, "setColorFilter", colors.box)
         views.setInt(R.id.widget_box_streak, "setColorFilter", colors.box)
         if (!state.showsSong(day)) {
@@ -270,7 +316,7 @@ object SonglogWidget {
         val language = state.language
         val colors = colors(state)
         val views = RemoteViews(context.packageName, R.layout.widget_today)
-        views.setInt(R.id.widget_ground, "setColorFilter", colors.ground)
+        paintGround(views, state.todayGround, colors.ground, picture = true)
         views.setTextViewText(R.id.widget_today_label, WidgetState.text(language, "today"))
         views.setTextViewText(R.id.widget_today_value,
             if (shown.plays == 0) "—" else WidgetState.duration(language, shown.ms))

@@ -22,6 +22,7 @@ import '../state/data_store.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/open_in_choice.dart';
 import '../widgets/sliding.dart';
+import '../widgets/widget_look.dart';
 import 'account_screen.dart';
 import 'discover_screen.dart';
 import 'friend_pages.dart' show noticeText;
@@ -78,8 +79,11 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   /// What the home screen widgets show (SonglogWidget.kt): today's plays of both devices with their uids, so the
   /// phone's plays not sent yet are added once, the streak, the last play, yesterday's most played song, the language
   /// and the theme. Nothing before the plays have come.
-  void _pushWidget() {
+  Future<void> _pushWidget() async {
     if (!mounted || _store.allPlays.isEmpty) return;
+    // The layout's look: its colors and its grounds, drawn again only when the layout or the brightness changed
+    final look = await WidgetLook.of(context, _controller.shownLayout);
+    if (!mounted) return;
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     String day(DateTime d) =>
@@ -106,7 +110,20 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
       'lastAt': last.playedAt.add(Duration(milliseconds: last.msPlayed)).millisecondsSinceEpoch,
       'language': _controller.language,
       'dark': Theme.of(context).brightness == Brightness.dark,
+      if (look != null) 'look': look.toMap(),
     });
+  }
+
+  // The phone's light or dark theme changed: the widgets take the layout's look in it
+  Brightness? _widgetBrightness;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final brightness = Theme.of(context).brightness;
+    if (brightness == _widgetBrightness) return;
+    _widgetBrightness = brightness;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _pushWidget());
   }
 
   /// The Recording settings page, once on an Honor or Huawei phone with notification access, where Songlog is
@@ -141,8 +158,9 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
         };
     _store.ignore(controller.ignored);
     controller.addListener(_ignoredChanged);
-    // The home screen widgets take the fresh numbers each time the plays change
+    // The home screen widgets take the fresh numbers each time the plays change, and a new look with the layout
     _store.addListener(_pushWidget);
+    controller.addListener(_pushWidget);
     _sending = Timer.periodic(const Duration(minutes: 1), (_) => _sendPlays());
     _nowPlaying.addListener(_songChanged);
     WidgetsBinding.instance.addObserver(this);
@@ -305,6 +323,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   @override
   void dispose() {
     _store.removeListener(_pushWidget);
+    _controller.removeListener(_pushWidget);
     _controller.removeListener(_ignoredChanged);
     WidgetsBinding.instance.removeObserver(this);
     showPremium.removeListener(_openOffer);

@@ -37,6 +37,14 @@ data class WidgetState(
     val yesterdayTop: String = "",
     val language: String = "en",
     val dark: Boolean = true,
+    /**
+     * The layout chosen in the app and what the widgets take from it: its ground, card, text, muted and accent colors
+     * (empty for the plain card) and its grounds drawn by the app as pictures, 4 x 2 and 2 x 2 (empty for Classic)
+     */
+    val layout: String = "",
+    val themeColors: List<Int> = emptyList(),
+    val mainGround: String = "",
+    val todayGround: String = "",
 ) {
     /** The numbers as of [today] ("2026-12-24"): a state of an earlier day has none yet */
     fun on(today: String): WidgetState =

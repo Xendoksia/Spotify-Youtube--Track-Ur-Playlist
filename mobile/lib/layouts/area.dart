@@ -51,11 +51,14 @@ class LayoutWash extends StatelessWidget {
   /// How far down Classic's wash reaches, as a share of the page
   final double reach;
 
-  const LayoutWash({super.key, required this.mood, required this.child, this.reach = 0.6});
+  /// Another layout than the one chosen in the settings, as the home screen widget's ground draws each (widget_look.dart)
+  final String? layout;
+
+  const LayoutWash({super.key, required this.mood, required this.child, this.reach = 0.6, this.layout});
 
   @override
   Widget build(BuildContext context) {
-    final layout = AppScope.of(context).shownLayout;
+    final layout = this.layout ?? AppScope.of(context).shownLayout;
     final page = LayoutArea(layout: layout, child: child);
     final brightness = Theme.of(context).brightness;
     if (layout == 'uzay') {
