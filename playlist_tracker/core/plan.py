@@ -28,7 +28,7 @@ LIMITS: dict[str, dict] = {
         "release_artists": 10,  # artists whose new releases show (music/releases.py)
         "release_ahead_days": 30,  # how far ahead the coming releases show
         "release_alerts": False,  # a notification on a release day
-        "share_designs": ["list"],  # a period's share card (api/share.py)
+        "share_designs": ["list", "moments"],  # a period's share card (api/share.py)
         "wrapped_mark": True,  # Songlog's name under a shared summary slide
         "wrapped_scale": 1,  # a shared slide's size: 1080 x 1920 times this
         "wrapped_all": False,  # every slide of a summary saved at once
@@ -55,7 +55,7 @@ LIMITS: dict[str, dict] = {
         "release_artists": None,
         "release_ahead_days": 150,
         "release_alerts": True,
-        "share_designs": ["list", "receipt", "grid", "poster", "cassette", "polaroid"],
+        "share_designs": ["list", "receipt", "grid", "poster", "cassette", "polaroid", "moments"],
         "wrapped_mark": False,
         "wrapped_scale": 2,
         "wrapped_all": True,

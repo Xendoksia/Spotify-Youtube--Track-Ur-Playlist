@@ -38,11 +38,13 @@ export function ShareCardPage({ design, period, offset }: { design: ShareDesign;
 }
 
 /** The window over the statistics: the designs, the card as it will look, and saving or copying its picture */
-export default function ShareDialog({ period, offset, onClose }: { period: string; offset: number; onClose: () => void }) {
+export default function ShareDialog({ period, offset, onClose, start = "list" }: {
+  period: string; offset: number; onClose: () => void; start?: ShareDesign;
+}) {
   const { t } = useTexts();
   const showPremium = useContext(ShowPremiumContext);
   const [data, setData] = useState<ShareData | null>(null);
-  const [design, setDesign] = useState<ShareDesign>("list");
+  const [design, setDesign] = useState<ShareDesign>(start);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   useEffect(() => {

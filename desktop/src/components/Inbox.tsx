@@ -9,6 +9,8 @@ import { useTexts } from "../i18n";
 import { useOpenDetail } from "../navigation";
 import Icon from "./Icon";
 import { ShowPremiumContext } from "./Premium";
+import { useLastWeekMoments } from "../pages/Moments";
+import ShareDialog from "../pages/Share";
 
 interface Item {
   id: string;
@@ -80,8 +82,13 @@ export default function Inbox({ openSummary, version, openDay }: {
     };
   }, [open]);
 
-  // Nothing at all in the box: no summary, memory or past summary
-  const nothing = items.length === 0 && !(memories && memories.items.length > 0) && past.length === 0;
+  // Last week's moments, their share card a click away
+  const moments = useLastWeekMoments();
+  const [sharingMoments, setSharingMoments] = useState(false);
+  const closeMoments = useCallback(() => setSharingMoments(false), []);
+  const hasMoments = !!moments && moments.items.length > 0;
+  // Nothing at all in the box: no summary, memory, moments or past summary
+  const nothing = items.length === 0 && !(memories && memories.items.length > 0) && !hasMoments && past.length === 0;
 
   return (
     <div className="inbox" ref={box}>
@@ -136,6 +143,21 @@ export default function Inbox({ openSummary, version, openDay }: {
               ))}
             </>
           )}
+          {hasMoments && (
+            <>
+              <header className="inbox-header inbox-past"><span>{moments!.title}</span></header>
+              <button className="inbox-item" onClick={() => {
+                setOpen(false);
+                setSharingMoments(true);
+              }}>
+                <Icon name="star" className="inbox-lock" />
+                <span className="inbox-text">
+                  <strong>{moments!.items[0].title}</strong>
+                  <span className="muted">{moments!.period}</span>
+                </span>
+              </button>
+            </>
+          )}
           {past.length > 0 && (
             <>
               <header className="inbox-header inbox-past"><span>{t("wrapped.inbox.past")}</span></header>
@@ -156,6 +178,7 @@ export default function Inbox({ openSummary, version, openDay }: {
           )}
         </div>
       )}
+      {sharingMoments && <ShareDialog period="week" offset={1} start="moments" onClose={closeMoments} />}
     </div>
   );
 }

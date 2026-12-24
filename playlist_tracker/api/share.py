@@ -7,12 +7,13 @@ covers and its top artists with their photos. The festival poster is SONGLOG FES
 
 from __future__ import annotations
 
+from playlist_tracker.api.moments import items as moment_items
 from playlist_tracker.api.overview import artist_url, bounds, cover_url, title
 from playlist_tracker.core import plan
 from playlist_tracker.core.i18n import number, t
 from playlist_tracker.music import listening
 
-DESIGNS = ("list", "receipt", "grid", "poster", "cassette", "polaroid")
+DESIGNS = ("list", "receipt", "grid", "poster", "cassette", "polaroid", "moments")
 TOP_SONGS = 5
 TOP_ARTISTS = 9
 
@@ -41,4 +42,8 @@ def card(period: str, offset: int) -> dict:
                   for r in listening.top_tracks(start, end, TOP_SONGS)],
         "top_artists": [{"name": r["name"], "plays": r["plays"], "image": artist_url(r["name"])}
                         for r in listening.top_artists(start, end, TOP_ARTISTS)],
+        # The moments design (api/moments.py)
+        "moments_title": t("share.design.moments"),
+        "moments": moment_items(start, end),
+        "moments_empty": t("moments.empty"),
     }

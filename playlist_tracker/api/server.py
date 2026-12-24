@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import parse_qs, urlparse
 
-from playlist_tracker.api import (data, detail, legal, listening, memories, overview, premium, recommend, releases,
+from playlist_tracker.api import (data, detail, legal, listening, memories, moments, overview, premium, recommend, releases,
                                   search, sections, settings, share, social, time_machine, trust, wrapped)
 from playlist_tracker.api.account import AVATAR_PATH, Account
 from playlist_tracker.core import i18n, plan
@@ -48,6 +48,7 @@ class Api:
                 query.get("period", "week"), int(query.get("offset", 0))),
             ("GET", "/api/genres"): self.genres,
             ("GET", "/api/memories"): lambda query, body: memories.memories(),
+            ("GET", "/api/moments"): lambda query, body: moments.last_week(),
             ("GET", "/api/day"): lambda query, body: memories.day_page(query["day"], int(query.get("months", 0))),
             ("GET", "/api/time-machine"): lambda query, body: time_machine.time_machine(
                 query.get("pick") or None, query.get("compare") or None),

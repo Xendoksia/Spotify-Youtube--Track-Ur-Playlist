@@ -57,9 +57,9 @@ class ShareCardTest(ListeningTestCase):
         # The poster names nine and counts the rest
         self.assertEqual(card["more_artists"], 3)
 
-    def test_without_premium_only_the_list_design_opens_and_the_name_stays(self):
+    def test_without_premium_the_list_and_moments_designs_open_and_the_name_stays(self):
         free = self.card(plan.FREE)
-        self.assertEqual([d["id"] for d in free["designs"] if not d["locked"]], ["list"])
+        self.assertEqual([d["id"] for d in free["designs"] if not d["locked"]], ["list", "moments"])
         self.assertTrue(free["mark"])
         premium = self.card(plan.PREMIUM)
         self.assertFalse(any(d["locked"] for d in premium["designs"]))

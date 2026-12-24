@@ -1,0 +1,20 @@
+{
+  "_about": "A period's moments (music/moments.py, the phone's lib/data/moments.dart): plays given as [artist, song, source, first play UTC, how many, minutes apart], and what both apps must find in each local week. Shared by tests/test_moments.py and mobile/test/moments_test.dart",
+  "plays": [
+    ["Linkin Park", "Numb", "local", "2026-12-01T08:00:00Z", 98, 5],
+    ["Linkin Park", "Numb", "local", "2026-12-15T09:00:00Z", 3, 5],
+    ["Sleep Token", "The Summoning", "android", "2026-12-16T12:00:00Z", 6, 7]
+  ],
+  "weeks": [
+    {"start": "2026-12-14", "end": "2026-12-21", "moments": [
+      {"kind": "milestone", "type": "total", "count": 100},
+      {"kind": "discovery", "name": "Sleep Token", "plays": 6},
+      {"kind": "device", "where": "phone", "share": 67, "plays": 6}
+    ]},
+    {"start": "2026-12-07", "end": "2026-12-14", "moments": []},
+    {"start": "2026-11-30", "end": "2026-12-07", "moments": [
+      {"kind": "milestone", "type": "artist", "count": 50, "name": "Linkin Park"},
+      {"kind": "discovery", "name": "Linkin Park", "plays": 98}
+    ]}
+  ]
+}

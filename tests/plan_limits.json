@@ -17,7 +17,8 @@
     "release_ahead_days": 30,
     "release_alerts": false,
     "share_designs": [
-      "list"
+      "list",
+      "moments"
     ],
     "wrapped_mark": true,
     "wrapped_scale": 1,
@@ -60,7 +61,8 @@
       "grid",
       "poster",
       "cassette",
-      "polaroid"
+      "polaroid",
+      "moments"
     ],
     "wrapped_mark": false,
     "wrapped_scale": 2,

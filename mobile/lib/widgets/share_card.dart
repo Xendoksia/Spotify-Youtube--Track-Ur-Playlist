@@ -6,10 +6,11 @@ import '../data/stats.dart' show Ranked;
 import '../l10n/strings.dart';
 import 'artwork_image.dart';
 import 'format.dart';
+import 'moments_card.dart';
 
-/// The six designs of a period's share card, as the desktop app's components/ShareCard.tsx: the list one on the free
-/// plan, all of them with Premium (plan shareDesigns)
-const shareDesigns = ['list', 'receipt', 'grid', 'poster', 'cassette', 'polaroid'];
+/// The designs of a period's share card, as the desktop app's components/ShareCard.tsx: the list and moments ones on
+/// the free plan, all of them with Premium (plan shareDesigns)
+const shareDesigns = ['list', 'receipt', 'grid', 'poster', 'cassette', 'polaroid', 'moments'];
 
 /// What a share card shows of a period
 class ShareCardData {
@@ -26,6 +27,9 @@ class ShareCardData {
   /// The app's name at the bottom, left out with Premium
   final bool mark;
 
+  /// The period's moments, for the moments design
+  final List<MomentText> moments;
+
   const ShareCardData({
     required this.caption,
     required this.period,
@@ -37,6 +41,7 @@ class ShareCardData {
     required this.songs,
     required this.topArtists,
     required this.mark,
+    this.moments = const [],
   });
 
   int get moreArtists => artists > 9 ? artists - 9 : 0;
@@ -61,6 +66,7 @@ class ShareCard extends StatelessWidget {
             'poster' => _Poster(data),
             'cassette' => _Cassette(data),
             'polaroid' => _Polaroid(data),
+            'moments' => _Moments(data),
             _ => _List(data),
           },
         ),
@@ -570,6 +576,51 @@ class _Cassette extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The period's moments as a story card, as the desktop app's Moments design
+class _Moments extends StatelessWidget {
+  final ShareCardData data;
+
+  const _Moments(this.data);
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+        color: const Color(0xFF0F1115),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 30, 24, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _caption('${data.caption} · ${data.period}'),
+              const SizedBox(height: 14),
+              Text(context.t('share.design.moments'),
+                  style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w800, height: 1.05)),
+              const SizedBox(height: 24),
+              if (data.moments.isEmpty)
+                Text(context.t('moments.empty'), style: const TextStyle(color: _muted, fontSize: 15)),
+              for (final moment in data.moments)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(moment.label.toUpperCase(),
+                          style: TextStyle(
+                              color: momentColor(moment.kind), fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1)),
+                      const SizedBox(height: 3),
+                      Text(moment.title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, height: 1.2)),
+                      const SizedBox(height: 3),
+                      Text(moment.detail, style: const TextStyle(color: _muted, fontSize: 13)),
+                    ],
+                  ),
+                ),
+              const Spacer(),
+              if (data.mark) _mark(),
+            ],
+          ),
+        ),
+      );
 }
 
 class _Polaroid extends StatelessWidget {

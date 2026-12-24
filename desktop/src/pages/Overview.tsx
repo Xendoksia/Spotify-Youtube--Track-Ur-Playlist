@@ -20,6 +20,7 @@ import Recent from "./Recent";
 import ShareDialog from "./Share";
 import TimeMachine from "./TimeMachine";
 import MemoryCard from "./Memories";
+import MomentsCard from "./Moments";
 import { refreshTitleColor } from "../titleColor";
 import { useWashUnder } from "../wash";
 import { ListVisit } from "./TopList";
@@ -229,6 +230,7 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList, 
         <CatalogContext.Provider value={catalogOf(period, offset)}>
         <div className="overview">
           {/* A day or an artist come back today, only on the page the statistics open on: this week */}
+          {period === "week" && offset === 0 && <MomentsCard />}
           {period === "week" && offset === 0 && <MemoryCard openDay={openDay} />}
           <div className="tiles">
             {data.tiles.map((tile) => <Tile key={tile.name} tile={tile} />)}

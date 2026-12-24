@@ -15,6 +15,7 @@ import '../../data/models.dart';
 import '../../data/plan.dart';
 import '../../data/mood.dart';
 import '../../data/preview.dart';
+import '../../data/moments.dart';
 import '../../data/stats.dart';
 import '../../data/years.dart';
 import '../../l10n/strings.dart';
@@ -37,6 +38,8 @@ import 'wrapped_scene.dart';
 import 'wrapped_sky.dart';
 import 'wrapped_stage.dart';
 import 'wrapped_visuals.dart';
+import '../../widgets/moments_card.dart' show momentTexts;
+import 'share_screen.dart' show shareLastWeek, weekCardPeriod;
 
 /// The summary of the month before is there only on the first day of a month from this hour to midnight, as in
 /// the desktop app: the notification opens it, never the app by itself, and the next day it is gone
@@ -555,11 +558,10 @@ class WrappedInboxButton extends StatelessWidget {
               final past = WrappedInbox.instance.past;
               final again = AppScope.of(sheet).limits.wrappedAgain;
               final now = DateTime.now();
-              final memories = memoriesOf(
-                withinReach(store.plays, historyFloor(AppScope.of(sheet).limits.historyDays, now)),
-                now,
-                memoryTexts(context),
-              );
+              final reach = withinReach(store.plays, historyFloor(AppScope.of(sheet).limits.historyDays, now));
+              final memories = memoriesOf(reach, now, memoryTexts(context));
+              final lastWeek = periodRange(Period.week, 1, now);
+              final moments = momentsOf(reach, lastWeek);
               // Scrolls once the summaries and the memories are more than the sheet's height
               return SingleChildScrollView(
                 child: Column(
@@ -573,13 +575,13 @@ class WrappedInboxButton extends StatelessWidget {
                       textBaseline: TextBaseline.alphabetic,
                       children: [
                         Expanded(child: Text(context.t('inbox.title'), style: Theme.of(context).textTheme.titleLarge)),
-                        // With memories or past summaries below, no new one is said in a small line
-                        if (items.isEmpty && (memories.isNotEmpty || past.isNotEmpty))
+                        // With memories, moments or past summaries below, no new one is said in a small line
+                        if (items.isEmpty && (memories.isNotEmpty || moments.isNotEmpty || past.isNotEmpty))
                           Text(context.t('inbox.empty'), style: TextStyle(color: Palette.of(context).muted, fontSize: 12)),
                       ],
                     ),
                   ),
-                  if (items.isEmpty && memories.isEmpty && past.isEmpty)
+                  if (items.isEmpty && memories.isEmpty && moments.isEmpty && past.isEmpty)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
                       child: Text(context.t('inbox.empty'), style: TextStyle(color: Palette.of(context).muted)),
@@ -621,6 +623,25 @@ class WrappedInboxButton extends StatelessWidget {
                           }
                         },
                       ),
+                  ],
+                  // Last week's moments, their share card a tap away
+                  if (moments.isNotEmpty) ...[
+                    const Divider(indent: 24, endIndent: 24),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+                      child: Text(context.t('moments.title'),
+                          style: TextStyle(color: Palette.of(context).muted, fontWeight: FontWeight.w600)),
+                    ),
+                    ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+                      leading: Icon(Icons.star_outline, color: Palette.of(context).muted),
+                      title: Text(momentTexts(context, moments).first.title),
+                      subtitle: Text(weekCardPeriod(context, lastWeek)),
+                      onTap: () {
+                        Navigator.of(sheet).pop();
+                        shareLastWeek(context, reach, lastWeek);
+                      },
+                    ),
                   ],
                   if (past.isNotEmpty) ...[
                     const Divider(indent: 24, endIndent: 24),

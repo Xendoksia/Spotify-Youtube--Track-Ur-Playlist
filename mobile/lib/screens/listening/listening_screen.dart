@@ -22,7 +22,7 @@ import '../../widgets/artwork_image.dart';
 import '../../widgets/cards.dart';
 import '../../widgets/format.dart';
 import '../../widgets/hour_clock.dart';
-import '../../widgets/share_card.dart';
+import '../../widgets/moments_card.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/sparkline.dart';
 import 'collage_card.dart';
@@ -259,18 +259,9 @@ class _ListeningScreenState extends State<ListeningScreen> {
               : () => Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (_) => ShareScreen(
-                      data: ShareCardData(
-                        caption: context.t('share.caption.${_picked != null ? 'range' : _period.name}'),
-                        period: _cardPeriod(context, range),
-                        time: context.minutes(summary.minutes),
-                        hours: summary.minutes ~/ 60,
-                        plays: summary.plays,
-                        tracks: summary.tracks,
-                        artists: summary.artists,
-                        songs: topTracks(plays, limit: 5),
-                        topArtists: topArtists(plays, limit: 9),
-                        mark: AppScope.read(context).limits.wrappedMark,
-                      ),
+                      data: shareCardOf(context, all, range,
+                          caption: context.t('share.caption.${_picked != null ? 'range' : _period.name}'),
+                          period: _cardPeriod(context, range)),
                     ),
                   ),
                 ),
@@ -305,6 +296,9 @@ class _ListeningScreenState extends State<ListeningScreen> {
       gap,
       // A day or an artist come back today, only on the page the statistics open on: this week (with its own room
       // under it)
+      // Last week's moments on Mondays, then the memory card
+      if (_period == Period.week && _offset == 0 && _picked == null)
+        MomentsCard(all: all, onShare: (week) => shareLastWeek(context, all, week)),
       if (_period == Period.week && _offset == 0 && _picked == null) MemoryCard(store: widget.store, all: all),
       // Rows rather than a grid with a fixed aspect ratio, so the tiles grow with the phone's font size
       Row(

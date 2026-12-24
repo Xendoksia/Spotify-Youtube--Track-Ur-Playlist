@@ -5,7 +5,16 @@
 import { useTexts } from "../i18n";
 import Picture from "./Picture";
 
-export type ShareDesign = "list" | "receipt" | "grid" | "poster" | "cassette" | "polaroid";
+export type ShareDesign = "list" | "receipt" | "grid" | "poster" | "cassette" | "polaroid" | "moments";
+
+/** One of a period's moments in words (api/moments.py items) */
+export interface Moment {
+  kind: "milestone" | "discovery" | "device";
+  label: string;
+  title: string;
+  detail: string;
+  badge: string;
+}
 
 export interface ShareData {
   designs: { id: ShareDesign; name: string; locked: boolean }[];
@@ -21,6 +30,9 @@ export interface ShareData {
   fest: string;
   songs: { title: string; artist: string; plays: number; image: string }[];
   top_artists: { name: string; plays: number; image: string }[];
+  moments_title: string;
+  moments: Moment[];
+  moments_empty: string;
 }
 
 function Mark({ className = "" }: { className?: string }) {
@@ -209,8 +221,30 @@ function Polaroid({ data }: { data: ShareData }) {
   );
 }
 
+/** The period's moments as a story card, the same on the free plan with the app's name at the bottom */
+function Moments({ data }: { data: ShareData }) {
+  return (
+    <div className="sc-card sc-moments">
+      <span className="sc-caption">{data.caption} · {data.period}</span>
+      <strong className="sc-moments-title">{data.moments_title}</strong>
+      <div className="sc-moments-list">
+        {data.moments.length === 0 && <span className="sc-moments-empty">{data.moments_empty}</span>}
+        {data.moments.map((moment) => (
+          <div key={moment.kind} className={`sc-moment ${moment.kind}`}>
+            <span className="sc-moment-label">{moment.label}</span>
+            <strong>{moment.title}</strong>
+            <span className="sc-moment-detail">{moment.detail}</span>
+          </div>
+        ))}
+      </div>
+      {data.mark && <Mark />}
+    </div>
+  );
+}
+
 export default function ShareCard({ data, design }: { data: ShareData; design: ShareDesign }) {
   switch (design) {
+    case "moments": return <Moments data={data} />;
     case "receipt": return <Receipt data={data} />;
     case "grid": return <Grid data={data} />;
     case "poster": return <Poster data={data} />;
