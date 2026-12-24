@@ -1,11 +1,13 @@
 import 'dart:isolate';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/errors.dart';
+import '../data/health.dart';
 import '../data/billing.dart';
 import '../data/history_import.dart';
 import '../data/membership.dart';
@@ -28,6 +30,7 @@ import '../widgets/open_in_choice.dart';
 import 'account_data_screen.dart';
 import 'friends_screen.dart';
 import 'play_menu.dart';
+import 'recording_setup_screen.dart';
 
 /// The profile, as the desktop app's account page (pages/Account.tsx, canvas "profil sayfası" B): who listens and how
 /// much, the membership with its days left and its stops, the devices with their share of the plays, and the
@@ -501,6 +504,13 @@ class _DevicesCard extends StatelessWidget {
       );
     }
     final devices = found.values.toList()..sort((a, b) => b.plays.compareTo(a.plays));
+    // Each device's plays, the not counted too, for its recording health (data/health.dart)
+    final times = <String, List<DateTime>>{};
+    for (final play in store.allPlays) {
+      times.putIfAbsent(sameAs(play.deviceId), () => []).add(play.playedAt);
+    }
+    final now = DateTime.now();
+    final health = {for (final device in devices) device.id: recordingHealth(times[device.id] ?? const [], now)};
     // This phone blue, another phone green and a computer purple, as the desktop app's devices
     final computer = Theme.of(context).brightness == Brightness.dark ? const Color(0xFF9B6FE8) : const Color(0xFF8A5CD6);
     Color colorOf(_Device device) =>
@@ -526,7 +536,7 @@ class _DevicesCard extends StatelessWidget {
                 ],
               ),
             ),
-          for (final device in devices)
+          for (final device in devices) ...[
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Row(
@@ -567,11 +577,142 @@ class _DevicesCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  const SizedBox(width: 8),
+                  _Week(week: health[device.id]!.week),
+                  const SizedBox(width: 10),
                   Text(context.t('profile.device.plays', {'count': context.number(device.plays)}),
                       style: const TextStyle(fontSize: 13)),
                 ],
               ),
             ),
+            if (health[device.id]!.quiet)
+              _QuietNote(
+                id: device.id,
+                text: '${context.t('profile.health.quiet')} ${context.t(device.id == ownId ? 'profile.health.this_phone' : device.phone ? 'profile.health.phone' : 'profile.health.computer')}',
+                openSetup: device.id == ownId ? () => _openSetup(context) : null,
+              ),
+          ],
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => _openSetup(context),
+              icon: const Icon(Icons.tune, size: 18),
+              label: Text(context.t('setup.entry')),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openSetup(BuildContext context) => Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => RecordingSetupScreen(store: store, nowPlaying: nowPlaying, ownId: ownId),
+      ));
+}
+
+/// A device's plays on each of the last seven days, oldest first, as small bars, as the desktop app's DeviceWeek
+class _Week extends StatelessWidget {
+  final List<int> week;
+
+  const _Week({required this.week});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    final most = week.fold(1, (a, b) => b > a ? b : a);
+    return Semantics(
+      label: context.t('profile.health.week'),
+      child: SizedBox(
+        height: 18,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            for (final (day, count) in week.indexed)
+              Container(
+                width: 5,
+                height: count == 0 ? 3 : 4 + 14 * count / most,
+                margin: EdgeInsets.only(left: day == 0 ? 0 : 3),
+                decoration: BoxDecoration(
+                  color: count == 0 ? palette.border : palette.chart,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A device that went quiet: what to look at, this phone's Recording settings a tap away, and "I did not listen"
+/// to put it away for a week (kept on the phone), as the desktop app's QuietNote
+class _QuietNote extends StatefulWidget {
+  final String id;
+  final String text;
+  final VoidCallback? openSetup;
+
+  const _QuietNote({required this.id, required this.text, this.openSetup});
+
+  @override
+  State<_QuietNote> createState() => _QuietNoteState();
+}
+
+class _QuietNoteState extends State<_QuietNote> {
+  String get _setting => 'HEALTH_SNOOZED_${widget.id}';
+  var _hidden = true;
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((prefs) {
+      final until = DateTime.tryParse(prefs.getString(_setting) ?? '');
+      if (mounted) setState(() => _hidden = until != null && until.isAfter(DateTime.now()));
+    }, onError: (_) {
+      if (mounted) setState(() => _hidden = false);
+    });
+  }
+
+  Future<void> _snooze() async {
+    setState(() => _hidden = true);
+    try {
+      await (await SharedPreferences.getInstance())
+          .setString(_setting, DateTime.now().add(const Duration(days: healthSnoozeDays)).toIso8601String());
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_hidden) return const SizedBox.shrink();
+    final palette = Palette.of(context);
+    return Container(
+      margin: const EdgeInsets.only(top: 8, left: 48),
+      padding: const EdgeInsets.fromLTRB(12, 10, 4, 4),
+      decoration: BoxDecoration(
+        color: palette.unplayable.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: palette.unplayable.withValues(alpha: 0.45)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Text(widget.text, style: const TextStyle(fontSize: 13)),
+          ),
+          Wrap(
+            spacing: 4,
+            children: [
+              if (widget.openSetup != null)
+                TextButton(onPressed: widget.openSetup, child: Text(context.t('profile.health.open'))),
+              TextButton(
+                style: TextButton.styleFrom(foregroundColor: palette.muted),
+                onPressed: _snooze,
+                child: Text(context.t('profile.health.snooze')),
+              ),
+            ],
+          ),
         ],
       ),
     );

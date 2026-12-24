@@ -614,6 +614,17 @@ def device_plays(db_path: Path = DB_PATH) -> list[dict]:
     return [{"device": r["device"], "phone": bool(r["phone"]), "plays": r["plays"], "last": r["last"]} for r in rows]
 
 
+def device_days(days: int, now: datetime | None = None, db_path: Path = DB_PATH) -> dict[str | None, dict[str, int]]:
+    """Each device's plays per local day ("2026-12-24") over the last days, by device (None for this computer)."""
+    since = to_utc((now or datetime.now(timezone.utc)) - timedelta(days=days))
+    found: dict[str | None, dict[str, int]] = {}
+    with open_db(db_path) as db:
+        for device, day, count in db.execute("SELECT device, date(played_at, 'localtime'), COUNT(*) FROM listens "
+                                             "WHERE played_at >= ? GROUP BY 1, 2", (since,)):
+            found.setdefault(device, {})[day] = count
+    return found
+
+
 def counts(db_path: Path = DB_PATH) -> dict[str, int]:
     with open_db(db_path) as db:
         return {r[0]: r[1] for r in db.execute("SELECT source, COUNT(*) FROM listens GROUP BY source")}

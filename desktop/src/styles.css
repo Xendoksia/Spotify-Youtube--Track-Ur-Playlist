@@ -5013,6 +5013,42 @@ select.field {
   font-variant-numeric: tabular-nums;
 }
 
+/* Recording health (Account.tsx DeviceWeek, QuietNote): the last seven days' plays, and a note when a device went
+   quiet */
+.device-week {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 3px;
+  height: 18px;
+}
+
+.device-week span {
+  width: 6px;
+  border-radius: 2px;
+  background: var(--chart);
+}
+
+.device-week span.none {
+  background: var(--grid);
+}
+
+.device-quiet {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: -2px 0 4px 48px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--unplayable) 45%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--unplayable) 12%, transparent);
+  font-size: 13px;
+}
+
+.device-quiet span {
+  flex: 1;
+}
+
 .device-sync {
   display: flex;
   flex-wrap: wrap;

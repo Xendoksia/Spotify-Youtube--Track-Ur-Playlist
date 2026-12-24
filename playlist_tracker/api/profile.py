@@ -56,12 +56,15 @@ def devices() -> list[dict]:
         same = ("phone", names[row["device"]]) if row["phone"] and names.get(row["device"]) else row["device"]
         before = merged.get(same)
         if before is None:
-            merged[same] = dict(row)
+            merged[same] = {**row, "ids": [row["device"]]}
             continue
+        before["ids"].append(row["device"])
         if (row["last"] or "") > (before["last"] or ""):
             before["device"], before["last"] = row["device"], row["last"]
         before["plays"] += row["plays"]
     rows = sorted(merged.values(), key=lambda row: row["plays"], reverse=True)
+    now = datetime.now().astimezone()
+    per_day = listening.device_days(HEALTH_DAYS, now)
     total = sum(row["plays"] for row in rows) or 1
     last_ok = _moment(load_config().get("SYNC_LAST_OK"))
     found = []
@@ -74,10 +77,34 @@ def devices() -> list[dict]:
             name = names.get(row["device"]) or t("profile.device.phone" if row["phone"] else "profile.device.computer")
             last = listening.from_utc(row["last"]).astimezone() if row["last"] else None
             detail = t("profile.device.last", time=_ago(last)) if last else ""
+        days: dict[str, int] = {}
+        for device in row["ids"]:
+            for day, count in per_day.get(device, {}).items():
+                days[day] = days.get(day, 0) + count
+        last_play = listening.from_utc(row["last"]).astimezone() if row["last"] else None
         found.append({"name": name, "detail": detail, "phone": row["phone"], "here": here,
                       "plays": t("profile.device.plays", count=number(row["plays"])),
-                      "share": row["plays"] / total})
+                      "share": row["plays"] / total, **health(days, last_play, now, row["phone"])})
     return found
+
+
+# Recording health: a device that sent plays on at least HEALTH_ACTIVE of the last HEALTH_DAYS days and none for
+# HEALTH_QUIET_HOURS is said to have gone quiet, as the phone's recordingHealth
+HEALTH_DAYS = 28
+HEALTH_ACTIVE = 20
+HEALTH_QUIET_HOURS = 48
+HEALTH_SHOWN_DAYS = 7
+
+
+def health(days: dict[str, int], last: datetime | None, now: datetime, phone: bool) -> dict:
+    """A device's plays on each of the last seven days, oldest first, and whether it went quiet, with what to look at."""
+    today = now.date()
+    week = [days.get((today - timedelta(days=back)).isoformat(), 0) for back in range(HEALTH_SHOWN_DAYS - 1, -1, -1)]
+    quiet = (sum(1 for count in days.values() if count) >= HEALTH_ACTIVE and last is not None
+             and now - last >= timedelta(hours=HEALTH_QUIET_HOURS))
+    return {"week": week, "week_label": t("profile.health.week"),
+            "quiet": t("profile.health.quiet") + " " + t("profile.health.phone" if phone else "profile.health.computer")
+            if quiet else ""}
 
 
 def _ago(moment: datetime) -> str:

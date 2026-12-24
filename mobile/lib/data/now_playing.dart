@@ -216,6 +216,30 @@ class NowPlaying extends ChangeNotifier with WidgetsBindingObserver {
   /// Android's notification access page, where the app is switched on
   Future<void> openSettings() => _methods.invokeMethod('openSettings');
 
+  /// The phone's maker in small letters ("honor"), for the Recording settings page
+  static Future<String> maker() async {
+    try {
+      return await _methods.invokeMethod<String>('maker') ?? '';
+    } on MissingPluginException {
+      return '';
+    }
+  }
+
+  /// Whether battery saving leaves the app alone
+  static Future<bool> batteryOk() async {
+    try {
+      return await _methods.invokeMethod<bool>('batteryOk') ?? false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  /// Android's list of apps battery saving leaves alone
+  static Future<void> openBattery() => _methods.invokeMethod('openBattery');
+
+  /// Honor's or Huawei's app launch page where they have one, else the app's own settings page
+  static Future<void> openAppLaunch() => _methods.invokeMethod('openAppLaunch');
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) _checkAccess();

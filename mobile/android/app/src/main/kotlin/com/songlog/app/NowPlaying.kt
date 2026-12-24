@@ -10,6 +10,7 @@ import android.media.session.PlaybackState
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import io.flutter.plugin.common.BinaryMessenger
@@ -74,6 +75,29 @@ class NowPlaying(private val context: Context, messenger: BinaryMessenger) : Eve
                     if (Build.MODEL.startsWith(Build.MANUFACTURER, ignoreCase = true)) Build.MODEL
                     else "${Build.MANUFACTURER.replaceFirstChar { it.uppercase() }} ${Build.MODEL}"
                 )
+                // The Recording settings page: the phone's maker, whether battery saving leaves the app alone, and
+                // the pages where that and the maker's own app launch rules are set
+                "maker" -> result.success(Build.MANUFACTURER.lowercase())
+                "batteryOk" -> result.success(
+                    (context.getSystemService(Context.POWER_SERVICE) as PowerManager)
+                        .isIgnoringBatteryOptimizations(context.packageName)
+                )
+                "openBattery" -> {
+                    open(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                    result.success(null)
+                }
+                "openAppLaunch" -> {
+                    // Honor's and Huawei's app launch page where they have one, else the app's own settings page
+                    val pages = listOf(
+                        ComponentName("com.hihonor.systemmanager", "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
+                        ComponentName("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
+                    )
+                    val opened = pages.any { page -> open(Intent().setComponent(page)) }
+                    if (!opened) {
+                        open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:${context.packageName}")))
+                    }
+                    result.success(null)
+                }
                 else -> result.notImplemented()
             }
         }
@@ -84,6 +108,14 @@ class NowPlaying(private val context: Context, messenger: BinaryMessenger) : Eve
     }
 
     private fun hasAccess() = ListenerKeeper.hasAccess(context)
+
+    /** Opens a settings page; false when the phone has no such page */
+    private fun open(intent: Intent): Boolean = try {
+        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (_: Exception) {
+        false
+    }
 
     /** Read again every 2 seconds while the app listens: Honor holds back the sessions' events while the app is in the
      * background, so the last one told can be stale (a song paused at its start while it plays on) */

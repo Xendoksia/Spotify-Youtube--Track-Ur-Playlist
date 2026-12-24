@@ -26,6 +26,7 @@ import 'discover_screen.dart';
 import 'friend_pages.dart' show noticeText;
 import 'friends_screen.dart';
 import 'releases_screen.dart';
+import 'recording_setup_screen.dart';
 import 'offer_screen.dart';
 import 'listening/listening_screen.dart';
 import 'listening/wrapped_screen.dart' show WrappedNotice;
@@ -73,6 +74,23 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   late final _fade = CurvedAnimation(parent: _shown, curve: Curves.easeOut);
   late final _rise = Tween(begin: const Offset(0, 0.02), end: Offset.zero).animate(_fade);
 
+  /// The Recording settings page, once on an Honor or Huawei phone with notification access, where Songlog is
+  /// closed in the background unless the maker's app launch rule is set by hand
+  Future<void> _showRecordingSetup() async {
+    if (!_nowPlaying.hasAccess || !appLaunchMakers.contains(await NowPlaying.maker())) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(recordingSetupShownSetting) ?? false) return;
+      await prefs.setBool(recordingSetupShownSetting, true);
+    } catch (_) {
+      return;
+    }
+    if (!mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => RecordingSetupScreen(store: _store, nowPlaying: _nowPlaying, ownId: _controller.deviceId),
+    ));
+  }
+
   @override
   void initState() {
     super.initState();
@@ -100,6 +118,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     // Then, once on this phone, which music app songs open in from Discover and the feed
     _askAccess().whenComplete(() async {
       if (mounted && OpenIn.instance.value == null) await askOpenIn(context);
+      // Then once, on a phone whose maker closes apps in the background, the Recording settings page
+      if (mounted) await _showRecordingSetup();
       // The free plan's ads, Google's consent form first where the law asks for one
       _asked = true;
       if (mounted) Ads.instance.follow(_controller.limits.ads);

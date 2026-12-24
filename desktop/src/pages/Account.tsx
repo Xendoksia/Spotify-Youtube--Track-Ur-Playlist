@@ -3,7 +3,7 @@
  * plays and syncing, and the account's links. Also the login screen covering the window when it opens without a
  * remembered session. */
 
-import { createContext, CSSProperties, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, CSSProperties, Fragment, useCallback, useContext, useEffect, useState } from "react";
 import { get, imageUrl, post } from "../api";
 import Icon from "../components/Icon";
 import AccountDataPanel from "../components/AccountData";
@@ -65,7 +65,8 @@ function manage() {
 interface ProfilePage {
   since: string;
   stats: { numbers: { value: string; label: string }[]; top_artists: { key: string; name: string }[] };
-  devices: { name: string; detail: string; phone: boolean; here: boolean; plays: string; share: number }[];
+  devices: { name: string; detail: string; phone: boolean; here: boolean; plays: string; share: number;
+    week: number[]; week_label: string; quiet: string }[];
   membership: Membership | null;
   appearance: string;
 }
@@ -222,6 +223,45 @@ export function LoginScreen({ onDone }: { onDone: () => void }) {
   );
 }
 
+/** A device's plays on each of the last seven days, oldest first, as small bars (api/profile.py health) */
+function DeviceWeek({ week, label }: { week: number[]; label: string }) {
+  const most = Math.max(...week, 1);
+  return (
+    <span className="device-week" role="img" aria-label={label} title={label}>
+      {week.map((count, day) => (
+        <span key={day} className={count ? "" : "none"} style={{ height: `${count ? 4 + (14 * count) / most : 3}px` }} />
+      ))}
+    </span>
+  );
+}
+
+/** A device that went quiet: what to look at, and "I did not listen" to put it away for a week */
+function QuietNote({ name, text }: { name: string; text: string }) {
+  const { t } = useTexts();
+  const key = `health-snoozed-${name}`;
+  const [snoozed, setSnoozed] = useState(() => {
+    try {
+      return Number(localStorage.getItem(key) ?? 0) > Date.now();
+    } catch {
+      return false;
+    }
+  });
+  if (snoozed) return null;
+  return (
+    <div className="device-quiet" role="status">
+      <span>{text}</span>
+      <button className="link-button" onClick={() => {
+        try {
+          localStorage.setItem(key, String(Date.now() + 7 * 24 * 3600 * 1000));
+        } catch {
+          // Without storage it stays hidden until the page opens again
+        }
+        setSnoozed(true);
+      }}>{t("profile.health.snooze")}</button>
+    </div>
+  );
+}
+
 export default function Account({ onLoggedOut }: { onLoggedOut: () => void }) {
   const { t } = useTexts();
   const { data } = useAccount();
@@ -352,11 +392,15 @@ function Profile({ data, page }: { data: AccountData; page: ProfilePage }) {
             ))}
           </div>
           {page.devices.map((device) => (
-            <div key={device.name} className={`device-row${device.here ? " here" : device.phone ? " phone" : ""}`}>
-              <span className="device-icon"><Icon name={device.phone ? "phone" : "laptop"} /></span>
-              <span className="device-text"><strong>{device.name}</strong><span className="muted">{device.detail}</span></span>
-              <span className="device-plays">{device.plays}</span>
-            </div>
+            <Fragment key={device.name}>
+              <div className={`device-row${device.here ? " here" : device.phone ? " phone" : ""}`}>
+                <span className="device-icon"><Icon name={device.phone ? "phone" : "laptop"} /></span>
+                <span className="device-text"><strong>{device.name}</strong><span className="muted">{device.detail}</span></span>
+                <DeviceWeek week={device.week} label={device.week_label} />
+                <span className="device-plays">{device.plays}</span>
+              </div>
+              {device.quiet && <QuietNote name={device.name} text={device.quiet} />}
+            </Fragment>
           ))}
           <div className="device-sync">
             <span className={`sync-${sync.state}`}>● {sync.text}</span>
