@@ -239,18 +239,23 @@ class _ReleasesScreenState extends State<ReleasesScreen> {
         const SizedBox(height: 16),
       ],
       if (out.length > (hero == null ? 0 : 1)) ...[
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final filter in _filters)
-              ChoiceChip(
-                label: Text(context.t('releases.filter.$filter')),
-                selected: _filter == filter,
-                showCheckmark: false,
-                onSelected: (_) => setState(() => _filter = filter),
-              ),
-          ],
+        // One row of filters, sliding sideways where a narrow screen has no room for the last one
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final (index, filter) in _filters.indexed) ...[
+                if (index > 0) const SizedBox(width: 8),
+                ChoiceChip(
+                  label: Text(context.t('releases.filter.$filter')),
+                  selected: _filter == filter,
+                  showCheckmark: false,
+                  visualDensity: VisualDensity.compact,
+                  onSelected: (_) => setState(() => _filter = filter),
+                ),
+              ],
+            ],
+          ),
         ),
         const SizedBox(height: 12),
       ],

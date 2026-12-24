@@ -881,6 +881,8 @@ button {
 
 img.picture:not(.loaded) {
   color: transparent;
+  background-position: center;
+  background-size: cover;
 }
 
 @keyframes fade-in {
@@ -19614,6 +19616,17 @@ button.discover-song-artist:hover {
 .tm-unit-head .muted {
   font-size: 12px;
   white-space: nowrap;
+}
+
+/* The unit still going on: a dot in the mood's color before its hours */
+.tm-live {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--mood);
+  vertical-align: middle;
 }
 
 .tm-unit .tm-unit-cover {

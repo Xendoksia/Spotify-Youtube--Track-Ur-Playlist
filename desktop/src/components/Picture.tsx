@@ -17,15 +17,28 @@ export default function Picture({ src, alt, round = false, className = "", eager
     setSecond(false);
   }, [src]);
   const shape = `picture ${round ? "round" : ""} ${className}`;
-  if (failed) return <span className={`${shape} placeholder`}>{alt.trim().charAt(0).toUpperCase()}</span>;
+  const initial = alt.trim().charAt(0).toUpperCase();
+  if (failed) return <span className={`${shape} placeholder`}>{initial}</span>;
   return (
     <img
       className={`${shape}${loaded && !eager ? " loaded" : ""}`}
       src={imageUrl(second && fallback ? fallback : src)}
       alt=""
+      // The backend answers only once it has looked the picture up, which can take a while when the catalogs are
+      // busy: the initial shows meanwhile, as it would without a picture
+      style={loaded || !initial ? undefined : { backgroundImage: initialImage(initial) }}
       loading={eager ? "eager" : "lazy"}
       onLoad={() => setLoaded(true)}
       onError={() => (fallback && !second ? setSecond(true) : setFailed(true))}
     />
   );
+}
+
+/** The initial drawn as an image, in a grey that reads on both themes, scaled with the picture */
+function initialImage(initial: string): string {
+  const letter = initial.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><text x="20" y="20" dy="0.35em" ` +
+    `text-anchor="middle" font-family="Segoe UI, sans-serif" font-weight="600" font-size="15" fill="#8b93a1">` +
+    `${letter}</text></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }

@@ -49,6 +49,9 @@ class ListeningChart extends StatelessWidget {
   /// Each bar's number over it, drawn as the desktop app's timeline: wide columns without an axis or grid lines
   final bool values;
 
+  /// Another line for the layouts that name the highest bar than its label and number, as the day page's hour and songs
+  final String Function(BuildContext context, DateTime start, int value)? peak;
+
   const ListeningChart({
     super.key,
     required this.period,
@@ -58,6 +61,7 @@ class ListeningChart extends StatelessWidget {
     this.previous,
     this.legend,
     this.values = false,
+    this.peak,
   });
 
   /// Shown on the detail pages: plays per day or per month
@@ -68,6 +72,10 @@ class ListeningChart extends StatelessWidget {
     plays: true,
     label: daily ? null : (context, start) => context.dateFormat("MMM ''yy").format(start),
   );
+
+  String _peak(BuildContext context, int index, int value) =>
+      peak?.call(context, buckets[index].start, value) ??
+      '${_label(context, buckets[index].start)} · ${context.number(value)}';
 
   String _label(BuildContext context, DateTime start) =>
       label?.call(context, start) ??
@@ -172,7 +180,7 @@ class ListeningChart extends StatelessWidget {
       return MountainRange(
         values: [for (final bucket in buckets) _value(bucket)],
         labels: [for (final (index, bucket) in buckets.indexed) _labelled(index) ? _label(context, bucket.start) : null],
-        peakLabel: (index, value) => '${_label(context, buckets[index].start)} · ${context.number(value)}',
+        peakLabel: (index, value) => _peak(context, index, value),
       );
     }
     // The Tiles and marbling layout's days are a wall of tiles, the Woodblock print layout's waves
@@ -180,14 +188,14 @@ class ListeningChart extends StatelessWidget {
       return TileWall(
         values: [for (final bucket in buckets) _value(bucket)],
         labels: [for (final (index, bucket) in buckets.indexed) _labelled(index) ? _label(context, bucket.start) : null],
-        peakLabel: (index, value) => '${_label(context, buckets[index].start)} · ${context.number(value)}',
+        peakLabel: (index, value) => _peak(context, index, value),
       );
     }
     if (UkiyoColors.of(context) != null) {
       return Waves(
         values: [for (final bucket in buckets) _value(bucket)],
         labels: [for (final (index, bucket) in buckets.indexed) _labelled(index) ? _label(context, bucket.start) : null],
-        peakLabel: (index, value) => '${_label(context, buckets[index].start)} · ${context.number(value)}',
+        peakLabel: (index, value) => _peak(context, index, value),
       );
     }
     // The Wizard school layout's days are candles, the Manga layout's screen toned columns
@@ -195,7 +203,7 @@ class ListeningChart extends StatelessWidget {
       return Candles(
         values: [for (final bucket in buckets) _value(bucket)],
         labels: [for (final (index, bucket) in buckets.indexed) _labelled(index) ? _label(context, bucket.start) : null],
-        peakLabel: (index, value) => '${_label(context, buckets[index].start)} · ${context.number(value)}',
+        peakLabel: (index, value) => _peak(context, index, value),
       );
     }
     if (MangaColors.of(context) != null) {
@@ -210,7 +218,7 @@ class ListeningChart extends StatelessWidget {
       return Skyline(
         values: [for (final bucket in buckets) _value(bucket)],
         labels: [for (final (index, bucket) in buckets.indexed) _labelled(index) ? _label(context, bucket.start) : null],
-        peakLabel: (index, value) => '${_label(context, buckets[index].start)} · ${context.number(value)}',
+        peakLabel: (index, value) => _peak(context, index, value),
       );
     }
     // The Card game layout's days are stacks of cards
@@ -218,7 +226,7 @@ class ListeningChart extends StatelessWidget {
       return CardStacks(
         values: [for (final bucket in buckets) _value(bucket)],
         labels: [for (final (index, bucket) in buckets.indexed) _labelled(index) ? _label(context, bucket.start) : null],
-        peakLabel: (index, value) => '${_label(context, buckets[index].start)} · ${context.number(value)}',
+        peakLabel: (index, value) => _peak(context, index, value),
       );
     }
     // The Space opera layout locks on the busiest day in yellow

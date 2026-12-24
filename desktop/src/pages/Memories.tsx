@@ -94,7 +94,7 @@ export default function MemoryCard({ openDay }: { openDay: (day: string, months:
   }
   const actions = (
     <>
-      <span className="muted memory-position">{at + 1} / {items.length}</span>
+      {items.length > 1 && <span className="muted memory-position">{at + 1} / {items.length}</span>}
       <button className="icon-button memory-close" aria-expanded aria-label={data.close} title={data.close}
               onClick={() => setOpen(false)}>
         <Icon name="chevron" className="memory-chevron up" />
@@ -120,11 +120,14 @@ export default function MemoryCard({ openDay }: { openDay: (day: string, months:
           <button className="link-button memory-hide" onClick={() => { hideOn(data.today); setHidden(data.today); }}>
             {data.hide}
           </button>
-          <span className="spacer" />
-          <button className="icon-button" aria-label={data.previous} title={data.previous} disabled={at === 0}
-                  onClick={() => setIndex(at - 1)}><Icon name="back" /></button>
-          <button className="icon-button" aria-label={data.next} title={data.next} disabled={at === items.length - 1}
-                  onClick={() => setIndex(at + 1)}><Icon name="forward" /></button>
+          {/* A single memory needs no count and no arrows */}
+          {items.length > 1 && <>
+            <span className="spacer" />
+            <button className="icon-button" aria-label={data.previous} title={data.previous} disabled={at === 0}
+                    onClick={() => setIndex(at - 1)}><Icon name="back" /></button>
+            <button className="icon-button" aria-label={data.next} title={data.next} disabled={at === items.length - 1}
+                    onClick={() => setIndex(at + 1)}><Icon name="forward" /></button>
+          </>}
         </div>
       </div>
     </Card>

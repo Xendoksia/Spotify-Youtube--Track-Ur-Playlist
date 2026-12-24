@@ -126,7 +126,7 @@ export function Candles({ buckets }: { buckets: Bucket[] }) {
     <div className="bu-candles-box" ref={box}>
       {width > 0 && (
         <svg className="bu-candles" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img"
-             aria-label={buckets[peak] ? `${buckets[peak].label} · ${number(values[peak])}` : undefined}>
+             aria-label={buckets[peak] ? (buckets[peak].peak ?? `${buckets[peak].label} · ${number(values[peak])}`) : undefined}>
           <defs>
             <linearGradient id={`${id}f`} x1="0" y1="1" x2="0" y2="0">
               <stop offset="0" stopColor="#ff9a2e" />
@@ -151,7 +151,7 @@ export function Candles({ buckets }: { buckets: Bucket[] }) {
                       d={`M${cx},${y - 2} c${-f * 0.45},0 ${-f * 0.4},${-f * 1.1} 0,${-f * 1.9} c${f * 0.4},${f * 0.8} ${f * 0.45},${f * 1.9} 0,${f * 1.9}z`} />
                 {index === peak && (
                   <text className="tag" x={cx + (right ? 9 : -9)} y={y - f * 2} textAnchor={right ? "start" : "end"}>
-                    {`${buckets[index].label} · ${number(value)}`}
+                    {(buckets[index].peak ?? `${buckets[index].label} · ${number(value)}`)}
                   </text>
                 )}
               </g>

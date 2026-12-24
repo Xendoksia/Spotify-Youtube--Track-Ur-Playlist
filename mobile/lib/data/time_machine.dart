@@ -392,13 +392,8 @@ class TimeMachine {
         for (final unit in units.reversed)
           () {
             final genres = _genrePlays(unit, genreOf);
-            var genre = genres.isEmpty ? '' : _capitalized(_topGenres(genres, 1).first);
+            final genre = genres.isEmpty ? '' : _capitalized(_topGenres(genres, 1).first);
             final now = unit.holds(today);
-            if (now) {
-              genre = genre.isEmpty
-                  ? t('stats.time_machine.ongoing')
-                  : t('stats.time_machine.ongoing.genre', {'genre': genre});
-            }
             return StripUnit(
               unit.key,
               names.label(unit),

@@ -171,7 +171,7 @@ export function MangaColumns({ buckets }: { buckets: Bucket[] }) {
     <div className="mg-cols-box" ref={box}>
       {width > 0 && (
         <svg className="mg-cols" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img"
-             aria-label={buckets[peak] ? `${buckets[peak].label} · ${number(values[peak])}` : undefined}>
+             aria-label={buckets[peak] ? (buckets[peak].peak ?? `${buckets[peak].label} · ${number(values[peak])}`) : undefined}>
           <defs>
             <pattern id={id} width="4" height="4" patternUnits="userSpaceOnUse">
               <rect className="paper" width="4" height="4" />

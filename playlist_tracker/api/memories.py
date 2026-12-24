@@ -185,7 +185,9 @@ def day_page(day: str, months: int, now: datetime | None = None, db_path: Path =
             {"label": t("day.figure.tracks"), "text": number(len(tracks))},
             {"label": t("day.figure.artists"), "text": number(len(artists))},
         ],
-        "hours": {"title": t("day.hours"), "buckets": hour_buckets(hours), "text": ""},
+        "hours": {"title": t("day.hours"), "buckets": [
+            {**bucket, "peak": t("day.hours.peak", hour=f"{hour:02d}:00", count=number(bucket["value"]))}
+            for hour, bucket in enumerate(hour_buckets(hours))], "text": ""},
         "artists": {"title": t("day.artists"), "rows": []},
         "order": {"title": t("day.order"), "shown": DAY_ORDER, "rows": [],
                   "more": t("day.more", count=number(max(len(plays) - DAY_ORDER, 0)))},

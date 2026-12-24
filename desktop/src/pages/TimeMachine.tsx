@@ -15,7 +15,7 @@ import { useOpenDetail } from "../navigation";
 type Kind = "up" | "down" | "same";
 
 interface Unit {
-  key: string; label: string; short: string; hours: string; artist: string; genre: string; current: boolean;
+  key: string; label: string; short: string; hours: string; artist: string; genre: string; current: boolean; ongoing: string;
   song: { key: string; title: string; artist: string; image: string };
 }
 
@@ -140,7 +140,9 @@ export default function TimeMachine() {
           <button key={unit.key} role="listitem" aria-pressed={unit.key === picked}
                   className={`tm-unit${unit.key === picked ? " selected" : ""}${unit.key === compare ? " compared" : ""}`}
                   onClick={() => choose(unit.key)}>
-            <span className="tm-unit-head"><strong>{unit.label}</strong><span className="muted">{unit.hours}</span></span>
+            <span className="tm-unit-head"><strong>{unit.label}</strong><span className="muted">
+              {unit.current && <span className="tm-live" title={unit.ongoing} aria-label={unit.ongoing} />}{unit.hours}
+            </span></span>
             <Picture src={unit.song.image} alt={unit.song.title} className="tm-unit-cover" />
             <span className="tm-unit-song">{unit.song.title}</span>
             <span className="muted tm-unit-line">{unit.song.artist}</span>

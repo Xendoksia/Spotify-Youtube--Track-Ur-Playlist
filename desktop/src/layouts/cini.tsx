@@ -177,7 +177,7 @@ export function TileWall({ buckets }: { buckets: Bucket[] }) {
     <div className="ci-wall-box" ref={box}>
       {width > 0 && (
         <svg className="ci-wall" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img"
-             aria-label={buckets[peak] ? `${buckets[peak].label} · ${number(values[peak])}` : undefined}>
+             aria-label={buckets[peak] ? (buckets[peak].peak ?? `${buckets[peak].label} · ${number(values[peak])}`) : undefined}>
           <line className="gd" x1="0" y1={base + 0.75} x2={W} y2={base + 0.75} />
           {values.map((value, index) => {
             if (index > last) return null;
@@ -201,7 +201,7 @@ export function TileWall({ buckets }: { buckets: Bucket[] }) {
                   <>
                     <path className="tulip" transform={`translate(${cx} ${ty}) scale(${size})`} d={TULIP} />
                     <text className="tag" x={cx + (right ? size * 0.55 + 4 : -size * 0.55 - 4)} y={ty - size * 0.45} textAnchor={right ? "start" : "end"}>
-                      {`${buckets[index].label} · ${number(value)}`}
+                      {(buckets[index].peak ?? `${buckets[index].label} · ${number(value)}`)}
                     </text>
                   </>
                 )}

@@ -517,14 +517,13 @@ def strip(units: list[Unit], names: Names, today: date) -> list[dict]:
         genres = genre_plays(unit)
         genre = capitalized(top_genres(genres, 1)[0]) if genres else ""
         current = unit.start <= today < unit.end
-        if current:
-            genre = t("stats.time_machine.ongoing.genre", genre=genre) if genre else t("stats.time_machine.ongoing")
         result.append({
             "key": unit.key, "label": names.label(unit), "short": names.short(unit),
             "hours": t("stats.time_machine.hours_short", hours=hours_text(unit.minutes)),
             "song": {"key": song.key, "title": song.name, "artist": song.artist,
                      "image": cover_url(song.artist, song.album, song.name)},
             "artist": unit.artists()[0].name, "genre": genre, "current": current,
+            "ongoing": t("stats.time_machine.ongoing") if current else "",
         })
     return result
 

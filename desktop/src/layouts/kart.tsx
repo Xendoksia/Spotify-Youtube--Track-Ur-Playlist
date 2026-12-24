@@ -59,7 +59,7 @@ export function CardStacks({ buckets }: { buckets: Bucket[] }) {
     <div className="kt-stack-box" ref={box}>
       {width > 0 && (
         <svg className="kt-stack" width={W} height={H + 6} viewBox={`0 -6 ${W} ${H + 6}`} role="img"
-             aria-label={buckets[peak] ? `${buckets[peak].label} · ${number(values[peak])}` : undefined}>
+             aria-label={buckets[peak] ? (buckets[peak].peak ?? `${buckets[peak].label} · ${number(values[peak])}`) : undefined}>
           {values.map((value, index) => {
             const x0 = index * cw + 1.2, w = cw - 2.4;
             if (index > last || !value) {
@@ -80,7 +80,7 @@ export function CardStacks({ buckets }: { buckets: Bucket[] }) {
                     <path className="star" transform={`translate(${x0 + w / 2} ${y - 13})`}
                           d="M0,0 l2.4,4.8 5.3,.8 -3.8,3.7 .9,5.2 -4.8,-2.5 -4.8,2.5 .9,-5.2 -3.8,-3.7 5.3,-.8z" />
                     <text className="tag" x={x0 + w / 2 + (right ? 11 : -11)} y={y - 4} textAnchor={right ? "start" : "end"}>
-                      {`${buckets[index].label} · ${number(value)}`}
+                      {(buckets[index].peak ?? `${buckets[index].label} · ${number(value)}`)}
                     </text>
                   </>
                 )}

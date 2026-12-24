@@ -120,7 +120,8 @@ class _MemoryCardState extends State<MemoryCard> {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('${at + 1} / ${items.length}', style: TextStyle(color: palette.muted, fontSize: 12)),
+          // A single memory needs no count and no arrows
+          if (items.length > 1) Text('${at + 1} / ${items.length}', style: TextStyle(color: palette.muted, fontSize: 12)),
           IconButton(
             tooltip: context.t('memory.close'),
             visualDensity: VisualDensity.compact,
@@ -182,19 +183,21 @@ class _MemoryCardState extends State<MemoryCard> {
                     ],
                   ),
                 ),
-                const SizedBox(width: 4),
-                IconButton.outlined(
-                  tooltip: context.t('memory.previous'),
-                  visualDensity: VisualDensity.compact,
-                  onPressed: at == 0 ? null : () => setState(() => _index = at - 1),
-                  icon: const Icon(Icons.chevron_left),
-                ),
-                IconButton.outlined(
-                  tooltip: context.t('memory.next'),
-                  visualDensity: VisualDensity.compact,
-                  onPressed: at == items.length - 1 ? null : () => setState(() => _index = at + 1),
-                  icon: const Icon(Icons.chevron_right),
-                ),
+                if (items.length > 1) ...[
+                  const SizedBox(width: 4),
+                  IconButton.outlined(
+                    tooltip: context.t('memory.previous'),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: at == 0 ? null : () => setState(() => _index = at - 1),
+                    icon: const Icon(Icons.chevron_left),
+                  ),
+                  IconButton.outlined(
+                    tooltip: context.t('memory.next'),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: at == items.length - 1 ? null : () => setState(() => _index = at + 1),
+                    icon: const Icon(Icons.chevron_right),
+                  ),
+                ],
               ],
             ),
           ],
@@ -227,7 +230,7 @@ class _MemoryCardState extends State<MemoryCard> {
                       style: TextStyle(color: palette.muted, fontSize: 12),
                     ),
                     Text(first.strip,
-                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                        maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
                   ],
                 ),
               ),

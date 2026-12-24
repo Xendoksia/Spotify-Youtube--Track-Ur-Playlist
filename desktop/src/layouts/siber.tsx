@@ -194,7 +194,7 @@ export function Skyline({ buckets }: { buckets: Bucket[] }) {
     <div className="sb-skyline-box" ref={box}>
       {width > 0 && (
         <svg className="sb-skyline" width={W} height={H + 6} viewBox={`0 -6 ${W} ${H + 6}`} role="img"
-             aria-label={buckets[peak] ? `${buckets[peak].label} · ${number(values[peak])}` : undefined}>
+             aria-label={buckets[peak] ? (buckets[peak].peak ?? `${buckets[peak].label} · ${number(values[peak])}`) : undefined}>
           <defs>
             <clipPath id={`${id}c`}><rect x="0" y={base} width={W} height={24} /></clipPath>
             <linearGradient id={`${id}g`} x1="0" y1="0" x2="0" y2="1">
@@ -214,7 +214,7 @@ export function Skyline({ buckets }: { buckets: Bucket[] }) {
               <line className="ant" x1={px} y1={base - peakH} x2={px} y2={base - peakH - 12} />
               <circle className="blink" cx={px} cy={base - peakH - 13} r="2.2" />
               <text className="tag" x={px + (right ? 8 : -8)} y={base - peakH - 8} textAnchor={right ? "start" : "end"}>
-                {`${buckets[peak].label} · ${number(values[peak])}`}
+                {(buckets[peak].peak ?? `${buckets[peak].label} · ${number(values[peak])}`)}
               </text>
             </>
           )}

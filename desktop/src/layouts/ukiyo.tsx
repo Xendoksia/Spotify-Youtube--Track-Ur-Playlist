@@ -312,7 +312,7 @@ export function Waves({ buckets }: { buckets: Bucket[] }) {
     <div className="uk-waves-box" ref={box}>
       {width > 0 && (
         <svg className="uk-waves" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img"
-             aria-label={buckets[peak] ? `${buckets[peak].label} · ${number(values[peak])}` : undefined}>
+             aria-label={buckets[peak] ? (buckets[peak].peak ?? `${buckets[peak].label} · ${number(values[peak])}`) : undefined}>
           <defs>
             <pattern id={id} width="14" height="7" patternUnits="userSpaceOnUse">
               <path className="sea" d="M0,7 a7,7 0 0 1 14,0Z M3,7 a4,4 0 0 1 8,0 M5.5,7 a1.5,1.5 0 0 1 3,0" />
@@ -339,7 +339,7 @@ export function Waves({ buckets }: { buckets: Bucket[] }) {
                 })}
                 {index === peak && (
                   <text className="tag" x={x0 + w / 2 + (right ? 9 : -9)} y={y - 7} textAnchor={right ? "start" : "end"}>
-                    {`${buckets[index].label} · ${number(value)}`}
+                    {(buckets[index].peak ?? `${buckets[index].label} · ${number(value)}`)}
                   </text>
                 )}
               </g>

@@ -103,7 +103,7 @@ void main() {
         await _pump(tester, layout, brightness, shot, _statistics);
         expect(tester.takeException(), isNull);
         expect(find.text('Bugün 4 anın var'), findsOneWidget);
-        await tester.tap(find.text('Anı kartına bak'));
+        await tester.tap(find.text('Kartı aç'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         // The layouts draw the card's title in their own letters, the position beside it stays plain text
@@ -122,7 +122,7 @@ void main() {
         expect(find.text('Bugünün anıları gizlendi. Zil kutusunda duruyorlar.'), findsOneWidget);
         await tester.tap(find.text('Geri al'));
         await tester.pumpAndSettle();
-        expect(find.text('Anı kartına bak'), findsOneWidget);
+        expect(find.text('Kartı aç'), findsOneWidget);
       });
 
       testWidgets('the day page fits the $layout layout on a phone (${brightness.name})', (tester) async {

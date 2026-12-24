@@ -11,6 +11,7 @@ import '../../state/data_store.dart';
 import '../../theme/palette.dart';
 import '../../widgets/artwork_image.dart';
 import '../../widgets/cards.dart';
+import '../../widgets/format.dart';
 import 'detail_screen.dart';
 import 'listening_chart.dart';
 import 'memory_card.dart' show memoryTexts;
@@ -109,6 +110,10 @@ class _DayScreenState extends State<DayScreen> {
                     plays: true,
                     buckets: [for (final (hour, plays) in page.hours.indexed) Bucket(DateTime(2000, 1, 1, hour), 0, plays)],
                     label: (context, start) => start.hour.toString().padLeft(2, '0'),
+                    peak: (context, start, value) => context.t('day.hours.peak', {
+                      'hour': '${start.hour.toString().padLeft(2, '0')}:00',
+                      'count': context.number(value),
+                    }),
                   ),
                 ],
               ),

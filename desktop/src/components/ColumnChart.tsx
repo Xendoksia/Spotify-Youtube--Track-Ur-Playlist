@@ -12,6 +12,8 @@ export interface Bucket {
   label: string;
   value: number;
   tooltip: string;
+  /** Another line for the highest column than its label and number, as the day page's hour and songs */
+  peak?: string;
 }
 
 /** The previous period's column at the same place, and the names of the two for the legend */
@@ -63,7 +65,7 @@ export default function ColumnChart({ buckets, empty, comparison, values = false
               )}
               <div className="column-fill" style={{ height: `${(bucket.value * 100) / most}%` }}>
                 {numbered && <span className="column-value">{number(bucket.value)}</span>}
-                {index === peak && !numbered && <span className="column-lock">{bucket.label} · {number(bucket.value)}</span>}
+                {index === peak && !numbered && <span className="column-lock">{bucket.peak ?? `${bucket.label} · ${number(bucket.value)}`}</span>}
               </div>
             </div>
             <span className="column-label">{index % every === 0 ? bucket.label : ""}</span>

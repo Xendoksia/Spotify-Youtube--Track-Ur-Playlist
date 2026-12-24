@@ -236,7 +236,23 @@ class _TimeMachineCardState extends State<TimeMachineCard> {
             crossAxisAlignment: WrapCrossAlignment.end,
             children: [
               Text(unit.label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-              Text(unit.hours, style: TextStyle(color: palette.muted, fontSize: 12)),
+              // The unit still going on has a dot in the mood's color before its hours
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (unit.current)
+                    Semantics(
+                      label: context.t('stats.time_machine.ongoing'),
+                      child: Container(
+                        width: 6,
+                        height: 6,
+                        margin: const EdgeInsets.only(right: 4),
+                        decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+                      ),
+                    ),
+                  Text(unit.hours, style: TextStyle(color: palette.muted, fontSize: 12)),
+                ],
+              ),
             ],
           ),
           const SizedBox(height: 5),

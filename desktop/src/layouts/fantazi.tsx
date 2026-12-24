@@ -417,7 +417,7 @@ export function MountainRange({ buckets }: { buckets: Bucket[] }) {
       {width > 0 && (
         <svg className="fz-range" key={buckets.map((bucket) => bucket.label).join()} width={W} height={H + 8}
              viewBox={`0 -8 ${W} ${H + 8}`} role="img"
-             aria-label={buckets[peak] ? `${buckets[peak].label} · ${number(values[peak])}` : undefined}>
+             aria-label={buckets[peak] ? (buckets[peak].peak ?? `${buckets[peak].label} · ${number(values[peak])}`) : undefined}>
           <line className="gd" x1="0" y1={base} x2={W} y2={base} />
           {values.map((value, index) => {
             const cx = (index + 0.5) * cw;
@@ -446,7 +446,7 @@ export function MountainRange({ buckets }: { buckets: Bucket[] }) {
                     <line className="pole" x1={px} y1={py} x2={px} y2={py - 15} />
                     <path className="flag" d={`M${px.toFixed(1)},${(py - 15).toFixed(1)} l10,2.6 l-3,2.2 l3,2.4 l-10,.4 Z`} />
                     <text className="note" x={px + (right ? 15 : -6)} y={py - 10} textAnchor={right ? "start" : "end"}>
-                      {`${buckets[index].label} · ${number(value)}`}
+                      {(buckets[index].peak ?? `${buckets[index].label} · ${number(value)}`)}
                     </text>
                   </>
                 )}
