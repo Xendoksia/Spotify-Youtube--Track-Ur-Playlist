@@ -34,6 +34,7 @@ const newYearBackdrops = {
   'identity': ('pine', 40),
   'genres': ('berry', 15),
   'closing': ('night', 0),
+  'months': ('pine', 20),
 };
 
 /// How long the intro's other parts wait for its countdown, which runs down in three seconds

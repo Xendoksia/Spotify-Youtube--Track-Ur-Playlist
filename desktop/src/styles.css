@@ -5727,6 +5727,58 @@ select.field {
   z-index: 2;
 }
 
+/* The months of the year recording began, side by side (Wrapped.tsx Months) */
+.wrapped-months {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: min(100%, 360px);
+  margin: 18px auto 4px;
+  text-align: left;
+}
+
+.wrapped-months.many {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(100%, 480px);
+}
+
+.wrapped-month {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.1);
+}
+
+.wrapped-month.picked {
+  border-color: rgb(255 255 255 / 0.55);
+}
+
+.wrapped-month-name {
+  font-size: 13px;
+  opacity: 0.75;
+}
+
+.wrapped-month-hours {
+  font-size: 26px;
+  line-height: 1.1;
+}
+
+.wrapped-month-song,
+.wrapped-month-artist {
+  overflow: hidden;
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.wrapped-month-artist {
+  opacity: 0.75;
+}
+
 .wrapped-chip {
   display: inline-flex;
   align-items: center;

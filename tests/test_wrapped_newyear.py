@@ -28,7 +28,7 @@ class WrappedNewYearTest(unittest.TestCase):
     def test_every_slide_has_a_sky(self):
         self.assertEqual(set(newyear.BACKDROPS),
                          {"intro", "song", "artist", "tracks", "artists", "discoveries", "rhythm", "identity",
-                          "genres", "closing"})
+                          "genres", "closing", "months"})
 
 
     def test_the_kites(self):

@@ -46,6 +46,19 @@ bool wrappedShowing(DateTime now) => now.day == 1 && now.hour >= wrappedFromHour
 
 /// A month in review, slide by slide, as the desktop app's monthly summary: time listened, the song and artist of
 /// the month, the top five of each, discoveries, the busiest day and hour, genres and a closing summary
+/// The month from which a year recording began in counts as its first year, as the desktop app's FIRST_YEAR_FROM
+const firstYearFrom = 7;
+
+/// One month of the year recording began, with its time and its number one song (WrappedData.months)
+class FirstYearMonth {
+  final DateTime month;
+  final int minutes;
+  final String song;
+  final String artist;
+
+  const FirstYearMonth(this.month, this.minutes, this.song, this.artist);
+}
+
 class WrappedData {
   static const top = 5;
 
@@ -82,9 +95,15 @@ class WrappedData {
   /// When the period's songs came out, for the music ID card
   final MusicAge age;
 
+  /// A year's summary of the year recording began, in its second half (from firstYearFrom): told as the year the log
+  /// began, with the day of the first play and the months side by side, as the desktop app's first_year
+  final bool firstYear;
+  final DateTime? met;
+  final List<FirstYearMonth> months;
+
   WrappedData._(this.range, this.summary, this.tracks, this.artists, this.discoveredTracks, this.discoveredArtists,
       this.firstMonth, this.busiest, this.daysListened, this.hours, this.genres, this.previous,
-      this.calendar, this.genreArtists, this.raceTop, this.raceRunner, this.age);
+      this.calendar, this.genreArtists, this.raceTop, this.raceRunner, this.age, this.firstYear, this.met, this.months);
 
   factory WrappedData.of(List<Play> all, DateRange range, {Map<String, int?> years = const {}}) {
     final plays = playsIn(all, range);
@@ -107,6 +126,18 @@ class WrappedData {
         null, (best, day) => best == null || day.value > best.value ? day : best);
     final first = all.isEmpty ? null : all.map((p) => p.playedAt).reduce((a, b) => a.isBefore(b) ? a : b);
     final year = isYear(range);
+    final firstYear = year &&
+        first != null &&
+        !first.isBefore(DateTime(range.start.year, firstYearFrom)) &&
+        first.isBefore(range.end);
+    final months = <FirstYearMonth>[
+      if (firstYear)
+        for (var month = DateTime(first.year, first.month); month.isBefore(range.end); month = DateTime(month.year, month.month + 1))
+          if (playsIn(all, DateRange(month, DateTime(month.year, month.month + 1))) case final inMonth when inMonth.isNotEmpty)
+            if (topTracks(inMonth, limit: 1) case final top)
+              FirstYearMonth(month, Summary.of(inMonth).minutes, top.isEmpty ? '' : top.first.title,
+                  top.isEmpty ? '' : top.first.artist),
+    ];
     final before = playsIn(
         all,
         year
@@ -149,6 +180,9 @@ class WrappedData {
       artists.length > 1 ? running(artists[0].key) : const [],
       artists.length > 1 ? running(artists[1].key) : const [],
       MusicAge.of(plays, years),
+      firstYear,
+      firstYear ? first : null,
+      months,
     );
   }
 }
@@ -872,7 +906,7 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
   String _upper(String text) => upperIn(AppScope.of(context).language, text);
 
   /// The year's wording of a text in a yearly summary: "Song of the year" for "Song of the month"
-  String _of(String key) => _year ? '$key.year' : key;
+  String _of(String key) => _data.firstYear ? '$key.first' : _year ? '$key.year' : key;
 
   @override
   void initState() {
@@ -1116,6 +1150,7 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
     // Each slide comes in its own way, and knows which it is for the seasons' skies
     final slides = <(_Entrance, List<Widget> Function(), String)>[
       (_Entrance.zoom, () => _intro(context, data), 'intro'),
+      if (data.months.isNotEmpty) (_Entrance.fromRight, () => _months(context, data), 'months'),
       if (data.tracks.isNotEmpty) (_Entrance.spin, () => _topTrack(context, data), 'song'),
       if (data.artists.isNotEmpty) (_Entrance.zoom, () => _topArtist(context, data), 'artist'),
       if (data.tracks.length > 1) (_Entrance.fromRight, () => _topTracks(context, data), 'tracks'),
@@ -1424,7 +1459,8 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
       final style = Theme.of(context).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w700, color: nyGold);
       return [
         _year
-            ? _caption(context, 'wrapped.intro.caption.year', {'year': '${data.range.start.year}'})
+            ? _caption(context, data.firstYear ? 'wrapped.intro.caption.first' : 'wrapped.intro.caption.year',
+                {'year': '${data.range.start.year}'})
             : _caption(context, 'wrapped.intro.caption', {'month': context.dateFormat('MMMM').format(data.range.start)}),
         if (summary.minutes > 0)
           NyCountdown(value: summary.minutes, text: (m) => context.t('wrapped.minutes', {'minutes': context.number(m)}), style: style)
@@ -1441,6 +1477,7 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
               ],
               if (changeText != null) _chip(context, changeText, icon: up ? Icons.trending_up : Icons.trending_down),
               _body(context, detail, top: 20),
+              if (data.met case final met?) _body(context, _metText(context, met)),
             ],
           ),
         ),
@@ -1450,7 +1487,8 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
       // A maple leaf drifting down onto the big number, the rest after it
       return [
         _year
-            ? _caption(context, 'wrapped.intro.caption.year', {'year': '${data.range.start.year}'})
+            ? _caption(context, data.firstYear ? 'wrapped.intro.caption.first' : 'wrapped.intro.caption.year',
+                {'year': '${data.range.start.year}'})
             : _caption(context, 'wrapped.intro.caption', {'month': context.dateFormat('MMMM').format(data.range.start)}),
         AuLeaf(
           value: summary.minutes > 0 ? summary.minutes : summary.plays,
@@ -1468,6 +1506,7 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
               ],
               if (changeText != null) _chip(context, changeText, icon: up ? Icons.trending_up : Icons.trending_down),
               _body(context, detail, top: 20),
+              if (data.met case final met?) _body(context, _metText(context, met)),
             ],
           ),
         ),
@@ -1477,7 +1516,8 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
       // The sun rising from the sea on the big number, the rest after it
       return [
         _year
-            ? _caption(context, 'wrapped.intro.caption.year', {'year': '${data.range.start.year}'})
+            ? _caption(context, data.firstYear ? 'wrapped.intro.caption.first' : 'wrapped.intro.caption.year',
+                {'year': '${data.range.start.year}'})
             : _caption(context, 'wrapped.intro.caption', {'month': context.dateFormat('MMMM').format(data.range.start)}),
         SuSunrise(
           value: summary.minutes > 0 ? summary.minutes : summary.plays,
@@ -1495,6 +1535,7 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
               ],
               if (changeText != null) _chip(context, changeText, icon: up ? Icons.trending_up : Icons.trending_down),
               _body(context, detail, top: 20),
+              if (data.met case final met?) _body(context, _metText(context, met)),
             ],
           ),
         ),
@@ -1504,7 +1545,8 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
       // A bud opening on the big number, the rest after it, the line under it saying the month bloomed
       return [
         _year
-            ? _caption(context, 'wrapped.intro.caption.year', {'year': '${data.range.start.year}'})
+            ? _caption(context, data.firstYear ? 'wrapped.intro.caption.first' : 'wrapped.intro.caption.year',
+                {'year': '${data.range.start.year}'})
             : _caption(context, 'wrapped.intro.caption', {'month': context.dateFormat('MMMM').format(data.range.start)}),
         SpBloom(
           value: summary.minutes > 0 ? summary.minutes : summary.plays,
@@ -1522,6 +1564,7 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
               ],
               if (changeText != null) _chip(context, changeText, icon: up ? Icons.trending_up : Icons.trending_down),
               _body(context, detail, top: 20),
+              if (data.met case final met?) _body(context, _metText(context, met)),
             ],
           ),
         ),
@@ -1531,7 +1574,8 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
       // Typed out on a sheet coming up out of a typewriter, the same lines as the others' (api/wrapped_ends.py)
       return [
         _year
-            ? _caption(context, 'wrapped.intro.caption.year', {'year': '${data.range.start.year}'})
+            ? _caption(context, data.firstYear ? 'wrapped.intro.caption.first' : 'wrapped.intro.caption.year',
+                {'year': '${data.range.start.year}'})
             : _caption(context, 'wrapped.intro.caption', {'month': context.dateFormat('MMMM').format(data.range.start)}),
         EndTypewriter(lines: _typewriterLines(context, data)),
       ];
@@ -1541,7 +1585,8 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
       if (curtainThemes.contains(_look))
         EndMarquee(sign: _upper(_periodName(context)), caption: _upper(context.t('wrapped.curtain.caption')))
       else if (_year)
-        _caption(context, 'wrapped.intro.caption.year', {'year': '${data.range.start.year}'})
+        _caption(context, data.firstYear ? 'wrapped.intro.caption.first' : 'wrapped.intro.caption.year',
+                {'year': '${data.range.start.year}'})
       else
         _caption(context, 'wrapped.intro.caption', {'month': context.dateFormat('MMMM').format(data.range.start)}),
       if (summary.minutes > 0) ...[
@@ -1552,6 +1597,73 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
         _big(context, summary.plays, context.plays),
       if (changeText != null) _chip(context, changeText, icon: up ? Icons.trending_up : Icons.trending_down),
       _body(context, detail, top: 20),
+      if (data.met case final met?) _body(context, _metText(context, met)),
+    ];
+  }
+
+  /// The day recording began, on the first year's intro
+  String _metText(BuildContext context, DateTime met) =>
+      context.t('wrapped.first.met', {'date': '${met.day} ${context.dateFormat('MMMM').format(met)}'});
+
+  /// The months of the year recording began side by side, each with its hours and its number one song, the last one
+  /// picked out, as the desktop app's months slide
+  List<Widget> _months(BuildContext context, WrappedData data) {
+    final most = data.months.reduce((a, b) => b.minutes > a.minutes ? b : a);
+    final columns = data.months.length > 2 ? 3 : 2;
+    return [
+      _caption(context, 'wrapped.first.months.caption'),
+      LayoutBuilder(
+        builder: (context, constraints) {
+          final width = (constraints.maxWidth.clamp(0, columns == 3 ? 480 : 360) - 12 * (columns - 1)) / columns;
+          return Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              for (final (index, month) in data.months.indexed)
+                Container(
+                  width: width,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                        color: index == data.months.length - 1 ? Colors.white.withValues(alpha: 0.55) : Colors.transparent,
+                        width: 2),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(context.dateFormat('MMMM').format(month.month),
+                          style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 13)),
+                      const SizedBox(height: 4),
+                      Text(context.t('wrapped.first.months.hours', {'hours': context.number(month.minutes ~/ 60)}),
+                          style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w700, height: 1.1)),
+                      if (month.song.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(context.t('wrapped.first.months.top', {'song': month.song}),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white, fontSize: 13)),
+                      ],
+                      if (month.artist.isNotEmpty)
+                        Text(month.artist,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 13)),
+                    ],
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+      _body(
+          context,
+          context.t('wrapped.first.months.most',
+              {'month': context.dateFormat('MMMM').format(most.month), 'time': context.minutes(most.minutes)}),
+          muted: false,
+          top: 20),
     ];
   }
 

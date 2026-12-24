@@ -20,7 +20,7 @@ from playlist_tracker.music.text import month_name, plays_text
 # sunset, the warm night or the deep water
 BACKDROPS = {"intro": ("sunset", 0), "song": ("sea", 14), "artist": ("night", 20), "tracks": ("sunset", 14),
              "artists": ("night", 0), "discoveries": ("deep", 0), "rhythm": ("sea", 14), "identity": ("sea", 14),
-             "genres": ("sunset", 14), "closing": ("sunset", 14)}
+             "genres": ("sunset", 14), "closing": ("sunset", 14), "months": ("sunset", 14)}
 # How long the intro's other parts wait for the sun to rise
 SUNRISE_MS = 2400
 # The fish named and swimming round them, and the tubs in the ice cream stand

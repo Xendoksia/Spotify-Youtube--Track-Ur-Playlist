@@ -32,6 +32,7 @@ const autumnBackdrops = {
   'identity': ('forest', 8),
   'genres': ('rain', 4),
   'closing': ('rain', 6),
+  'months': ('dusk', 12),
 };
 
 /// How long the intro's other parts wait for the leaf to land, the most leaves on the maple, the acorns named and

@@ -19,7 +19,8 @@ from playlist_tracker.music.text import plays_text
 # pink, the meadow green or the morning blue
 BACKDROPS = {"intro": ("blossom", 22), "song": ("meadow", 10), "artist": ("blossom", 22), "tracks": ("meadow", 0),
              "artists": ("morning", 0), "discoveries": ("blossom", 0), "rhythm": ("morning", 0),
-             "identity": ("meadow", 22), "genres": ("blossom", 22), "closing": ("blossom", 22)}
+             "identity": ("meadow", 22), "genres": ("blossom", 22), "closing": ("blossom", 22),
+             "months": ("meadow", 0)}
 # How long the intro's other parts wait for the bud to open
 BLOOM_MS = 1800
 # The most blossoms on the cherry tree, butterflies named and fluttering round them, seeds in a packet's row and

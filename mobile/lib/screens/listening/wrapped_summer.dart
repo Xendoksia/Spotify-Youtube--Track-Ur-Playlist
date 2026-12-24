@@ -32,6 +32,7 @@ const summerBackdrops = {
   'identity': ('sea', 14),
   'genres': ('sunset', 14),
   'closing': ('sunset', 14),
+  'months': ('sunset', 14),
 };
 
 /// How long the intro's other parts wait for the sun to rise, the fish named and swimming round them, the tubs

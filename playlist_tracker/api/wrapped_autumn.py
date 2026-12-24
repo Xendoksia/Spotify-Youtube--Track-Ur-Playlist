@@ -19,7 +19,7 @@ from playlist_tracker.music.text import month_name, plays_text
 # afternoon, the rain, the forest or the dusk
 BACKDROPS = {"intro": ("amber", 14), "song": ("rain", 0), "artist": ("amber", 10), "tracks": ("dusk", 12),
              "artists": ("forest", 4), "discoveries": ("forest", 6), "rhythm": ("rain", 0), "identity": ("forest", 8),
-             "genres": ("rain", 4), "closing": ("rain", 6)}
+             "genres": ("rain", 4), "closing": ("rain", 6), "months": ("dusk", 12)}
 # How long the intro's other parts wait for the leaf to land
 LEAF_MS = 3000
 # The most leaves on the maple, the acorns named and lying round them, and the scarf's stripes

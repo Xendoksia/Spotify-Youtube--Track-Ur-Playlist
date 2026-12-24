@@ -22,7 +22,8 @@ from playlist_tracker.music.text import plays_text
 # pine forest or the berry red, the slides with snow of their own or a fire without it
 BACKDROPS = {"intro": ("night", 40), "song": ("pine", 40), "artist": ("berry", 40), "tracks": ("night", 40),
              "artists": ("night", 40), "discoveries": ("night", 0), "rhythm": ("berry", 0),
-             "identity": ("pine", 40), "genres": ("berry", 15), "closing": ("night", 0)}
+             "identity": ("pine", 40), "genres": ("berry", 15), "closing": ("night", 0),
+             "months": ("pine", 20)}
 # How long the intro's other parts wait for its countdown, which runs down in three seconds (as the apps')
 COUNTDOWN_MS = 3400
 # The most pins on the music box's cylinder, the snowflakes named and the small ones falling round them, and the

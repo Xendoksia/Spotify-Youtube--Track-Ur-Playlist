@@ -47,6 +47,7 @@ type Part =
   | { type: "text"; text: string; muted: boolean; gap: boolean }
   | { type: "image"; src: string; round: boolean }
   | { type: "columns"; buckets: Bucket[] }
+  | { type: "months"; items: { name: string; hours: string; song: string; artist: string; picked: boolean }[] }
   | ScenePart
   | AnalogPart
   | SkyPart
@@ -161,6 +162,25 @@ function Columns({ part, delay }: { part: Extract<Part, { type: "columns" }>; de
   return <div className="wrapped-wide"><ColumnChart buckets={buckets} empty="" /></div>;
 }
 
+
+/** The months of the year recording began side by side, each with its hours and its number one song, the last
+ * one picked out (api/wrapped.py months_side_by_side) */
+function Months({ part, delay }: { part: Extract<Part, { type: "months" }>; delay: number }) {
+  const { t } = useTexts();
+  return (
+    <div className={`wrapped-months${part.items.length > 2 ? " many" : ""}`}>
+      {part.items.map((item, index) => (
+        <div key={item.name} className={`wrapped-month reveal${item.picked ? " picked" : ""}`}
+             style={{ animationDelay: `${delay + index * 140}ms` }}>
+          <span className="wrapped-month-name">{item.name}</span>
+          <strong className="wrapped-month-hours">{item.hours}</strong>
+          {item.song && <span className="wrapped-month-song">{t("wrapped.first.months.top", { song: item.song })}</span>}
+          {item.artist && <span className="wrapped-month-artist">{item.artist}</span>}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 /* The pictures that fill the slides. Only small parts move, and only by transform: the record turns, the rings
  * beat, the stars float. Bars, arcs and dots grow in once with CSS and then stand still */
@@ -523,6 +543,9 @@ function PartView({ part, order, wait = 0 }: { part: Part; order: number; wait?:
       break;
     case "columns":
       content = <Columns part={part} delay={delay} />;
+      break;
+    case "months":
+      content = <Months part={part} delay={delay} />;
       break;
     case "chip":
       content = <Chip part={part} />;

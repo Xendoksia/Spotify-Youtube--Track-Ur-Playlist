@@ -286,6 +286,36 @@ def genre_message(first: str, second: str | None) -> str:
     return f"wrapped.genre.say.{genre_family(first)}"
 
 
+def first_year(start: datetime, end: datetime, first: datetime | None) -> bool:
+    """Whether a year's summary is of the year recording began, in its second half (FIRST_YEAR_FROM on): told as
+    the year the log began, with its months side by side, rather than as a whole year."""
+    return wrapped.is_year(start, end) and first is not None and start.replace(month=FIRST_YEAR_FROM) <= first < end
+
+
+# The month from which a year recording began in counts as its first year (the phone's firstYearFrom)
+FIRST_YEAR_FROM = 7
+
+
+def months_side_by_side(start: datetime, end: datetime, first: datetime) -> list[dict]:
+    """The months of the year recording began, from the first one: each with its hours and its number one song,
+    the last one picked out."""
+    items = []
+    month = first.astimezone().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    while month < end:
+        after = month.replace(year=month.year + month.month // 12, month=month.month % 12 + 1)
+        totals = listening.summary(month, after)
+        if totals["plays"]:
+            top = listening.top_tracks(month, after, 1)
+            items.append({"name": month_name(month.month),
+                          "hours": t("wrapped.first.months.hours", hours=number(totals["minutes"] // 60)),
+                          "minutes": totals["minutes"], "song": top[0]["name"] if top else "",
+                          "artist": top[0]["artist"] if top else "", "picked": False})
+        month = after
+    if items:
+        items[-1]["picked"] = True
+    return items
+
+
 def summary(value: str) -> dict:
     """The slides of one summary; opening it marks it seen in the box."""
     start, end = from_id(value)
@@ -298,9 +328,13 @@ def summary(value: str) -> dict:
     stage, analog, sky = look == "stage", look == "analog", look == "sky"
     newyear, spring, summer, autumn = look == "newyear", look == "spring", look == "summer", look == "autumn"
 
+    first = listening.first_play()
+    # The year recording began: "Song of your first year"
+    began = first_year(start, end, first)
+
     def of_period(key: str) -> str:
         # "Song of the year" for "Song of the month"
-        return f"{key}.year" if year else key
+        return f"{key}.first" if began else f"{key}.year" if year else key
 
     totals = listening.summary(start, end)
     artists_all = listening.top_artists(start, end, -1)
@@ -308,7 +342,6 @@ def summary(value: str) -> dict:
     artists = artists_all[:TOP]
     new_tracks = listening.new_tracks(start, end)
     new_artists = listening.new_artists(start, end)
-    first = listening.first_play()
     # Everything counts as new in the month recording began
     first_month = first is not None and first >= start
     total = sum(a["plays"] for a in artists_all)
@@ -351,7 +384,8 @@ def summary(value: str) -> dict:
         slides.append({**slide, "kind": kind})
 
     # Intro, in the theme's own way (api/wrapped_ends.py)
-    caption = (t("wrapped.intro.caption.year", year=start.year) if year
+    caption = (t("wrapped.intro.caption.first", year=start.year) if began
+               else t("wrapped.intro.caption.year", year=start.year) if year
                else t("wrapped.intro.caption", month=month_name(start.month)))
     parts = []
     if totals["minutes"]:
@@ -376,6 +410,9 @@ def summary(value: str) -> dict:
                           "text": t(key, value=number(abs(change)), previous=name)})
     parts.append(text(t("wrapped.intro.detail", plays=plays_text(totals["plays"]), tracks=number(totals["tracks"]),
                         artists=number(totals["artists"])), gap=True))
+    if began:
+        met = first.astimezone()
+        parts.append(text(t("wrapped.first.met", date=f"{met.day} {month_name(met.month)}")))
     if look in ends.CURTAIN_THEMES:
         # On the stage behind the curtain, under the lit sign that carries the period's name
         add("intro", {"caption": "", "parts": [ends.marquee(title)] + parts, "curtain": True})
@@ -401,6 +438,16 @@ def summary(value: str) -> dict:
     else:
         # The clouds part before the moon, or the sun comes up
         add("intro", {"caption": caption, "parts": parts, "sky_intro": sky_look})
+
+    # The year recording began: its months side by side, each with its hours and its number one song
+    months = months_side_by_side(start, end, first) if began else []
+    if months:
+        most = max(months, key=lambda item: item["minutes"])
+        add("months", {"caption": t("wrapped.first.months.caption"), "parts": [
+            {"type": "months", "items": months},
+            text(t("wrapped.first.months.most", month=most["name"], time=duration_text(most["minutes"])), muted=False,
+                 gap=True),
+        ]})
 
     if tracks:
         track = tracks[0]
@@ -657,6 +704,10 @@ def summary(value: str) -> dict:
             end_part = autumn_parts.letter(start, totals, tracks, artists, genre, year)
         else:
             end_part = ends.sleeve(title, start, year, totals, tracks, artists, genre)
+        if began and end_part.get("genre_caption"):
+            # "Genre of your first year", in capitals where the theme writes its caption so
+            caption_text = t("wrapped.genre.first")
+            end_part["genre_caption"] = caption_text.upper() if end_part["genre_caption"].isupper() else caption_text
         add("closing", {"caption": "", "parts": [end_part]})
     # A season's sky changes with its slides, each with its own snow (petals) falling
     if newyear or spring or summer or autumn:

@@ -34,6 +34,7 @@ const springBackdrops = {
   'identity': ('meadow', 22),
   'genres': ('blossom', 22),
   'closing': ('blossom', 22),
+  'months': ('meadow', 0),
 };
 
 /// How long the intro's other parts wait for the bud to open, when its petals start opening and how far apart, and
