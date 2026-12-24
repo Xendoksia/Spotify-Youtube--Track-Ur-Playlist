@@ -42,6 +42,18 @@ class WidgetStateTest {
     }
 
     @Test
+    fun aSongPausedTodayStaysEvenWithoutACountedPlay() {
+        val now = System.currentTimeMillis()
+        val today = WidgetState.dayOf(now)
+        // Played under 30 seconds, then paused: no play counted, the song stays as the one played last
+        assert(WidgetState(title = "Snuff", artist = "Slipknot", playing = false, at = now).showsSong(today))
+        assert(WidgetState(title = "Snuff", playing = true, at = now - 3 * 86_400_000L).showsSong(today))
+        // Paused yesterday: today has nothing yet
+        assert(!WidgetState(title = "Snuff", playing = false, at = now - 2 * 86_400_000L).showsSong(today))
+        assert(!WidgetState().showsSong(today))
+    }
+
+    @Test
     fun theDayBeforeAcrossMonthsAndYears() {
         assertEquals("2026-12-23", WidgetState.dayBefore("2026-12-24"))
         assertEquals("2026-11-30", WidgetState.dayBefore("2026-12-01"))
@@ -52,6 +64,7 @@ class WidgetStateTest {
     fun durationsInBothLanguages() {
         assertEquals("1 sa 12 dk", WidgetState.duration("tr", 72 * 60_000L))
         assertEquals("45 dk", WidgetState.duration("tr", 45 * 60_000L))
+        assertEquals("1 dk", WidgetState.duration("tr", 45_000L))
         assertEquals("2 sa", WidgetState.duration("tr", 120 * 60_000L))
         assertEquals("1 h 12 min", WidgetState.duration("en", 72 * 60_000L))
         assertEquals("1 play", WidgetState.plays("en", 1))

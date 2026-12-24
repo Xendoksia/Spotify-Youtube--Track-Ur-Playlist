@@ -56,6 +56,12 @@ data class WidgetState(
             streakThrough = through)
     }
 
+    /**
+     * Whether the card shows a song: one playing, or one played or paused [today] (counted or not, as a song stopped
+     * before 30 seconds is still the one last played). Without one it says nothing was played yet today.
+     */
+    fun showsSong(today: String): Boolean = title.isNotEmpty() && (playing || (at > 0 && dayOf(at) == today))
+
     /** The streak as it stands [today]: lost once a whole day went by without a play */
     fun streakOn(today: String): Int = if (streakThrough == today || streakThrough == dayBefore(today)) streak else 0
 
@@ -162,9 +168,9 @@ data class WidgetState(
             return found
         }
 
-        /** "1 sa 12 dk", "45 dk", "2 sa" */
+        /** "1 sa 12 dk", "45 dk", "2 sa": a play under a minute counts as a minute rather than as none */
         fun duration(language: String, ms: Long): String {
-            val minutes = ms / 60_000
+            val minutes = if (ms in 1 until 60_000) 1 else ms / 60_000
             val (hours, rest) = minutes / 60 to minutes % 60
             return when {
                 hours == 0L -> text(language, "minutes", "m" to rest)

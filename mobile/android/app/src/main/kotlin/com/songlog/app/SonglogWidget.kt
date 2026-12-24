@@ -124,7 +124,9 @@ object SonglogWidget {
         change(context) { state ->
             val same = state.title == title && state.artist == artist
             if (!same || copy != null) cover = copy?.let(::rounded)
-            state.copy(title = title, artist = artist, playing = playing, at = at,
+            // The same song found paused again (the recorder looking once more) keeps the time it stopped at
+            state.copy(title = title, artist = artist, playing = playing,
+                at = if (same && !playing && !state.playing && state.at > 0) state.at else at,
                 mood = if (copy != null) moodOf(copy) else if (same) state.mood else null)
         }
     }
@@ -228,8 +230,7 @@ object SonglogWidget {
         views.setInt(R.id.widget_ground, "setColorFilter", colors.ground)
         views.setInt(R.id.widget_box_today, "setColorFilter", colors.box)
         views.setInt(R.id.widget_box_streak, "setColorFilter", colors.box)
-        val nothingToday = shown.plays == 0 && !state.playing
-        if (nothingToday || state.title.isEmpty()) {
+        if (!state.showsSong(day)) {
             // A day without plays yet: yesterday's song in place of the one played last
             views.setViewVisibility(R.id.widget_cover, View.GONE)
             views.setTextViewText(R.id.widget_caption, WidgetState.text(language, "today"))
