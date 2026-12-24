@@ -169,7 +169,7 @@ def comeback_part(artists: bool, today: datetime, db_path=listening.DB_PATH) -> 
             "image": artist_url(item["name"]) if artists else cover_url(item["artist"], item["album"], item["name"]),
             "colors": picture_colors(artwork.artist_path(item["name"]) if artists
                                      else artwork.cover_path(item["artist"], item["album"], item["name"])),
-            "before": number(item["before"]), "before_dots": COMEBACK_BEFORE_DOTS, "gap": gap_text(item),
+            "before": number(item["before"]), "before_dots": min(item["before"], COMEBACK_BEFORE_DOTS), "gap": gap_text(item),
             "after": t("stats.comeback.after", count=number(item["after"])),
             "after_dots": min(item["after"], COMEBACK_AFTER_DOTS[artists]),
         })

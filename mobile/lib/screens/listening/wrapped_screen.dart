@@ -534,9 +534,18 @@ class WrappedInboxButton extends StatelessWidget {
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-                    child: Text(context.t('inbox.title'), style: Theme.of(context).textTheme.titleLarge),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Expanded(child: Text(context.t('inbox.title'), style: Theme.of(context).textTheme.titleLarge)),
+                        // With memories or past summaries below, no new one is said in a small line
+                        if (items.isEmpty && (memories.isNotEmpty || past.isNotEmpty))
+                          Text(context.t('inbox.empty'), style: TextStyle(color: Palette.of(context).muted, fontSize: 12)),
+                      ],
+                    ),
                   ),
-                  if (items.isEmpty)
+                  if (items.isEmpty && memories.isEmpty && past.isEmpty)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
                       child: Text(context.t('inbox.empty'), style: TextStyle(color: Palette.of(context).muted)),

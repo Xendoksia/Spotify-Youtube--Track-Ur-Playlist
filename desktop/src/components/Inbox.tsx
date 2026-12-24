@@ -80,6 +80,9 @@ export default function Inbox({ openSummary, version, openDay }: {
     };
   }, [open]);
 
+  // Nothing at all in the box: no summary, memory or past summary
+  const nothing = items.length === 0 && !(memories && memories.items.length > 0) && past.length === 0;
+
   return (
     <div className="inbox" ref={box}>
       <button className={`icon-button bell${open ? " selected" : ""}`} aria-label={t("inbox.title")}
@@ -95,8 +98,9 @@ export default function Inbox({ openSummary, version, openDay }: {
           <header className="inbox-header">
             <span>{t("inbox.title")}</span>
             {unseen > 0 && <span className="inbox-new">{t("inbox.new", { count: number(unseen) })}</span>}
+            {items.length === 0 && !nothing && <span className="muted inbox-none">{t("inbox.empty")}</span>}
           </header>
-          {items.length === 0 ? (
+          {nothing ? (
             <div className="inbox-empty">
               <Icon name="bell" />
               <strong>{t("inbox.empty")}</strong>

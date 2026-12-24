@@ -354,7 +354,8 @@ class _ComebackRowState extends State<_ComebackRow> {
                     var room = constraints.maxWidth - width(before) - width(widget.gap) - 4 - 12 - 4 - 2 * 12;
                     final after = math.max(0, math.min(math.min(item.after, comebackAfterDots(widget.artists)), room ~/ 11));
                     room -= after * 11;
-                    final faint = math.max(0, math.min(comebackBeforeDots, room ~/ 10));
+                    // As many faint dots as plays before the break, five at most
+                    final faint = math.max(0, math.min(math.min(comebackBeforeDots, item.before), room ~/ 10));
                     return Row(
                       children: [
                         Padding(padding: const EdgeInsets.only(right: 4), child: Text(before, style: small)),

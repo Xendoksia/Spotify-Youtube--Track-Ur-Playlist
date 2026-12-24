@@ -3321,6 +3321,11 @@ polygon.web-before {
   font-size: 11px;
 }
 
+.inbox-none {
+  font-size: 12px;
+  font-weight: 400;
+}
+
 .inbox-item {
   display: flex;
   gap: 12px;
@@ -19800,6 +19805,12 @@ button.discover-song-artist:hover {
   flex-direction: column;
   gap: 10px;
   animation: tm-rise 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* The four figures rise in too but stay a grid of four (two on a narrow window) */
+.figures.tm-figures.tm-rise {
+  display: grid;
+  gap: 8px;
 }
 
 @keyframes tm-rise {
