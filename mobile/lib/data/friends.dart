@@ -9,7 +9,7 @@ import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'models.dart' show textKey;
+import 'models.dart' show songKeyOf;
 import 'social.dart';
 
 /// What a friend plays shows as live this long after their phone last told it
@@ -438,6 +438,6 @@ const socialSeenSetting = 'SOCIAL_SEEN';
 const reactionsTold = 3;
 
 /// A song's key, as the desktop app's track_key ("linkin park|numb")
-String songKey(FriendSong song) => '${textKey(song.artist)}|${textKey(song.name)}';
+String songKey(FriendSong song) => songKeyOf(song.artist, song.name);
 
 const _profileColumns = 'username,display_name,share_now,share_recent,share_stats,share_board,discoverable';

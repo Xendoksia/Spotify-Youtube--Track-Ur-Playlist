@@ -169,6 +169,10 @@ class _DetailScreenState extends State<DetailScreen> {
               ],
               if (target.kind == DetailKind.album) ...[_albumVinyl(context, plays), gap, _albumTracks(context, plays)],
               if (target.kind != DetailKind.album) _chart(context, plays),
+              if (target.kind == DetailKind.track && trackVersions(plays).length > 1) ...[
+                gap,
+                _versions(context, trackVersions(plays)),
+              ],
               if (target.kind == DetailKind.track) AlikeCard(target: target, plays: widget.store.plays, onOpen: _open),
               if (target.kind == DetailKind.artist) ...[
                 gap,
@@ -227,6 +231,60 @@ class _DetailScreenState extends State<DetailScreen> {
           ),
           const SizedBox(height: 12),
           DayCurve(hours: hours, color: color, color2: color2),
+        ],
+      ),
+    );
+  }
+
+  /// The names the song was played under, a remaster beside its first release, as bars of their plays in the
+  /// picture's color, as the desktop app's VersionsCard
+  Widget _versions(BuildContext context, List<TrackVersion> versions) {
+    final palette = Palette.of(context);
+    final (color, _) = _curveColors(context);
+    final most = versions.first.plays;
+    return SectionCard(
+      title: context.t('detail.versions'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (index, version) in versions.indexed) ...[
+            if (index > 0) const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    versionNote(version.name).isEmpty ? context.t('detail.versions.plain') : versionNote(version.name),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(context.number(version.plays), style: TextStyle(color: palette.muted, fontSize: 13)),
+              ],
+            ),
+            const SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(3),
+              child: SizedBox(
+                height: 6,
+                child: Stack(
+                  children: [
+                    Positioned.fill(child: ColoredBox(color: palette.border)),
+                    FractionallySizedBox(
+                      widthFactor: version.plays / most,
+                      child: ColoredBox(color: color),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (version.album.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(version.album,
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: palette.muted, fontSize: 12)),
+            ],
+          ],
         ],
       ),
     );

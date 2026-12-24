@@ -119,7 +119,7 @@ ImportPlan newPlays(List<HistoryPlay> plays, List<(String, DateTime)> existing) 
       short++;
       continue;
     }
-    final key = '${textKey(play.artist)}|${textKey(play.name)}';
+    final key = songKeyOf(play.artist, play.name);
     final at = DateTime.parse(play.playedAt);
     final window = matchMargin + Duration(milliseconds: play.ms);
     if (!taken.add('${play.playedAt}|$key') ||

@@ -52,7 +52,7 @@ class Song {
       );
 
   /// The same key as the plays', so the song's page can be found
-  String get trackKey => '${textKey(artist)}|${textKey(title)}';
+  String get trackKey => songKeyOf(artist, title);
 
   /// Recorded but left out when sent, as Deezer does not know it as a song (a video app's)
   bool get notSong => NowPlaying.notSongs.contains(trackKey);
@@ -154,7 +154,7 @@ class NowPlaying extends ChangeNotifier with WidgetsBindingObserver {
     }
     if (dropped.isNotEmpty) {
       await _methods.invokeMethod('markSynced', dropped);
-      notSongs.addAll([for (final play in dropped) '${textKey('${play['artist']}')}|${textKey('${play['name']}')}']);
+      notSongs.addAll([for (final play in dropped) songKeyOf('${play['artist']}', '${play['name']}')]);
       _notSongsChanged.value++;
     }
     plays = real;

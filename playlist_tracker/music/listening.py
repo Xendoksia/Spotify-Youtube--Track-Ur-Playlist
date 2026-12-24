@@ -84,6 +84,41 @@ def plain_album(album: str | None) -> str | None:
     return EDITION.sub("", album).strip() or album
 
 
+# The notes an app adds to the same recording of a song: a remaster ("- Remastered 2021", "(2011 Remaster)",
+# "- Remastered Version"), the single, album or US version, mono and stereo. Its plays count as one song and its page
+# lists them as versions. Notes naming another recording (Live, Acoustic, a Remix, Demo, Instrumental) stay. Kept the
+# same as plainTrack in the phone app, both tested by tests/track_names.json
+_VERSION_NAME = (r"(?:(?:\d{4}\s+)?(?:digital(?:ly)?\s+)?remaster(?:ed)?(?:\s+(?:\d{4}|version|edition|mix))*"
+                 r"|(?:single|album|us)\s+version|(?:mono|stereo)(?:\s+(?:version|mix))?)")
+VERSION = re.compile(rf"\s*[(\[]\s*{_VERSION_NAME}\s*[)\]]\s*$|\s+-\s+{_VERSION_NAME}\s*$", re.IGNORECASE)
+
+
+def plain_track(name: str | None) -> str | None:
+    """The song's name without the version notes of the same recording: "Lacrymosa - Remastered 2026" is
+    "Lacrymosa"."""
+    if not name:
+        return name
+    plain = name
+    for _ in range(3):
+        shorter = VERSION.sub("", plain).strip()
+        if shorter == plain:
+            break
+        plain = shorter
+    return plain or name
+
+
+def track_key(artist: str, name: str) -> str:
+    """The key a song's plays are counted under: its artist and its name without version notes, folded."""
+    return key(artist) + "|" + key(plain_track(name) or "")
+
+
+def plain_track_key(stored: str) -> str:
+    """A track key saved before version notes were left out ("evanescence|lacrymosa - remastered 2026", in the
+    list of songs not counted) as it is counted now."""
+    artist, _, name = stored.partition("|")
+    return artist + "|" + key(plain_track(name) or "") if name else stored
+
+
 def _capitals(name: str) -> bool:
     return name == name.upper() and name != name.lower()
 
@@ -223,6 +258,7 @@ def _counted(db: sqlite3.Connection, look_up: bool = False, db_path: Path = DB_P
     note and singles under their albums, and counted, the statistics', without the artists and songs not counted too.
     The tracklists not known yet are looked up for the real plays only (look_up), not a test's."""
     db.create_function("plain_album", 1, plain_album, deterministic=True)
+    db.create_function("plain_track", 1, plain_track, deterministic=True)
     derived = _derived(db, db_path)
     db.execute("CREATE TEMP TABLE IF NOT EXISTS names (artist_key TEXT PRIMARY KEY, artist TEXT NOT NULL)")
     db.execute("DELETE FROM temp.names")
@@ -239,12 +275,16 @@ def _counted(db: sqlite3.Connection, look_up: bool = False, db_path: Path = DB_P
     db.executemany("INSERT INTO temp.album_artists VALUES (?, ?, ?)", derived["album_artists"])
     db.execute("CREATE TEMP TABLE IF NOT EXISTS ignored (kind TEXT NOT NULL, key TEXT NOT NULL)")
     db.execute("DELETE FROM temp.ignored")
-    db.executemany("INSERT INTO temp.ignored VALUES (?, ?)", [(item["kind"], item["key"]) for item in ignored()])
+    db.executemany("INSERT INTO temp.ignored VALUES (?, ?)",
+                   [(item["kind"], plain_track_key(item["key"]) if item["kind"] == "track" else item["key"])
+                    for item in ignored()])
     db.execute("CREATE TEMP VIEW IF NOT EXISTS shown AS SELECT l.id, l.played_at, l.source, "
-               "COALESCE(n.artist, l.artist) AS artist, l.name, COALESCE(m.moved, plain_album(l.album)) AS album, "
+               "COALESCE(n.artist, l.artist) AS artist, plain_track(l.name) AS name, "
+               "COALESCE(m.moved, plain_album(l.album)) AS album, "
                "l.artist_key, l.track_key, l.ms_played, l.uid, l.device, l.synced, l.app, "
                "COALESCE(a.album_artist, l.artist) AS album_artist, "
-               "COALESCE(a.album_artist_key, l.artist_key) AS album_artist_key "
+               "COALESCE(a.album_artist_key, l.artist_key) AS album_artist_key, l.name AS full_name, "
+               "l.album AS full_album "
                "FROM main.listens l LEFT JOIN temp.names n ON n.artist_key = l.artist_key "
                "LEFT JOIN temp.album_artists a ON a.artist_key = l.artist_key "
                "LEFT JOIN temp.moves m ON m.track_key = l.track_key AND m.album = COALESCE(l.album, '')")
@@ -275,6 +315,23 @@ def _migrate(db: sqlite3.Connection) -> None:
     # The music app of a play (music/apps.py), unknown for those before, which were all Spotify's
     if "app" not in {row[1] for row in db.execute("PRAGMA table_info(listens)")}:
         db.execute("ALTER TABLE listens ADD COLUMN app TEXT")
+    if db.execute("PRAGMA user_version").fetchone()[0] < KEYS_VERSION:
+        _rekey_tracks(db)
+
+
+# The version of the stored track keys: 1 leaves a remaster's or a single version's note out (track_key)
+KEYS_VERSION = 1
+
+
+def _rekey_tracks(db: sqlite3.Connection) -> None:
+    """Store every play's track key as track_key makes it now, once. A play whose new key meets another of the same
+    moment and source keeps its old one (OR IGNORE)."""
+    changed = [(new, row_id) for row_id, artist, name, old in
+               db.execute("SELECT id, artist, name, track_key FROM listens").fetchall()
+               if (new := track_key(artist, name)) != old]
+    db.executemany("UPDATE OR IGNORE listens SET track_key = ? WHERE id = ?", changed)
+    db.execute(f"PRAGMA user_version = {KEYS_VERSION}")
+    db.commit()
 
 
 def _add_sync_columns(db: sqlite3.Connection) -> None:
@@ -418,18 +475,18 @@ def from_utc(text: str) -> datetime:
 
 def _insert(db: sqlite3.Connection, play: dict, source: str) -> bool:
     """Store a play unless it is already recorded, by this or another source; return True if stored."""
-    artist_key, track_key = key(play["artist"]), key(play["artist"]) + "|" + key(play["name"])
+    artist_key, song_key = key(play["artist"]), track_key(play["artist"], play["name"])
     moment = from_utc(play["played_at"])
     window = MATCH_MARGIN + timedelta(milliseconds=play.get("length_ms") or play.get("ms_played") or 0)
     duplicate = db.execute(
         "SELECT 1 FROM listens WHERE track_key = ? AND source != ? AND played_at BETWEEN ? AND ? LIMIT 1",
-        (track_key, source, to_utc(moment - window), to_utc(moment + window))).fetchone()
+        (song_key, source, to_utc(moment - window), to_utc(moment + window))).fetchone()
     if duplicate:
         return False
     cursor = db.execute(
         "INSERT OR IGNORE INTO listens (played_at, source, artist, name, album, artist_key, track_key, ms_played, "
         "uid, device, synced, app) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (play["played_at"], source, play["artist"], play["name"], play["album"], artist_key, track_key,
+        (play["played_at"], source, play["artist"], play["name"], play["album"], artist_key, song_key,
          play.get("ms_played"), play.get("uid") or str(uuid.uuid4()), play.get("device"),
          1 if play.get("device") else 0, play.get("app")))
     return cursor.rowcount > 0
@@ -510,7 +567,7 @@ def merge_remote(plays: list[dict], db_path: Path = DB_PATH) -> int:
                     db.execute("UPDATE OR IGNORE listens SET artist = ?, name = ?, album = COALESCE(NULLIF(?, ''), album), "
                                "artist_key = ?, track_key = ? WHERE uid = ? AND (artist IS NOT ? OR name IS NOT ?)",
                                (play["artist"], play["name"], play.get("album") or "", key(play["artist"]),
-                                key(play["artist"]) + "|" + key(play["name"]), play["uid"], play["artist"],
+                                track_key(play["artist"], play["name"]), play["uid"], play["artist"],
                                 play["name"]))
             elif _insert(db, play, play["source"]):
                 added += 1
@@ -1001,6 +1058,29 @@ def detail(column: str, key: str, db_path: Path = DB_PATH) -> dict | None:
             "MIN(played_at) AS first_played, MAX(played_at) AS last_played "
             f"FROM counted WHERE {where}", params).fetchone()
     return dict(row) if row and row["plays"] else None
+
+
+def versions(track_key: str, db_path: Path = DB_PATH) -> list[dict]:
+    """The names one song was played under (plain_track counts them as one), the most played first, each with the
+    album it was played on most and its plays. Empty for a song heard under one name only."""
+    with open_db(db_path) as db:
+        rows = db.execute("SELECT full_name AS name, COUNT(*) AS plays FROM counted WHERE track_key = ? "
+                          "GROUP BY full_name ORDER BY plays DESC, full_name", (track_key,)).fetchall()
+        if len(rows) < 2:
+            return []
+        found = []
+        for row in rows:
+            album = db.execute("SELECT full_album FROM counted WHERE track_key = ? AND full_name = ? "
+                               "GROUP BY full_album ORDER BY COUNT(*) DESC LIMIT 1", (track_key, row["name"])).fetchone()
+            found.append({"name": row["name"], "album": (album[0] if album else None) or "", "plays": row["plays"]})
+    return found
+
+
+def version_note(name: str) -> str:
+    """What a version's name adds to the song's: "Remastered 2026" of "Lacrymosa - Remastered 2026", empty for the
+    plain name."""
+    plain = plain_track(name) or name
+    return name[len(plain):].strip(" -()[]") if name.startswith(plain) else name
 
 
 def artist_titles(artist_key: str, db_path: Path = DB_PATH) -> set[str]:

@@ -87,14 +87,16 @@ def import_history(paths: list[Path], db_path: Path = listening.DB_PATH) -> dict
             if play["ms_played"] < listening.MIN_PLAY_MS:
                 short += 1
                 continue
-            track_key = listening.key(play["artist"]) + "|" + listening.key(play["name"])
+            track_key = listening.track_key(play["artist"], play["name"])
+            # The uid keeps the name as written, so the phone's import of the same file makes the same uids
+            written_key = listening.key(play["artist"]) + "|" + listening.key(play["name"])
             moment = listening.from_utc(play["played_at"])
             window = listening.MATCH_MARGIN + timedelta(milliseconds=play["ms_played"])
             if db.execute("SELECT 1 FROM listens WHERE track_key = ? AND played_at BETWEEN ? AND ? "
                           "AND (source != ? OR id <= ?) LIMIT 1",
                           (track_key, listening.to_utc(moment - window), listening.to_utc(moment + window),
                            SOURCE_IMPORT, before)).fetchone() \
-                    or not listening._insert(db, {**play, "uid": import_uid(play["played_at"], track_key)}, SOURCE_IMPORT):
+                    or not listening._insert(db, {**play, "uid": import_uid(play["played_at"], written_key)}, SOURCE_IMPORT):
                 known += 1
                 continue
             added += 1

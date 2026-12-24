@@ -313,6 +313,19 @@ def alike(kind: str, title: str, info: dict) -> dict | None:
             "played": played, "rows": rows, "open": shown if shown < len(rows) else None, "unlock": t("premium.unlock")}
 
 
+def versions(track_key: str) -> dict | None:
+    """The names the song was played under, a remaster beside its first release, as bars of their plays. None for a
+    song heard under one name."""
+    rows = listening.versions(track_key)
+    if not rows:
+        return None
+    most = max(row["plays"] for row in rows)
+    return {"title": t("detail.versions"), "rows": [{
+        "title": listening.version_note(row["name"]) or t("detail.versions.plain"), "album": row["album"],
+        "value": row["plays"], "value_text": number(row["plays"]), "share": row["plays"] / most,
+    } for row in rows]}
+
+
 def detail(column: str, key: str, arrived: Callable[[], None]) -> dict | None:
     """The page's data, or None when nothing of it was played. arrived() is called when facts or a track
     list looked up in the background were found, so the window can ask again."""
@@ -392,6 +405,7 @@ def detail(column: str, key: str, arrived: Callable[[], None]) -> dict | None:
         page["highlights"] = {"title": t("detail.highlights"), "items": highlights(key)}
         page["weekdays"] = weekdays(column, key)
         page["journey"] = journey(key, info)
+        page["versions"] = versions(key)
         page["album"] = None
         if info["album"]:
             album_key = listening.album_key(info["album_artist_key"], info["album_lower"])

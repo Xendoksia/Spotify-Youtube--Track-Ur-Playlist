@@ -4,6 +4,71 @@ library;
 /// The same text with different case or spacing is the same artist or track, as in the desktop app's key().
 String textKey(String? text) => (text ?? '').toLowerCase().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).join(' ');
 
+/// The notes an app adds to the same recording of a song: a remaster ("- Remastered 2021", "(2011 Remaster)",
+/// "- Remastered Version"), the single, album or US version, mono and stereo, as the desktop app's
+/// listening.VERSION. Notes naming another recording (Live, Acoustic, a Remix, Demo, Instrumental) stay. Both apps
+/// are tested by tests/track_names.json
+const _versionName = r'(?:(?:\d{4}\s+)?(?:digital(?:ly)?\s+)?remaster(?:ed)?(?:\s+(?:\d{4}|version|edition|mix))*'
+    r'|(?:single|album|us)\s+version|(?:mono|stereo)(?:\s+(?:version|mix))?)';
+final _version = RegExp(r'\s*[(\[]\s*' + _versionName + r'\s*[)\]]\s*$|\s+-\s+' + _versionName + r'\s*$',
+    caseSensitive: false);
+
+/// The song's name without the version notes of the same recording: "Lacrymosa - Remastered 2026" is "Lacrymosa"
+String plainTrack(String name) {
+  var plain = name;
+  for (var i = 0; i < 3; i++) {
+    final shorter = plain.replaceFirst(_version, '').trim();
+    if (shorter == plain) break;
+    plain = shorter;
+  }
+  return plain.isEmpty ? name : plain;
+}
+
+/// The key a song's plays are counted under: its artist and its name without version notes, as listening.track_key
+String songKeyOf(String artist, String name) => '${textKey(artist)}|${textKey(plainTrack(name))}';
+
+/// A track key saved before version notes were left out (in the list of songs not counted) as it is counted now
+String plainTrackKey(String stored) {
+  final at = stored.indexOf('|');
+  if (at < 0 || at == stored.length - 1) return stored;
+  return '${stored.substring(0, at)}|${textKey(plainTrack(stored.substring(at + 1)))}';
+}
+
+/// What a version's name adds to the song's: "Remastered 2026" of "Lacrymosa - Remastered 2026", empty for the plain
+/// name, as listening.version_note
+String versionNote(String name) {
+  final plain = plainTrack(name);
+  if (!name.startsWith(plain)) return name;
+  return name.substring(plain.length).replaceAll(RegExp(r'^[\s\-()\[\]]+|[\s\-()\[\]]+$'), '');
+}
+
+/// One name a song was played under, with the album it was played on most and its plays (trackVersions)
+class TrackVersion {
+  final String name;
+  final String album;
+  final int plays;
+
+  const TrackVersion(this.name, this.album, this.plays);
+}
+
+/// The names one song's [plays] were recorded under, the most played first, as the desktop app's listening.versions.
+/// One entry for a song heard under one name
+List<TrackVersion> trackVersions(List<Play> plays) {
+  final names = <String, Map<String, int>>{};
+  for (final play in plays) {
+    final albums = names.putIfAbsent(play.fullName, () => {});
+    albums[play.fullAlbum] = (albums[play.fullAlbum] ?? 0) + 1;
+  }
+  int total(Map<String, int> albums) => albums.values.fold(0, (a, b) => a + b);
+  String most(Map<String, int> albums) =>
+      (albums.entries.toList()..sort((a, b) => b.value != a.value ? b.value.compareTo(a.value) : a.key.compareTo(b.key)))
+          .first
+          .key;
+  final found = [for (final MapEntry(:key, :value) in names.entries) TrackVersion(key, most(value), total(value))];
+  found.sort((a, b) => b.plays != a.plays ? b.plays.compareTo(a.plays) : a.name.compareTo(b.name));
+  return found;
+}
+
 /// Media controls sometimes list several artists in one name; the first is the main one
 List<String> nameVariants(String artist) {
   final first = artist.split(RegExp(r',|&| feat\.? | ft\.? | x ', caseSensitive: false)).first.trim();
@@ -57,6 +122,10 @@ class Play {
   /// The music app it was played in (data/music_apps.dart), null for the plays before apps were told apart
   final String? app;
 
+  /// The name and album as recorded, before sameNames left out version and edition notes
+  final String fullName;
+  final String fullAlbum;
+
   Play({
     required this.uid,
     required this.deviceId,
@@ -68,7 +137,10 @@ class Play {
     required this.msPlayed,
     this.source = '',
     this.app,
-  });
+    String? fullName,
+    String? fullAlbum,
+  })  : fullName = fullName ?? name,
+        fullAlbum = fullAlbum ?? album;
 
   // Worked out once, as every statistic asks for them again and again
   late final String artistKey = textKey(artist);
@@ -76,20 +148,22 @@ class Play {
   /// The artist an album belongs to: its first, so a collaboration's plays of it count with the artist's own
   late final String albumArtist = creditParts(artist).first;
   late final String albumArtistKey = textKey(albumArtist);
-  late final String trackKey = '$artistKey|${textKey(name)}';
+  late final String trackKey = songKeyOf(artist, name);
 
-  /// The same play shown under another spelling of its artist or album (sameNames)
-  Play named(String artist, String album) => Play(
+  /// The same play shown under another spelling of its artist, album or name (sameNames)
+  Play named(String artist, String album, {String? name}) => Play(
         uid: uid,
         deviceId: deviceId,
         deviceName: deviceName,
         playedAt: playedAt,
         artist: artist,
-        name: name,
+        name: name ?? this.name,
         album: album,
         msPlayed: msPlayed,
         source: source,
         app: app,
+        fullName: fullName,
+        fullAlbum: fullAlbum,
       );
 
   factory Play.fromRow(Map<String, dynamic> row) => Play(
@@ -122,9 +196,9 @@ String plainAlbum(String album) {
   return plain.isEmpty ? album : plain;
 }
 
-/// The plays with one spelling for each artist and albums without their edition note, as the desktop app's counted
-/// view: an artist one app writes in capitals ("LINKIN PARK" from Apple Music) takes the spelling of its other
-/// plays, the most played one not all in capitals
+/// The plays with one spelling for each artist, albums without their edition note and songs without a remaster's
+/// or a single version's note (plainTrack), as the desktop app's counted view: an artist one app writes in capitals
+/// ("LINKIN PARK" from Apple Music) takes the spelling of its other plays, the most played one not all in capitals
 List<Play> sameNames(List<Play> plays) {
   final spellings = <String, Map<String, int>>{};
   for (final play in plays) {
@@ -146,9 +220,10 @@ List<Play> sameNames(List<Play> plays) {
   };
   return [
     for (final play in plays)
-      if ((names[play.artistKey] ?? play.artist, plainAlbum(play.album)) case (final artist, final album)
-          when artist != play.artist || album != play.album)
-        play.named(artist, album)
+      if ((names[play.artistKey] ?? play.artist, plainAlbum(play.album), plainTrack(play.name))
+              case (final artist, final album, final name)
+          when artist != play.artist || album != play.album || name != play.name)
+        play.named(artist, album, name: name)
       else
         play,
   ];

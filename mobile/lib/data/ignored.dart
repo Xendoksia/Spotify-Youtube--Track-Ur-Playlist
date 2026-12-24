@@ -36,9 +36,10 @@ List<Play> counted(List<Play> plays, List<Ignored> ignored) {
     for (final item in ignored)
       if (item.kind == 'artist') item.key,
   };
+  // A song put on the list before version notes were left out counts as it does now (plainTrackKey)
   final tracks = {
     for (final item in ignored)
-      if (item.kind == 'track') item.key,
+      if (item.kind == 'track') plainTrackKey(item.key),
   };
   return [
     for (final play in plays)
@@ -48,4 +49,4 @@ List<Play> counted(List<Play> plays, List<Ignored> ignored) {
 
 /// Whether a play is left out of the statistics
 bool isIgnored(Play play, List<Ignored> ignored) =>
-    ignored.any((item) => item.kind == 'artist' ? item.key == play.artistKey : item.key == play.trackKey);
+    ignored.any((item) => item.kind == 'artist' ? item.key == play.artistKey : plainTrackKey(item.key) == play.trackKey);

@@ -1,0 +1,40 @@
+{
+  "_about": "Song names and what plain_track leaves of them: the notes of the same recording (a remaster, the single, album or US version, mono, stereo) go, so its plays count as one song, and notes naming another recording stay. Shared by the desktop app's tests (tests/test_track_names.py) and the phone's (mobile/test/track_names_test.dart), so the two keep the same rule",
+  "plain": [
+    ["Lacrymosa - Remastered 2026", "Lacrymosa"],
+    ["Sad But True - Remastered 2021", "Sad But True"],
+    ["One - Remastered", "One"],
+    ["Master of Puppets (Remastered)", "Master of Puppets"],
+    ["Wherever I May Roam (2017 Remaster)", "Wherever I May Roam"],
+    ["Hotel California - 2013 Remaster", "Hotel California"],
+    ["Paint It Black - Remastered Version", "Paint It Black"],
+    ["Heroes - 2017 Remastered Version", "Heroes"],
+    ["Like a Rolling Stone [Remastered 2009]", "Like a Rolling Stone"],
+    ["Smells Like Teen Spirit - Digitally Remastered", "Smells Like Teen Spirit"],
+    ["I Don't Care - US Version", "I Don't Care"],
+    ["Crazy Train - Single Version", "Crazy Train"],
+    ["Wonderwall - Album Version", "Wonderwall"],
+    ["Help! - Mono", "Help!"],
+    ["Here Comes the Sun - Stereo Mix", "Here Comes the Sun"],
+    ["Song - Remastered 2021 - Mono", "Song"],
+    ["lacrymosa - remastered 2026", "lacrymosa"],
+    ["Numb - Live", "Numb - Live"],
+    ["Numb (Live)", "Numb (Live)"],
+    ["In the End - Mellen Gi Remix", "In the End - Mellen Gi Remix"],
+    ["Lithium (Acoustic)", "Lithium (Acoustic)"],
+    ["Bring Me To Life (Demo)", "Bring Me To Life (Demo)"],
+    ["Shadow of the Day - Instrumental", "Shadow of the Day - Instrumental"],
+    ["Numb (Slowed + Reverb)", "Numb (Slowed + Reverb)"],
+    ["Remastered", "Remastered"],
+    ["Stereo Hearts", "Stereo Hearts"],
+    ["Mono", "Mono"],
+    ["The Remasterpiece - Remasterpiece", "The Remasterpiece - Remasterpiece"],
+    ["Figure.09", "Figure.09"]
+  ],
+  "keys": [
+    ["Evanescence", "Lacrymosa - Remastered 2026", "evanescence|lacrymosa"],
+    ["Evanescence", "Lacrymosa", "evanescence|lacrymosa"],
+    ["Metallica", "Sad But True (Remastered 2021)", "metallica|sad but true"],
+    ["Linkin Park", "Numb - Live", "linkin park|numb - live"]
+  ]
+}

@@ -104,6 +104,7 @@ interface DetailData {
   highlights?: { title: string; items: { icon: IconName; label: string; value: string }[] };
   weekdays?: { title: string; summary: string; peak: number; buckets: Bucket[] };
   album?: { caption: string; key: string; title: string; image: string; heard: string; open: string } | null;
+  versions?: Versions | null;
   mood: Mood | null;
   palette: Mood | null;
 }
@@ -152,6 +153,28 @@ function Highlights({ data }: { data: NonNullable<DetailData["highlights"]> }) {
               <span className="muted">{item.label}</span>
               <strong>{item.value}</strong>
             </span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+interface Versions {
+  title: string;
+  rows: { title: string; album: string; value: number; value_text: string; share: number }[];
+}
+
+/** The names the song was played under, a remaster beside its first release (api/detail.py versions) */
+function VersionsCard({ data }: { data: Versions }) {
+  return (
+    <Card icon="disc" title={data.title}>
+      <ul className="versions">
+        {data.rows.map((row) => (
+          <li key={row.title + row.album}>
+            <span className="version-head"><span>{row.title}</span><span className="muted">{row.value_text}</span></span>
+            <span className="version-track"><span className="version-fill" style={{ width: `${row.share * 100}%` }} /></span>
+            {row.album && <span className="muted version-album">{row.album}</span>}
           </li>
         ))}
       </ul>
@@ -272,6 +295,7 @@ export default function Detail({ visit, onLoaded }: {
               <RankJourney journey={data.journey} empty={empty} />
             </Card>
           ) : timeline}
+          {data.versions && <VersionsCard data={data.versions} />}
           {data.alike && <AlikeCard data={data.alike} />}
         </>
       )}

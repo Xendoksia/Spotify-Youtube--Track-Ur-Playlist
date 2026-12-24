@@ -54,7 +54,7 @@ class Snapshot:
 
     @property
     def key(self) -> str:
-        return listening.key(self.artist) + "|" + listening.key(self.title)
+        return listening.track_key(self.artist, self.title)
 
 
 try:

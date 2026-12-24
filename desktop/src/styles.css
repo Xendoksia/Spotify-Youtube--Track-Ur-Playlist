@@ -2218,6 +2218,47 @@ polygon.web-before {
 }
 
 /* A track's highlights and its days of the week (pages/Detail.tsx) */
+/* A song's versions on its page (Detail.tsx VersionsCard): each name with its plays as a bar */
+.versions {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.versions li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.version-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.version-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--grid);
+  overflow: hidden;
+}
+
+.version-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--mood);
+}
+
+.version-album {
+  font-size: 12px;
+}
+
 .highlights {
   display: flex;
   flex-direction: column;
