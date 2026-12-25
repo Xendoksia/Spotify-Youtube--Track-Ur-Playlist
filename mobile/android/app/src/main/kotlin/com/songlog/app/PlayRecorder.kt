@@ -239,7 +239,7 @@ class PlayRecorder(private val context: Context, private val listener: Component
             widgetKey = key
             widgetPlaying = playing
             widgetArt = art
-            SonglogWidget.nowPlaying(context, artist, title, playing, metadata)
+            SonglogWidget.nowPlaying(context, artist, title, playing, metadata, MusicApps.video(app))
         }
 
         if (current.ms >= MIN_PLAY_MS && current.uid == null) {
@@ -253,7 +253,7 @@ class PlayRecorder(private val context: Context, private val listener: Component
             recordedKey = current.key
             onRecorded?.invoke()
             current.widgetMs = current.ms
-            SonglogWidget.played(context, current.ms, newPlay = true)
+            SonglogWidget.played(context, current.ms, newPlay = true, current.artist, current.name, MusicApps.video(current.app ?: app))
             // Its cover as the app shows it, so it needs no catalog; YouTube's picture is the video's
             if (player.packageName != "com.google.android.youtube") {
                 DeviceCovers.keep(context, metadata, current.artist, current.album, current.name)
@@ -293,7 +293,8 @@ class PlayRecorder(private val context: Context, private val listener: Component
             PlaySender.schedule(context)
             // The time listened since, added to today on the widgets
             if (current.ms > current.widgetMs) {
-                SonglogWidget.played(context, current.ms - current.widgetMs, newPlay = false)
+                SonglogWidget.played(context, current.ms - current.widgetMs, newPlay = false, current.artist, current.name,
+                    MusicApps.video(current.app))
                 current.widgetMs = current.ms
             }
         }

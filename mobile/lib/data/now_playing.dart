@@ -101,6 +101,7 @@ class NowPlaying extends ChangeNotifier with WidgetsBindingObserver {
         inCatalog(now.artist, now.title).then((known) {
           if (known == null) _checked.remove(now.trackKey);
           if (known == false && notSongs.add(now.trackKey)) _notSongsChanged.value++;
+          if (known != null) _tellWidget(now.artist, now.title, known);
         });
       }
     }, onError: (_) {});
@@ -151,6 +152,7 @@ class NowPlaying extends ChangeNotifier with WidgetsBindingObserver {
       final known = await inCatalog('${play['artist']}', '${play['name']}');
       if (known == true) real.add(play);
       if (known == false) dropped.add(play);
+      if (known != null) await _tellWidget('${play['artist']}', '${play['name']}', known);
     }
     if (dropped.isNotEmpty) {
       await _methods.invokeMethod('markSynced', dropped);
@@ -231,6 +233,15 @@ class NowPlaying extends ChangeNotifier with WidgetsBindingObserver {
       return await _methods.invokeMethod<bool>('batteryOk') ?? false;
     } on MissingPluginException {
       return false;
+    }
+  }
+
+  /// The catalog's answer for a video app's song, so the home screen widgets show and count it only when it is a song
+  static Future<void> _tellWidget(String artist, String name, bool song) async {
+    try {
+      await _methods.invokeMethod('widgetVerdict', {'artist': artist, 'name': name, 'song': song});
+    } catch (_) {
+      // Tests and platforms without the widgets
     }
   }
 

@@ -83,6 +83,14 @@ class NowPlaying(private val context: Context, messenger: BinaryMessenger) : Eve
                     (call.arguments as? Map<*, *>)?.let { SonglogWidget.fromApp(context, it) }
                     result.success(null)
                 }
+                // The catalog's answer for a video app's song, found as the app sends the plays
+                "widgetVerdict" -> {
+                    (call.arguments as? Map<*, *>)?.let { values ->
+                        val song = values["song"] as? Boolean
+                        if (song != null) SonglogWidget.verdict(context, "${values["artist"]}", "${values["name"]}", song)
+                    }
+                    result.success(null)
+                }
                 // The widgets placed and their sizes, for the app to draw the layout's chrome at (WidgetLook)
                 "widgetSizes" -> result.success(SonglogWidget.sizes(context))
                 "batteryOk" -> result.success(

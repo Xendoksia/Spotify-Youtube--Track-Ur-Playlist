@@ -29,6 +29,10 @@ object MusicApps {
 
     fun idOf(controller: MediaController?): String? = controller?.let { packages[it.packageName] }
 
+    /** Whether an app plays videos (YouTube and YouTube Music), whose plays count only when the catalog knows them as
+     * songs */
+    fun video(id: String?) = id == "ytmusic"
+
     /** The ids of the apps recorded, all of them unless the user turned some off */
     fun recorded(context: Context): Set<String> {
         val saved = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)

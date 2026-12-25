@@ -54,6 +54,63 @@ object SonglogWidget {
 
     private fun songKey(state: WidgetState) = "${state.artist}|${state.title}"
 
+    // A video app's song (YouTube, YouTube Music) is shown and counted only once the catalog says it is a song, as the
+    // app sends only those: the answers kept by song, and the song playing and its time held until its answer comes
+    private const val VERDICTS = "verdicts"
+    private const val VERDICTS_KEPT = 400
+
+    private class Held(val artist: String, val title: String, var playing: Boolean, var cover: Bitmap?, val at: Long)
+
+    private var held: Held? = null
+    private val heldPlays = mutableMapOf<String, Triple<Long, Boolean, Int>>()
+
+    private fun verdicts(context: Context): JSONArray = try {
+        JSONArray(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(VERDICTS, "[]"))
+    } catch (_: Exception) {
+        JSONArray()
+    }
+
+    /** Whether the catalog said a video app's song is a song, null before it answered */
+    private fun verdictOf(context: Context, key: String): Boolean? {
+        val list = verdicts(context)
+        for (index in list.length() - 1 downTo 0) {
+            val entry = list.optJSONArray(index) ?: continue
+            if (entry.optString(0) == key) return entry.optBoolean(1)
+        }
+        return null
+    }
+
+    private fun keepVerdict(context: Context, key: String, song: Boolean) {
+        val old = verdicts(context)
+        val list = JSONArray()
+        for (index in 0 until old.length()) {
+            val entry = old.optJSONArray(index) ?: continue
+            if (entry.optString(0) != key) list.put(entry)
+        }
+        list.put(JSONArray(listOf(key, song)))
+        val kept = JSONArray()
+        for (index in maxOf(0, list.length() - VERDICTS_KEPT) until list.length()) kept.put(list.get(index))
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(VERDICTS, kept.toString()).apply()
+    }
+
+    /**
+     * The catalog's answer for a video app's song (SongCheck, or the app's own check as it sends the plays): the song
+     * held is shown and its time counted when it is a song, and dropped when it is not
+     */
+    fun verdict(context: Context, artist: String, title: String, song: Boolean) = worker.execute {
+        val key = PlayRecorder.key(artist, title)
+        keepVerdict(context, key, song)
+        val waiting = held?.takeIf { PlayRecorder.key(it.artist, it.title) == key }
+        if (waiting != null) held = null
+        val time = heldPlays.remove(key)
+        if (!song || (waiting == null && time == null)) return@execute
+        var state = load(context)
+        if (waiting != null) state = shown(context, state, waiting.artist, waiting.title, waiting.playing, waiting.cover, waiting.at)
+        if (time != null) state = state.withPlay(today(), time.first, time.second, time.third)
+        save(context, state)
+        draw(context, state)
+    }
+
     /** The cover kept for [key], or none: kept in memory and in the file */
     private fun keepCover(context: Context, key: String, picture: Bitmap?) {
         cover = picture
@@ -164,34 +221,73 @@ object SonglogWidget {
 
     private fun hourNow() = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
 
-    /** A play the recorder stored ([newPlay]) or more time of one */
-    fun played(context: Context, addMs: Long, newPlay: Boolean) {
+    /** A play the recorder stored ([newPlay]) or more time of one, a [video] app's held until it is known as a song */
+    fun played(context: Context, addMs: Long, newPlay: Boolean, artist: String, title: String, video: Boolean) {
         val (day, hour) = today() to hourNow()
-        change(context) { it.withPlay(day, addMs, newPlay, hour) }
+        val key = PlayRecorder.key(artist, title)
+        worker.execute {
+            when (if (video) verdictOf(context, key) else true) {
+                true -> load(context).withPlay(day, addMs, newPlay, hour).let { state ->
+                    save(context, state)
+                    draw(context, state)
+                }
+                false -> {}
+                null -> heldPlays[key] = heldPlays[key]?.let { (ms, new, at) -> Triple(ms + addMs, new || newPlay, at) }
+                    ?: Triple(addMs, newPlay, hour)
+            }
+        }
     }
 
     /** The music app went away: the song played last stays, no longer playing */
     fun stopped(context: Context) {
         val at = System.currentTimeMillis()
+        held?.playing = false
         change(context) { if (it.playing) it.copy(playing = false, at = at) else it }
     }
 
     /** The song the recorder follows changed, or started or stopped playing: its cover color while it plays */
-    fun nowPlaying(context: Context, artist: String, title: String, playing: Boolean, metadata: MediaMetadata?) {
+    fun nowPlaying(context: Context, artist: String, title: String, playing: Boolean, metadata: MediaMetadata?, video: Boolean) {
         val picture = metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
             ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART)
         // Copied at once, as the music app may recycle its picture once the song changes
         val copy = picture?.let(::square)
         val at = System.currentTimeMillis()
-        change(context) { state ->
-            val same = state.title == title && state.artist == artist
-            // A new song without its picture yet shows none rather than the one before's, its picture coming after
-            if (!same || copy != null) keepCover(context, "$artist|$title", copy)
-            // The same song found paused again (the recorder looking once more) keeps the time it stopped at
-            state.copy(title = title, artist = artist, playing = playing,
-                at = if (same && !playing && !state.playing && state.at > 0) state.at else at,
-                mood = if (copy != null) moodOf(copy) else if (same) state.mood else null)
+        val key = PlayRecorder.key(artist, title)
+        worker.execute {
+            val known = if (video) verdictOf(context, key) else true
+            if (known != true) {
+                // A video not known as a song yet waits for the catalog, and one known not to be is never shown. The
+                // song shown before is no longer the one playing.
+                held = if (known == null) {
+                    val before = held?.takeIf { PlayRecorder.key(it.artist, it.title) == key }
+                    Held(artist, title, playing, copy ?: before?.cover, before?.at ?: at).also { SongCheck.ask(context, artist, title) }
+                } else {
+                    null
+                }
+                val state = load(context)
+                if (state.playing) {
+                    val stopped = state.copy(playing = false, at = at)
+                    save(context, stopped)
+                    draw(context, stopped)
+                }
+                return@execute
+            }
+            held = null
+            val state = shown(context, load(context), artist, title, playing, copy, at)
+            save(context, state)
+            draw(context, state)
         }
+    }
+
+    /** [state] showing the song the recorder follows, with its cover and its cover's color */
+    private fun shown(context: Context, state: WidgetState, artist: String, title: String, playing: Boolean, copy: Bitmap?, at: Long): WidgetState {
+        val same = state.title == title && state.artist == artist
+        // A new song without its picture yet shows none rather than the one before's, its picture coming after
+        if (!same || copy != null) keepCover(context, "$artist|$title", copy)
+        // The same song found paused again (the recorder looking once more) keeps the time it stopped at
+        return state.copy(title = title, artist = artist, playing = playing,
+            at = if (same && !playing && !state.playing && state.at > 0) state.at else at,
+            mood = if (copy != null) moodOf(copy) else if (same) state.mood else null)
     }
 
     /**
@@ -204,7 +300,10 @@ object SonglogWidget {
         // The phone's plays of today not in Supabase yet, as the app's numbers do not have them
         val pending = try {
             PlayStore(context).unsynced().filter { play ->
-                play["uid"] !in uids && WidgetState.dayOf(utcMillis(play["played_at"] as String)) == day
+                play["uid"] !in uids && WidgetState.dayOf(utcMillis(play["played_at"] as String)) == day &&
+                    // A video app's play counts once the catalog knows it as a song
+                    (!MusicApps.video(play["app"] as? String) ||
+                        verdictOf(context, PlayRecorder.key("${play["artist"]}", "${play["name"]}")) == true)
             }
         } catch (_: Exception) {
             emptyList()

@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
 import 'config.dart';
+import 'data/catalog.dart';
 import 'data/genres.dart';
 import 'data/now_playing.dart';
 import 'data/open_in.dart';
@@ -25,6 +26,21 @@ Future<void> main() async {
   // The music app songs open in, chosen on this phone
   await OpenIn.instance.load();
   runApp(PlaylistTrackerApp(controller: controller));
+}
+
+/// Run by SongCheck.kt in an engine without a screen for the home screen widgets: whether a video app's song
+/// ([args]: its artist and title) is a song by the catalog check the plays are sent by, without opening the account
+@pragma('vm:entry-point')
+Future<void> backgroundCheck(List<String> args) async {
+  WidgetsFlutterBinding.ensureInitialized();
+  const channel = MethodChannel('playlist_tracker/check');
+  bool? song;
+  try {
+    if (args.length >= 2) song = await inCatalog(args[0], args[1]).timeout(const Duration(seconds: 45));
+  } catch (_) {
+    // Offline or a catalog not answering: asked again the next time the song shows
+  }
+  await channel.invokeMethod('verdict', {'song': song});
 }
 
 /// Run by PlaySender.kt in an engine without a screen while the app is closed: sends the plays recorded on the
