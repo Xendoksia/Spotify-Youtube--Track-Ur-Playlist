@@ -83,6 +83,8 @@ class NowPlaying(private val context: Context, messenger: BinaryMessenger) : Eve
                     (call.arguments as? Map<*, *>)?.let { SonglogWidget.fromApp(context, it) }
                     result.success(null)
                 }
+                // The widgets placed and their sizes, for the app to draw the layout's chrome at (WidgetLook)
+                "widgetSizes" -> result.success(SonglogWidget.sizes(context))
                 "batteryOk" -> result.success(
                     (context.getSystemService(Context.POWER_SERVICE) as PowerManager)
                         .isIgnoringBatteryOptimizations(context.packageName)

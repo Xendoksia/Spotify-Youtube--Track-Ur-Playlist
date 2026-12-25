@@ -88,4 +88,27 @@ class WidgetStateTest {
         val green = WidgetState.hsl(140f, 0.5f, 0.4f)
         assertEquals(140f, WidgetState.hueOf(green), 2f)
     }
+
+    @Test
+    fun theLayoutsWordsComeFromTheState() {
+        val now = System.currentTimeMillis()
+        val today = WidgetState.dayOf(now)
+        val paused = WidgetState(date = today, plays = 18, ms = 4_320_000, streak = 27, streakThrough = today, title = "Sonne",
+            artist = "Rammstein", playing = false, at = now, language = "tr").words(today, "21:04")
+        assertEquals("SON ÇALAN · 21:04", paused["caption"])
+        assertEquals("21:04", paused["clock"])
+        assertEquals("Sonne", paused["title"])
+        assertEquals("1 sa 12 dk", paused["todayValue"])
+        assertEquals("18", paused["playsCount"])
+        assertEquals("27 gün", paused["streakValue"])
+        val playing = WidgetState(title = "Sonne", playing = true, at = now, language = "en").words(today, "21:04")
+        assertEquals("NOW PLAYING", playing["caption"])
+        assertEquals("", playing["clock"])
+        assertEquals("—", playing["todayValue"])
+        assertEquals("0", playing["streakCount"])
+        val nothing = WidgetState(language = "en", yesterdayTop = "Snuff").words(today, "")
+        assertEquals("TODAY", nothing["state"])
+        assertEquals("Nothing played yet today", nothing["title"])
+        assertEquals("Yesterday's most played was Snuff", nothing["artist"])
+    }
 }

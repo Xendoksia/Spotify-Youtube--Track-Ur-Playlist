@@ -81,8 +81,11 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   /// and the theme. Nothing before the plays have come.
   Future<void> _pushWidget() async {
     if (!mounted || _store.allPlays.isEmpty) return;
-    // The layout's look: its colors and its grounds, drawn again only when the layout or the brightness changed
-    final look = await WidgetLook.of(context, _controller.shownLayout);
+    // The layout's look at the widgets' sizes, drawn again only when the layout, the brightness, the language or a
+    // widget's size changed
+    final sizes = WidgetLook.sizesOf(await NowPlaying.widgetSizes());
+    if (!mounted) return;
+    final look = await WidgetLook.of(context, _controller.shownLayout, _controller.language, sizes);
     if (!mounted) return;
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -96,6 +99,12 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     final streak = streakOf(_store.plays, now);
     final yesterday = topTracks(playsIn(_store.plays, DateRange(DateTime(now.year, now.month, now.day - 1), today)), limit: 1);
     final last = _store.allPlays.reduce((a, b) => b.playedAt.isAfter(a.playedAt) ? b : a);
+    // The last play's cover as the app finds it (the phone's own, the catalog's), for a play the widget has no picture of
+    String? lastCover;
+    try {
+      lastCover = await Artwork.instance.cover(last.artist, last.album, last.name).timeout(const Duration(seconds: 6));
+    } catch (_) {}
+    if (!mounted) return;
     NowPlaying.updateWidget({
       'date': day(today),
       'plays': plays.length,
@@ -107,6 +116,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
       'yesterdayTop': yesterday.isEmpty ? '' : yesterday.first.title,
       'lastTitle': last.name,
       'lastArtist': last.artist,
+      'lastCover': lastCover ?? '',
       'lastAt': last.playedAt.add(Duration(milliseconds: last.msPlayed)).millisecondsSinceEpoch,
       'language': _controller.language,
       'dark': Theme.of(context).brightness == Brightness.dark,

@@ -38,13 +38,11 @@ data class WidgetState(
     val language: String = "en",
     val dark: Boolean = true,
     /**
-     * The layout chosen in the app and what the widgets take from it: its ground, card, text, muted and accent colors
-     * (empty for the plain card) and its grounds drawn by the app as pictures, 4 x 2 and 2 x 2 (empty for Classic)
+     * The layout chosen in the app and its widgets as the app drew them (WidgetPicture.kt): a JSON list of each
+     * widget size's chrome pictures and where its cover, bars and words go, empty for Classic's plain card
      */
     val layout: String = "",
-    val themeColors: List<Int> = emptyList(),
-    val mainGround: String = "",
-    val todayGround: String = "",
+    val designs: String = "",
 ) {
     /** The numbers as of [today] ("2026-12-24"): a state of an earlier day has none yet */
     fun on(today: String): WidgetState =
@@ -72,6 +70,32 @@ data class WidgetState(
 
     /** The streak as it stands [today]: lost once a whole day went by without a play */
     fun streakOn(today: String): Int = if (streakThrough == today || streakThrough == dayBefore(today)) streak else 0
+
+    /**
+     * The words a layout's widget lays on its chrome as of [today], by the names the app's recipe gives them; [clock]
+     * is the time the song played last was paused or ended ("21:04")
+     */
+    fun words(today: String, clock: String): Map<String, String> {
+        val shown = on(today)
+        val song = showsSong(today)
+        val state = text(language, if (!song) "today" else if (playing) "now" else "last")
+        val time = if (song && !playing) clock else ""
+        val streak = shown.streakOn(today)
+        return mapOf(
+            "caption" to if (time.isEmpty()) state else "$state · $time",
+            "state" to state,
+            "clock" to time,
+            "title" to if (song) title else text(language, "none"),
+            "artist" to if (song) artist else if (yesterdayTop.isNotEmpty()) text(language, "yesterday", "song" to yesterdayTop) else "",
+            "todayLabel" to text(language, "today"),
+            "todayValue" to if (shown.plays == 0) "—" else duration(language, shown.ms),
+            "todayPlays" to if (shown.plays == 0) text(language, "none") else plays(language, shown.plays),
+            "playsCount" to shown.plays.toString(),
+            "streakLabel" to text(language, "streak"),
+            "streakValue" to if (streak == 0) "—" else days(language, streak),
+            "streakCount" to streak.toString(),
+        )
+    }
 
     companion object {
         const val SLICES = 6

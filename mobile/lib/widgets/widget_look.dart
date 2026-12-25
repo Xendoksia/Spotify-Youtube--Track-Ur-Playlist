@@ -1,123 +1,60 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:path_provider/path_provider.dart';
 
-import '../data/mood.dart';
-import '../layouts/area.dart';
-import '../layouts/layouts.dart';
-import '../theme/palette.dart';
+import 'home_widget/designs.dart';
+import 'home_widget/spec.dart';
 
-/// The home screen widgets' sizes the grounds are drawn at, in logical pixels: Songlog 4 x 2 and Today 2 x 2
+/// The home screen widgets' sizes before the phone says how big they are, in logical pixels
 const widgetMainSize = Size(336, 168);
 const widgetTodaySize = Size(168, 168);
 
-/// The grounds are drawn at this many pixels a logical pixel (a 4 x 2 widget at 840 x 420)
-const widgetPixelRatio = 2.5;
-
-/// The card's corner, as the widgets' own (res/drawable/widget_ground.xml)
-const widgetCorner = 24.0;
-
-/// The colors a layout gives its cards: the ground, a card, its text, the muted text and the accent
-class WidgetColors {
-  final Color ground;
-  final Color box;
-  final Color text;
-  final Color muted;
-  final Color accent;
-
-  const WidgetColors(this.ground, this.box, this.text, this.muted, this.accent);
-
-  /// As the layout's page sets them (each layout's Theme: its card color, onSurface, Palette.muted and chart). A card
-  /// seen through is laid over the ground, as the widget's boxes are opaque.
-  factory WidgetColors.of(BuildContext context) {
-    final theme = Theme.of(context);
-    final palette = Palette.of(context);
-    final ground = theme.scaffoldBackgroundColor;
-    final card = theme.cardTheme.color ?? theme.colorScheme.surfaceContainer;
-    return WidgetColors(ground, Color.alphaBlend(card, ground), theme.colorScheme.onSurface, palette.muted, palette.chart);
-  }
-
-  Map<String, int> toMap() =>
-      {'ground': ground.toARGB32(), 'box': box.toARGB32(), 'text': text.toARGB32(), 'muted': muted.toARGB32(), 'accent': accent.toARGB32()};
-}
-
-final _noMood = ValueNotifier<Mood?>(null);
-
-/// A widget's ground in [layout]: its page drawn at the widget's [size] with the widget's rounded corners, as the
-/// statistics page stands on it, and its colors told to [colors] as it builds
-class WidgetGround extends StatelessWidget {
-  final String layout;
-  final Size size;
-  final ValueChanged<WidgetColors>? colors;
-
-  const WidgetGround({super.key, required this.layout, required this.size, this.colors});
-
-  @override
-  Widget build(BuildContext context) => SizedBox.fromSize(
-        size: size,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(widgetCorner),
-          child: ColoredBox(
-            color: Theme.of(context).scaffoldBackgroundColor,
-            child: LayoutWash(
-              mood: _noMood,
-              layout: layout,
-              child: Builder(builder: (context) {
-                final found = WidgetColors.of(context);
-                colors?.call(found);
-                // A veil in the card's color from the left, where the song's words stand, so a busy ground (the
-                // synthwave sun, the tiles, the map) leaves them readable
-                return DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [found.box.withValues(alpha: 0.72), found.box.withValues(alpha: 0.0)],
-                      stops: const [0.0, 0.8],
-                    ),
-                  ),
-                  child: const SizedBox.expand(),
-                );
-              }),
-            ),
-          ),
-        ),
-      );
-}
-
-/// The look the widgets take in the layout chosen: its colors and its two grounds as picture files, the Classic
-/// layout without pictures (its plain card). Drawn once off screen, under [context]'s overlay, and only again when the
-/// layout or the theme's brightness changes.
+/// The look the widgets take in the layout chosen (WİDGET TEMA PLANI v2): for each widget size placed on the home
+/// screen, the layout's chrome, the pictures over the cover and lit while a song plays and the bars' pieces as
+/// picture files, with where the cover, the bars and each word go. Classic sends none and keeps the plain card the
+/// widget code draws. Drawn only again when the layout, the brightness, the language or a widget's size changes.
 class WidgetLook {
+  final String key;
   final String layout;
-  final bool dark;
-  final WidgetColors colors;
-  final String mainGround;
-  final String todayGround;
+  final List<Map<String, Object?>> designs;
 
-  const WidgetLook(this.layout, this.dark, this.colors, this.mainGround, this.todayGround);
+  const WidgetLook(this.key, this.layout, this.designs);
 
-  Map<String, Object?> toMap() => {
-        'layout': layout,
-        'colors': colors.toMap(),
-        'mainGround': mainGround,
-        'todayGround': todayGround,
-      };
+  Map<String, Object?> toMap() => {'layout': layout, 'designs': designs};
 
   static WidgetLook? _last;
   static Future<WidgetLook?>? _drawing;
 
-  /// The look for [layout] in the current brightness, drawn when it is not the one drawn last
-  static Future<WidgetLook?> of(BuildContext context, String layout) {
+  /// The widgets' sizes to draw: the usual two, and each one placed on the home screen ([placed], as the widget code
+  /// measures them)
+  static List<(WidgetKind, Size)> sizesOf(List<Map<Object?, Object?>> placed) {
+    final sizes = <(WidgetKind, Size)>[(WidgetKind.main, widgetMainSize), (WidgetKind.today, widgetTodaySize)];
+    for (final size in placed) {
+      final kind = size['kind'] == 'today' ? WidgetKind.today : WidgetKind.main;
+      final w = (size['w'] as num?)?.toDouble() ?? 0, h = (size['h'] as num?)?.toDouble() ?? 0;
+      if (w < 40 || h < 40) continue;
+      final found = Size(w.roundToDouble(), h.roundToDouble());
+      if (!sizes.any((known) => known.$1 == kind && known.$2 == found)) sizes.add((kind, found));
+    }
+    return sizes;
+  }
+
+  /// The look for [layout] in the current brightness and [language] at [sizes], drawn when it is not the one drawn last
+  static Future<WidgetLook?> of(BuildContext context, String layout, String language, List<(WidgetKind, Size)> sizes) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    // Pictures as sharp as the screen, but no bigger than 2.5 pixels a point, as the launcher limits a widget's pictures
+    final ratio = math.min(MediaQuery.devicePixelRatioOf(context), 2.5);
+    final key = '$layout|$dark|$language|$ratio|${[for (final (kind, size) in sizes) '${kind.name}${size.width}x${size.height}'].join(',')}';
     final last = _last;
-    if (last != null && last.layout == layout && last.dark == dark) return SynchronousFuture(last);
-    return _drawing ??= _draw(context, layout, dark).then((look) {
+    if (last != null && last.key == key) return SynchronousFuture(last);
+    return _drawing ??= _draw(key, layout, dark, language, sizes, ratio).then((look) {
       _drawing = null;
-      if (look != null) _last = look;
+      _last = look;
       return look;
     }, onError: (Object _) {
       _drawing = null;
@@ -125,59 +62,56 @@ class WidgetLook {
     });
   }
 
-  static Future<WidgetLook?> _draw(BuildContext context, String layout, bool dark) async {
-    final overlay = Overlay.maybeOf(context, rootOverlay: true);
-    if (overlay == null) return null;
-    final mainKey = GlobalKey();
-    final todayKey = GlobalKey();
-    WidgetColors? colors;
-    // Off the screen's edge: laid out and painted, never seen
-    final entry = OverlayEntry(
-      builder: (_) => IgnorePointer(
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Positioned(
-              left: -4000,
-              top: 0,
-              child: RepaintBoundary(
-                key: mainKey,
-                child: WidgetGround(layout: layout, size: widgetMainSize, colors: (found) => colors = found),
-              ),
-            ),
-            Positioned(
-              left: -4000,
-              top: widgetMainSize.height + 40,
-              child: RepaintBoundary(key: todayKey, child: WidgetGround(layout: layout, size: widgetTodaySize)),
-            ),
-          ],
-        ),
-      ),
-    );
-    overlay.insert(entry);
-    try {
-      // Two frames: the grounds painted once into pictures (PaintedOnce) are ready by the second
-      await WidgetsBinding.instance.endOfFrame;
-      await WidgetsBinding.instance.endOfFrame;
-      final found = colors;
-      if (found == null) return null;
-      final folder = Directory('${(await getApplicationSupportDirectory()).path}/widget');
-      await folder.create(recursive: true);
-      Future<String> save(GlobalKey key, String name) async {
-        final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-        final image = await boundary.toImage(pixelRatio: widgetPixelRatio);
-        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-        image.dispose();
-        // A new name for each look, so the widget does not keep an old picture it read before
-        final file = File('${folder.path}/$name-$layout-${dark ? 'dark' : 'light'}.png');
-        await file.writeAsBytes(bytes!.buffer.asUint8List(), flush: true);
-        return file.path;
-      }
-
-      if (layout == classicLayout) return WidgetLook(layout, dark, found, '', '');
-      return WidgetLook(layout, dark, found, await save(mainKey, 'main'), await save(todayKey, 'today'));
-    } finally {
-      entry.remove();
+  static Future<WidgetLook> _draw(String key, String layout, bool dark, String language, List<(WidgetKind, Size)> sizes, double ratio) async {
+    final design = widgetDesign(layout, dark, language);
+    if (design == null) return WidgetLook(key, layout, const []);
+    final folder = Directory('${(await getApplicationSupportDirectory()).path}/widget');
+    await folder.create(recursive: true);
+    // A new name for each look, so the widget never keeps an old picture it read before
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final made = <String>{};
+    Future<String> save(String name, Size size, void Function(Canvas canvas)? paint) async {
+      if (paint == null) return '';
+      final recorder = ui.PictureRecorder();
+      paint(Canvas(recorder)..scale(ratio));
+      final picture = recorder.endRecording();
+      final image = await picture.toImage((size.width * ratio).ceil(), (size.height * ratio).ceil());
+      picture.dispose();
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      final file = File('${folder.path}/$name-$stamp.png');
+      await file.writeAsBytes(bytes!.buffer.asUint8List(), flush: true);
+      made.add(file.path);
+      return file.path;
     }
+
+    final designs = <Map<String, Object?>>[];
+    for (final (kind, size) in sizes) {
+      final c = design.compose(kind, size);
+      final name = '${kind.name}-${size.width.round()}x${size.height.round()}';
+      final bars = c.bars;
+      designs.add({
+        'kind': kind.name,
+        'w': size.width,
+        'h': size.height,
+        'ratio': ratio,
+        'chrome': await save('$name-chrome', size, c.chrome),
+        'top': await save('$name-top', size, c.top),
+        'live': await save('$name-live', size, c.live),
+        'sheet': bars == null ? '' : await save('$name-bars', bars.sheetSize, (canvas) => bars.paintSheet(canvas)),
+        'cover': c.cover?.toMap(),
+        'bars': bars?.toMap(),
+        'texts': [for (final text in c.texts) text.toMap()],
+      });
+    }
+    // The pictures of the looks before
+    await for (final old in folder.list()) {
+      if (old is File && !made.contains(old.path)) {
+        try {
+          await old.delete();
+        } catch (_) {}
+      }
+    }
+    return WidgetLook(key, layout, designs);
   }
 }

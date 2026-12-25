@@ -14,6 +14,7 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.media.MediaMetadata
 import android.os.Build
+import android.os.Bundle
 import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
@@ -37,11 +38,78 @@ object SonglogWidget {
     private const val COVER_PX = 168
     private const val COVER_CORNER = 36f
 
+    // The cover kept for the layouts' widgets, which lay it larger
+    private const val COVER_RAW_PX = 320
+
     // Covers are scaled and widgets redrawn away from the recorder's thread, one at a time
     private val worker = Executors.newSingleThreadExecutor()
 
+    // The cover of the song shown and that song ("artist|title"), kept in a file too, so a restarted process (Honor
+    // closes it while the app is closed) still has it
     @Volatile
     private var cover: Bitmap? = null
+    private var coverOf = ""
+    private const val COVER_FILE = "widget_cover.jpg"
+    private const val COVER_KEY = "coverKey"
+
+    private fun songKey(state: WidgetState) = "${state.artist}|${state.title}"
+
+    /** The cover kept for [key], or none: kept in memory and in the file */
+    private fun keepCover(context: Context, key: String, picture: Bitmap?) {
+        cover = picture
+        coverOf = key
+        val file = java.io.File(context.filesDir, COVER_FILE)
+        try {
+            if (picture == null) file.delete()
+            else file.outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putString(COVER_KEY, if (picture == null) "" else key).apply()
+        } catch (_: Exception) {
+        }
+    }
+
+    /** The cover of the song [state] shows, from memory or its file */
+    private fun coverFor(context: Context, state: WidgetState): Bitmap? {
+        val key = songKey(state)
+        if (coverOf == key) return cover
+        val kept = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(COVER_KEY, "")
+        if (kept != key) return null
+        val picture = try {
+            android.graphics.BitmapFactory.decodeFile(java.io.File(context.filesDir, COVER_FILE).path)
+        } catch (_: Exception) {
+            null
+        }
+        cover = picture
+        coverOf = key
+        return picture
+    }
+
+    /** A square copy of a picture at the size kept */
+    private fun square(picture: Bitmap): Bitmap? = try {
+        val side = minOf(picture.width, picture.height)
+        Bitmap.createBitmap(picture, (picture.width - side) / 2, (picture.height - side) / 2, side, side)
+            .let { Bitmap.createScaledBitmap(it, COVER_RAW_PX, COVER_RAW_PX, true) }
+    } catch (_: Exception) {
+        null
+    }
+
+    /** The app's cover of its last play: a file on the phone or an address, fetched here away from the recorder */
+    private fun fetchCover(where: String): Bitmap? = try {
+        if (where.startsWith("http")) {
+            val connection = java.net.URL(where).openConnection() as java.net.HttpURLConnection
+            connection.connectTimeout = 5000
+            connection.readTimeout = 5000
+            try {
+                connection.inputStream.use { android.graphics.BitmapFactory.decodeStream(it) }
+            } finally {
+                connection.disconnect()
+            }
+        } else {
+            android.graphics.BitmapFactory.decodeFile(where.removePrefix("file://"))
+        }?.let(::square)
+    } catch (_: Exception) {
+        null
+    }
 
     // Plain card colors, as the app's theme (lib/theme/palette.dart): ground, inner box, text, muted, green
     private data class Colors(val ground: Int, val box: Int, val text: Int, val muted: Int, val accent: Int)
@@ -67,9 +135,7 @@ object SonglogWidget {
                 mood = if (json.has("mood")) json.optInt("mood") else null,
                 yesterdayTop = json.optString("yesterdayTop"), language = json.optString("language", "en"),
                 dark = json.optBoolean("dark", true), layout = json.optString("layout"),
-                themeColors = json.optJSONArray("themeColors")?.let { array -> List(array.length()) { array.optInt(it) } }
-                    ?: emptyList(),
-                mainGround = json.optString("mainGround"), todayGround = json.optString("todayGround"),
+                designs = json.optString("designs"),
             )
         } catch (_: Exception) {
             WidgetState()
@@ -83,8 +149,7 @@ object SonglogWidget {
             put("streakThrough", state.streakThrough); put("title", state.title); put("artist", state.artist)
             put("playing", state.playing); put("at", state.at); state.mood?.let { put("mood", it) }
             put("yesterdayTop", state.yesterdayTop); put("language", state.language); put("dark", state.dark)
-            put("layout", state.layout); put("themeColors", JSONArray(state.themeColors))
-            put("mainGround", state.mainGround); put("todayGround", state.todayGround)
+            put("layout", state.layout); put("designs", state.designs)
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(STATE, json.toString()).apply()
     }
@@ -116,19 +181,12 @@ object SonglogWidget {
         val picture = metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
             ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART)
         // Copied at once, as the music app may recycle its picture once the song changes
-        val copy = picture?.let {
-            try {
-                val side = minOf(it.width, it.height)
-                Bitmap.createBitmap(it, (it.width - side) / 2, (it.height - side) / 2, side, side)
-                    .let { square -> Bitmap.createScaledBitmap(square, COVER_PX, COVER_PX, true) }
-            } catch (_: Exception) {
-                null
-            }
-        }
+        val copy = picture?.let(::square)
         val at = System.currentTimeMillis()
         change(context) { state ->
             val same = state.title == title && state.artist == artist
-            if (!same || copy != null) cover = copy?.let(::rounded)
+            // A new song without its picture yet shows none rather than the one before's, its picture coming after
+            if (!same || copy != null) keepCover(context, "$artist|$title", copy)
             // The same song found paused again (the recorder looking once more) keeps the time it stopped at
             state.copy(title = title, artist = artist, playing = playing,
                 at = if (same && !playing && !state.playing && state.at > 0) state.at else at,
@@ -158,15 +216,15 @@ object SonglogWidget {
                 .get(Calendar.HOUR_OF_DAY)
             slices[hour / 4] += 1
         }
-        // The layout's look, sent with its grounds drawn when the layout or the theme changed
+        // The layout's widgets as the app drew them for each size placed
         val look = values["look"] as? Map<*, *>
-        val lookColors = (look?.get("colors") as? Map<*, *>)?.let { colors ->
-            listOf("ground", "box", "text", "muted", "accent").mapNotNull { (colors[it] as? Number)?.toInt() }
-        }
+        val designs = (look?.get("designs") as? List<*>)?.let { if (it.isEmpty()) "" else JSONArray(it).toString() }
+        val lastCover = values["lastCover"] as? String ?: ""
         change(context) { state ->
             val lastAt = (values["lastAt"] as? Number)?.toLong() ?: 0L
             // The app's last play is a computer's or older one: it shows while nothing plays here since
             val takeLast = !state.playing && lastAt > state.at
+            val sameSong = takeLast && state.title == values["lastTitle"] && state.artist == values["lastArtist"]
             state.copy(
                 date = day,
                 plays = ((values["plays"] as? Number)?.toInt() ?: 0) + pending.size,
@@ -180,12 +238,18 @@ object SonglogWidget {
                 title = if (takeLast) values["lastTitle"] as? String ?: state.title else state.title,
                 artist = if (takeLast) values["lastArtist"] as? String ?: state.artist else state.artist,
                 at = if (takeLast) lastAt else state.at,
-                mood = if (takeLast) null else state.mood,
+                mood = if (takeLast && !sameSong) null else state.mood,
                 layout = look?.get("layout") as? String ?: state.layout,
-                themeColors = lookColors?.takeIf { it.size == 5 } ?: state.themeColors,
-                mainGround = if (look != null) look["mainGround"] as? String ?: "" else state.mainGround,
-                todayGround = if (look != null) look["todayGround"] as? String ?: "" else state.todayGround,
-            ).also { if (takeLast) cover = null }
+                designs = designs ?: state.designs,
+            ).also { shown ->
+                // The song shown without its picture (a computer's play, or one whose picture never came): the app's
+                if (lastCover.isNotEmpty() && shown.title == values["lastTitle"] && shown.artist == values["lastArtist"] &&
+                    coverFor(context, shown) == null) {
+                    fetchCover(lastCover)?.let { keepCover(context, songKey(shown), it) }
+                } else if (takeLast && !sameSong) {
+                    keepCover(context, songKey(shown), null)
+                }
+            }
         }
     }
 
@@ -199,10 +263,50 @@ object SonglogWidget {
     /** Draws every widget placed again, as the launcher asks too (onUpdate) */
     fun redraw(context: Context) = worker.execute { draw(context, load(context)) }
 
+    /**
+     * The launcher's own call (placed, every half hour, after the app was updated): the recorder is brought back too
+     * if Android left it unbound, as it does after an update or once Honor closed the process, so the widget follows
+     * the songs again without the app opened
+     */
+    fun launcherUpdate(context: Context) {
+        try {
+            ListenerKeeper.revive(context)
+            ListenerKeeper.schedule(context)
+        } catch (_: Exception) {
+        }
+        PlayRecorder.poke()
+        redraw(context)
+    }
+
+    /** A widget's size on the home screen in dp, as the launcher tells it (0 before it has) */
+    private fun sizeOf(manager: AppWidgetManager, id: Int): Pair<Int, Int> {
+        val options = manager.getAppWidgetOptions(id)
+        return options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) to options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+    }
+
+    /** Which widget a Songlog widget is at its width: made narrow, it turns into the Today widget */
+    private fun kindOf(width: Int) = if (width in 1 until 200) "today" else "main"
+
+    /** The widgets placed and their sizes ({kind, w, h}), for the app to draw the layout's chrome at */
+    fun sizes(context: Context): List<Map<String, Any>> {
+        val manager = AppWidgetManager.getInstance(context)
+        val found = mutableListOf<Map<String, Any>>()
+        for (id in manager.getAppWidgetIds(ComponentName(context, SonglogWidgetProvider::class.java))) {
+            val (w, h) = sizeOf(manager, id)
+            if (w > 0 && h > 0) found += mapOf("kind" to kindOf(w), "w" to w, "h" to h)
+        }
+        for (id in manager.getAppWidgetIds(ComponentName(context, TodayWidgetProvider::class.java))) {
+            val (w, h) = sizeOf(manager, id)
+            if (w > 0 && h > 0) found += mapOf("kind" to "today", "w" to w, "h" to h)
+        }
+        return found.distinct()
+    }
+
     private fun draw(context: Context, state: WidgetState) {
         val manager = AppWidgetManager.getInstance(context)
         for (id in manager.getAppWidgetIds(ComponentName(context, SonglogWidgetProvider::class.java))) {
-            val views = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val (w, h) = sizeOf(manager, id)
+            val views = picture(context, state, kindOf(w), w, h) ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 // Made narrow on the home screen, it turns into the Today widget
                 RemoteViews(mapOf(SizeF(110f, 110f) to todayViews(context, state), SizeF(250f, 110f) to main(context, state)))
             } else {
@@ -211,42 +315,62 @@ object SonglogWidget {
             manager.updateAppWidget(id, views)
         }
         for (id in manager.getAppWidgetIds(ComponentName(context, TodayWidgetProvider::class.java))) {
-            manager.updateAppWidget(id, todayViews(context, state))
+            val (w, h) = sizeOf(manager, id)
+            manager.updateAppWidget(id, picture(context, state, "today", w, h) ?: todayViews(context, state))
         }
     }
 
-    /** The layout's colors when the app sent them, else the plain card's */
-    private fun colors(state: WidgetState): Colors {
-        val theme = state.themeColors.takeIf { it.size == 5 } ?: return if (state.dark) DARK else LIGHT
-        return Colors(theme[0], theme[1], theme[2], theme[3], theme[4])
+    // The recipes read once from the state, again when the app sends new ones
+    private var designs: Pair<String, JSONArray>? = null
+
+    /** The layout's widget as one picture (WidgetPicture.kt), none for Classic or before the app sent its recipes */
+    private fun picture(context: Context, state: WidgetState, kind: String, w: Int, h: Int): RemoteViews? {
+        if (state.designs.isEmpty() || state.layout == "klasik") return null
+        val list = designs?.takeIf { it.first == state.designs }?.second ?: try {
+            JSONArray(state.designs).also { designs = state.designs to it }
+        } catch (_: Exception) {
+            return null
+        }
+        val design = WidgetPicture.pick(list, kind, w, h) ?: return null
+        val day = today()
+        val song = state.showsSong(day)
+        val words = state.words(day, clock(state.at))
+        val bitmap = try {
+            WidgetPicture.draw(context, design, words, if (song) setOf("title", "artist") else emptySet(), state.language,
+                state.playing && song, song, state.on(day).slices, coverFor(context, state))
+        } catch (_: Exception) {
+            null
+        } ?: return null
+        dump(context, kind, bitmap)
+        val views = RemoteViews(context.packageName, R.layout.widget_picture)
+        views.setImageViewBitmap(R.id.widget_picture, bitmap)
+        views.setContentDescription(R.id.widget_picture,
+            if (kind == "today") "${words["todayLabel"]} ${words["todayValue"]}, ${words["todayPlays"]}"
+            else "${words["caption"]}: ${words["title"]}, ${words["artist"]}")
+        views.setOnClickPendingIntent(R.id.widget_root, opener(context))
+        return views
     }
 
-    /** Whether the card turns to the playing song's cover color, over the layout's ground */
+    /** With a file named widget-dump in the app's external files, each widget drawn is saved beside it, to look at */
+    private fun dump(context: Context, kind: String, bitmap: Bitmap) {
+        val folder = context.getExternalFilesDir(null) ?: return
+        if (!java.io.File(folder, "widget-dump").exists()) return
+        try {
+            java.io.File(folder, "widget-$kind.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        } catch (_: Exception) {
+        }
+    }
+
+    /** The plain card's colors in the app's brightness */
+    private fun colors(state: WidgetState): Colors = if (state.dark) DARK else LIGHT
+
+    /** Whether the card turns to the playing song's cover color */
     private fun moodShown(state: WidgetState) = state.playing && state.mood != null
 
-    // The layout's grounds read once from their files, again only when a file changed
-    private val grounds = mutableMapOf<String, Pair<Long, Bitmap>>()
-
-    private fun groundPicture(path: String): Bitmap? {
-        if (path.isEmpty()) return null
-        val file = java.io.File(path)
-        if (!file.exists()) return null
-        grounds[path]?.let { (stamp, picture) -> if (stamp == file.lastModified()) return picture }
-        val picture = android.graphics.BitmapFactory.decodeFile(path) ?: return null
-        grounds[path] = file.lastModified() to picture
-        return picture
-    }
-
-    /** The card's ground: the layout's picture, or the drawn card in one color (the cover's while a song plays) */
-    private fun paintGround(views: RemoteViews, path: String, color: Int, picture: Boolean) {
-        val ground = if (picture) groundPicture(path) else null
-        if (ground != null) {
-            views.setImageViewBitmap(R.id.widget_ground, ground)
-            views.setInt(R.id.widget_ground, "setColorFilter", Color.TRANSPARENT)
-        } else {
-            views.setImageViewResource(R.id.widget_ground, R.drawable.widget_ground)
-            views.setInt(R.id.widget_ground, "setColorFilter", color)
-        }
+    /** The card's ground in one color, the cover's while a song plays */
+    private fun paintGround(views: RemoteViews, color: Int) {
+        views.setImageViewResource(R.id.widget_ground, R.drawable.widget_ground)
+        views.setInt(R.id.widget_ground, "setColorFilter", color)
     }
 
     /** The ground, inner box, text, muted and caption colors of the card, the cover's while a song plays */
@@ -273,7 +397,7 @@ object SonglogWidget {
         val language = state.language
         val colors = palette(state)
         val views = RemoteViews(context.packageName, R.layout.widget_main)
-        paintGround(views, state.mainGround, colors.ground, picture = !moodShown(state))
+        paintGround(views, colors.ground)
         views.setInt(R.id.widget_box_today, "setColorFilter", colors.box)
         views.setInt(R.id.widget_box_streak, "setColorFilter", colors.box)
         if (!state.showsSong(day)) {
@@ -286,7 +410,9 @@ object SonglogWidget {
             views.setTextColor(R.id.widget_caption, colors.muted)
         } else {
             views.setViewVisibility(R.id.widget_cover, View.VISIBLE)
-            views.setImageViewBitmap(R.id.widget_cover, cover ?: placeholder(colors.box))
+            views.setImageViewBitmap(R.id.widget_cover,
+                coverFor(context, state)?.let { rounded(Bitmap.createScaledBitmap(it, COVER_PX, COVER_PX, true)) }
+                    ?: placeholder(colors.box))
             val caption = if (state.playing) WidgetState.text(language, "now")
                 else "${WidgetState.text(language, "last")} · ${clock(state.at)}"
             views.setTextViewText(R.id.widget_caption, caption)
@@ -316,7 +442,7 @@ object SonglogWidget {
         val language = state.language
         val colors = colors(state)
         val views = RemoteViews(context.packageName, R.layout.widget_today)
-        paintGround(views, state.todayGround, colors.ground, picture = true)
+        paintGround(views, colors.ground)
         views.setTextViewText(R.id.widget_today_label, WidgetState.text(language, "today"))
         views.setTextViewText(R.id.widget_today_value,
             if (shown.plays == 0) "—" else WidgetState.duration(language, shown.ms))
@@ -378,10 +504,17 @@ object SonglogWidget {
 
 /** Songlog, 4 x 2: the song playing or played last, today and the streak */
 class SonglogWidgetProvider : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = SonglogWidget.redraw(context)
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = SonglogWidget.launcherUpdate(context)
+
+    // Resized on the home screen: drawn again from the nearest recipe until the app draws one for the new size
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
+        SonglogWidget.redraw(context)
 }
 
 /** Today, 2 x 2: today's time and plays by four hour slices */
 class TodayWidgetProvider : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = SonglogWidget.redraw(context)
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = SonglogWidget.launcherUpdate(context)
+
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
+        SonglogWidget.redraw(context)
 }

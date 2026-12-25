@@ -92,6 +92,8 @@ class PlayRecorder(private val context: Context, private val listener: Component
     // The song and its playing the widgets were last told about, so they are drawn on a change only
     private var widgetKey: String? = null
     private var widgetPlaying = false
+    // Whether the widgets were given the song's picture: a music app often sends it a moment after the song's name
+    private var widgetArt = false
     private var lastTick = SystemClock.elapsedRealtime()
 
     private val sessionsChanged = MediaSessionManager.OnActiveSessionsChangedListener { follow(it) }
@@ -231,9 +233,12 @@ class PlayRecorder(private val context: Context, private val listener: Component
         }
         if (position != null) current.position = position
         if (current.album.isEmpty()) current.album = album
-        if (key != widgetKey || playing != widgetPlaying) {
+        val art = metadata.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) != null ||
+            metadata.getBitmap(MediaMetadata.METADATA_KEY_ART) != null
+        if (key != widgetKey || playing != widgetPlaying || (art && !widgetArt)) {
             widgetKey = key
             widgetPlaying = playing
+            widgetArt = art
             SonglogWidget.nowPlaying(context, artist, title, playing, metadata)
         }
 

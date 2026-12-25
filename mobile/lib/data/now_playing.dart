@@ -244,6 +244,16 @@ class NowPlaying extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// The home screen widgets placed and their sizes in logical pixels ({kind, w, h}), as the launcher gives them
+  static Future<List<Map<Object?, Object?>>> widgetSizes() async {
+    try {
+      final sizes = await _methods.invokeMethod<List<Object?>>('widgetSizes') ?? const [];
+      return [for (final size in sizes) if (size is Map) size];
+    } on MissingPluginException {
+      return const [];
+    }
+  }
+
   /// Android's list of apps battery saving leaves alone
   static Future<void> openBattery() => _methods.invokeMethod('openBattery');
 
