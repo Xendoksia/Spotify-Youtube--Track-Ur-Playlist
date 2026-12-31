@@ -92,7 +92,13 @@ export default function App() {
   const accountId = account.data?.profile?.id || null;
   useEffect(() => {
     if (!accountId) return setAdmin(false);
-    get<{ admin: boolean }>("/api/admin/state").then((found) => setAdmin(found.admin), () => setAdmin(false));
+    const ask = () => get<{ admin: boolean }>("/api/admin/state").then((found) => setAdmin(found.admin), () => setAdmin(false));
+    ask();
+    // Asked again each time the window comes back: an answer that failed (offline, or the account service not
+    // ready yet) is not kept by the backend, a found one is, so this costs nothing once known
+    const onVisible = () => !document.hidden && ask();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
   }, [accountId]);
   // A signed in account that has not agreed to the current terms and consent is asked before anything else
   const consent = useConsentState(account.data?.profile?.id || null);
