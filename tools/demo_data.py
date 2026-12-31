@@ -255,16 +255,20 @@ def main() -> None:
 
     # Discover: invented artists and songs never played, each with the played ones it came from
     from playlist_tracker.music import recommend
-    suggested = [("Lumen Fathoms", ["Juniper Static", "Brightwater Lab"]), ("Corvid Motel", ["Kestrel Avenue"]),
-                 ("Ada Silvermoon", ["Mira Okonkwo-Lind", "Ilse Marrow"]), ("Harbor Lights Society", ["The Saltmarsh Choir"]),
-                 ("Velocity Bloom", ["Polar Arcade"]), ("June Calloway", ["Nadia Ferrow", "Orrin Vale"])]
+    suggested = [("Lumen Fathoms", ["Juniper Static", "Brightwater Lab"], ["Undertow Choir", "Pale Lighthouse"]),
+                 ("Corvid Motel", ["Kestrel Avenue"], ["Vacancy Sign", "Ice Machine"]),
+                 ("Ada Silvermoon", ["Mira Okonkwo-Lind", "Ilse Marrow"], ["Prism Wires", "Velvet Circuit"]),
+                 ("Harbor Lights Society", ["The Saltmarsh Choir"], ["Fog Bell", "Lantern Row"]),
+                 ("Velocity Bloom", ["Polar Arcade"], ["Laser Orchard", "Arcade Sunrise"]),
+                 ("June Calloway", ["Nadia Ferrow", "Orrin Vale"], ["Velvet Ferry", "Porch Light"])]
     artists = []
-    for place, (name, because) in enumerate(suggested):
+    for place, (name, because, top) in enumerate(suggested):
         _save(photo(name), artwork.artist_path(name))
         facts[key(name)] = {"id": "", "type": "Group", "area": None, "begin_area": None, "begin": "", "end": "",
                             "ended": False, "genres": [], "members": [], "genre_source": "wikidata"}
         artists.append({"name": name, "fans": 4000 - place * 500, "listeners": 4000 - place * 500, "key": key(name),
-                        "score": 50.0 - place * 6, "because": because,
+                        "score": 50.0 - place * 6, "because": because, "mbid": "",
+                        "tracks": [{"title": title, "artist": name, "album": "", "link": ""} for title in top],
                         "shares": [[b, round(20.0 / (i + 1), 3)] for i, b in enumerate(because)]})
     songs = []
     for place, (artist, name, because) in enumerate([
