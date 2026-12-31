@@ -58,11 +58,29 @@ def make_icon():
     return icon
 
 
+def write_app_settings() -> Path:
+    """The account service's address and public key for every installed copy (core/config.py shipped), from the
+    phone's mobile/config.json, which carries the same two for its build. Nothing else from it goes in."""
+    import json
+    source = ROOT / "mobile" / "config.json"
+    found = json.loads(source.read_text(encoding="utf-8")) if source.exists() else {}
+    settings = {key: found[key] for key in ("SUPABASE_URL", "SUPABASE_KEY") if found.get(key)}
+    if len(settings) < 2:
+        sys.exit(f"{source} has no SUPABASE_URL and SUPABASE_KEY: an installed copy would have no account service")
+    if settings["SUPABASE_KEY"].startswith("sb_secret_"):
+        sys.exit("SUPABASE_KEY is the secret key: only the publishable one may ship")
+    BUILD_DIR.mkdir(exist_ok=True)
+    path = BUILD_DIR / "app_settings.json"
+    path.write_text(json.dumps(settings), encoding="utf-8")
+    return path
+
+
 def build_backend() -> None:
     """A folder rather than one file: it starts at once, where one file unpacks itself first every time. It is a
     console program because the window talks to it through its standard input and output; the window starts
     it hidden."""
     icon = make_icon()
+    settings = write_app_settings()
     subprocess.run([
         sys.executable, "-m", "PyInstaller", str(ROOT / "playlist_tracker" / "backend.py"),
         "--name", BACKEND_NAME,
@@ -77,6 +95,8 @@ def build_backend() -> None:
         "--add-data", f"{ROOT / 'models'}{os.pathsep}models",
         # The terms, privacy notice and consent the window shows and the login asks for (core/legal.py)
         "--add-data", f"{ROOT / 'legal'}{os.pathsep}legal",
+        # The account service's address and public key (core/config.py shipped)
+        "--add-data", f"{settings}{os.pathsep}.",
     ], check=True, cwd=ROOT)
     # PyInstaller names the folder after the program; the installer looks for build/backend
     target = BUILD_DIR / "backend"
