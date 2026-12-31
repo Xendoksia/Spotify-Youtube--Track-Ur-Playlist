@@ -30,10 +30,18 @@ class SiteTest(unittest.TestCase):
         for words in ("Hesabımı sil", "Delete my account", build_site.CONTACT, "Google Play"):
             self.assertIn(words, page)
 
-    def test_build_writes_the_five_pages(self):
-        with tempfile.TemporaryDirectory() as folder, mock.patch.object(build_site, "OUT", Path(folder)):
+    def test_build_writes_the_legal_pages_and_leaves_the_download_page_alone_without_an_installer(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(build_site, "OUT", Path(folder)),                 mock.patch.object(build_site, "installer", return_value=None):
+            (Path(folder) / "index.html").write_text("<p>page</p>", encoding="utf-8")
             names = sorted(path.name for path in build_site.build())
-        self.assertEqual(names, ["consent.html", "delete.html", "index.html", "privacy.html", "terms.html"])
+            self.assertEqual((Path(folder) / "index.html").read_text(encoding="utf-8"), "<p>page</p>")
+        self.assertEqual(names, ["consent.html", "delete.html", "privacy.html", "terms.html"])
+
+    def test_the_download_page_names_the_installer_it_links(self):
+        page = '<span id="dl-version">0</span> <span id="dl-size">0 MB</span> <code class="x" id="dl-sha">old</code>'
+        stamped = build_site.stamp_download(page, {"dl-version": "1.2.0", "dl-size": "196 MB", "dl-sha": "ab12"})
+        self.assertEqual(stamped, '<span id="dl-version">1.2.0</span> <span id="dl-size">196 MB</span> '
+                                  '<code class="x" id="dl-sha">ab12</code>')
 
 
 if __name__ == "__main__":

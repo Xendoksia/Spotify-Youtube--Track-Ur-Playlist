@@ -4,6 +4,11 @@ differ: the privacy policy, the terms of use, the consent to keep data abroad an
 Turkish and English. Writes them to site/public, ready for any static host (GitHub Pages, Cloudflare Pages):
 
     python site/build_site.py
+
+site/public/index.html is the download page, written by hand with the taste skill (its kit files in
+site/public/assets, only the ones it loads); this script only fills in the installer's version, size and SHA-256.
+Publishing: everything in site/public except what its .gitignore names goes to the site's public repository, and the
+installer to that repository's release as Songlog-Setup.exe, the page's download link.
 """
 
 import html
@@ -157,17 +162,35 @@ def delete_page() -> str:
     return page(DELETE["tr"]["title"], "".join(parts), DELETE["en"]["title"])
 
 
-def index_page() -> str:
-    body = """<h1>Songlog</h1>
-<p>Telefonda ve bilgisayarda dinlediğin müziği kaydeden, istatistiklere, aylık özetlere ve önerilere çeviren uygulama.</p>
-<p lang="en">An app that records the music you play on your phone and computer and turns it into statistics, monthly
-summaries and suggestions.</p>
-<nav class="site"><a href="privacy.html">Gizlilik Politikası · Privacy Policy</a>
-<a href="terms.html">Kullanım Koşulları · Terms of Use</a>
-<a href="consent.html">Yurt Dışına Aktarım Rızası · Consent to Transfer Data Abroad</a>
-<a href="delete.html">Hesabını sil · Delete your account</a></nav>
-<p class="updated">İletişim · Contact: <code>""" + CONTACT + "</code></p>"
-    return page("Songlog", body, "Songlog: music statistics from what you play")
+# The download page (index.html, written by hand) names the installer's version, size and SHA-256: they are
+# filled in from the newest installer the desktop build left (desktop/release), so the page never tells another
+# file's. The installer is uploaded to the site's GitHub release as Songlog-Setup.exe (the page's download link).
+RELEASE = ROOT / "desktop" / "release"
+DOWNLOAD_FIELDS = ("dl-version", "dl-size", "dl-sha")
+
+
+def installer() -> Path | None:
+    found = sorted(RELEASE.glob("Songlog Setup *.exe"), key=lambda path: path.stat().st_mtime)
+    return found[-1] if found else None
+
+
+def download_facts(path: Path) -> dict[str, str]:
+    import hashlib
+    digest = hashlib.sha256()
+    with path.open("rb") as file:
+        for block in iter(lambda: file.read(1 << 20), b""):
+            digest.update(block)
+    version = json.loads((ROOT / "desktop" / "package.json").read_text(encoding="utf-8"))["version"]
+    return {"dl-version": version, "dl-size": f"{round(path.stat().st_size / 1_048_576)} MB",
+            "dl-sha": digest.hexdigest()}
+
+
+def stamp_download(page: str, facts: dict[str, str]) -> str:
+    """The page with each download field's element holding its fact."""
+    import re
+    for field, value in facts.items():
+        page = re.sub(rf'(id="{field}"[^>]*>)[^<]*(<)', lambda m: m.group(1) + html.escape(value) + m.group(2), page)
+    return page
 
 
 def build() -> list[Path]:
@@ -176,9 +199,13 @@ def build() -> list[Path]:
     for document, name in PAGES.items():
         written.append(OUT / name)
         written[-1].write_text(legal_page(document), encoding="utf-8")
-    for name, text in (("delete.html", delete_page()), ("index.html", index_page())):
-        written.append(OUT / name)
-        written[-1].write_text(text, encoding="utf-8")
+    written.append(OUT / "delete.html")
+    written[-1].write_text(delete_page(), encoding="utf-8")
+    index = OUT / "index.html"
+    found = installer()
+    if index.exists() and found:
+        index.write_text(stamp_download(index.read_text(encoding="utf-8"), download_facts(found)), encoding="utf-8")
+        written.append(index)
     return written
 
 
