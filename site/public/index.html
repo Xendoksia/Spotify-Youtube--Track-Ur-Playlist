@@ -47,7 +47,9 @@
 <!-- page CSS: only inside the visuals (the screenshots in their frames) and one --p-h per card group -->
 <style>
   .nav__logo img { width: 28px; height: 28px; display: block; }
-  .ly-piece > img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; border-radius: var(--r-md); box-shadow: 0 12px 32px rgb(22 24 29 / .18); }
+  .ly-piece > img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  /* the monitor is its own frame: no card behind it */
+  .ly-collage .ly-piece--monitor { background: none; border: 0; box-shadow: none; padding: 0; border-radius: 0; overflow: visible; }
   .shot { margin-top: var(--s-7); border-radius: var(--r-lg); overflow: hidden; border: 1px solid rgb(22 24 29 / .14); background: #16181d; }
   .shot > img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; }
   /* the screenshots stand in the portfolio's monitor, whole, on the section's own ground */
@@ -134,21 +136,15 @@
         <h1 id="hero-h">Windows için müzik günlüğü</h1>
         <p class="hero__lead">Songlog, yalnız Spotify'ı değil, bilgisayarında çalan her müzik uygulamasını okur ve şarkıyı 30 saniyeden sonra kaydeder. Haftan, ayın ve yılın sıralı listelere ve aylık özetlere dönüşür.</p>
       </div>
-      <div class="ly-collage span-6 start-4" role="img" aria-label="Songlog'dan üç ekran dizisi: bir ayın paylaşım kartı ve albüm kolajı, aylık özet slaytları ve Keşfet önerisi, bir şarkının sayfası ve yeni çıkanlar">
+      <div class="ly-collage span-6 start-4" role="img" aria-label="Songlog üç ekranda: bir ayın istatistikleri, aylık özetin ayın şarkısı slaytı ve Keşfet önerileri">
         <div class="ly-collage__set is-on">
-          <div class="ly-piece" style="left: 4%; top: 4%; width: 46%; height: 61.7%"><img width="720" height="1100" src="img/share-card.webp" srcset="img/share-card-160.webp 160w, img/share-card-240.webp 240w, img/share-card-320.webp 320w, img/share-card-480.webp 480w, img/share-card-640.webp 640w, img/share-card.webp 720w" sizes="(min-width: 1024px) 289px, 40vw" alt="" fetchpriority="high"></div>
-          <div class="ly-piece" style="left: 54%; top: 14%; width: 42%; height: 36.8%"><img width="562" height="562" src="img/collage.webp" srcset="img/collage-160.webp 160w, img/collage-240.webp 240w, img/collage-320.webp 320w, img/collage-480.webp 480w, img/collage.webp 562w" sizes="(min-width: 1024px) 264px, 37vw" alt=""></div>
-          <div class="ly-piece" style="left: 30%; top: 87.3%; width: 66%; height: 8.7%"><img width="1142" height="170" src="img/stats-hero.webp" srcset="img/stats-hero-160.webp 160w, img/stats-hero-240.webp 240w, img/stats-hero-320.webp 320w, img/stats-hero-480.webp 480w, img/stats-hero-640.webp 640w, img/stats-hero-960.webp 960w, img/stats-hero.webp 1142w" sizes="(min-width: 1024px) 414px, 58vw" alt=""></div>
+          <div class="ly-piece ly-piece--monitor" style="left: 0%; top: 18%; width: 100%; height: 64.2%"><img src="img/m-statistics.webp" srcset="img/m-statistics-480.webp 480w, img/m-statistics-640.webp 640w, img/m-statistics-960.webp 960w, img/m-statistics-1280.webp 1280w, img/m-statistics.webp 1600w" sizes="(min-width: 1024px) 628px, 92vw" width="1600" height="1172" alt="" fetchpriority="high"></div>
         </div>
         <div class="ly-collage__set" aria-hidden="true">
-          <div class="ly-piece" style="left: 4%; top: 4%; width: 40%; height: 62%"><img width="530" height="940" src="img/summary.webp" srcset="img/summary-160.webp 160w, img/summary-240.webp 240w, img/summary-320.webp 320w, img/summary.webp 530w" sizes="(min-width: 1024px) 251px, 35vw" alt=""></div>
-          <div class="ly-piece" style="left: 52%; top: 4%; width: 40%; height: 62%"><img width="530" height="940" src="img/summary-books.webp" srcset="img/summary-books-160.webp 160w, img/summary-books-240.webp 240w, img/summary-books-320.webp 320w, img/summary-books.webp 530w" sizes="(min-width: 1024px) 251px, 35vw" alt=""></div>
-          <div class="ly-piece" style="left: 30%; top: 81%; width: 66%; height: 15%"><img width="1138" height="460" src="img/discover-pick.webp" srcset="img/discover-pick-160.webp 160w, img/discover-pick-240.webp 240w, img/discover-pick-320.webp 320w, img/discover-pick-480.webp 480w, img/discover-pick-640.webp 640w, img/discover-pick-960.webp 960w, img/discover-pick.webp 1138w" sizes="(min-width: 1024px) 414px, 58vw" alt=""></div>
+          <div class="ly-piece ly-piece--monitor" style="left: 0%; top: 18%; width: 100%; height: 64.2%"><img src="img/m-summary.webp" srcset="img/m-summary-480.webp 480w, img/m-summary-640.webp 640w, img/m-summary-960.webp 960w, img/m-summary-1280.webp 1280w, img/m-summary.webp 1600w" sizes="(min-width: 1024px) 628px, 92vw" width="1600" height="1172" alt=""></div>
         </div>
         <div class="ly-collage__set" aria-hidden="true">
-          <div class="ly-piece" style="left: 4%; top: 4%; width: 66%; height: 45%"><img width="1208" height="940" src="img/track.webp" srcset="img/track-160.webp 160w, img/track-240.webp 240w, img/track-320.webp 320w, img/track-480.webp 480w, img/track-640.webp 640w, img/track-960.webp 960w, img/track.webp 1208w" sizes="(min-width: 1024px) 414px, 58vw" alt=""></div>
-          <div class="ly-piece" style="left: 74%; top: 10%; width: 22%; height: 40%"><img width="512" height="920" src="img/share-picker.webp" srcset="img/share-picker-160.webp 160w, img/share-picker-240.webp 240w, img/share-picker-320.webp 320w, img/share-picker.webp 512w" sizes="(min-width: 1024px) 138px, 19vw" alt=""></div>
-          <div class="ly-piece" style="left: 30%; top: 74%; width: 66%; height: 22%"><img width="760" height="288" src="img/feed-release.webp" srcset="img/feed-release-160.webp 160w, img/feed-release-240.webp 240w, img/feed-release-320.webp 320w, img/feed-release-480.webp 480w, img/feed-release-640.webp 640w, img/feed-release.webp 760w" sizes="(min-width: 1024px) 414px, 58vw" alt=""></div>
+          <div class="ly-piece ly-piece--monitor" style="left: 0%; top: 18%; width: 100%; height: 64.2%"><img src="img/m-discover.webp" srcset="img/m-discover-480.webp 480w, img/m-discover-640.webp 640w, img/m-discover-960.webp 960w, img/m-discover-1280.webp 1280w, img/m-discover.webp 1600w" sizes="(min-width: 1024px) 628px, 92vw" width="1600" height="1172" alt=""></div>
         </div>
       </div>
       <div class="span-3 start-10 hero__cta"><a class="btn btn--primary" href="https://github.com/Xendoksia/songlog-site/releases/latest/download/Songlog-Setup.exe" data-download>Windows için indir</a></div>
