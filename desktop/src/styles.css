@@ -21426,3 +21426,11 @@ button.discover-song-artist:hover {
   font-size: 13px;
   font-weight: 600;
 }
+
+.admin-expires .field[type="number"] {
+  width: 90px;
+}
+
+.admin-expires select.field {
+  width: 110px;
+}

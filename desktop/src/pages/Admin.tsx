@@ -61,6 +61,9 @@ interface Sent {
   read: number;
   at_text: string;
   withdrawn_at: string | null;
+  /** When it leaves every bell by itself (20270101140000_message_expiry.sql), empty for its 90 days */
+  expires_text?: string;
+  expired?: boolean;
   /** Who it went to and who read it (20270101130000_admin_readers.sql), missing before that */
   recipients?: string[];
   readers?: string[];
@@ -549,6 +552,8 @@ function Messages({ data, picked, start, started }: {
   const [note, setNote] = useState("");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  // After how many hours or days it leaves the bells, empty for its 90 days
+  const [expires, setExpires] = useState({ value: "", unit: "days" as "hours" | "days" });
   const [told, setTold] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
@@ -571,6 +576,7 @@ function Messages({ data, picked, start, started }: {
     setTold(null);
     const answer = await post<{ sent?: number } & Failed>("/api/admin/messages", {
       title, body, audience: to, note: chosenNote, users: [...picked],
+      expires_value: expires.value, expires_unit: expires.unit,
     }).catch((reason) => ({ error: String(reason) } as Failed & { sent?: number }));
     setBusy(false);
     data.setError(answer.error ?? null);
@@ -639,6 +645,19 @@ function Messages({ data, picked, start, started }: {
           <label className="admin-field"><span>{t("admin.messages.body")} · {number(body.length)} / {number(600)}</span>
             <textarea className="field admin-text" maxLength={600} rows={5} value={body}
                       onChange={(event) => setBody(event.target.value)} /></label>
+          <div className="admin-field"><span>{t("admin.messages.expires")}</span>
+            <div className="admin-row admin-expires">
+              <input className="field" type="number" min={1} max={expires.unit === "hours" ? 2160 : 90}
+                     placeholder="–" value={expires.value} aria-label={t("admin.messages.expires")}
+                     onChange={(event) => setExpires({ ...expires, value: event.target.value })} />
+              <select className="field" value={expires.unit} aria-label={t("admin.messages.expires")}
+                      onChange={(event) => setExpires({ ...expires, unit: event.target.value as "hours" | "days" })}>
+                <option value="hours">{t("admin.messages.unit.hours")}</option>
+                <option value="days">{t("admin.messages.unit.days")}</option>
+              </select>
+              <span className="muted admin-hint">{t("admin.messages.expires_hint")}</span>
+            </div>
+          </div>
           <div className="admin-row">
             <strong className="admin-goes">{t("admin.messages.goes_to", { count: number(goesTo) })}</strong>
             {told && <span className="good">{told}</span>}
@@ -677,7 +696,7 @@ function Messages({ data, picked, start, started }: {
             <table className="admin-table">
               <thead><tr>
                 <th>{t("admin.messages.title")}</th><th>{t("admin.messages.to")}</th><th>{t("admin.messages.date")}</th>
-                <th>{t("admin.messages.read")}</th><th />
+                <th>{t("admin.messages.read")}</th><th>{t("admin.messages.ends")}</th><th />
               </tr></thead>
               <tbody>
                 {sent.map((message) => {
@@ -694,9 +713,12 @@ function Messages({ data, picked, start, started }: {
                         <td>{audienceText(message.audience)}</td>
                         <td>{message.at_text}</td>
                         <td>{number(message.read)} / {number(message.sent)}</td>
+                        <td>{message.expires_text || <span className="muted">–</span>}</td>
                         <td className="admin-actions" onClick={(event) => event.stopPropagation()}>
                           <div>
-                            {message.withdrawn_at
+                            {message.expired
+                              ? <span className="admin-chip closed">{t("admin.messages.expired")}</span>
+                              : message.withdrawn_at
                               ? <span className="admin-chip closed">{t("admin.messages.withdrawn")}</span>
                               : <button className="button small" onClick={() => withdraw(message)}>{t("admin.messages.withdraw")}</button>}
                           </div>
@@ -704,9 +726,12 @@ function Messages({ data, picked, start, started }: {
                       </tr>
                       {isOpen && (
                         <tr className="admin-detail-row">
-                          <td colSpan={5}>
+                          <td colSpan={6}>
                             <div className="admin-detail">
                               <p className="admin-body">{message.body}</p>
+                              {message.expires_text && !message.expired && (
+                                <span className="muted">{t("admin.messages.expires_on", { date: message.expires_text })}</span>
+                              )}
                               {message.readers && (
                                 <div className="admin-got">
                                   <span className="muted">{t("admin.messages.readers")}</span>

@@ -77,6 +77,14 @@ class AdminCase(ListeningTestCase):
             self.assertIn("error", admin.send({"title": "x", "body": "x", "audience": "nobody"}))
             rpc.assert_not_called()
             self.assertEqual(admin.send({"title": "Thanks", "body": "Hi", "audience": "premium"}), {"sent": 3})
+            self.assertNotIn("p_expires", rpc.call_args.args[1])
+            for value, unit in ((0, "hours"), (2161, "hours"), (91, "days"), ("x", "days"), (3, "weeks")):
+                self.assertIn("error", admin.send({"title": "x", "body": "x", "audience": "all",
+                                                   "expires_value": value, "expires_unit": unit}))
+            self.assertEqual(admin.send({"title": "x", "body": "x", "audience": "all", "expires_value": "6",
+                                         "expires_unit": "hours"}), {"sent": 3})
+            ends = datetime.fromisoformat(rpc.call_args.args[1]["p_expires"])
+            self.assertAlmostEqual((ends - datetime.now(timezone.utc)).total_seconds(), 6 * 3600, delta=60)
 
 
 if __name__ == "__main__":

@@ -49,6 +49,35 @@ def day(iso: str | None) -> str:
     return f"{moment.day} {month_name(moment.month)} {moment.year}"
 
 
+def moment_text(iso: str | None) -> str:
+    """"2 January 2027 14:00" for a moment, empty for none."""
+    if not iso:
+        return ""
+    try:
+        moment = datetime.fromisoformat(str(iso).replace("Z", "+00:00")).astimezone()
+    except ValueError:
+        return str(iso)
+    return f"{moment.day} {month_name(moment.month)} {moment.year} {moment:%H:%M}"
+
+
+# How long a message may be kept before it leaves the bells by itself: the 90 days every message has at most
+EXPIRES_LIMIT = {"hours": 90 * 24, "days": 90}
+
+
+def expiry(value, unit) -> datetime | None | bool:
+    """The end of a message picked as a number of hours or days, None when none was picked, False when it is not
+    one that may be picked."""
+    if value in (None, ""):
+        return None
+    try:
+        count = int(value)
+    except (TypeError, ValueError):
+        return False
+    if unit not in EXPIRES_LIMIT or not 1 <= count <= EXPIRES_LIMIT[unit]:
+        return False
+    return datetime.now(timezone.utc) + (timedelta(hours=count) if unit == "hours" else timedelta(days=count))
+
+
 def code_of(typed: str) -> str:
     """"song 7kxq m4tp", "SONG-7KXQ-M4TP" and "7KXQM4TP" are the same code, as redeem_promo reads it."""
     letters = re.sub(r"[^A-Z0-9]", "", (typed or "").upper())
@@ -158,7 +187,8 @@ def gift(user: str, months: int) -> dict:
 
 
 def send(body: dict) -> dict:
-    """{title, body, audience, note, users}: {sent} the number it went to, or {error}."""
+    """{title, body, audience, note, users, expires_value, expires_unit}: {sent} the number it went to, or {error}.
+    The message leaves every bell after the hours or days picked, or after its 90 days."""
     title, text = str(body.get("title") or "").strip(), str(body.get("body") or "").strip()
     audience = body.get("audience")
     if not title or not text or len(title) > 80 or len(text) > 600 or audience not in AUDIENCES:
@@ -166,15 +196,28 @@ def send(body: dict) -> dict:
     users = [str(user) for user in body.get("users") or []]
     if audience == "selected" and not users:
         return {"error": t("admin.messages.nobody")}
-    return _guard(lambda: {"sent": _rpc("admin_send", {
-        "p_title": title, "p_body": text, "p_audience": audience, "p_note": str(body.get("note") or ""),
-        "p_users": users})})
+    ends = expiry(body.get("expires_value"), body.get("expires_unit"))
+    if ends is False:
+        return {"error": t("admin.messages.bad_expires")}
+    payload = {"p_title": title, "p_body": text, "p_audience": audience, "p_note": str(body.get("note") or ""),
+               "p_users": users}
+    # Only named when picked, so a message without one is sent as before 20270101140000_message_expiry.sql
+    if ends:
+        payload["p_expires"] = ends.isoformat()
+    return _guard(lambda: {"sent": _rpc("admin_send", payload)})
 
 
 def sent() -> dict:
     def work():
         rows = _rpc("admin_announcements") or []
-        return {"messages": [{**row, "at_text": day(row.get("created_at"))} for row in rows]}
+        now = datetime.now(timezone.utc)
+        return {"messages": [{
+            **row,
+            "at_text": day(row.get("created_at")),
+            "expires_text": moment_text(row.get("expires_at")),
+            "expired": bool(row.get("expires_at"))
+            and datetime.fromisoformat(str(row["expires_at"]).replace("Z", "+00:00")) <= now,
+        } for row in rows]}
     return _guard(work)
 
 
