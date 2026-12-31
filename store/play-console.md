@@ -58,6 +58,8 @@ Songlog, telefonda ve bilgisayarda dinlediğin müziği kaydeder ve sana ait ist
 • Bilgisayar uygulamasıyla eşitleme: iki cihazdaki dinlemeler tek hesapta
 • Spotify'dan indirdiğin dinleme geçmişini içe aktarma (Premium)
 
+Windows uygulaması: https://xendoksia.github.io/songlog-site/
+
 Spotify, YouTube Music, Apple Music, Deezer ve diğer müzik uygulamalarıyla çalışır. Songlog bu servislerle bağlantılı değildir ve onlar tarafından onaylanmamıştır.
 Dinlemeler telefonun medya bilgisinden kaydedilir, bunun için bildirim erişimi istenir ve yalnızca çalan şarkının
 bilgisi okunur. Hangi uygulamaların kaydedileceğini sen seçersin.
@@ -76,6 +78,8 @@ Songlog records the music you play on your phone and computer and turns it into 
 • Sync with the desktop app: plays from both devices in one account
 • Import the listening history you download from Spotify (Premium)
 
+Windows app: https://xendoksia.github.io/songlog-site/
+
 Works with Spotify, YouTube Music, Apple Music, Deezer and other music apps. Songlog is not affiliated with or endorsed by them. Plays are recorded from the
 phone's media information. For this the app asks for notification access and reads only the song that is playing.
 ```
@@ -85,7 +89,15 @@ phone's media information. For this the app asks for notification access and rea
 - Simge: `store/icon-512.png`
 - Tanıtım görseli: `store/feature-1024x500.png`
 - Telefon ekran görüntüleri: 2 ile 8 arası. Play en uzun kenarın kısa kenarın iki katını geçmemesini istiyor.
-  Telefonun ekranı 1080×2400 olduğu için görüntüler 1080×2160'a kırpılmalı.
+  Telefonun ekranı 1080×2400 olduğu için görüntüler 1080×2160'a kırpılmalı (üstteki durum çubuğu kesilir).
+  Gerçek kapak ve gerçek sanatçı gösterilmez (kapak kuralı), bu yüzden demo hesabıyla çekilir:
+  1. Ayrı bir e-posta ile yeni bir Songlog hesabı aç.
+  2. `python tools/demo_data.py <klasör>` ile demo geçmişi üret, masaüstünü o klasörle aç
+     (`PLAYLIST_TRACKER_DATA_DIR=<klasör>`), demo hesabıyla giriş yap: eşitleme dinlemeleri hesaba gönderir.
+  3. Telefonda bu hesapla giriş yap (gerçek hesaptan çıkmak gerekir, sonra geri girilir) ve çek.
+     Uydurma albümlerin kapakları kataloglarda yok, telefonda baş harf görünür.
+  Çekim listesi: 1 İstatistik (Ay), 2 şarkı sayfası, 3 aylık özetin bir slaytı, 4 Keşfet, 5 paylaşım kartı
+  (Kapaklar), 6 Arkadaşlar (ikinci bir demo hesapla), 7 bir düzen (Synthwave ya da Kaset), 8 ana ekran widget'ı.
 
 **Kategori**: Müzik ve Ses. **İletişim e-postası**: deniz200214@gmail.com.
 
@@ -96,20 +108,23 @@ phone's media information. For this the app asks for notification access and rea
 **Uygulamaya erişim**: Giriş gerekiyor. İnceleme ekibine not:
 
 ```
-Giriş ekranında iki onay kutusunu işaretleyip herhangi bir Google hesabıyla giriş yapabilirsiniz. Yeni hesap
-ilk girişte açılır. Dinleme kaydı için telefonda bir müzik uygulaması (Spotify, YouTube Music...) ve bildirim erişimi gerekir. Kayıt olmadan da
+Giriş ekranında iki onay kutusunu işaretleyip herhangi bir Google hesabıyla ya da e-posta adresinize gelen
+6 haneli kodla giriş yapabilirsiniz. Yeni hesap ilk girişte açılır. Dinleme kaydı için telefonda bir müzik uygulaması (Spotify, YouTube Music...) ve bildirim erişimi gerekir. Kayıt olmadan da
 istatistik ekranları boş olarak görülebilir.
 
-Tick the two boxes on the login screen and log in with any Google account. An account is created on the first
-login. Recording plays needs a music app (Spotify, YouTube Music...) and notification access on the phone.
+Tick the two boxes on the login screen and log in with any Google account, or with the 6 digit code sent to your
+e-mail address. An account is created on the first login. Recording plays needs a music app (Spotify, YouTube Music...) and notification access on the phone.
 ```
 
 **Reklamlar**: Evet (ücretsiz planda İstatistik'te tek bir yerel reklam kartı, Google AdMob, Premium'da yok).
 AdMob'da uygulama ve yerel (native) reklam birimi açılınca kimlikler `mobile/config.json`'a yazılır:
 `ADMOB_APP_ID` (ca-app-pub-...~...) ve `ADMOB_NATIVE_ID` (ca-app-pub-.../...). Yazılmazsa Google'ın test
 kimlikleri kullanılır ve yalnız test reklamı çıkar. AdMob'da Gizlilik ve mesajlaşma → GDPR mesajını oluştur,
-yoksa Avrupa'daki kullanıcılara onay penceresi çıkmaz ve reklam istenmez. Uygulamayı Play'deki kaydına bağla,
-`app-ads.txt` dosyasını tanıtım sitesinin köküne koy.
+yoksa Avrupa'daki kullanıcılara onay penceresi çıkmaz ve reklam istenmez. Uygulamayı Play'deki kaydına bağla.
+`app-ads.txt` alan adının KÖKÜNDE olmalı (`https://xendoksia.github.io/app-ads.txt`), `/songlog-site/` altında
+aranmaz. Bunun için masaüstünde `xendoksia.github.io` klasörü hazır (app-ads.txt ve Songlog sitesine yönlendirme,
+ilk commit yapıldı): GitHub'da `Xendoksia.github.io` adlı herkese açık depoyu aç, Pages'i `main` kökünden aç,
+klasörü push et. Play'deki "Web sitesi" alanına `https://xendoksia.github.io` yaz, AdMob bu alan adına bakar.
 
 **İçerik derecelendirmesi (IARC)**: Kategori "Diğer" ya da müzik uygulaması. Kullanıcılar etkileşir: Evet
 (kullanıcı adı, arkadaşlık, hazır tepkiler, mesajlaşma yok). Konum paylaşımı: Hayır. Dijital satın alma: Evet.
