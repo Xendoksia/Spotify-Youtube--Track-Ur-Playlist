@@ -8,6 +8,7 @@ covers and its top artists with their photos. The festival poster is SONGLOG FES
 
 from __future__ import annotations
 
+from playlist_tracker.api import credits
 from playlist_tracker.api.moments import items as moment_items
 from playlist_tracker.api.overview import artist_url, bounds, cover_url, title
 from playlist_tracker.core import plan
@@ -17,6 +18,8 @@ from playlist_tracker.music import listening
 DESIGNS = ("list", "receipt", "grid", "poster", "cassette", "polaroid", "moments")
 TOP_SONGS = 5
 TOP_ARTISTS = 9
+# The artists with their photos on the list design, whose credit goes under it (api/credits.py)
+LIST_ARTISTS = 5
 
 
 def card(period: str, offset: int) -> dict:
@@ -25,6 +28,7 @@ def card(period: str, offset: int) -> dict:
     minutes = found["minutes"]
     kind = "range" if listening.picked_range(period) else period
     limits = plan.limits()
+    artists = listening.top_artists(start, end, TOP_ARTISTS)
     return {
         "designs": [{"id": d, "name": t(f"share.design.{d}"), "locked": d not in limits["share_designs"]}
                     for d in DESIGNS],
@@ -41,8 +45,8 @@ def card(period: str, offset: int) -> dict:
         "songs": [{"title": r["name"], "artist": r["artist"], "plays": r["plays"],
                    "image": cover_url(r["artist"], r.get("album"), r["name"])}
                   for r in listening.top_tracks(start, end, TOP_SONGS)],
-        "top_artists": [{"name": r["name"], "plays": r["plays"], "image": artist_url(r["name"])}
-                        for r in listening.top_artists(start, end, TOP_ARTISTS)],
+        "top_artists": [{"name": r["name"], "plays": r["plays"], "image": artist_url(r["name"])} for r in artists],
+        "credit": credits.line(r["name"] for r in artists[:LIST_ARTISTS]),
         # The moments design (api/moments.py)
         "moments_title": t("share.design.moments"),
         "moments": moment_items(start, end),

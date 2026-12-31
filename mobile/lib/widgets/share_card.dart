@@ -2,6 +2,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
+import '../data/photo_credits.dart';
 import '../data/stats.dart' show Ranked;
 import '../l10n/strings.dart';
 import 'artwork_image.dart';
@@ -85,6 +86,39 @@ Text _caption(String text, {Color color = const Color(0xFFC9CED6)}) => Text(text
 Widget _mark({Color strong = const Color(0xFFE6E8EB)}) => Row(
       children: [Text('Songlog', style: TextStyle(color: strong, fontSize: 11, fontWeight: FontWeight.w700))],
     );
+
+/// The credit of the list design's artist photos, small above the app's name (data/photo_credits.dart), once the
+/// photos are looked up, nothing without one
+class _CreditLine extends StatefulWidget {
+  final List<String> artists;
+
+  const _CreditLine({required this.artists});
+
+  @override
+  State<_CreditLine> createState() => _CreditLineState();
+}
+
+class _CreditLineState extends State<_CreditLine> {
+  Future<String?>? _line;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _line ??= creditLineFor(widget.artists, context.t);
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<String?>(
+        future: _line,
+        builder: (context, found) => found.data == null
+            ? const SizedBox.shrink()
+            : Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(found.data!,
+                    style: TextStyle(color: Colors.white.withValues(alpha: 0.62), fontSize: 9, height: 1.35)),
+              ),
+      );
+}
 
 class _List extends StatelessWidget {
   final ShareCardData data;
@@ -186,6 +220,7 @@ class _List extends StatelessWidget {
                   ],
                 ),
                 const Spacer(),
+                _CreditLine(artists: [for (final artist in data.topArtists.take(5)) artist.title]),
                 if (data.mark) _mark(),
               ],
             ),

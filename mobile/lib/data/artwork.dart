@@ -142,6 +142,26 @@ class Artwork {
     }
   }
 
+  /// Every credit kept, without looking any photo up: the artist's name as it was looked up (null for one kept
+  /// before the name was), its key and the credit, for the photo credits page
+  Future<List<({String? artist, String key, PhotoCredit credit})>> keptCredits() async {
+    final found = <({String? artist, String key, PhotoCredit credit})>[];
+    try {
+      for (final MapEntry(:key, :value) in (await _load()).entries) {
+        if (!key.startsWith('credit:') || value is! String) continue;
+        final saved = jsonDecode(value) as Map;
+        found.add((
+          artist: saved['artist'] as String?,
+          key: key.substring('credit:'.length),
+          credit: (author: '${saved['author'] ?? ''}', license: '${saved['license'] ?? ''}', source: '${saved['source'] ?? ''}'),
+        ));
+      }
+    } catch (_) {
+      // A credit unreadable: the ones read so far
+    }
+    return found;
+  }
+
   static bool _same(String a, String b) => textKey(plainTitle(a)) == textKey(plainTitle(b));
 
   /// Wikidata first, which needs no MusicBrainz request, then MusicBrainz for what it does not have
@@ -196,8 +216,9 @@ class Artwork {
       }
       if (found != null) {
         final (url, credit) = found;
-        (await _load())['credit:${textKey(artist)}'] =
-            jsonEncode({'author': credit.author, 'license': credit.license, 'source': credit.source});
+        // With the artist's name, for the photo credits page
+        (await _load())['credit:${textKey(artist)}'] = jsonEncode(
+            {'author': credit.author, 'license': credit.license, 'source': credit.source, 'artist': artist});
         return url;
       }
     }

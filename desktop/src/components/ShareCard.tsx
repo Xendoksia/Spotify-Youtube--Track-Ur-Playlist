@@ -30,6 +30,8 @@ export interface ShareData {
   fest: string;
   songs: { title: string; artist: string; plays: number; image: string }[];
   top_artists: { name: string; plays: number; image: string }[];
+  /** The credit of the list design's artist photos (api/credits.py), "" without one */
+  credit: string;
   moments_title: string;
   moments: Moment[];
   moments_empty: string;
@@ -68,6 +70,7 @@ function List({ data }: { data: ShareData }) {
             <div key={artist.name}><Picture src={artist.image} alt="" round eager /><span>{artist.name}</span></div>
           ))}
         </div>
+        {data.credit && <p className="sc-credit">{data.credit}</p>}
         {data.mark && <Mark />}
       </div>
     </div>

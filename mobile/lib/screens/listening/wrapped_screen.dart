@@ -16,6 +16,7 @@ import '../../data/plan.dart';
 import '../../data/mood.dart';
 import '../../data/preview.dart';
 import '../../data/moments.dart';
+import '../../data/photo_credits.dart';
 import '../../data/stats.dart';
 import '../../data/years.dart';
 import '../../l10n/strings.dart';
@@ -966,6 +967,9 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
   /// Each slide's drawing, to turn the one showing into a picture to share
   final _slideKeys = <int, GlobalKey>{};
 
+  /// The artists whose photos each slide shows (PhotoCreditScope), for the credit under its saved picture
+  final _slideArtists = <int, Set<String>>{};
+
   /// Which slide each is ('intro', 'song', ...), as build lays them out
   var _kinds = const <String>[];
   var _sharing = false;
@@ -1027,6 +1031,8 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
     final boundary = _slideKeys[index]?.currentContext?.findRenderObject();
     if (boundary is! RenderRepaintBoundary) return null;
     final limits = AppScope.read(context).limits;
+    final credit = await creditLineFor(_slideArtists[index] ?? const {}, context.t);
+    if (!mounted) return null;
     final slide = await boundary.toImage(pixelRatio: 3.0 * limits.wrappedScale);
     // The first slide's wall of covers fills the whole picture
     final kind = _kinds[index];
@@ -1043,7 +1049,8 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
                         ? (canvas, size) => paintAutumnSky(canvas, size, autumnBackdrops[kind]!.$1)
                         : null,
         scale: limits.wrappedScale,
-        mark: limits.wrappedMark);
+        mark: limits.wrappedMark,
+        credit: credit);
     slide.dispose();
     return bytes;
   }
@@ -1253,6 +1260,9 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
                             // every frame
                             child: RepaintBoundary(
                               key: _slideKeys.putIfAbsent(index, GlobalKey.new),
+                              // Whose photos the slide shows, for the credit under its saved picture
+                              child: PhotoCreditScope(
+                              artists: _slideArtists.putIfAbsent(index, () => <String>{}),
                               child: _Slide(
                               key: ValueKey(index),
                               entrance: slides[index].$1,
@@ -1267,7 +1277,7 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
                                   : null,
                               reach: reach,
                               reachBelow: reachBelow,
-                              child: slides[index].$2()),
+                              child: slides[index].$2())),
                             ),
                           ),
                         ),

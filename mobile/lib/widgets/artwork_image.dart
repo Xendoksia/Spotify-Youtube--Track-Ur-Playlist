@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../data/artwork.dart';
 import '../data/cover_policy.dart';
+import '../data/photo_credits.dart';
 import '../layouts/fanzin.dart';
 import '../layouts/kaset.dart';
 import '../layouts/pixel.dart';
@@ -36,6 +37,9 @@ class ArtworkImage extends StatefulWidget {
   /// Archive does not give at the time stands in for its artist's photo)
   final Widget? fallback;
 
+  /// The artist whose photo this is, told to a PhotoCreditScope above it for the credit under a saved slide
+  final String? photoOf;
+
   const ArtworkImage({
     super.key,
     required this.find,
@@ -46,6 +50,7 @@ class ArtworkImage extends StatefulWidget {
     this.hero,
     this.corner,
     this.fallback,
+    this.photoOf,
   });
 
   /// With [artistFallback] the artist's photo stands in when the catalog has no cover for the song (a suggested song
@@ -102,7 +107,8 @@ class ArtworkImage extends StatefulWidget {
             size: size,
             round: round,
             corner: round ? null : 0,
-            hero: hero);
+            hero: hero,
+            photoOf: artist);
 
   @override
   State<ArtworkImage> createState() => _ArtworkImageState();
@@ -152,6 +158,7 @@ class _ArtworkImageState extends State<ArtworkImage> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.photoOf case final artist?) PhotoCreditScope.of(context)?.add(artist);
     final palette = Palette.of(context);
     final placeholder = Container(
       color: palette.border,

@@ -421,6 +421,12 @@ def photo_credit(artist: str) -> dict | None:
         return _load_credits().get(artist_path(artist).name)
 
 
+def all_photo_credits() -> dict[str, dict]:
+    """Every credit kept, by the photo's file name (artist_path)."""
+    with _credits_lock:
+        return _load_credits()
+
+
 def _free_artist_photo(artist: str) -> str | None:
     """Wikidata's artist of the name gives the photo; only when several share it is MusicBrainz asked which one the
     history's albums and songs belong to, and only when Wikidata has none is the artist looked up there."""
@@ -447,7 +453,8 @@ def _free_artist_photo(artist: str) -> str | None:
             url, credit = found
             with _credits_lock:
                 credits = _load_credits()
-                credits[artist_path(artist).name] = credit
+                # With the artist's name, for the photo credits page (api/credits.py)
+                credits[artist_path(artist).name] = {**credit, "artist": artist}
                 PHOTO_CREDITS_PATH.parent.mkdir(parents=True, exist_ok=True)
                 PHOTO_CREDITS_PATH.write_text(json.dumps(credits, ensure_ascii=False), encoding="utf-8")
             return url

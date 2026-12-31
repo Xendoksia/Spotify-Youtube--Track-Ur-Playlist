@@ -12,6 +12,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from playlist_tracker.api.overview import artist_url, cover_url, period_mood
+from playlist_tracker.api import credits
 from playlist_tracker.api import wrapped_analog as analog_parts
 from playlist_tracker.api import wrapped_autumn as autumn_parts
 from playlist_tracker.api import wrapped_ends as ends
@@ -714,6 +715,9 @@ def summary(value: str) -> dict:
         for slide in slides:
             slide["backdrop"], slide["snow"] = (newyear_parts if newyear else spring_parts if spring
                                                 else summer_parts if summer else autumn_parts).BACKDROPS[slide["kind"]]
+    # The credit of the artist photos on each slide, under it when it is saved (api/credits.py)
+    for slide in slides:
+        slide["credit"] = credits.line(credits.names_in(slide))
     # The stage takes each slide's color from its picture, and the others turn on from the month's
     return {"id": value, "title": t("wrapped.title", month=title), "slides": slides, "theme": look, "sky": sky_look,
             "season": look if look in wrapped.SEASONS else None, "mood": period_mood(tracks[:1], artists[:1])}

@@ -190,7 +190,8 @@ Future<Uint8List?> storyImage(ui.Image slide, double hue, String title,
     String? sky,
     void Function(Canvas canvas, Size size)? backdrop,
     int scale = 1,
-    bool mark = true}) async {
+    bool mark = true,
+    String? credit}) async {
   // Laid out at 1080 x 1920 and drawn scale times bigger
   const size = Size(1080, 1920);
   final recorder = ui.PictureRecorder();
@@ -204,7 +205,7 @@ Future<Uint8List?> storyImage(ui.Image slide, double hue, String title,
   } else {
     _paintStage(canvas, size, colors);
   }
-  _paintStory(canvas, size, slide, title, colors, fill, mark);
+  _paintStory(canvas, size, slide, title, colors, fill, mark, credit);
   final image = await recorder.endRecording().toImage(size.width.toInt() * scale, size.height.toInt() * scale);
   final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
   image.dispose();
@@ -230,10 +231,12 @@ void _paintStage(Canvas canvas, Size size, _StageColors colors) {
   }
 }
 
-void _paintStory(Canvas canvas, Size size, ui.Image slide, String title, _StageColors colors, bool fill, bool mark) {
+void _paintStory(
+    Canvas canvas, Size size, ui.Image slide, String title, _StageColors colors, bool fill, bool mark, String? credit) {
   final rect = Offset.zero & size;
   // The slide as big as it fits between a margin and the footer, or over all of it, cut at the edges
-  final area = fill ? rect : Rect.fromLTWH(48, 120, size.width - 96, size.height - 120 - 260);
+  // A credit line takes room from the slide, so the two never meet
+  final area = fill ? rect : Rect.fromLTWH(48, 120, size.width - 96, size.height - 120 - 260 - (credit == null ? 0 : 90));
   final scale = (fill ? math.max : math.min)(area.width / slide.width, area.height / slide.height);
   final drawn = Size(slide.width * scale, slide.height * scale);
   canvas.drawImageRect(
@@ -257,8 +260,12 @@ void _paintStory(Canvas canvas, Size size, ui.Image slide, String title, _StageC
   for (final (text, style) in [
     if (mark) ('Songlog', const TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w800)),
     (title, TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 32, fontWeight: FontWeight.w600)),
+    // The credit of the slide's artist photos (data/photo_credits.dart), small above the summary's name
+    if (credit != null)
+      (credit, TextStyle(color: Colors.white.withValues(alpha: 0.62), fontSize: 23, height: 1.35)),
   ]) {
-    final painter = TextPainter(text: TextSpan(text: text, style: style), textDirection: TextDirection.ltr)
+    final painter = TextPainter(
+        text: TextSpan(text: text, style: style), textDirection: TextDirection.ltr, textAlign: TextAlign.center)
       ..layout(maxWidth: size.width - 96);
     bottom -= painter.height;
     painter.paint(canvas, Offset((size.width - painter.width) / 2, bottom));

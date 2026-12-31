@@ -14,8 +14,9 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import parse_qs, urlparse
 
-from playlist_tracker.api import (data, detail, legal, listening, memories, moments, overview, premium, recommend, releases,
-                                  search, sections, settings, share, social, time_machine, trust, wrapped)
+from playlist_tracker.api import (credits, data, detail, legal, listening, memories, moments, overview, premium,
+                                  recommend, releases, search, sections, settings, share, social, time_machine, trust,
+                                  wrapped)
 from playlist_tracker.api.account import AVATAR_PATH, Account
 from playlist_tracker.core import i18n, plan
 from playlist_tracker.core.config import load_config
@@ -81,6 +82,7 @@ class Api:
             ("POST", "/api/settings/open-in"): lambda q, b: settings.answer_open_in(b, emit),
             ("POST", "/api/import-history"): lambda q, b: settings.import_history(list(b["paths"]), emit),
             ("GET", "/api/help"): lambda q, b: settings.help_page(),
+            ("GET", "/api/photo-credits"): lambda q, b: credits.page(),
             ("GET", "/api/account"): lambda q, b: account.page(),
             ("GET", "/api/plan"): lambda q, b: plan.info(),
             ("GET", "/api/premium/prices"): lambda q, b: premium.prices(),

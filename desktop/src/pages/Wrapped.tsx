@@ -95,6 +95,8 @@ interface Slide {
   /** The New Year's first slide: fireworks go up as its countdown ends, and its other parts wait this long for it */
   fireworks?: boolean;
   wait?: number;
+  /** The credit of the artist photos on the slide, under its saved picture (api/credits.py) */
+  credit?: string;
 }
 
 interface SummaryData {
@@ -661,6 +663,7 @@ export function WrappedStory({ id, slide, mark }: { id: string; slide: number; m
           </div>
         </div>
         <footer className="story-footer">
+          {shown.credit && <small className="story-credit">{shown.credit}</small>}
           <span>{data.title}</span>
           {mark && <strong>Songlog</strong>}
         </footer>

@@ -28,6 +28,7 @@ import '../widgets/premium.dart';
 import '../widgets/format.dart';
 import '../widgets/open_in_choice.dart';
 import 'account_data_screen.dart';
+import 'photo_credits_screen.dart';
 import 'friends_screen.dart';
 import 'play_menu.dart';
 import 'recording_setup_screen.dart';
@@ -142,6 +143,11 @@ class AccountScreen extends StatelessWidget {
                   title: context.t('data.title'),
                   onTap: () => Navigator.of(context)
                       .push(MaterialPageRoute<void>(builder: (_) => const AccountDataScreen())),
+                ),
+                _Link(
+                  title: context.t('credits.title'),
+                  onTap: () => Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => PhotoCreditsScreen(store: store))),
                 ),
                 _Link(
                   title: context.t('account.logout'),
