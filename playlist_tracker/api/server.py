@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import parse_qs, urlparse
 
-from playlist_tracker.api import (credits, data, detail, legal, listening, memories, moments, overview, premium,
+from playlist_tracker.api import (admin, credits, data, detail, legal, listening, memories, moments, overview, premium,
                                   recommend, releases, search, sections, settings, share, social, time_machine, trust,
                                   wrapped)
 from playlist_tracker.api.account import AVATAR_PATH, Account
@@ -89,6 +89,19 @@ class Api:
             ("POST", "/api/premium/checkout"): lambda q, b: premium.checkout(b.get("period", "")),
             ("POST", "/api/premium/manage"): lambda q, b: premium.manage(),
             ("POST", "/api/premium/refresh"): lambda q, b: premium.refresh(),
+            ("POST", "/api/promo/redeem"): lambda q, b: admin.redeem(b.get("code", "")),
+            ("GET", "/api/messages"): lambda q, b: {"messages": admin.messages()},
+            ("POST", "/api/messages/read"): lambda q, b: admin.read(b["id"]),
+            ("GET", "/api/admin/state"): lambda q, b: admin.state(),
+            ("GET", "/api/admin/codes"): lambda q, b: admin.codes(),
+            ("POST", "/api/admin/codes"): lambda q, b: admin.create(b),
+            ("POST", "/api/admin/codes/close"): lambda q, b: admin.close(b.get("code", "")),
+            ("POST", "/api/admin/codes/save"): lambda q, b: admin.save_codes(b.get("path", ""), list(b.get("codes") or [])),
+            ("GET", "/api/admin/members"): lambda q, b: admin.members(),
+            ("POST", "/api/admin/gift"): lambda q, b: admin.gift(b["user"], b.get("months", 0)),
+            ("GET", "/api/admin/messages"): lambda q, b: admin.sent(),
+            ("POST", "/api/admin/messages"): lambda q, b: admin.send(b),
+            ("POST", "/api/admin/messages/withdraw"): lambda q, b: admin.withdraw(b["id"]),
             ("POST", "/api/plays/delete"): lambda q, b: trust.delete_play(b, emit),
             ("GET", "/api/ignored"): lambda q, b: trust.ignored_list(),
             ("POST", "/api/ignored"): lambda q, b: trust.ignore(b, emit),

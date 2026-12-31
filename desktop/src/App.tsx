@@ -20,12 +20,13 @@ import { PlanContext, ShowPremiumContext, usePlanState } from "./components/Prem
 import Marker from "./components/Marker";
 import Help from "./pages/Help";
 import Offer from "./pages/Offer";
+import Admin from "./pages/Admin";
 import { refreshTitleColor, TitleColor } from "./titleColor";
 import Settings, { NarrowContext, OpenSettingsContext } from "./pages/Settings";
 import { showBackdrop, showLayout, useLayout } from "./layouts";
 import { PixelIcon } from "./layouts/pixel";
 
-type Section = "listening" | "releases" | "discover" | "friends" | "account" | "settings" | "help" | "premium";
+type Section = "listening" | "releases" | "discover" | "friends" | "account" | "settings" | "help" | "premium" | "admin";
 
 // The sections of the sidebar, as in the Tk window: the app's own at the top, the rest at the bottom
 const SECTIONS: { name: Section; label: string; icon: IconName; bottom?: boolean }[] = [
@@ -34,6 +35,8 @@ const SECTIONS: { name: Section; label: string; icon: IconName; bottom?: boolean
   { name: "discover", label: "nav.discover", icon: "discover" },
   { name: "friends", label: "nav.friends", icon: "friends" },
   { name: "account", label: "nav.account", icon: "account", bottom: true },
+  // Only for an account in public.admins (api/admin.py state)
+  { name: "admin", label: "nav.admin", icon: "admin", bottom: true },
   { name: "help", label: "nav.help", icon: "help", bottom: true },
   { name: "settings", label: "settings.title", icon: "settings", bottom: true },
 ];
@@ -84,6 +87,13 @@ export default function App() {
   const now = useNowPlayingPoll();
   const account = useAccountState();
   const plan = usePlanState();
+  // Whether the account logged in may open the admin section, asked again when it changes
+  const [admin, setAdmin] = useState(false);
+  const accountId = account.data?.profile?.id || null;
+  useEffect(() => {
+    if (!accountId) return setAdmin(false);
+    get<{ admin: boolean }>("/api/admin/state").then((found) => setAdmin(found.admin), () => setAdmin(false));
+  }, [accountId]);
   // A signed in account that has not agreed to the current terms and consent is asked before anything else
   const consent = useConsentState(account.data?.profile?.id || null);
   // Then, once on this computer, whether music played in a web browser is recorded too
@@ -187,14 +197,14 @@ export default function App() {
             <Logo size={30} />
             <span className="label">{t("app.title")}</span>
           </div>
-          {SECTIONS.map((item, index) => {
+          {SECTIONS.filter((item) => item.name !== "admin" || admin).map((item, index, shown) => {
             // The account item shows the logged-in user's first name
             const label = item.name === "account" && account.data?.profile ? account.data.profile.first_name : t(item.label);
             return (
               <button
                 key={item.name}
                 className={`nav-item${section === item.name ? " selected" : ""}${
-                  item.bottom && !SECTIONS[index - 1]?.bottom ? " first-bottom" : ""}`}
+                  item.bottom && !shown[index - 1]?.bottom ? " first-bottom" : ""}`}
                 title={narrow ? label : undefined}
                 onClick={() => item.name === "settings" ? openSettings() : setSection(item.name)}
               >
@@ -212,6 +222,7 @@ export default function App() {
             <Friends hidden={section !== "friends"} editRequest={friendsEdit} />
             <div hidden={section !== "account"}><Account onLoggedOut={() => setLoginScreen(true)} /></div>
             {section === "help" && <Help />}
+            {admin && <Admin hidden={section !== "admin"} />}
             {section === "premium" && <Offer feature={offer?.feature ?? null} onClose={closeOffer} />}
             <Settings hidden={section !== "settings"} />
           </div>

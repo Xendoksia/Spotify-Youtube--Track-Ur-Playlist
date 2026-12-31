@@ -4,7 +4,7 @@
  * it (music/wrapped.py past). */
 
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { get } from "../api";
+import { get, post } from "../api";
 import { useTexts } from "../i18n";
 import { useOpenDetail } from "../navigation";
 import Icon from "./Icon";
@@ -26,6 +26,15 @@ interface PastItem {
   locked: boolean;
 }
 
+/** A message from Songlog, sent from the admin panel (api/admin.py messages) */
+interface Message {
+  id: number;
+  title: string;
+  body: string;
+  at_text: string;
+  read: boolean;
+}
+
 /** Today's memories (api/memories.py), which stay in the box while the card is hidden for the day */
 interface Memories {
   inbox: string;
@@ -41,11 +50,14 @@ export default function Inbox({ openSummary, version, openDay }: {
   const [items, setItems] = useState<Item[]>([]);
   const [past, setPast] = useState<PastItem[]>([]);
   const [memories, setMemories] = useState<Memories | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  // The message opened whole in the card
+  const [reading, setReading] = useState<Message | null>(null);
   const openDetail = useOpenDetail();
   const showPremium = useContext(ShowPremiumContext);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  const unseen = items.filter((item) => !item.seen).length;
+  const unseen = items.filter((item) => !item.seen).length + messages.filter((message) => !message.read).length;
 
   const load = useCallback(() => {
     get<{ items: Item[]; past: PastItem[] }>("/api/inbox").then((result) => {
@@ -53,12 +65,18 @@ export default function Inbox({ openSummary, version, openDay }: {
       setPast(result.past);
     }, () => {});
     get<Memories>("/api/memories").then(setMemories, () => {});
+    get<{ messages: Message[] }>("/api/messages").then((result) => setMessages(result.messages), () => {});
   }, []);
   // version changes when a summary was opened, which is then no longer new
   useEffect(load, [load, version]);
   // A summary became ready, or was seen on another device
   useEffect(() => window.tracker.onEvent((message) => {
     if (message.event === "inbox" || message.event === "synced") load();
+    // A message's notification clicked: the box opens on it
+    if (message.event === "open-messages") {
+      load();
+      setOpen(true);
+    }
   }), [load]);
   // When the month turns while the window is open
   useEffect(() => {
@@ -88,13 +106,14 @@ export default function Inbox({ openSummary, version, openDay }: {
   const closeMoments = useCallback(() => setSharingMoments(false), []);
   const hasMoments = !!moments && moments.items.length > 0;
   // Nothing at all in the box: no summary, memory, moments or past summary
-  const nothing = items.length === 0 && !(memories && memories.items.length > 0) && !hasMoments && past.length === 0;
+  const nothing = items.length === 0 && messages.length === 0 && !(memories && memories.items.length > 0) && !hasMoments && past.length === 0;
 
   return (
     <div className="inbox" ref={box}>
       <button className={`icon-button bell${open ? " selected" : ""}`} aria-label={t("inbox.title")}
               onClick={() => {
                 if (!open) load();
+                setReading(null);
                 setOpen(!open);
               }}>
         <Icon name="bell" />
@@ -105,8 +124,31 @@ export default function Inbox({ openSummary, version, openDay }: {
           <header className="inbox-header">
             <span>{t("inbox.title")}</span>
             {unseen > 0 && <span className="inbox-new">{t("inbox.new", { count: number(unseen) })}</span>}
-            {items.length === 0 && !nothing && <span className="muted inbox-none">{t("inbox.empty")}</span>}
+            {items.length === 0 && messages.length === 0 && !nothing && <span className="muted inbox-none">{t("inbox.empty")}</span>}
           </header>
+          {reading && (
+            <div className="inbox-message">
+              <strong>{reading.title}</strong>
+              <span className="muted">{reading.at_text}</span>
+              <p>{reading.body}</p>
+              <button className="button" onClick={() => setReading(null)}>{t("messages.close")}</button>
+            </div>
+          )}
+          {!reading && messages.map((message) => (
+            <button key={`m${message.id}`} className="inbox-item" onClick={() => {
+              setReading(message);
+              if (!message.read) {
+                setMessages((all) => all.map((m) => m.id === message.id ? { ...m, read: true } : m));
+                post("/api/messages/read", { id: message.id }).catch(() => {});
+              }
+            }}>
+              <span className={`inbox-dot${message.read ? " seen" : ""}`} />
+              <span className="inbox-text">
+                <strong>{message.title}</strong>
+                <span className="muted inbox-clip">{message.body}</span>
+              </span>
+            </button>
+          ))}
           {nothing ? (
             <div className="inbox-empty">
               <Icon name="bell" />

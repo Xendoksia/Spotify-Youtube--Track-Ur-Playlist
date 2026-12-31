@@ -17,7 +17,7 @@ import threading
 import time
 
 from playlist_tracker import background, migrate
-from playlist_tracker.api import releases as api_releases, server, social as api_social, wrapped as api_wrapped
+from playlist_tracker.api import admin as api_admin, releases as api_releases, server, social as api_social, wrapped as api_wrapped
 from playlist_tracker.api.account import Account
 from playlist_tracker.core import account, i18n, social, sync
 from playlist_tracker.core.config import BASE_DIR, load_config, save_config
@@ -144,6 +144,22 @@ def notify_friends() -> None:
         time.sleep(FRIENDS_LOOK_SECONDS)
 
 
+def notify_messages() -> None:
+    """Messages from Songlog (api/admin.py): each new one told once in a notification that opens the bell, and the
+    bell read again; looked at every few minutes while the app runs, in the tray too."""
+    time.sleep(FRIENDS_FIRST_SECONDS)
+    while True:
+        try:
+            fresh = api_admin.notices()
+            for message in fresh:
+                emit("notify", title=message["title"], message=message["body"], open="messages")
+            if fresh:
+                emit("inbox")
+        except Exception:  # offline or logged out: looked at again later
+            pass
+        time.sleep(FRIENDS_LOOK_SECONDS)
+
+
 def tell_friends_playing(tracker) -> None:
     """Tell friends what plays on this computer (core/social.py tell_playing), looked at every half minute."""
     while True:
@@ -197,6 +213,7 @@ def main() -> None:
         threading.Thread(target=notify_releases, name="release-alerts", daemon=True).start()
         threading.Thread(target=notify_week, name="week-notice", daemon=True).start()
         threading.Thread(target=notify_friends, name="friend-notices", daemon=True).start()
+        threading.Thread(target=notify_messages, name="messages", daemon=True).start()
         threading.Thread(target=tell_friends_playing, args=(tracker,), name="friends-playing", daemon=True).start()
         # Plays stored without a listening time by an early version get their track's length
         threading.Thread(target=artwork.fill_missing_lengths, args=(lambda: emit("plays"),), name="lengths",

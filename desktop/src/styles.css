@@ -20938,3 +20938,298 @@ button.discover-song-artist:hover {
 .open-in-browser span {
   flex: 1 1 240px;
 }
+
+/* The admin section (pages/Admin.tsx) and the offer page's code box: only the owner's account sees the section */
+.admin-lead {
+  margin: -4px 0 16px;
+  font-size: 13px;
+}
+
+.admin-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.admin-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+}
+
+.admin-card h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.admin-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-gap {
+  flex: 1;
+}
+
+.admin-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.admin-form label,
+.admin-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.admin-form label .field {
+  width: 130px;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.admin-form label.wide {
+  flex: 1;
+  min-width: 200px;
+}
+
+.admin-form label.wide .field {
+  width: 100%;
+}
+
+.admin-field .field {
+  color: var(--text);
+  font-size: 14px;
+}
+
+.admin-text {
+  resize: vertical;
+  min-height: 96px;
+  line-height: 1.45;
+}
+
+.admin-error {
+  margin: 0;
+  color: var(--removed);
+  font-size: 13px;
+}
+
+.admin-codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 6px;
+}
+
+.admin-codes span,
+.mono {
+  font-family: "Cascadia Mono", Consolas, monospace;
+  letter-spacing: 0.03em;
+}
+
+.admin-codes span {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--raised);
+  text-align: center;
+  user-select: all;
+}
+
+.admin-scroll {
+  overflow-x: auto;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-table th {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.admin-table td {
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.admin-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.button.small {
+  padding: 3px 10px;
+  font-size: 12px;
+}
+
+.admin-chip {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.admin-chip.used,
+.admin-chip.owner {
+  background: color-mix(in srgb, var(--added) 22%, transparent);
+  color: var(--text);
+}
+
+.admin-chip.open,
+.admin-chip.waiting,
+.admin-chip.code,
+.admin-chip.gift {
+  background: color-mix(in srgb, var(--focus) 22%, transparent);
+  color: var(--text);
+}
+
+.admin-chip.expired,
+.admin-chip.closed {
+  background: color-mix(in srgb, var(--removed) 20%, transparent);
+  color: var(--text);
+}
+
+.admin-search {
+  flex: 1;
+  min-width: 220px;
+}
+
+.admin-compose {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(260px, 0.8fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.admin-audience {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.admin-pick {
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.admin-pick.selected {
+  border-color: var(--added);
+  background: color-mix(in srgb, var(--added) 18%, transparent);
+  color: var(--text);
+}
+
+.admin-previews {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.inbox-card.admin-bell {
+  position: static;
+  width: auto;
+  box-shadow: none;
+  animation: none;
+}
+
+.admin-toast {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: #f3f4f6;
+  color: #111;
+  font: 12.5px/1.4 "Segoe UI", system-ui, sans-serif;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.25);
+}
+
+.admin-toast strong {
+  display: block;
+}
+
+.offer-promo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 1040px;
+  margin: 20px auto 0;
+  padding: 16px 18px;
+}
+
+.offer-promo h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.offer-promo-row {
+  display: flex;
+  gap: 10px;
+}
+
+.offer-promo-row .field {
+  flex: 1;
+  max-width: 320px;
+}
+
+/* A message from Songlog opened whole in the bell's card */
+.inbox-message {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px 12px;
+}
+
+.inbox-message p {
+  margin: 4px 0 6px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.inbox-message .button {
+  align-self: flex-start;
+}
+
+.inbox-clip {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.admin-row .good {
+  color: var(--added);
+  font-size: 13px;
+  font-weight: 600;
+}

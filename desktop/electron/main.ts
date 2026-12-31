@@ -244,10 +244,12 @@ function onBackendEvent(message: BackendEvent): void {
     case "notify":
       if (Notification.isSupported()) {
         // A click shows the window and opens the summary that is ready, or the Feed of a new release, while its
-        // day lasts
-        const notification = new Notification({ title: t("app.title"), body: String(message.message), icon: ICON });
+        // day lasts; a message from Songlog (api/admin.py) has its own title and opens the bell
+        const title = typeof message.title === "string" && message.title ? message.title : t("app.title");
+        const notification = new Notification({ title, body: String(message.message), icon: ICON });
         const opens = message.open === "releases" ? "open-releases"
           : message.open === "friends" ? "open-friends"
+          : message.open === "messages" ? "open-messages"
           : message.open === "discover" ? "open-discover" : "open-summary";
         summaryNotices.add(notification);
         notification.on("click", () => {

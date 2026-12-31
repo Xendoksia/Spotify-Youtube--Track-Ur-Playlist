@@ -173,6 +173,8 @@ export default function Offer({ feature, onClose }: { feature: string | null; on
         </section>
       </div>
 
+      <Promo />
+
       <div className="offer-foot">
         <span className="offer-terms muted">
           <span>{t(`offer.terms.${terms}`)}</span>
@@ -184,5 +186,38 @@ export default function Offer({ feature, onClose }: { feature: string | null; on
         <button className="link-button" disabled={busy} onClick={restore}>{t("offer.restore")}</button>
       </div>
     </div>
+  );
+}
+
+/** "Have a code?": a promotion code from the admin panel (api/admin.py redeem), Premium at once for its months */
+function Promo() {
+  const { t } = useTexts();
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [answer, setAnswer] = useState<{ ok: boolean; message: string } | null>(null);
+  const use = () => {
+    if (!code.trim()) return;
+    setBusy(true);
+    setAnswer(null);
+    post<{ ok: boolean; message: string; changed?: boolean }>("/api/promo/redeem", { code })
+      .then((found) => {
+        setAnswer(found);
+        if (found.changed) window.dispatchEvent(new Event(PLAN_CHANGED));
+      }, () => setAnswer({ ok: false, message: t("promo.failed") }))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <section className="card offer-promo">
+      <h3>{t("promo.title")}</h3>
+      <form className="offer-promo-row" onSubmit={(event) => {
+        event.preventDefault();
+        use();
+      }}>
+        <input className="field mono" value={code} placeholder="SONG-XXXX-XXXX" spellCheck={false} autoComplete="off"
+               aria-label={t("promo.title")} disabled={busy} onChange={(event) => setCode(event.target.value.toUpperCase())} />
+        <button className="button primary" disabled={busy || !code.trim()}>{t("promo.use")}</button>
+      </form>
+      {answer && <strong className={`offer-message${answer.ok ? " good" : ""}`}>{answer.message}</strong>}
+    </section>
   );
 }

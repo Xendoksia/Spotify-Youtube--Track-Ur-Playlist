@@ -10,6 +10,7 @@ const GLYPHS = {
   music: "", check: "", link: "", add: "", download: "", play: "", pause: "", share: "", hide: "", volume: "\ue767", mute: "\ue74f",
   folder: "\ue8b7", phone: "\ue8ea", laptop: "\ue7f8", chevron: "\ue76c",
   friends: "\ue716", add_friend: "\ue8fa", more: "\ue712", delete: "\ue74d",
+  copy: "", mail: "", admin: "",
 } as const;
 
 // Icons the font has no glyph for, drawn as strokes in the text's color at the font's size
