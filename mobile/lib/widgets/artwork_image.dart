@@ -48,8 +48,8 @@ class ArtworkImage extends StatefulWidget {
     this.fallback,
   });
 
-  /// With [artistFallback] the artist's photo stands in when Deezer has no cover for the song (a suggested song
-  /// Deezer does not have), as on the desktop app's Discover page
+  /// With [artistFallback] the artist's photo stands in when the catalog has no cover for the song (a suggested song
+  /// it does not have), as on the desktop app's Discover page
   ArtworkImage.cover(
       {Key? key,
       required String artist,
@@ -162,7 +162,7 @@ class _ArtworkImageState extends State<ArtworkImage> {
       ),
     );
     final pixel = PixelColors.of(context);
-    // Decoded at full size (Deezer's are 500 px) for small and big alike, so the big one is already in memory
+    // Decoded at full size (the catalogs' are about 500 px) for small and big alike, so the big one is already in memory
     final image = _url == null
         ? placeholder
         // A cover the music app gave, kept on the phone (Artwork's device covers)

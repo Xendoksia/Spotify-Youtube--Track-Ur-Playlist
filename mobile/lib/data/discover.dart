@@ -1,7 +1,7 @@
 /// Artists and songs to discover, as the desktop app's music/recommend.py: the artist and song models in the
 /// repository's models/ folder (bundled with the app) list what is alike to the artists and songs played most
-/// lately, an artist the model does not know is looked up on ListenBrainz (listenbrainz.dart), or with DEEZER on, on
-/// Deezer, and what is already played is left out.
+/// lately, an artist the model does not know is looked up on ListenBrainz (listenbrainz.dart), or only with DEEZER on,
+/// on Deezer, and what is already played is left out.
 /// Worked out at most once a day on a background isolate and saved, and between two only the artists and songs
 /// played since are taken out.
 library;

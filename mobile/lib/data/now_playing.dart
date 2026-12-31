@@ -54,7 +54,7 @@ class Song {
   /// The same key as the plays', so the song's page can be found
   String get trackKey => songKeyOf(artist, title);
 
-  /// Recorded but left out when sent, as Deezer does not know it as a song (a video app's)
+  /// Recorded but left out when sent, as the catalog does not know it as a song (a video app's, catalog.dart)
   bool get notSong => NowPlaying.notSongs.contains(trackKey);
 
   /// Where the song is now: between two updates from Android it keeps going
@@ -75,12 +75,12 @@ class NowPlaying extends ChangeNotifier with WidgetsBindingObserver {
   bool hasAccess = false;
   Song? song;
 
-  /// The songs recorded this time the app runs and left out when sent, as Deezer does not know them as songs, so the
+  /// The songs recorded this time the app runs and left out when sent, as the catalog does not know them as songs, so the
   /// mini player says they are not counted instead of recorded
   static final notSongs = <String>{};
   static final _notSongsChanged = ValueNotifier(0);
 
-  /// The recorded songs of video apps already checked at Deezer for the mini player
+  /// The recorded songs of video apps already checked in the catalog for the mini player
   static final _checked = <String>{};
 
   /// Done once the first look at the access is over, so hasAccess can be trusted
@@ -92,7 +92,7 @@ class NowPlaying extends ChangeNotifier with WidgetsBindingObserver {
     _subscription = _events.receiveBroadcastStream().listen((event) {
       song = event == null ? null : Song.fromMap(event as Map<Object?, Object?>);
       notifyListeners();
-      // Sent while the app was closed (PlaySender), a play Deezer left out is not in notSongs: a video app's song
+      // Sent while the app was closed (PlaySender), a play the catalog left out is not in notSongs: a video app's song
       // marked recorded is checked again, from the answers already kept
       final app = event is Map ? event['app'] : null;
       final now = song;
@@ -139,7 +139,7 @@ class NowPlaying extends ChangeNotifier with WidgetsBindingObserver {
       return 0;
     }
     if (plays.isEmpty) return 0;
-    // What a video app played goes only when Deezer knows it as a song: the rest is marked sent and never goes, and
+    // What a video app played goes only when the catalog knows it as a song: the rest is marked sent and never goes, and
     // what could not be checked (offline) waits for the next send
     final real = <Map<Object?, Object?>>[];
     final dropped = <Map<Object?, Object?>>[];

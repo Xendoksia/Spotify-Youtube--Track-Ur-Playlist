@@ -40,7 +40,7 @@ and `PLAYLIST_TRACKER_DATA_DIR` points it at a copy of the data).
 - **Recording:** a song counts once it has played for 30 seconds, and the time actually listened is stored. Spotify,
   YouTube Music, Apple Music, Deezer, SoundCloud, Amazon Music and Tidal are recorded on both devices, and on the
   computer also music played in a web browser (YouTube Music, Apple Music or YouTube). A video app's play counts
-  only when it is the song itself as released: the title is cleaned and checked against Deezer's catalog, so covers,
+  only when it is the song itself as released: the title is cleaned and checked against MusicBrainz, so covers,
   karaoke, mashups and fan reworks are left out, and a remix or live take counts only when the artist released it.
   Each play remembers its device and its app.
 - **One name for everything:** an artist is written one way whichever app spelled it, deluxe, remastered and other
@@ -59,7 +59,7 @@ and `PLAYLIST_TRACKER_DATA_DIR` points it at a copy of the data).
   and its climb among all your tracks, an album as a record with how often you played each track, a few words
   about an artist (from MusicBrainz and Wikidata), and the songs and artists most alike.
 - **Discover:** artists and songs you have never played, picked by Songlog's own recommendation model (below), with
-  a reason for each, 30-second previews and a choice between popular, balanced and niche picks. A report shows which
+  a reason for each and a choice between popular, balanced and niche picks. A report shows which
   suggestions you went on to play, and a note at the top sums up your week. A hidden suggestion comes back after 30
   days.
 - **Feed:** the albums, EPs and singles of the artists you play, the week's main release, coming ones counting down
@@ -110,8 +110,8 @@ on both devices.
   lately are the seeds (each play weighs half as much after a set number of days), each seed adds to its
   neighbours by their place in its list, and each pick lowers what its seeds add to the rest (decay 0.75), so the
   suggestions reach beyond the most played. Nothing already played is suggested, songs are kept to two per artist,
-  and the fame setting picks popular, balanced or niche ones. Deezer's related artists fill in for an artist the
-  model does not know.
+  and the fame setting picks popular, balanced or niche ones. ListenBrainz's similar artists fill in for an artist
+  the model does not know.
 - **Results on held-out users** (20% of each test user's items hidden, settings picked on separate validation
   users):
 
@@ -226,7 +226,7 @@ Layout, backdrop, the recorded apps and the rest are chosen in the app's setting
   phone). Some phones stop background apps, and Songlog must be allowed to run there.
 - Listening from before Songlog was installed is unknown unless you bring in your Spotify history, so the numbers
   can differ from Spotify's own Wrapped.
-- A video app's song that Deezer does not know is not counted.
+- A video app's song that MusicBrainz does not know is not counted.
 
 ## Data and privacy
 
@@ -239,9 +239,15 @@ code):
 | `listening.db` | Your recorded plays (SQLite) |
 | `artwork/` | Cached album covers, artist photos, suggestions and releases |
 
-They are listed in `.gitignore` and never committed. Besides your own Supabase account, the app asks Deezer's
-public search for covers, artist photos, previews, releases and similar artists, and MusicBrainz and Wikidata for
-artists' genres and facts. Only artist, track and album names are sent, with no account involved. The
+They are listed in `.gitignore` and never committed. Besides your own Supabase account, the app asks free catalogs:
+MusicBrainz for the check of a video app's song, track lists and years, the Cover Art Archive (found through
+Wikidata or MusicBrainz) for covers, Wikimedia Commons (through Wikidata) for artist photos with their
+photographer's credit, Wikidata for genres and facts, and ListenBrainz for new releases and similar artists. What
+they answer is shared between users in the account database's catalog cache, so each album is asked for once. Only
+artist, track and album names are sent, with no account involved. Album covers can be turned off from the database,
+all of them or one at a time, without a new version. Deezer's public search is used only with the `DEEZER` setting
+on, which is off, as Deezer does not allow earning from its data without a written agreement. With it on, covers,
+photos, releases, similar artists and the check come from Deezer, and Discover plays 30-second previews. The
 recommendation models ship with the app and work offline. Friends see only what each one's switches allow, kept
 apart by the database's row level security.
 
@@ -253,7 +259,7 @@ apart by the database's row level security.
 | `mobile/` | The phone app (Flutter, with the recorder in Kotlin) |
 | `playlist_tracker/backend.py` | The Python side the window starts: recording, sync and the API |
 | `playlist_tracker/api/` | The window's data and actions, served on `127.0.0.1` behind a token (`server.py`) |
-| `playlist_tracker/music/` | Listening history (`listening.py`), recording (`nowplaying.py`, `apps.py`), covers and catalog checks (`artwork.py`), artist facts (`artist_info.py`), suggestions and the song model (`recommend.py`, `model.py`), releases, the weekly note, history import, summaries |
+| `playlist_tracker/music/` | Listening history (`listening.py`), recording (`nowplaying.py`, `apps.py`), covers and catalog checks (`artwork.py`, and `cover_policy.py` for covers turned off from afar), artist facts (`artist_info.py`), suggestions and the song model (`recommend.py`, `model.py`), releases, the weekly note, history import, summaries |
 | `playlist_tracker/core/` | Settings, English and Turkish texts (`i18n.py`), account, sync, friends and plans |
 | `playlist_tracker/background.py` | Single recording copy, the app's icon and starting with Windows |
 | `models/` | The recommendation models (see `models/README.md`) |

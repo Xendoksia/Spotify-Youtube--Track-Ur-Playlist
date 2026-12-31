@@ -1,6 +1,7 @@
 /// Whether a song a video app played is the song itself as released, as the desktop app's artwork.in_catalog: found
-/// at Deezer under its artist and title, without version notes. YouTube Music plays any video as a song, so the phone
-/// sends such a play only when Deezer knows it (now_playing.dart).
+/// in the catalog under its artist and title, without version notes, MusicBrainz's recordings (musicbrainz.dart) or
+/// with DEEZER on, Deezer's search, whose answers the rules below were first written for. YouTube Music plays any video
+/// as a song, so the phone sends such a play only when the catalog knows it (now_playing.dart).
 library;
 
 import 'dart:convert';
@@ -348,11 +349,11 @@ Future<Map<String, dynamic>?> _match(String who, List<String> titles, Set<String
   return null;
 }
 
-/// True when the song is the song itself as released, false when it is not, null when Deezer could not be asked
+/// True when the song is the song itself as released, false when it is not, null when the catalog could not be asked
 /// (offline). The channel may be the artist's or a fan's whose title names the artist and the song ("Linkin Park -
-/// Numb (Lyrics)"), as both play the song. A remix, live or sped up take counts only when Deezer has that take under
-/// the artist, who has the song itself too, artists the video's title names together only when Deezer credits them
-/// all, and never a cover, nor a channel's own take on a song its title gives to another artist.
+/// Numb (Lyrics)"), as both play the song. A remix, live or sped up take counts only when the catalog has that take
+/// under the artist, who has the song itself too, artists the video's title names together only when the catalog
+/// credits them all, and never a cover, nor a channel's own take on a song its title gives to another artist.
 Future<bool?> inCatalog(String artist, String name) async {
   final song = _songKey(artist, name);
   final known = _known[song];

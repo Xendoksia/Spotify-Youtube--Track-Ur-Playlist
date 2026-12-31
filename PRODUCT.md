@@ -23,7 +23,8 @@ Spotify shows a summary once a year. Songlog keeps the whole record, every day, 
 - Free and Premium plans (core/plan.py and mobile/lib/data/plan.dart). Every lock opens the offer page with its own line marked.
 
 ## Capabilities and Constraints
-- No Spotify or YouTube API (decided 2026-12-05). Outside data comes from Deezer, MusicBrainz, Wikidata and offline ListenBrainz models.
+- No Spotify or YouTube API (decided 2026-12-05). Outside data comes from MusicBrainz, the Cover Art Archive, Wikidata, Wikimedia Commons and ListenBrainz, and offline models built from ListenBrainz data. Deezer only with the DEEZER setting on, which stays off without a written agreement.
+- Nobody pays for a feature whose picture is the album covers (2026-12-31): the collages and the cover share cards are free. Covers can be turned off from afar (app_flags, blocked_covers).
 - Interface texts are Turkish and English (i18n). App texts never use semicolons and stay short.
 - Light and dark themes both follow the system or the user's setting.
 - The target machine has an Intel GPU, so window-sized fades and full-page motion must be avoided.

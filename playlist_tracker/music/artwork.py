@@ -303,9 +303,10 @@ def _sung_by_another(who: str, name: str) -> bool:
 
 
 def _match(who: str, titles: list[str], takes: set[str], others: list[str]) -> dict | None:
-    """The Deezer track that is this song under the artist: one of the titles, the takes wanted ("remix", "live") in
-    its title, the other artists the video's title names credited, and when a take is wanted, the artist having the
-    song itself too, as only the artist's own remix or live take is that song's."""
+    """The catalog's track (MusicBrainz's recordings come shaped as Deezer's answers) that is this song under the
+    artist: one of the titles, the takes wanted ("remix", "live") in its title, the other artists the video's title
+    names credited, and when a take is wanted, the artist having the song itself too, as only the artist's own remix
+    or live take is that song's."""
     seen = []
     for title in titles:
         for results in _results(who, title):
@@ -320,12 +321,13 @@ def _match(who: str, titles: list[str], takes: set[str], others: list[str]) -> d
 
 
 def in_catalog(artist: str, name: str) -> bool | None:
-    """Whether a song is the song itself as released, found at Deezer under its artist and title (without version
-    notes): what a video app plays must be, or it is not recorded. The channel may be the artist's or a fan's whose
-    title names the artist and the song ("Linkin Park - Numb (Lyrics)"), as both play the song. A remix, live or sped
-    up take counts only when Deezer has that take under the artist, who has the song itself too, artists the video's
-    title names together only when Deezer credits them all, and never a cover, nor a channel's own take on a song its
-    title gives to another artist. None when Deezer could not be asked (offline), so the caller decides; the phone's
+    """Whether a song is the song itself as released, found in the catalog under its artist and title (without
+    version notes): MusicBrainz's recordings, or with the DEEZER setting on, Deezer's search (_results). What a video
+    app plays must be, or it is not recorded. The channel may be the artist's or a fan's whose title names the artist
+    and the song ("Linkin Park - Numb (Lyrics)"), as both play the song. A remix, live or sped up take counts only when
+    the catalog has that take under the artist, who has the song itself too, artists the video's title names together
+    only when the catalog credits them all, and never a cover, nor a channel's own take on a song its title gives to
+    another artist. None when the catalog could not be asked (offline), so the caller decides; the phone's
     data/catalog.dart asks the same."""
     song = _song_key(artist, name)
     if song in _catalog:
