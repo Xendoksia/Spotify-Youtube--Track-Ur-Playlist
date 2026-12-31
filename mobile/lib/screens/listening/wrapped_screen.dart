@@ -11,6 +11,7 @@ import '../../data/artwork.dart';
 import '../../data/effects.dart';
 import '../../data/genres.dart';
 import '../../data/memories.dart';
+import '../../data/messages.dart';
 import '../../data/models.dart';
 import '../../data/plan.dart';
 import '../../data/mood.dart';
@@ -404,6 +405,15 @@ class WrappedNotice {
     }
   }
 
+  /// A message from Songlog in a notification of its own channel, which opens the app where it was
+  static Future<void> notifyMessage(String title, String text, String channel) async {
+    try {
+      await _channel.invokeMethod('notifyMessage', {'title': title, 'text': text, 'channel': channel});
+    } on MissingPluginException {
+      // Not on a phone (tests)
+    }
+  }
+
   /// Whether the app was opened from the week in review's notification
   static Future<bool> takeDiscover() async {
     try {
@@ -553,9 +563,10 @@ class WrappedInboxButton extends StatelessWidget {
         showDragHandle: true,
         builder: (sheet) => SafeArea(
           child: ListenableBuilder(
-            listenable: WrappedInbox.instance,
+            listenable: Listenable.merge([WrappedInbox.instance, Messages.instance]),
             builder: (sheet, _) {
               final items = WrappedInbox.instance.items;
+              final messages = Messages.instance.items;
               final past = WrappedInbox.instance.past;
               final again = AppScope.of(sheet).limits.wrappedAgain;
               final now = DateTime.now();
@@ -577,16 +588,30 @@ class WrappedInboxButton extends StatelessWidget {
                       children: [
                         Expanded(child: Text(context.t('inbox.title'), style: Theme.of(context).textTheme.titleLarge)),
                         // With memories, moments or past summaries below, no new one is said in a small line
-                        if (items.isEmpty && (memories.isNotEmpty || moments.isNotEmpty || past.isNotEmpty))
+                        if (items.isEmpty && (messages.isNotEmpty || memories.isNotEmpty || moments.isNotEmpty || past.isNotEmpty))
                           Text(context.t('inbox.empty'), style: TextStyle(color: Palette.of(context).muted, fontSize: 12)),
                       ],
                     ),
                   ),
-                  if (items.isEmpty && memories.isEmpty && moments.isEmpty && past.isEmpty)
+                  if (items.isEmpty && messages.isEmpty && memories.isEmpty && moments.isEmpty && past.isEmpty)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
                       child: Text(context.t('inbox.empty'), style: TextStyle(color: Palette.of(context).muted)),
                     ),
+                  // Messages from Songlog, sent from the admin panel (data/messages.dart)
+                  for (final message in messages)
+                    ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+                      leading: Icon(Icons.mail_outline,
+                          color: message.read ? Palette.of(context).muted : Palette.of(context).chart),
+                      title: Text(message.title),
+                      subtitle: Text(message.body, maxLines: 2, overflow: TextOverflow.ellipsis),
+                      onTap: () {
+                        Messages.instance.read(message);
+                        showMessage(sheet, message);
+                      },
+                    ),
+                  if (messages.isNotEmpty && items.isNotEmpty) const Divider(indent: 24, endIndent: 24),
                   for (final range in items)
                     ListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 24),
@@ -687,9 +712,9 @@ class WrappedInboxButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: WrappedInbox.instance,
+        listenable: Listenable.merge([WrappedInbox.instance, Messages.instance]),
         builder: (context, _) {
-          final count = WrappedInbox.instance.unseen;
+          final count = WrappedInbox.instance.unseen + Messages.instance.unread;
           return IconButton(
             tooltip: context.t('inbox.title'),
             visualDensity: VisualDensity.compact,
@@ -704,6 +729,18 @@ class WrappedInboxButton extends StatelessWidget {
         },
       );
 }
+
+/// A message from Songlog whole, opened from the bell
+void showMessage(BuildContext context, Message message) => showDialog<void>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(message.title),
+        content: SingleChildScrollView(child: Text(message.body, style: const TextStyle(height: 1.45))),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialog).pop(), child: Text(context.t('messages.close'))),
+        ],
+      ),
+    );
 
 /// Opening a summary waiting in the box makes it no longer new. A month without plays has none (a notification of one is
 /// not sent, but one could still be asked for)

@@ -64,6 +64,13 @@ class MainActivity : FlutterActivity() {
                         )
                         result.success(null)
                     }
+                    "notifyMessage" -> {
+                        SocialNotice.notify(
+                            context, call.argument<String>("title") ?: "", call.argument<String>("text") ?: "",
+                            call.argument<String>("channel") ?: "", friends = false
+                        )
+                        result.success(null)
+                    }
                     // For the summary notification; Android asks only while the user has not said no for good
                     "askPermission" -> {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !WrappedNotice.allowed(context)) {

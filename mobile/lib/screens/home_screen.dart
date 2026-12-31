@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/ads.dart';
 import '../data/artwork.dart';
 import '../data/billing.dart';
+import '../data/messages.dart';
 import '../data/discover.dart' hide topTracks;
 import '../data/friends.dart';
 import '../data/mood.dart';
@@ -199,7 +200,12 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     WrappedNotice.takeFriends().then((tapped) {
       if (tapped) _openFriends();
     });
-    _friendNews = Timer.periodic(const Duration(minutes: 3), (_) => _tellFriendNews());
+    _friendNews = Timer.periodic(const Duration(minutes: 3), (_) {
+      _tellFriendNews();
+      _tellMessages();
+    });
+    // Messages from Songlog: in the bell from the start, a new one told in a notification
+    _tellMessages();
     // The week in review's notification opens Discover, where the week's note stands on top
     WrappedNotice.discoverTapped.addListener(_openDiscover);
     accountAsked.addListener(_openAccount);
@@ -235,6 +241,14 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     for (final notice in found) {
       await WrappedNotice.notifyFriend(
           context.t('social.notice.title'), noticeText(context, notice), context.t('social.notice.title'));
+    }
+  }
+
+  Future<void> _tellMessages() async {
+    final fresh = await Messages.instance.load().catchError((_) => <Message>[]);
+    if (!mounted) return;
+    for (final message in fresh) {
+      await WrappedNotice.notifyMessage(message.title, message.body, context.t('messages.channel'));
     }
   }
 

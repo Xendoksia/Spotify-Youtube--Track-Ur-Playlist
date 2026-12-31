@@ -8,10 +8,14 @@ library;
 import 'package:flutter/material.dart';
 import 'package:in_app_purchase/in_app_purchase.dart' show ProductDetails;
 
+import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
+
 import '../data/billing.dart';
+import '../data/messages.dart';
 import '../l10n/strings.dart';
 import '../state/app_controller.dart';
 import '../theme/palette.dart';
+import '../widgets/format.dart';
 
 /// What the free plan gives, and what Premium adds, each line the key a lock opens the page with
 const freeLines = ['history', 'discover', 'lists', 'releases', 'wrapped', 'alike', 'friends'];
@@ -102,6 +106,8 @@ class _OfferScreenState extends State<OfferScreen> {
             lines: [for (final line in freeLines) (context.t('offer.free.$line'), false)],
             plain: true,
           ),
+          const SizedBox(height: 18),
+          const _Promo(),
           const SizedBox(height: 20),
           Text(context.t('offer.terms.$terms'),
               textAlign: TextAlign.center, style: TextStyle(color: palette.muted, fontSize: 12, height: 1.45)),
@@ -311,6 +317,106 @@ class _Billing extends StatelessWidget {
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(color: scheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(12)),
       child: Row(children: [half(false), half(true)]),
+    );
+  }
+}
+
+/// "Have a code?": a promotion code from the admin panel (data/messages.dart redeemPromo), Premium at once for its
+/// months, as the desktop app's Offer page
+class _Promo extends StatefulWidget {
+  const _Promo();
+
+  @override
+  State<_Promo> createState() => _PromoState();
+}
+
+class _PromoState extends State<_Promo> {
+  final _code = TextEditingController();
+  var _busy = false;
+  String? _message;
+  var _good = false;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _use() async {
+    final controller = AppScope.read(context);
+    final format = context.dateFormat('d MMMM y');
+    if (Supabase.instance.client.auth.currentUser == null) {
+      setState(() {
+        _message = context.t('promo.login');
+        _good = false;
+      });
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    String text;
+    var good = false;
+    try {
+      final result = await redeemPromo(_code.text);
+      if (result.until case final until?) {
+        await controller.syncPlan().catchError((_) {});
+        good = true;
+        text = mounted ? context.t('promo.done', {'date': format.format(until)}) : '';
+      } else {
+        text = mounted ? context.t('promo.${result.reason}') : '';
+      }
+    } catch (_) {
+      text = mounted ? context.t('promo.failed') : '';
+    }
+    if (mounted) {
+      setState(() {
+        _busy = false;
+        _message = text;
+        _good = good;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: palette.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(context.t('promo.title'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _code,
+                  enabled: !_busy,
+                  textCapitalization: TextCapitalization.characters,
+                  autocorrect: false,
+                  style: const TextStyle(fontFamily: 'monospace', letterSpacing: 1),
+                  decoration: const InputDecoration(hintText: 'SONG-XXXX-XXXX', isDense: true, border: OutlineInputBorder()),
+                  onSubmitted: (_) => _use(),
+                ),
+              ),
+              const SizedBox(width: 10),
+              FilledButton(onPressed: _busy ? null : _use, child: Text(context.t('promo.use'))),
+            ],
+          ),
+          if (_message case final message?) ...[
+            const SizedBox(height: 10),
+            Text(message, style: TextStyle(fontWeight: FontWeight.w600, color: _good ? palette.chart : palette.muted)),
+          ],
+        ],
+      ),
     );
   }
 }
