@@ -50,10 +50,12 @@
   .ly-piece > img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; border-radius: var(--r-md); box-shadow: 0 12px 32px rgb(22 24 29 / .18); }
   .shot { margin-top: var(--s-7); border-radius: var(--r-lg); overflow: hidden; border: 1px solid rgb(22 24 29 / .14); background: #16181d; }
   .shot > img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; }
-  #ozellikler .panel { --p-h: 336px; background: #16181d; }
-  #ozellikler .panel > .frame__img { object-fit: cover; object-position: var(--pos, top); }
-  #duzenler .panel { --p-h: 300px; background: #16181d; }
-  #duzenler .panel > .frame__img { object-fit: cover; object-position: top left; }
+  /* the screenshots stand in the portfolio's monitor, whole, on the section's own ground */
+  #ozellikler .panel, #duzenler .panel { --p-h: 460px; background: none; border: 0; box-shadow: none; }
+  #ozellikler .panel > .frame__img, #duzenler .panel > .frame__img { object-fit: contain; object-position: center bottom; }
+  #duzenler .panel { --p-h: 430px; }
+  .monitor { margin-top: var(--s-6); }
+  .monitor > img { width: 100%; height: 100%; object-fit: contain; object-position: center top; display: block; }
   .apps { list-style: none; margin: var(--s-5) 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
   .apps li { display: flex; justify-content: space-between; gap: var(--s-4); padding: var(--s-3) 0; border-bottom: 1px solid var(--line); font-size: var(--t-body); }
   .apps li span { color: var(--muted); font-size: var(--t-small); }
@@ -62,18 +64,19 @@
   /* the close's button at the hero's size, so the action is drawn one way (the nav's one size smaller) */
   .closing .close--word .btn--primary { height: 64px; padding-inline: var(--s-6); font-size: 20px; }
   .close__word { line-height: 1; }
-  #uygulamalar .shot { align-self: start; }
+  #uygulamalar .monitor { align-self: start; }
   #fiyat .picker { margin-top: var(--s-5); width: min(60%, 260px); }
   /* the How it works shot under the heading on the left, the questions beside both */
   @media (min-width: 640px) { #sorular .faq { grid-row: 1 / span 2; } #sorular .help { grid-row: 2; grid-column: 1 / span 5; margin-top: 0; align-self: start; } }
   #fiyat .picker > img { height: auto; }
-  #uygulamalar .shot > img, #sorular .shot > img { height: auto; }
+  #uygulamalar .monitor > img, #sorular .monitor > img { height: auto; }
   /* the two-screen section holds two whole screens where the tablet's 100lvh comes out a little short */
   @media (min-width: 640px) and (max-width: 1279px) { #ozellikler { min-height: 200vh; } }
+  @media (min-width: 1024px) and (max-width: 1279px) { #ozellikler .panel, #duzenler .panel { --p-h: 320px; } }
   @media (min-width: 640px) and (max-width: 1023px) { #fiyat { --h: 2; min-height: 200vh; } }
   @media (max-width: 639px) { #ozellikler, #fiyat, #sorular { min-height: 200vh; } #sorular > .wrap > .grid { flex: 1 1 auto; align-content: space-between; } #fiyat .picker { width: 40%; } }
   @media (min-width: 640px) and (max-width: 1023px) { #duzenler .panel { --p-h: 420px; } }
-  @media (max-width: 639px) { .nav__logo img { width: 20px; height: 20px; } #ozellikler .panel { --p-h: 200px; } #duzenler .panel { --p-h: 200px; } }
+  @media (max-width: 639px) { .nav__logo img { width: 20px; height: 20px; } #ozellikler .panel { --p-h: 215px; } #duzenler .panel { --p-h: 250px; } }
 </style>
 </head>
 <body>
@@ -158,7 +161,7 @@
         <h2 class="span-5" id="istatistik-h">Haftan, ayın ve yılın tek sayfada</h2>
         <p class="span-6 start-7">Üstte çalma sayısı, dinleme süresi, farklı şarkı ve sanatçı. Altında bir numaralı şarkı ve sanatçı, sonra her sıranın önceki döneme göre yükselip düştüğü listeler. <a class="link" href="#ozellikler">Sayfaları gör</a></p>
       </div>
-      <div class="shot fill"><img src="img/app-stats.webp" srcset="img/app-stats-160.webp 160w, img/app-stats-240.webp 240w, img/app-stats-320.webp 320w, img/app-stats-480.webp 480w, img/app-stats-640.webp 640w, img/app-stats-960.webp 960w, img/app-stats-1280.webp 1280w, img/app-stats.webp 1440w" sizes="(min-width: 1440px) 1280px, (min-width: 640px) 92vw, 800px" alt="Songlog'un istatistik sayfası: Aralık 2026'da 763 çalma, 45 saat 55 dakika, en çok dinlenen şarkı ve sanatçı, sıralı listeler" loading="lazy" width="1440" height="940" data-source="client" data-subject="Songlog's statistics page with a made up history"></div>
+      <div class="monitor fill"><img src="img/m-statistics.webp" srcset="img/m-statistics-480.webp 480w, img/m-statistics-640.webp 640w, img/m-statistics-960.webp 960w, img/m-statistics-1280.webp 1280w, img/m-statistics.webp 1600w" sizes="(min-width: 1440px) 1100px, 92vw" width="1600" height="1172" alt="Monitörde Songlog'un istatistik sayfası: Kasım 2026'da 676 çalma, 40 saat 37 dakika, en çok dinlenen şarkı ve sanatçı, altta çalan şarkı" loading="lazy" data-source="client" data-subject="Songlog's statistics page with a made up history"></div>
     </div>
   </section>
 
@@ -172,12 +175,12 @@
           <article class="card card--row card--open span-6">
             <h3>Her şarkının sayfasını açar</h3>
             <p>İlk ve son çalma, günün hangi saatlerinde dinlediğin, tüm şarkıların arasındaki sırası.</p>
-            <div class="panel"><img width="1208" height="940" class="frame__img" src="img/track.webp" srcset="img/track-160.webp 160w, img/track-240.webp 240w, img/track-320.webp 320w, img/track-480.webp 480w, img/track-640.webp 640w, img/track-960.webp 960w, img/track.webp 1208w" sizes="(min-width: 1024px) 628px, 92vw" alt="Glass Orchard Lights şarkısının sayfası: 518 çalma ve 31 saat 27 dakika" loading="lazy" data-source="client" data-subject="a track page"></div>
+            <div class="panel"><img class="frame__img" src="img/m-track.webp" srcset="img/m-track-480.webp 480w, img/m-track-640.webp 640w, img/m-track-960.webp 960w, img/m-track-1280.webp 1280w, img/m-track.webp 1600w" sizes="(min-width: 1024px) 628px, 92vw" width="1600" height="1172" alt="Monitörde Glass Orchard Lights şarkısının sayfası: 518 çalma ve günün saatleri" loading="lazy" data-source="client" data-subject="a track page"></div>
           </article>
           <article class="card card--row card--open span-6">
             <h3>Aylık özeti ayın 1'inde hazırlar</h3>
             <p>Bir önceki ay slayt slayt: süre, ayın sanatçısı, şarkıları ve türleri. Ocak'ta da yılın özeti gelir.</p>
-            <div class="panel"><img width="530" height="940" class="frame__img" src="img/summary.webp" srcset="img/summary-160.webp 160w, img/summary-240.webp 240w, img/summary-320.webp 320w, img/summary.webp 530w" sizes="(min-width: 1024px) 628px, 92vw" alt="Kasım özetinin ilk slaytı: 2.437 dakika müzik" loading="lazy" style="--pos: 50% 52%" data-source="client" data-subject="a monthly summary slide"></div>
+            <div class="panel"><img class="frame__img" src="img/m-summary.webp" srcset="img/m-summary-480.webp 480w, img/m-summary-640.webp 640w, img/m-summary-960.webp 960w, img/m-summary-1280.webp 1280w, img/m-summary.webp 1600w" sizes="(min-width: 1024px) 628px, 92vw" width="1600" height="1172" alt="Monitörde Kasım özetinin ayın şarkısı slaytı: Glass Orchard Lights, 49 kez başa sarıldı" loading="lazy" data-source="client" data-subject="a monthly summary slide"></div>
           </article>
         </div>
       </div>
@@ -185,12 +188,12 @@
         <article class="card card--row card--open span-6">
           <h3>Hiç dinlemediğin sanatçıları önerir</h3>
           <p>Öneriyi ListenBrainz'in dinleme verisiyle eğitilmiş kendi modeli yapar, her önerinin hangi sanatçılardan geldiğini yazar.</p>
-          <div class="panel"><img width="1138" height="460" class="frame__img" src="img/discover-pick.webp" alt="Keşfet'te günün seçimi: Lumen Fathoms, Juniper Static ve Brightwater Lab dinlediğin için" loading="lazy" style="--pos: left center" data-source="client" data-subject="Discover's pick of the day"></div>
+          <div class="panel"><img class="frame__img" src="img/m-discover.webp" srcset="img/m-discover-480.webp 480w, img/m-discover-640.webp 640w, img/m-discover-960.webp 960w, img/m-discover-1280.webp 1280w, img/m-discover.webp 1600w" sizes="(min-width: 1024px) 628px, 92vw" width="1600" height="1172" alt="Monitörde Keşfet: günün seçimi Lumen Fathoms ve önerilen sanatçılar" loading="lazy" data-source="client" data-subject="Discover's pick of the day"></div>
         </article>
         <article class="card card--row card--open span-6">
           <h3>Dönemini tek resimde paylaşır</h3>
           <p>Paylaşım kartı 1080 × 1920 olarak kaydedilir. Liste, Kapaklar, Polaroid ve Anlar ücretsiz.</p>
-          <div class="panel"><img width="720" height="1100" class="frame__img" src="img/share-card.webp" srcset="img/share-card-160.webp 160w, img/share-card-240.webp 240w, img/share-card-320.webp 320w, img/share-card-480.webp 480w, img/share-card-640.webp 640w, img/share-card.webp 720w" sizes="(min-width: 1024px) 628px, 92vw" alt="Aralık 2026'nın paylaşım kartı: 45 saat 55 dakika ve 763 dinleme" loading="lazy" data-source="client" data-subject="a share card"></div>
+          <div class="panel"><img class="frame__img" src="img/m-share.webp" srcset="img/m-share-480.webp 480w, img/m-share-640.webp 640w, img/m-share-960.webp 960w, img/m-share-1280.webp 1280w, img/m-share.webp 1600w" sizes="(min-width: 1024px) 628px, 92vw" width="1600" height="1172" alt="Monitörde paylaşım kartı penceresi: Kasım 2026, 40 saat 37 dakika ve 676 dinleme" loading="lazy" data-source="client" data-subject="a share card"></div>
         </article>
       </div>
     </div>
@@ -212,7 +215,7 @@
             <li>Tidal</li>
           </ul>
         </div>
-        <div class="shot span-6 start-7" style="margin-top: 0"><img src="img/recent.webp" srcset="img/recent-160.webp 160w, img/recent-240.webp 240w, img/recent-320.webp 320w, img/recent-480.webp 480w, img/recent-640.webp 640w, img/recent-960.webp 960w, img/recent.webp 1139w" sizes="(min-width: 1024px) 628px, 92vw" alt="Son dinlenenler listesi: her çalmanın saati, şarkısı, albümü ve çalındığı uygulama" loading="lazy" width="1139" height="380" data-source="client" data-subject="the recent plays list"></div>
+        <div class="monitor span-6 start-7" style="margin-top: 0"><img src="img/m-recent.webp" srcset="img/m-recent-480.webp 480w, img/m-recent-640.webp 640w, img/m-recent-960.webp 960w, img/m-recent-1280.webp 1280w, img/m-recent.webp 1600w" sizes="(min-width: 1024px) 628px, 92vw" width="1600" height="1172" alt="Monitörde son dinlenenler: her çalmanın saati, şarkısı ve çalındığı uygulama" loading="lazy" data-source="client" data-subject="the recent plays list"></div>
       </div>
     </div>
   </section>
@@ -226,12 +229,12 @@
         <article class="card card--row card--open span-6">
           <h3>Kaset</h3>
           <p>İstatistikler bir karışık kaset kartonunun üstünde.</p>
-          <div class="panel"><img width="1208" height="940" class="frame__img" src="img/layout-kaset.webp" srcset="img/layout-kaset-160.webp 160w, img/layout-kaset-240.webp 240w, img/layout-kaset-320.webp 320w, img/layout-kaset-480.webp 480w, img/layout-kaset-640.webp 640w, img/layout-kaset-960.webp 960w, img/layout-kaset.webp 1208w" sizes="(min-width: 1024px) 628px, 92vw" alt="Kaset düzeninde istatistik sayfası" loading="lazy" data-source="client" data-subject="the cassette layout"></div>
+          <div class="panel"><img class="frame__img" src="img/m-kaset.webp" srcset="img/m-kaset-480.webp 480w, img/m-kaset-640.webp 640w, img/m-kaset-960.webp 960w, img/m-kaset-1280.webp 1280w, img/m-kaset.webp 1600w" sizes="(min-width: 1024px) 628px, 92vw" width="1600" height="1172" alt="Monitörde Kaset düzeninde istatistik sayfası" loading="lazy" data-source="client" data-subject="the cassette layout"></div>
         </article>
         <article class="card card--row card--open span-6">
           <h3>Plak dükkânı</h3>
           <p>Raflar, kasalar ve kılıflarıyla plaklar.</p>
-          <div class="panel"><img width="1208" height="940" class="frame__img" src="img/layout-plak.webp" srcset="img/layout-plak-160.webp 160w, img/layout-plak-240.webp 240w, img/layout-plak-320.webp 320w, img/layout-plak-480.webp 480w, img/layout-plak-640.webp 640w, img/layout-plak-960.webp 960w, img/layout-plak.webp 1208w" sizes="(min-width: 1024px) 628px, 92vw" alt="Plak dükkânı düzeninde istatistik sayfası" loading="lazy" data-source="client" data-subject="the record shop layout"></div>
+          <div class="panel"><img class="frame__img" src="img/m-plak.webp" srcset="img/m-plak-480.webp 480w, img/m-plak-640.webp 640w, img/m-plak-960.webp 960w, img/m-plak-1280.webp 1280w, img/m-plak.webp 1600w" sizes="(min-width: 1024px) 628px, 92vw" width="1600" height="1172" alt="Monitörde Plak dükkânı düzeninde istatistik sayfası" loading="lazy" data-source="client" data-subject="the record shop layout"></div>
         </article>
       </div>
     </div>
@@ -249,7 +252,6 @@
             <li>Aylık ve yıllık özet</li>
             <li>Telefonla eşitleme</li>
           </ul>
-          <a class="link" href="#sorular">Soruları oku</a>
           <div class="shot picker"><img src="img/share-picker-locks.webp" srcset="img/share-picker-locks-160.webp 160w, img/share-picker-locks-240.webp 240w, img/share-picker-locks-320.webp 320w, img/share-picker-locks.webp 512w" sizes="(min-width: 640px) 260px, 40vw" alt="Paylaşım kartı seçimi ücretsiz planda: Fiş, Festival ve Kaset kilitli, Kapaklar ve Polaroid açık" loading="lazy" width="512" height="760" data-source="client" data-subject="the share card designs on the free plan"></div>
         </div>
         <div class="card card--plan span-4 start-5">
@@ -292,13 +294,13 @@
           <p>Kurmadan önce en çok merak edilenler. Uygulamanın içinde de “Nasıl çalışır?” sayfası var.</p>
         </div>
         <div class="faq span-6 start-7">
-          <div class="faq__item"><h3>Windows kurulumda neden uyarıyor?</h3><p>Kurulum dosyası henüz kod imzalı değil, SmartScreen bu yüzden sorar. “Ek bilgi” ve “Yine de çalıştır” ile kurulur. Dosyanın SHA-256 özeti: <code class="dl-facts" id="dl-sha">e7c31a88e277500448fcaef0cadde306e8c8c169b7aa195d569f43df6c0e3617</code></p></div>
+          <div class="faq__item"><h3>Windows kurulumda neden uyarıyor?</h3><p>Kurulum dosyası henüz kod imzalı değil, SmartScreen bu yüzden sorar. “Ek bilgi” ve “Yine de çalıştır” ile kurulur. Dosyanın SHA-256 özeti: <code class="dl-facts" id="dl-sha">2ae14fc3a12b064256e8a1fbee839a5fc163096a9d4676d11c329fecff8df64d</code></p></div>
           <div class="faq__item"><h3>Yalnız Spotify'ı mı okuyor?</h3><p>Hayır. Spotify, YouTube Music, Apple Music, Deezer, SoundCloud, Amazon Music ve Tidal'ı okur, ücretsiz sürümleri de sayılır. Bir uygulamayı Ayarlar'dan kapatabilirsin.</p></div>
           <div class="faq__item"><h3>Dinlemelerim nerede duruyor?</h3><p>Asıl kopya bilgisayarında, uygulamanın kendi klasöründe. Hesap açarsan değişiklikler hesabına gider ve telefonla eşitlenir.</p></div>
           <div class="faq__item"><h3>Kurmadan önceki dinlemelerim görünür mü?</h3><p>Hayır, Songlog çalıştığı sürece kaydeder. Spotify'dan indirdiğin geçmiş dosyası Premium ile içe aktarılır.</p></div>
           <div class="faq__item"><h3>Telefonda var mı?</h3><p>Android uygulaması Google Play için hazırlanıyor. İki cihazın dinlemeleri aynı hesapta birleşir.</p></div>
         </div>
-        <div class="shot help span-5"><img src="img/help.webp" srcset="img/help-160.webp 160w, img/help-240.webp 240w, img/help-320.webp 320w, img/help-480.webp 480w, img/help.webp 660w" sizes="(min-width: 1024px) 519px, 92vw" alt="Songlog'un Nasıl çalışır sayfası: dinleme istatistiklerinin nereden geldiği, eski dinlemeleri getirme ve fotoğraf künyeleri" loading="lazy" width="660" height="590" data-source="client" data-subject="the How it works page"></div>
+        <div class="monitor help span-5"><img src="img/m-help.webp" srcset="img/m-help-480.webp 480w, img/m-help-640.webp 640w, img/m-help-960.webp 960w, img/m-help-1280.webp 1280w, img/m-help.webp 1600w" sizes="(min-width: 1024px) 519px, 92vw" width="1600" height="1172" alt="Monitörde Songlog'un Nasıl çalışır sayfası: her müzik uygulamasından kayıt ve eski dinlemeleri getirme" loading="lazy" data-source="client" data-subject="the How it works page"></div>
       </div>
     </div>
   </section>
