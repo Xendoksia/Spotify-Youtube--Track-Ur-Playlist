@@ -12,7 +12,7 @@ web
 People who listen on Spotify every day and want to see their own listening: the owner first, then anyone who installs the app. They open it on their PC through the day and on their phone, to look at their numbers, find something new to play and open their monthly summary.
 
 ## Product Purpose
-Songlog records what the user plays in Spotify on their own devices and turns it into statistics, pages for every track, artist and album, discovery suggestions and monthly and yearly summaries. Success is the user recognising their own listening at a glance and finding a reason to come back.
+Songlog records what the user plays in any music app (Spotify, YouTube Music, Apple Music, Deezer, SoundCloud, Amazon Music, Tidal, or a browser) on their own devices and turns it into statistics, pages for every track, artist and album, discovery suggestions and monthly and yearly summaries. Success is the user recognising their own listening at a glance and finding a reason to come back.
 
 ## Positioning
 Spotify shows a summary once a year. Songlog keeps the whole record, every day, on the user's own devices, without the Spotify API. Recording reads the system's media controls (Windows) and media notification (Android), and older listening can come from the user's own Spotify data export.
