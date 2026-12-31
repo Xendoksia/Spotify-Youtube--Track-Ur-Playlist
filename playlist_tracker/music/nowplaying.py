@@ -111,9 +111,11 @@ async def _read_thumbnail() -> tuple[str, str, bytes] | None:
 
 
 def save_cover(play: dict) -> None:
-    """Store the album cover Spotify shows for the current song, if it is not saved yet."""
+    """Store the album cover Spotify shows for the current song, if it is not saved yet, and not while covers are
+    off or this one is blocked (cover_policy)."""
     path = artwork.cover_path(play["artist"], play["album"], play["name"])
-    if SessionManager is None or not artwork.available or path.exists():
+    if (SessionManager is None or not artwork.available or path.exists()
+            or not artwork.cover_shown(play["artist"], play["album"], play["name"])):
         return
     try:
         result = _run_async(_read_thumbnail())

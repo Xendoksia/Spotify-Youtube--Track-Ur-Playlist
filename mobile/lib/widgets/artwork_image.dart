@@ -5,12 +5,14 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../data/artwork.dart';
+import '../data/cover_policy.dart';
 import '../layouts/fanzin.dart';
 import '../layouts/kaset.dart';
 import '../layouts/pixel.dart';
 import '../theme/palette.dart';
 
-/// A cover or artist photo found on Deezer; the name's first letter until it comes, or when there is none
+/// A cover or artist photo found by Artwork; the name's first letter until it comes, or when there is none (also while
+/// covers are turned off from afar, cover_policy.dart)
 class ArtworkImage extends StatefulWidget {
   final Future<String?> Function(Artwork artwork) find;
 
@@ -78,11 +80,13 @@ class ArtworkImage extends StatefulWidget {
             hero: hero,
             corner: corner);
 
-  /// A YouTube video's thumbnail, from YouTube's public image address (no account or key)
+  /// A YouTube video's thumbnail, from YouTube's public image address (no account or key), not while covers are off
   ArtworkImage.video({Key? key, required String id, required String name, double size = 44, double? corner})
       : this(
             key: key,
-            find: (_) async => RegExp(r'^[\w-]{6,20}$').hasMatch(id) ? 'https://i.ytimg.com/vi/$id/mqdefault.jpg' : null,
+            find: (_) async => RegExp(r'^[\w-]{6,20}$').hasMatch(id) && CoverPolicy.instance.coversOn
+                ? 'https://i.ytimg.com/vi/$id/mqdefault.jpg'
+                : null,
             which: 'video|$id',
             name: name,
             size: size,
@@ -113,6 +117,20 @@ class _ArtworkImageState extends State<ArtworkImage> {
   @override
   void initState() {
     super.initState();
+    _find();
+    CoverPolicy.instance.changes.addListener(_again);
+  }
+
+  @override
+  void dispose() {
+    CoverPolicy.instance.changes.removeListener(_again);
+    super.dispose();
+  }
+
+  /// Covers turned off or on from afar: every picture looked up again, the ones found before forgotten
+  void _again() {
+    _found.clear();
+    setState(() => _url = null);
     _find();
   }
 

@@ -18,7 +18,7 @@ from playlist_tracker.api.recommend import open_link
 from playlist_tracker.core import plan, sync
 from playlist_tracker.core.config import load_config, save_config
 from playlist_tracker.core.i18n import number, t
-from playlist_tracker.music import releases
+from playlist_tracker.music import cover_policy, releases
 from playlist_tracker.music.text import month_name
 
 # The last week's releases are new, and the largest of them leads the page
@@ -83,7 +83,8 @@ def _watched() -> set[str]:
 def _item(release: dict, today: date, watched: set[str] = frozenset()) -> dict:
     day = date.fromisoformat(release["date"])
     coming = day > today
-    cover = releases.cover_url(release["id"])
+    # Not while covers are off or this one is blocked: the artist's photo stands in, as before it has one
+    cover = releases.cover_url(release["id"]) if cover_policy.release_allowed(str(release["id"])) else None
     return {
         # A notification on its day was asked for
         "watched": release["id"] in watched,

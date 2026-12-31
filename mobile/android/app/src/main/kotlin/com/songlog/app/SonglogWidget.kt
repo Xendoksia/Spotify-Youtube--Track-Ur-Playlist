@@ -111,6 +111,12 @@ object SonglogWidget {
         draw(context, state)
     }
 
+    /** Covers were turned off or on from afar: the kept one forgotten while they are off, the widgets drawn again */
+    fun coversChanged(context: Context) = worker.execute {
+        if (!CoverRule.coversOn(context)) keepCover(context, "", null)
+        draw(context, load(context))
+    }
+
     /** The cover kept for [key], or none: kept in memory and in the file */
     private fun keepCover(context: Context, key: String, picture: Bitmap?) {
         cover = picture
@@ -125,8 +131,9 @@ object SonglogWidget {
         }
     }
 
-    /** The cover of the song [state] shows, from memory or its file */
+    /** The cover of the song [state] shows, from memory or its file, none while covers are off (CoverRule) */
     private fun coverFor(context: Context, state: WidgetState): Bitmap? {
+        if (!CoverRule.allowed(context, state.artist, "", state.title)) return null
         val key = songKey(state)
         if (coverOf == key) return cover
         val kept = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(COVER_KEY, "")
@@ -247,8 +254,11 @@ object SonglogWidget {
 
     /** The song the recorder follows changed, or started or stopped playing: its cover color while it plays */
     fun nowPlaying(context: Context, artist: String, title: String, playing: Boolean, metadata: MediaMetadata?, video: Boolean) {
-        val picture = metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
-            ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART)
+        val album = metadata?.getString(MediaMetadata.METADATA_KEY_ALBUM) ?: ""
+        // None while covers are off or this one is blocked (CoverRule)
+        val picture = if (!CoverRule.allowed(context, artist, album, title)) null
+            else metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+                ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART)
         // Copied at once, as the music app may recycle its picture once the song changes
         val copy = picture?.let(::square)
         val at = System.currentTimeMillis()

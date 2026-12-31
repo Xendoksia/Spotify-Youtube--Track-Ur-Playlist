@@ -21,7 +21,7 @@ from playlist_tracker.api import releases as api_releases, server, social as api
 from playlist_tracker.api.account import Account
 from playlist_tracker.core import account, i18n, social, sync
 from playlist_tracker.core.config import BASE_DIR, load_config, save_config
-from playlist_tracker.music import artwork, nowplaying, week_notice
+from playlist_tracker.music import artwork, cover_policy, nowplaying, week_notice
 
 _emit_lock = threading.Lock()
 # How often the recorder is looked at for new plays
@@ -206,6 +206,9 @@ def main() -> None:
         sync.syncer.start()
         threading.Thread(target=forward, args=(commands,), name="events", daemon=True).start()
 
+    # Covers turned off from afar: read now and every six hours, the window showing the pages again when they change
+    threading.Thread(target=cover_policy.watch, args=(lambda: emit("covers"),), name="cover-policy",
+                     daemon=True).start()
     api = server.start(server.Api(token, tracker, lambda enabled: set_tracking(tracker, enabled), emit, Account(emit)))
     emit("ready", port=api.server_address[1], recording=owner)
     if migrated:

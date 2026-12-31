@@ -26,7 +26,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Callable
 
-from playlist_tracker.music import artwork, listenbrainz, listening, musicbrainz
+from playlist_tracker.music import artwork, cover_policy, listenbrainz, listening, musicbrainz
 from playlist_tracker.music.artwork import ART_DIR, SEARCH_URL, _get, _plain_title
 from playlist_tracker.music.listening import DB_PATH
 from playlist_tracker.music.recommend import _artist_entry, _data, fold, heard_songs, song_key
@@ -330,5 +330,8 @@ def alerts(since: date, today: date, watched: list[dict], db_path: Path = DB_PAT
 
 
 def fetch_cover(album_id: str) -> Path | None:
-    """A release's cover, kept under artwork/releases, or None."""
+    """A release's cover, kept under artwork/releases, or None, also while covers are off or this one is blocked
+    (cover_policy)."""
+    if not cover_policy.release_allowed(str(album_id)):
+        return None
     return artwork._fetch_now(artwork._path("releases", str(album_id)), lambda: cover_url(album_id))

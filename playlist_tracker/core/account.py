@@ -203,6 +203,11 @@ class AccountClient:
                 _session["token"] = None
             return self._call(f"/rest/v1/{path}", payload, self.access_token(), method, headers)
 
+    def public(self, path: str):
+        """A read of the database API with the public key alone, as anyone may, logged out too (a table whose rows
+        anon may select, such as app_flags)."""
+        return self._call(f"/rest/v1/{path}", method="GET")
+
     def function(self, name: str, payload: dict):
         """A call to one of the project's Edge Functions (supabase/functions) as the logged-in user."""
         try:

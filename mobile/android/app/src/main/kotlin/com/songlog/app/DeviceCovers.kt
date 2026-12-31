@@ -36,6 +36,8 @@ object DeviceCovers {
     private fun plain(text: String) = text.replace(Regex("[\\t\\r\\n]+"), " ").trim()
 
     fun keep(context: Context, metadata: MediaMetadata, artist: String, album: String, title: String) {
+        // None kept while covers are off or this one is blocked (CoverRule)
+        if (!CoverRule.allowed(context, artist, album, title)) return
         val picture = metadata.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
             ?: metadata.getBitmap(MediaMetadata.METADATA_KEY_ART)
             ?: return

@@ -91,6 +91,15 @@ class NowPlaying(private val context: Context, messenger: BinaryMessenger) : Eve
                     }
                     result.success(null)
                 }
+                // Covers turned off from afar, as the app read them (data/cover_policy.dart)
+                "coverPolicy" -> {
+                    (call.arguments as? Map<*, *>)?.let { values ->
+                        val covers = values["covers"] as? Boolean ?: true
+                        val blocked = (values["blocked"] as? List<*>)?.map { "$it" } ?: emptyList()
+                        if (CoverRule.set(context, covers, blocked)) SonglogWidget.coversChanged(context)
+                    }
+                    result.success(null)
+                }
                 // The widgets placed and their sizes, for the app to draw the layout's chrome at (WidgetLook)
                 "widgetSizes" -> result.success(SonglogWidget.sizes(context))
                 "batteryOk" -> result.success(

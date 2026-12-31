@@ -12,6 +12,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'cover_policy.dart';
 import 'genres.dart';
 import 'models.dart';
 import 'musicbrainz.dart';
@@ -65,13 +66,18 @@ class Artwork {
       this.deezer = deezerOn,
       MusicBrainz? musicBrainz,
       this.supportFolder = getApplicationSupportDirectory,
-      SharedCache? shared})
+      SharedCache? shared,
+      CoverPolicy? policy})
       : clock = clock ?? DateTime.now,
+        policy = policy ?? CoverPolicy.instance,
         _musicBrainz = musicBrainz ?? MusicBrainz.instance,
         _shared = shared ?? SharedCache.instance;
 
   /// What other devices found already (shared_cache.dart)
   final SharedCache _shared;
+
+  /// Covers turned off from afar (cover_policy.dart), asked before the phone's own covers too
+  final CoverPolicy policy;
 
   /// key → picture address, or "" with the time when nothing was found
   Map<String, Object?>? _cache;
@@ -106,13 +112,16 @@ class Artwork {
     });
   }
 
-  /// The cover of a track; tracks of one album share it, as in the desktop app
-  Future<String?> cover(String artist, String album, String name) => _lookup(
+  /// The cover of a track; tracks of one album share it, as in the desktop app. None while covers are off or this
+  /// one is blocked
+  Future<String?> cover(String artist, String album, String name) async =>
+      !policy.allowsCover(artist, album, name) ? null : _lookup(
     album.isNotEmpty ? 'cover:${textKey(artist)}|${textKey(album)}' : 'cover:${textKey(artist)}||${textKey(name)}',
     () => deezer ? _findCover(artist, name) : _freeCover(artist, album, [name, plainTitle(name)]),
   );
 
-  Future<String?> albumCover(String artist, String album) => _lookup(
+  Future<String?> albumCover(String artist, String album) async =>
+      !policy.allowsCover(artist, album, '') ? null : _lookup(
     'cover:${textKey(artist)}|${textKey(album)}',
     () => deezer ? _findAlbumCover(artist, album) : _freeCover(artist, album, const []),
   );

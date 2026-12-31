@@ -73,7 +73,7 @@ def track_row(r: dict, extra: str) -> dict:
             "detail": summary_text(plays_text(r["plays"]), minutes=r["minutes"]) + "\n" + extra,
             "image": cover_url(r["artist"], r["album"], r["name"]),
             # Its bar in its own cover's colors, as the top lists' rows
-            "colors": picture_colors(artwork.cover_path(r["artist"], r["album"], r["name"]))}
+            "colors": picture_colors(artwork.cover_file(r["artist"], r["album"], r["name"]))}
 
 
 def discoveries(start: datetime, end: datetime) -> dict:
@@ -168,7 +168,7 @@ def comeback_part(artists: bool, today: datetime, db_path=listening.DB_PATH) -> 
             "column": "artist_key" if artists else "track_key",
             "image": artist_url(item["name"]) if artists else cover_url(item["artist"], item["album"], item["name"]),
             "colors": picture_colors(artwork.artist_path(item["name"]) if artists
-                                     else artwork.cover_path(item["artist"], item["album"], item["name"])),
+                                     else artwork.cover_file(item["artist"], item["album"], item["name"])),
             "before": number(item["before"]), "before_dots": min(item["before"], COMEBACK_BEFORE_DOTS), "gap": gap_text(item),
             "after": t("stats.comeback.after", count=number(item["after"])),
             "after_dots": min(item["after"], COMEBACK_AFTER_DOTS[artists]),
@@ -387,8 +387,8 @@ def album_collage(start: datetime, end: datetime) -> dict:
         # Twice as many as fit, as some are left out for sharing a cover with another
         albums = listening.top_albums(start, end, count * 2)
         for album in albums:
-            path = artwork.cover_path(album["artist"], album["album"], album["name"])
-            album["cover"] = path if path.exists() else None
+            path = artwork.cover_file(album["artist"], album["album"], album["name"])
+            album["cover"] = path if path and path.exists() else None
         albums = collage.distinct(albums, count)
     return {
         "title": t("stats.collage"), "summary": t("stats.collage.summary"), "empty": t("stats.empty"),

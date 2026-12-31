@@ -41,7 +41,7 @@ def now_playing(tracker: nowplaying.LocalTracker | None) -> dict:
                  "listened": format_length(play["ms"]) or "0:00",
                  "image": cover_url(play["artist"], play["album"], play["name"]),
                  # Only from a cover already saved: the window asks every half second, the cover route fetches it
-                 "mood": artwork.mood(artwork.cover_path(play["artist"], play["album"] or "", play["name"]))}
+                 "mood": artwork.mood(artwork.cover_file(play["artist"], play["album"] or "", play["name"]))}
     return {"available": True, "enabled": tracker.enabled, "state": state, "error": status["error"], "play": shown}
 
 

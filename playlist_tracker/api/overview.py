@@ -111,7 +111,7 @@ def overview(period: str, offset: int) -> dict:
             "value": r["plays"], "value_text": number(r["plays"]),
             "detail": summary_text(plays_text(r["plays"]), minutes=r["minutes"]),
             "change": track_change(r["key"], rank), "image": cover_url(r["artist"], r["album"], r["name"]),
-            "colors": picture_colors(artwork.cover_path(r["artist"], r["album"], r["name"])),
+            "colors": picture_colors(artwork.cover_file(r["artist"], r["album"], r["name"])),
         } for rank, r in enumerate(tracks[1:], start=2)],
         "top_artists": [{
             "key": r["key"], "rank": rank, "title": r["name"], "subtitle": tracks_text(r["tracks"]),
@@ -135,7 +135,7 @@ def top_list(kind: str, period: str, offset: int) -> dict:
     if kind == "tracks":
         rows = [{"key": r["key"], "column": "track_key", "title": r["name"], "subtitle": r["artist"],
                  "plays": r["plays"], "minutes": r["minutes"], "image": cover_url(r["artist"], r["album"], r["name"]),
-                 "colors": picture_colors(artwork.cover_path(r["artist"], r["album"], r["name"]))}
+                 "colors": picture_colors(artwork.cover_file(r["artist"], r["album"], r["name"]))}
                 for r in listening.top_tracks(start, end, LIST_COUNT)]
     elif kind == "artists":
         rows = [{"key": r["key"], "column": "artist_key", "title": r["name"], "subtitle": tracks_text(r["tracks"]),
@@ -146,7 +146,7 @@ def top_list(kind: str, period: str, offset: int) -> dict:
         rows = [{"key": listening.album_key(r["artist_key"], r["album_lower"]), "column": listening.ALBUM,
                  "title": r["album"], "subtitle": r["artist"], "plays": r["plays"], "minutes": r["minutes"],
                  "image": cover_url(r["artist"], r["album"], r["name"]),
-                 "colors": picture_colors(artwork.cover_path(r["artist"], r["album"], r["name"]))}
+                 "colors": picture_colors(artwork.cover_file(r["artist"], r["album"], r["name"]))}
                 for r in listening.top_albums(start, end, LIST_COUNT)]
     for rank, row in enumerate(rows, start=1):
         row.update(rank=rank, value_text=number(row["plays"]),
@@ -175,8 +175,8 @@ def collage_page(period: str, offset: int) -> dict:
     albums = listening.top_albums(start, end, COLLAGE_COUNT * 2)
     if collage.available:
         for album in albums:
-            path = artwork.cover_path(album["artist"], album["album"], album["name"])
-            album["cover"] = path if path.exists() else None
+            path = artwork.cover_file(album["artist"], album["album"], album["name"])
+            album["cover"] = path if path and path.exists() else None
         albums = collage.distinct(albums, COLLAGE_COUNT)
     return {
         "period": period, "offset": offset, "period_title": title(period, start, end), "title": t("collage.title"),
@@ -194,8 +194,9 @@ def collage_page(period: str, offset: int) -> dict:
 def picture_colors(path) -> dict | None:
     """A ranked row's two colors for its bar, from its cover or photo once it is downloaded (the window asks for
     the picture itself, so a row without it yet keeps the charts' green until the next refresh). A picture without
-    any color gives two greys, as its bar would look odd in green among the colored ones."""
-    if not path.exists():
+    any color gives two greys, as its bar would look odd in green among the colored ones. None (a cover that may not
+    show, artwork.cover_file) keeps the green."""
+    if path is None or not path.exists():
         return None
     return artwork.palette(path) or {"hue": 0, "chroma": 0, "hue2": None, "chroma2": None, "lift": 0}
 

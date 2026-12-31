@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/cover_policy.dart';
 import '../data/musicbrainz.dart' show deezerOn;
 import '../data/open_in.dart';
 import '../data/plan.dart' show openPremium;
@@ -589,7 +590,8 @@ class _Cover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cover = release.cover;
+    // Not while covers are off or this one is blocked (cover_policy.dart): the artist's photo stands in
+    final cover = CoverPolicy.instance.allowsRelease(release.id) ? release.cover : null;
     final image = ArtworkImage(
       find: (artwork) async => cover ?? await artwork.artistPhoto(release.artist),
       which: cover != null ? 'release:${release.id}' : 'release-artist:${release.artistKey}',

@@ -63,8 +63,16 @@ export async function post<T>(route: string, body: unknown): Promise<T> {
   return (await response.json()) as T;
 }
 
+// Raised when the covers were turned off or on from afar (the backend's "covers" event, music/cover_policy.py), so
+// every picture is asked for again rather than shown from the window's cache
+let pictures = 0;
+
+export function picturesChanged(): void {
+  pictures++;
+}
+
 /** The address of an image route such as /api/cover?..., with the token an <img> cannot send as a header */
 export function imageUrl(route: string): string {
   if (!connection) return "";
-  return `${connection.base}${route}${route.includes("?") ? "&" : "?"}token=${connection.token}`;
+  return `${connection.base}${route}${route.includes("?") ? "&" : "?"}token=${connection.token}${pictures ? `&p=${pictures}` : ""}`;
 }

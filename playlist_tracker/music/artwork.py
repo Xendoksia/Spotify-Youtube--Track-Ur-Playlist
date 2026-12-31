@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Callable
 
 from playlist_tracker.core.config import BASE_DIR
-from playlist_tracker.music import apps, listening, musicbrainz, shared_cache
+from playlist_tracker.music import apps, cover_policy, listening, musicbrainz, shared_cache
 from playlist_tracker.music.listening import key, name_variants
 
 try:
@@ -62,6 +62,25 @@ def _path(kind: str, name: str) -> Path:
 def cover_path(artist: str, album: str, name: str) -> Path:
     # Tracks of one album share its cover, so it is stored once per album
     return _path("covers", f"{key(artist)}|{key(album)}" if album else f"{key(artist)}||{key(name)}")
+
+
+def cover_keys(artist: str, album: str, name: str) -> tuple[str, ...]:
+    """The keys an album's cover is known by: the shared cache's (the album without its edition note), then the
+    album as played, so one blocked by either name is hidden (cover_policy)."""
+    if not album:
+        return (shared_cache.cache_key("cover", artist, "", name),)
+    return tuple(dict.fromkeys((shared_cache.cache_key("cover", artist, _plain_title(album)),
+                                shared_cache.cache_key("cover", artist, album))))
+
+
+def cover_shown(artist: str, album: str, name: str) -> bool:
+    """Whether the cover may show: covers on and this one not blocked (cover_policy)."""
+    return cover_policy.allowed(*cover_keys(artist, album, name))
+
+
+def cover_file(artist: str, album: str, name: str) -> Path | None:
+    """Where the cover is kept, for its colors or a collage, or None while it may not show, even when it is kept."""
+    return cover_path(artist, album, name) if cover_shown(artist, album, name) else None
 
 
 def artist_path(artist: str) -> Path:
@@ -371,9 +390,7 @@ def _free_cover(artist: str, album: str, name: str) -> str | None:
 def _find_cover(artist: str, album: str, name: str) -> str | None:
     if not musicbrainz.deezer_on():
         # An album's cover is the same for every song of it, and for everyone (shared_cache)
-        cover_key = (shared_cache.cache_key("cover", artist, _plain_title(album)) if album
-                     else shared_cache.cache_key("cover", artist, "", name))
-        return shared_cache.lookup(cover_key, lambda: _free_cover(artist, album, name))
+        return shared_cache.lookup(cover_keys(artist, album, name)[0], lambda: _free_cover(artist, album, name))
     # A collaboration such as "Pera, Işıl Ayman" is under its main artist at Deezer, so that is searched second
     for who in name_variants(artist):
         for title in dict.fromkeys((name, _plain_title(name))):
@@ -473,6 +490,9 @@ def _fetch_now(path: Path, find: Callable[[], str | None]) -> Path | None:
 
 
 def fetch_cover(artist: str, album: str, name: str) -> Path | None:
+    # Asked before the kept file, so a cover turned off does not show from this computer either
+    if not cover_shown(artist, album, name):
+        return None
     return _fetch_now(cover_path(artist, album, name), lambda: _find_cover(artist, album, name))
 
 
@@ -482,7 +502,7 @@ def fetch_artist(artist: str) -> Path | None:
 
 def fetch_video_thumbnail(video_id: str) -> Path | None:
     """A YouTube video's thumbnail, from YouTube's public image address (no account or key)."""
-    if not re.fullmatch(r"[\w-]{6,20}", video_id or ""):
+    if not re.fullmatch(r"[\w-]{6,20}", video_id or "") or not cover_policy.covers_on():
         return None
     return _fetch_now(_path("videos", video_id), lambda: f"https://i.ytimg.com/vi/{video_id}/mqdefault.jpg")
 

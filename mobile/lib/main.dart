@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app.dart';
 import 'config.dart';
 import 'data/catalog.dart';
+import 'data/cover_policy.dart';
 import 'data/genres.dart';
 import 'data/now_playing.dart';
 import 'data/open_in.dart';
@@ -25,6 +26,8 @@ Future<void> main() async {
   await Genres.instance.load();
   // The music app songs open in, chosen on this phone
   await OpenIn.instance.load();
+  // Covers turned off from afar: the last rules kept at once, read again now and every six hours
+  await CoverPolicy.instance.start();
   runApp(PlaylistTrackerApp(controller: controller));
 }
 

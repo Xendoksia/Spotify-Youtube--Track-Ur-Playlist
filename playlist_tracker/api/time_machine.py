@@ -283,7 +283,7 @@ def song_rows(unit: Unit, other: Unit | None, names: Names) -> dict:
             "key": row.key, "rank": rank, "title": row.name, "subtitle": subtitle, "value": row.plays,
             "value_text": number(row.plays), "detail": summary_text(plays_text(row.plays), minutes=row.ms // 60000),
             "image": cover_url(row.artist, row.album, row.name),
-            "colors": picture_colors(artwork.cover_path(row.artist, row.album, row.name)),
+            "colors": picture_colors(artwork.cover_file(row.artist, row.album, row.name)),
             **({"change": change} if other else {}),
         })
     return {"rows": rows, "drop": drop_text(unit.tracks(), other.tracks() if other else [], other, names)}

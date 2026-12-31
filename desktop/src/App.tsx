@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { get } from "./api";
+import { get, picturesChanged } from "./api";
 import Icon, { IconName } from "./components/Icon";
 import { AppInfo, makeTexts, TextsContext } from "./i18n";
 import Logo from "./components/Logo";
@@ -105,6 +105,7 @@ export default function App() {
     setLoginScreen(false);
     setSection("listening");
   }, []);
+  const [pictures, setPictures] = useState(0);
   // A new language or theme, here or from another device: built again with its texts and colors
   useEffect(() => window.tracker.onEvent((message) => {
     if (message.event === "appearance") location.search = `?section=${section}`;
@@ -116,6 +117,11 @@ export default function App() {
     if (message.event === "open-friends") setSection("friends");
     // The week in review's notification opens Discover, where the week's note stands on top
     if (message.event === "open-discover") setSection("discover");
+    // Covers turned off or on from afar: the pages built again, each picture asked for again
+    if (message.event === "covers") {
+      picturesChanged();
+      setPictures((n) => n + 1);
+    }
   }), [section]);
 
   // The mini player's song and Discover's artists open in the Listening section, from any section, and closing
@@ -199,7 +205,7 @@ export default function App() {
           })}
         </nav>
         <main className="main">
-          <div className="content">
+          <div className="content" key={pictures}>
             <div hidden={section !== "listening"}><Listening request={request} /></div>
             <Releases hidden={section !== "releases"} openArtist={(key) => openPage("artist_key", key)} />
             <Discover hidden={section !== "discover"} openArtist={(key) => openPage("artist_key", key)} />
