@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/artwork.dart';
-import '../data/models.dart' show textKey;
+import '../data/models.dart' show creditParts, textKey;
 import '../l10n/strings.dart';
 import '../state/data_store.dart';
 import '../theme/palette.dart';
@@ -29,8 +29,11 @@ class _PhotoCreditsScreenState extends State<PhotoCreditsScreen> {
   /// The kept credits by licence, the licence with most photos first, each artist by its name as played
   Future<List<(String, List<_Row>)>> _load() async {
     final names = <String, String>{};
+    // Each artist of a collaboration too, as a photo is kept by the artist it is of
     for (final play in widget.store.plays) {
-      names.putIfAbsent(textKey(play.artist), () => play.artist);
+      for (final part in [play.artist, ...creditParts(play.artist)]) {
+        names.putIfAbsent(textKey(part), () => part);
+      }
     }
     final groups = <String, List<_Row>>{};
     for (final kept in await Artwork.instance.keptCredits()) {
