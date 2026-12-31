@@ -147,6 +147,7 @@ def members() -> dict:
             "since_text": day(row.get("premium_since")),
             "until_text": day(row.get("premium_until")) if row.get("premium_until") else "",
             "seen_text": day(row.get("last_sign_in_at")),
+            "joined_text": day(row.get("created_at")),
         } for row in rows]}
     return _guard(work)
 

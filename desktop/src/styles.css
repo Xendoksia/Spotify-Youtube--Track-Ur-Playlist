@@ -20983,6 +20983,7 @@ button.discover-song-artist:hover {
 
 .admin-form label,
 .admin-field {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -20990,10 +20991,21 @@ button.discover-song-artist:hover {
   color: var(--muted);
 }
 
-.admin-form label .field {
-  width: 130px;
+.admin-form .field,
+.admin-row .field {
+  box-sizing: border-box;
+  height: 36px;
   color: var(--text);
   font-size: 14px;
+  color-scheme: inherit;
+}
+
+.admin-form label .field {
+  width: 140px;
+}
+
+.admin-form .button {
+  height: 36px;
 }
 
 .admin-form label.wide {
@@ -21073,10 +21085,198 @@ button.discover-song-artist:hover {
 }
 
 .admin-actions {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.admin-actions > div {
   display: flex;
-  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 6px;
+}
+
+.admin-table td {
+  vertical-align: middle;
+}
+
+.admin-table td > span + span {
+  display: block;
+}
+
+/* The counts on top, each opening its tab */
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.admin-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 14px 16px;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms, transform 150ms;
+}
+
+.admin-stat:hover {
+  transform: translateY(-1px);
+}
+
+.admin-stat strong {
+  font-size: 26px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.admin-stat span {
+  font-size: 12.5px;
+}
+
+.admin-tabs button {
+  min-width: 92px;
+}
+
+.admin-hint {
+  font-size: 12.5px;
+}
+
+.admin-note {
+  width: 220px;
+}
+
+.admin-sort {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.admin-sort.current {
+  color: var(--text);
+}
+
+.admin-check {
+  width: 28px;
+  text-align: center;
+}
+
+.admin-person {
+  cursor: pointer;
+}
+
+.admin-person:hover td {
+  background: color-mix(in srgb, var(--raised) 60%, transparent);
+}
+
+.admin-person-name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.admin-person-name strong {
+  font-weight: 600;
+}
+
+.admin-chevron {
+  flex: none;
+  font-size: 10px;
+  color: var(--muted);
+  transition: transform 150ms;
+}
+
+.admin-person.open .admin-chevron {
+  transform: rotate(90deg);
+}
+
+.admin-person.open td {
+  border-bottom-color: transparent;
+}
+
+.admin-detail-row > td {
+  padding: 0 8px 14px 36px;
+}
+
+.admin-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--raised);
+}
+
+.admin-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px 18px;
+  margin: 0;
+}
+
+.admin-facts dt {
+  font-size: 12px;
+}
+
+.admin-facts dd {
+  margin: 2px 0 0;
+}
+
+.admin-got {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.admin-got > .muted:first-child {
+  font-size: 12px;
+}
+
+.admin-got-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-body {
+  margin: 0;
+  max-width: 70ch;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.admin-goes {
+  font-size: 13px;
+}
+
+.admin-picked {
+  color: var(--text);
+  font-size: 13px;
+}
+
+.admin-bell {
+  display: grid;
+  grid-template-columns: 10px 1fr;
+  gap: 10px;
+  align-items: start;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 13px;
+}
+
+.admin-bell .inbox-dot {
+  margin-top: 5px;
 }
 
 .button.small {
@@ -21154,13 +21354,6 @@ button.discover-song-artist:hover {
   flex-direction: column;
   gap: 8px;
   font-size: 12px;
-}
-
-.inbox-card.admin-bell {
-  position: static;
-  width: auto;
-  box-shadow: none;
-  animation: none;
 }
 
 .admin-toast {
