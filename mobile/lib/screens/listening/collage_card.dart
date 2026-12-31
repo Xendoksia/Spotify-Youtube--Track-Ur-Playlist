@@ -8,10 +8,8 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../data/artwork.dart';
 import '../../data/models.dart';
-import '../../data/plan.dart';
 import '../../data/stats.dart';
 import '../../l10n/strings.dart';
-import '../../state/app_controller.dart';
 import '../../state/data_store.dart';
 import '../../theme/palette.dart';
 import '../../widgets/artwork_image.dart';
@@ -77,7 +75,7 @@ Future<Uint8List?> markedPicture(
 }
 
 /// The period's most played album covers in a grid, as the desktop app's collage; a cover opens its album, and
-/// "More layouts" the collages page (with Premium, else a lock that leads to Premium)
+/// "More layouts" the collages page, open to all as its pictures are the covers
 class CollageCard extends StatefulWidget {
   static const columns = 3;
   static const gap = 4.0;
@@ -184,10 +182,6 @@ class _CollageCardState extends State<CollageCard> {
   }
 
   void _more(BuildContext context) {
-    if (!AppScope.of(context).limits.collageLayouts) {
-      openPremium('collage');
-      return;
-    }
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) =>
@@ -199,7 +193,6 @@ class _CollageCardState extends State<CollageCard> {
   @override
   Widget build(BuildContext context) {
     final albums = (_kept ?? _albums).take(_count).toList();
-    final locked = !AppScope.of(context).limits.collageLayouts;
     return SectionCard(
       title: context.t('stats.collage'),
       trailing: albums.isEmpty
@@ -257,7 +250,6 @@ class _CollageCardState extends State<CollageCard> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (locked) ...[const Icon(Icons.lock_outline, size: 18), const SizedBox(width: 6)],
                     Text(context.t('collage.more'), style: const TextStyle(fontWeight: FontWeight.w600)),
                     const SizedBox(width: 6),
                     const Icon(Icons.chevron_right, size: 20),

@@ -26,7 +26,7 @@ const collageCount = 17;
 /// The side every layout was drawn on: each is scaled from it to the width there is, as on the desktop app
 const _drawn = 332.0;
 
-/// The collages page "More layouts" opens (Premium), as the desktop app's pages/Collages.tsx: the period's most
+/// The collages page "More layouts" opens (on every plan), as the desktop app's pages/Collages.tsx: the period's most
 /// played albums in the layout picked, each cover opening its album, saved to the gallery or shared as a picture
 class CollagesScreen extends StatefulWidget {
   final DataStore store;

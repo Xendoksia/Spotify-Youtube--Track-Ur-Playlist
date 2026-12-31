@@ -124,8 +124,6 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList, 
   // Without Premium the statistics reach the last 12 months: all time shows a lock and leads to Premium
   const plan = usePlan();
   const locked = plan?.limits.history_days != null;
-  // The collages page's layouts open with Premium: without it its button shows a lock and leads to Premium
-  const collageLocked = plan?.limits.collage_layouts === false;
   const showPremium = useContext(ShowPremiumContext);
 
   useEffect(() => {
@@ -289,8 +287,8 @@ export default function Overview({ hidden, openSummary, inboxVersion, openList, 
               <Milestones data={sections.milestones} />
               <div className="pair">
                 <Genres data={genres?.genres ?? null} />
-                <Collage data={sections.collage} locked={collageLocked} periodTitle={data.title}
-                         onMore={() => (collageLocked ? showPremium("collage") : openList({ kind: "collage", period, offset }))} />
+                <Collage data={sections.collage} periodTitle={data.title}
+                         onMore={() => openList({ kind: "collage", period, offset })} />
               </div>
               <MusicAge data={genres?.age ?? null} />
             </>

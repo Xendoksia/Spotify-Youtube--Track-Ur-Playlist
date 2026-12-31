@@ -1,6 +1,7 @@
 """
 A period's share card (chosen 2026-12-05): a 1080 x 1920 picture of the period's listening in one of the designs,
-the list one on the free plan and every one with Premium (plan share_designs). The window draws it (components/
+the list, moments and the two cover ones (grid, polaroid) on the free plan and every one with Premium (plan
+share_designs), as nobody pays for a design whose picture is the covers. The window draws it (components/
 ShareCard.tsx) from what this gives: the period's name, its time, plays, songs and artists, its top songs with their
 covers and its top artists with their photos. The festival poster is SONGLOG FEST for everyone.
 """

@@ -406,10 +406,10 @@ export function MusicAge({ data }: { data: GenresData["age"] | null }) {
   );
 }
 
-/** The period's covers in a grid, and the way to the collages page's other layouts (with Premium, else a lock that
- * leads to Premium) */
-export function Collage({ data, onMore, locked, periodTitle }: {
-  data: SectionsData["collage"]; onMore?: () => void; locked?: boolean; periodTitle?: string;
+/** The period's covers in a grid, and the way to the collages page's other layouts, open to all as their pictures are
+ * the covers */
+export function Collage({ data, onMore, periodTitle }: {
+  data: SectionsData["collage"]; onMore?: () => void; periodTitle?: string;
 }) {
   const { t } = useTexts();
   const open = useOpenDetail();
@@ -448,7 +448,7 @@ export function Collage({ data, onMore, locked, periodTitle }: {
       )}
       {onMore && data.albums.length > 0 && (
         <button className="list-more" onClick={onMore}>
-          {locked && <Icon name="lock" />}{t("collage.more")}<Icon name="forward" />
+          {t("collage.more")}<Icon name="forward" />
         </button>
       )}
     </Card>

@@ -24,7 +24,7 @@ to Cyberpunk, Woodblock print and Tiles and marbling.
 | ![Feed](docs/feed.png) | ![Monthly summary](docs/summary.png) |
 | **Feed:** new and coming releases of the artists you play | **Monthly summary:** a story of slides on the 1st of each month |
 | ![Share card](docs/share.png) | ![Light theme](docs/statistics-light.png) |
-| **Share card:** a period as a picture in six designs | **Light theme**, or follow the Windows setting |
+| **Share card:** a period as a picture in seven designs | **Light theme**, or follow the Windows setting |
 
 ![The phone app](docs/phone.png)
 
@@ -70,9 +70,11 @@ and `PLAYLIST_TRACKER_DATA_DIR` points it at a copy of the data).
 - **Monthly and yearly summaries:** a story of slides on the 1st of each month (and of the year in January) in
   several looks, with seasonal ones for New Year, spring, summer and autumn. A notification says it is ready, the
   bell keeps it until you open it, and every slide can be saved or shared.
-- **Share card:** a period's time, plays, top songs and artists as a 1080 × 1920 picture in six designs (list,
-  receipt, covers, festival poster, cassette and polaroids), saved or copied.
-- **Album collages:** a 3×3 collage of the period's most played covers, and with Premium eight more layouts.
+- **Share card:** a period's time, plays, top songs and artists as a 1080 × 1920 picture in seven designs (list,
+  receipt, covers, festival poster, cassette, polaroids and the week's moments), saved or copied. The designs whose
+  picture is the covers are free, as are the list and moments.
+- **Album collages:** a 3×3 collage of the period's most played covers and eight more layouts, on every plan, as
+  nobody should pay for a picture made of album covers.
 - **Search** through every track, artist and album you have played.
 - **Mini player:** the song playing now along the bottom of the window, with its app, opening its page.
 - **Your record, your call:** delete a play, or leave an artist or a song out of the statistics. A note every Monday
@@ -139,8 +141,7 @@ suggestions are worked out again at once.
 | Alike songs and artists | 3 | 12 |
 | Feed | 10 artists, a month ahead | Every artist, 5 months ahead, a notification on the day |
 | Friends | 10, compared by week | Unlimited, compared by any period |
-| Share card designs | 1 | 6 |
-| Collage layouts | 3×3 | 8 more |
+| Share card designs | 4 (list, covers, polaroids, moments) | 7 (adds receipt, festival poster, cassette) |
 | Summary sharing | With Songlog's name | Without it, at twice the size, all slides at once |
 | Past summaries | Opened once | The last 3 open again |
 | History import | | ✓ |

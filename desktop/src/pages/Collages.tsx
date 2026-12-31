@@ -1,4 +1,4 @@
-/** The collages page the album collage's "More layouts" opens (Premium): the period's most played albums laid out
+/** The collages page the album collage's "More layouts" opens (on every plan): the period's most played albums laid out
  * in the layout picked, each cover opening its album. The phone draws the same layouts
  * (screens/listening/collages_screen.dart), from the same sizes: each was drawn on a 332 px square and is scaled. */
 

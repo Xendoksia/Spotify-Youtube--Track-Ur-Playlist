@@ -20,7 +20,7 @@ LIMITS: dict[str, dict] = {
         "discover_songs": 5,
         "fame": ["known", "balanced"],  # the fame settings offered (recommend.FAME_BANDS)
         "alike": 3,  # alike songs and artists on a song's or artist's page
-        "collage_layouts": False,  # the album collages page and its layouts
+        "collage_layouts": True,  # the album collages page and its layouts, open to all as its pictures are the covers
         "top_rows": 10,  # rows of a top list
         "history_days": 365,  # how far back the statistics reach
         "custom_range": False,
@@ -28,7 +28,7 @@ LIMITS: dict[str, dict] = {
         "release_artists": 10,  # artists whose new releases show (music/releases.py)
         "release_ahead_days": 30,  # how far ahead the coming releases show
         "release_alerts": False,  # a notification on a release day
-        "share_designs": ["list", "moments"],  # a period's share card (api/share.py)
+        "share_designs": ["list", "grid", "polaroid", "moments"],  # a period's share card (api/share.py), the cover ones open to all
         "wrapped_mark": True,  # Songlog's name under a shared summary slide
         "wrapped_scale": 1,  # a shared slide's size: 1080 x 1920 times this
         "wrapped_all": False,  # every slide of a summary saved at once
