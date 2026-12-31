@@ -1,8 +1,8 @@
 {
-  "version": "2026-12-09",
+  "version": "2026-12-31",
   "tr": {
     "title": "Kullanım Koşulları",
-    "updated": "Son güncelleme: 9 Aralık 2026",
+    "updated": "Son güncelleme: 31 Aralık 2026",
     "sections": [
       {
         "h": "Hizmet",
@@ -53,6 +53,13 @@
         ]
       },
       {
+        "h": "Kapaklar ve görseller",
+        "p": [
+          "Albüm kapakları ve sanatçı görselleri ilgili hak sahiplerine aittir. Songlog bunlar üzerinde hak iddia etmez ve hak sahipleriyle bağlantılı değildir.",
+          "Hak sahibiysen ve bir görselin kaldırılmasını istiyorsan deniz200214@gmail.com adresine eserin adını, hak sahipliğini ve iletişim bilgilerini yaz. Talebi inceleyip gerekli görseli kaldırırız."
+        ]
+      },
+      {
         "h": "Sorumluluk",
         "p": [
           "Songlog olduğu gibi sunulur. Yasaların izin verdiği ölçüde, hizmetteki kesintilerden ya da veri kaybından doğan dolaylı zararlardan sorumlu tutulamayız. Bu sınırlama, yasaların sınırlanmasına izin vermediği sorumlulukları kapsamaz."
@@ -92,7 +99,7 @@
   },
   "en": {
     "title": "Terms of Use",
-    "updated": "Last updated: 9 December 2026",
+    "updated": "Last updated: 31 December 2026",
     "sections": [
       {
         "h": "The service",
@@ -140,6 +147,13 @@
         "h": "Changes to the service",
         "p": [
           "We may change, add or remove features. If we shut the service down completely, we will tell you in advance so you can download your data."
+        ]
+      },
+      {
+        "h": "Covers and images",
+        "p": [
+          "Album covers and artist images belong to their respective rights holders. Songlog claims no rights in them and is not affiliated with their owners.",
+          "If you hold the rights to an image and want it removed, write to deniz200214@gmail.com with the name of the work, proof of your rights and your contact details. We review the request and remove the image where needed."
         ]
       },
       {
