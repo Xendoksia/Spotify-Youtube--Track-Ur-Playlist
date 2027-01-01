@@ -4726,7 +4726,7 @@ select.field {
   font-weight: 600;
 }
 
-/* The offer page (pages/Offer.tsx): three boxes, the free plan, Premium with its billing picked inside, lifetime */
+/* The offer page (pages/Offer.tsx): two boxes, the free plan and Premium with its billing picked inside */
 .offer-intro {
   margin: 4px 0 24px;
   text-align: center;
@@ -4744,10 +4744,10 @@ select.field {
 
 .offer-boxes {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
   gap: 16px;
-  max-width: 1040px;
+  max-width: 760px;
   margin: 0 auto;
 }
 
@@ -4892,7 +4892,7 @@ select.field {
   display: flex;
   justify-content: space-between;
   gap: 24px;
-  max-width: 1040px;
+  max-width: 760px;
   margin: 20px auto 0;
   font-size: 12px;
   line-height: 1.45;
@@ -21376,7 +21376,7 @@ button.discover-song-artist:hover {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-width: 1040px;
+  max-width: 760px;
   margin: 20px auto 0;
   padding: 16px 18px;
 }

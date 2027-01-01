@@ -18,13 +18,13 @@ PLAY_MANAGE_URL = "https://play.google.com/store/account/subscriptions?sku=songl
 
 # The prices change rarely, asked again after this long (and after each purchase)
 PRICES_SECONDS = 60 * 60
-PERIODS = ("monthly", "yearly", "lifetime")
+PERIODS = ("monthly", "yearly")
 
 _prices: dict = {"at": 0.0, "found": None}
 
 
 def prices() -> dict:
-    """{state: ready or unavailable, monthly, yearly, lifetime (each a price text or None), trial (whether the yearly
+    """{state: ready or unavailable, monthly, yearly (each a price text or None), trial (whether the yearly
     plan starts with the free days)}. Unavailable without an account service, without prices set up in Paddle or
     with no connection, and the page then says Soon."""
     if _prices["found"] is not None and time.time() - _prices["at"] < PRICES_SECONDS:

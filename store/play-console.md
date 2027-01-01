@@ -167,7 +167,7 @@ Console'da Para kazanma → Ürünler:
 
 - Abonelik `songlog_premium`: temel planlar `monthly` ve `yearly`, yıllık planda `trial-3d` kimlikli 3 günlük ücretsiz
   deneme teklifi.
-- Uygulama içi ürün `songlog_lifetime` (ömür boyu).
+- Ömür boyu ürün yok (2027-01-01'de bütün tekliflerden çıkarıldı), `songlog_lifetime` oluşturulmaz.
 
 Sunucu tarafında Supabase Edge Function gizli ayarları gerekiyor: `PLAY_PACKAGE=com.songlog.app`,
 `PLAY_SERVICE_ACCOUNT` (Play Console'a bağlı Google Cloud hizmet hesabının JSON'u, "Finansal verileri görüntüle" ve

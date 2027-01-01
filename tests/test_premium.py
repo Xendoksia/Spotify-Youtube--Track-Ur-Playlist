@@ -19,7 +19,7 @@ class PremiumTest(unittest.TestCase):
         self.addCleanup(patcher.stop)
 
     def test_prices_from_paddle_are_kept_for_an_hour(self):
-        self.client.function.return_value = {"monthly": "₺49,00", "yearly": "₺399,00", "lifetime": "₺999,00",
+        self.client.function.return_value = {"monthly": "₺49,00", "yearly": "₺399,00",
                                              "trial": False}
         found = premium.prices()
         self.assertEqual(found["state"], "ready")

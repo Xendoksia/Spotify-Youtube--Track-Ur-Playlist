@@ -156,7 +156,7 @@ test("the trial is once per account: a second yearly checkout sells the price wi
   assert.equal(checkoutPrice("yearly", false, prices), "pri_y");
   assert.equal(checkoutPrice("yearly", true, prices), "pri_y2");
   assert.equal(checkoutPrice("monthly", true, prices), "pri_m");
-  assert.equal(checkoutPrice("lifetime", false, prices), "pri_l");
+  assert.equal(checkoutPrice("lifetime", false, prices), undefined);
   assert.equal(checkoutPrice("weekly", false, prices), undefined);
   assert.equal(paddleEvent(paddleSub("active", { items: [{ price: { id: "pri_y2" } }] }), prices)!.period, "yearly");
 });
@@ -184,6 +184,6 @@ test("a pricing preview's prices by plan, in the buyer's currency", () => {
       ],
     },
   };
-  assert.deepEqual(previewPrices(preview, prices), { monthly: "₺49,00", yearly: "₺399,00", lifetime: "₺999,00" });
+  assert.deepEqual(previewPrices(preview, prices), { monthly: "₺49,00", yearly: "₺399,00" });
   assert.deepEqual(previewPrices({}, prices), {});
 });

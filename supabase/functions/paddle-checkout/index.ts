@@ -33,7 +33,7 @@ Deno.serve(async (request) => {
   try {
     const known = paddlePrices(Deno.env.toObject());
     if (asked) {
-      const ids = [known.monthly, known.yearly, known.lifetime].filter((id): id is string => !!id);
+      const ids = [known.monthly, known.yearly].filter((id): id is string => !!id);
       if (!ids.length) return json({ error: "no prices" }, 404);
       const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
       const preview = await paddle("pricing-preview", {

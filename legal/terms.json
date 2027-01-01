@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-31",
+  "version": "2027-01-01",
   "tr": {
     "title": "Kullanım Koşulları",
     "updated": "Son güncelleme: 31 Aralık 2026",
@@ -35,7 +35,7 @@
       {
         "h": "Premium ve ödemeler",
         "p": [
-          "Premium, telefonda Google Play, bilgisayarda Paddle üzerinden abonelik ya da ömür boyu tek ödemeyle satın alınır. Fiyatlar ve dönemler satın alma ekranında gösterilir.",
+          "Premium, telefonda Google Play, bilgisayarda Paddle üzerinden aylık ya da yıllık abonelikle satın alınır. Fiyatlar ve dönemler satın alma ekranında gösterilir.",
           "Abonelik, iptal edilmedikçe her dönemin sonunda kendiliğinden yenilenir. Deneme süresi sunulduğunda, süre bitmeden iptal etmezsen ilk ücret alınır. İptal ve iadeler, satın almayı yaptığın mağazanın kurallarına göre yapılır.",
           "Hesabını silmek aboneliği kendiliğinden iptal etmez, bu yüzden aboneliği mağazadan ayrıca iptal etmelisin. Tüketici mevzuatından doğan hakların saklıdır."
         ]
@@ -132,7 +132,7 @@
       {
         "h": "Premium and payments",
         "p": [
-          "Premium is bought through Google Play on the phone or Paddle on the computer, as a subscription or a one-time lifetime purchase. Prices and periods are shown on the purchase screen.",
+          "Premium is bought through Google Play on the phone or Paddle on the computer, as a monthly or yearly subscription. Prices and periods are shown on the purchase screen.",
           "A subscription renews at the end of each period unless it is canceled. If a trial is offered and you do not cancel before it ends, the first charge is made. Cancellations and refunds follow the rules of the store you bought from.",
           "Deleting your account does not cancel your subscription, so cancel it in the store as well. Your rights under consumer law are not affected."
         ]

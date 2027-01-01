@@ -1,6 +1,6 @@
-/// The Premium offer, as the desktop app's pages/Offer.tsx (canvas "teklif sayfası" D): three boxes, Premium with its
-/// monthly or yearly price picked inside it, lifetime and the free plan, one under the other on the phone, each
-/// with what it gives. The line of the lock the page was opened from is marked in the Premium box. Every lock opens
+/// The Premium offer, as the desktop app's pages/Offer.tsx (canvas "teklif sayfası" D): two boxes, Premium with its
+/// monthly or yearly price picked inside it and the free plan, one under the other on the phone, each with what it
+/// gives. The line of the lock the page was opened from is marked in the Premium box. Every lock opens
 /// it (data/plan.dart openPremium). The prices and the purchase come from Google Play (data/billing.dart), and while
 /// Play has none of the products (no store, nothing set up) the prices say Soon and the buttons wait.
 library;
@@ -21,7 +21,6 @@ import '../widgets/format.dart';
 const freeLines = ['history', 'discover', 'lists', 'releases', 'wrapped', 'alike', 'friends'];
 const premiumLines = ['history', 'discover', 'lesser', 'lists', 'range', 'import', 'releases', 'wrapped', 'past',
     'alike', 'friends', 'layouts', 'ads'];
-const lifetimeLines = ['all', 'renews', 'devices'];
 
 class OfferScreen extends StatefulWidget {
   /// The line to mark, from the lock that opened the page
@@ -55,7 +54,6 @@ class _OfferScreenState extends State<OfferScreen> {
     final store = _billing.state == BillingState.ready;
     final plan = _yearly ? _billing.yearly : _billing.monthly;
     final trial = _yearly && _billing.yearlyTrial;
-    final lifetime = _billing.lifetime;
     VoidCallback? buy(ProductDetails? product) =>
         premium || product == null || _billing.busy ? null : () => _billing.buy(product);
     // Before Play answers the yearly plan is shown with its trial, as it is sold to an account that never had one
@@ -85,15 +83,6 @@ class _OfferScreenState extends State<OfferScreen> {
             ),
             heading: context.t('offer.and_more'),
             lines: [for (final line in premiumLines) (context.t('offer.premium.$line'), line == widget.feature)],
-          ),
-          const SizedBox(height: 18),
-          _Box(
-            name: context.t('offer.lifetime.name'),
-            about: context.t('offer.lifetime.about'),
-            price: lifetime == null ? context.t('offer.soon') : _billing.priceOf(lifetime),
-            per: context.t('offer.once'),
-            button: OutlinedButton(onPressed: buy(lifetime), child: Text(context.t('offer.lifetime.buy'))),
-            lines: [for (final line in lifetimeLines) (context.t('offer.lifetime.$line'), false)],
           ),
           const SizedBox(height: 18),
           _Box(

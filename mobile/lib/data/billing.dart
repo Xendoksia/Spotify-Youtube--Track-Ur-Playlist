@@ -14,9 +14,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'membership.dart';
 
 /// The products as set up in Play Console (and in supabase/functions/_shared/stores.ts): one subscription with a
-/// monthly and a yearly base plan, the yearly one with a 3 day free trial offer, and lifetime as a one-time product
+/// monthly and a yearly base plan, the yearly one with a 3 day free trial offer
 const playSubscription = 'songlog_premium';
-const playLifetime = 'songlog_lifetime';
 const playTrialOffer = 'trial-3d';
 
 /// One way to pay that Play offers: a base plan, maybe with an offer, and its pricing phases
@@ -55,7 +54,6 @@ class Billing extends ChangeNotifier {
   var state = BillingState.loading;
   ProductDetails? monthly;
   ProductDetails? yearly;
-  ProductDetails? lifetime;
 
   /// Whether the yearly product sold is the trial offer
   var yearlyTrial = false;
@@ -88,7 +86,7 @@ class Billing extends ChangeNotifier {
     try {
       // A Play that does not answer (no Play services, no network) leaves the prices at Soon rather than a spinner
       if (!await _store.isAvailable().timeout(_wait)) throw StateError('no store');
-      final found = await _store.queryProductDetails({playSubscription, playLifetime}).timeout(_wait);
+      final found = await _store.queryProductDetails({playSubscription}).timeout(_wait);
       final plans = found.productDetails
           .whereType<GooglePlayProductDetails>()
           .where((p) => p.id == playSubscription)
@@ -100,15 +98,14 @@ class Billing extends ChangeNotifier {
       monthly = chosen.monthly == null ? null : plans[chosen.monthly!];
       yearly = chosen.yearly == null ? null : plans[chosen.yearly!];
       yearlyTrial = chosen.yearly != null && offers[chosen.yearly!]!.offerId == playTrialOffer;
-      lifetime = found.productDetails.where((p) => p.id == playLifetime).firstOrNull;
-      state = monthly == null && yearly == null && lifetime == null ? BillingState.unavailable : BillingState.ready;
+      state = monthly == null && yearly == null ? BillingState.unavailable : BillingState.ready;
     } catch (_) {
       state = BillingState.unavailable;
     }
     notifyListeners();
   }
 
-  /// The offer a product of the subscription stands for, null for the lifetime one
+  /// The offer a product of the subscription stands for
   static PlanOffer? _offerOf(ProductDetails product) {
     if (product is! GooglePlayProductDetails) return null;
     final index = product.subscriptionIndex;
@@ -122,7 +119,7 @@ class Billing extends ChangeNotifier {
     );
   }
 
-  /// The price shown for a product: a subscription's after its free days, the lifetime one's own
+  /// The price shown for a product: a subscription's after its free days
   String priceOf(ProductDetails product) {
     final offer = _offerOf(product);
     return offer == null ? product.price : recurringPrice(offer);

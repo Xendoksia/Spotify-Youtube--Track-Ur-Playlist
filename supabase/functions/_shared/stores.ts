@@ -119,15 +119,14 @@ export function paddlePrices(env: Record<string, string | undefined>): PaddlePri
   };
 }
 
-/** The price a checkout sells for a plan: the trial is once per account, in either store */
+/** The price a checkout sells for a plan: the trial is once per account, in either store. Lifetime is not sold
+ * (2027-01-01), its handling below stays only for a purchase that may exist */
 export function checkoutPrice(period: unknown, hadTrial: boolean, prices: PaddlePrices): string | undefined {
   switch (period) {
     case "monthly":
       return prices.monthly;
     case "yearly":
       return hadTrial ? prices.yearlyNoTrial ?? prices.yearly : prices.yearly;
-    case "lifetime":
-      return prices.lifetime;
   }
   return undefined;
 }
@@ -142,7 +141,6 @@ export function previewPrices(preview: Json, prices: PaddlePrices): Partial<Reco
     if (!id || !total) continue;
     if (id === prices.monthly) found.monthly = total;
     else if (id === prices.yearly || (id === prices.yearlyNoTrial && !found.yearly)) found.yearly = total;
-    else if (id === prices.lifetime) found.lifetime = total;
   }
   return found;
 }

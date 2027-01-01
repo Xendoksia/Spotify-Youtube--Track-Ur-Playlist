@@ -1,6 +1,6 @@
-/** The Premium offer (chosen 2026-12-05, canvas "teklif sayfası" D): three boxes side by side, the free plan, Premium
- * with its monthly or yearly price picked inside it, and lifetime, each with what it gives. The line of the lock the
- * page was opened from is marked in the Premium box. Every lock and the profile's Change plan open it (App.tsx
+/** The Premium offer (chosen 2026-12-05, canvas "teklif sayfası" D): two boxes side by side, the free plan and Premium
+ * with its monthly or yearly price picked inside it, each with what it gives. The line of the lock the page was opened
+ * from is marked in the Premium box. Every lock and the profile's Change plan open it (App.tsx
  * showPremium). The prices and the checkout come from Paddle (api/premium.py): a button opens the checkout in the
  * browser, and coming back to the window, or every few seconds while a checkout is open, reads the plan again until
  * the purchase is there. While Paddle has no prices (nothing set up, no connection) they say Soon and the buttons
@@ -16,7 +16,6 @@ import { useTexts } from "../i18n";
 const FREE_LINES = ["history", "discover", "lists", "releases", "wrapped", "alike", "friends"];
 export const PREMIUM_LINES = ["history", "discover", "lesser", "lists", "range", "import", "releases", "wrapped", "past",
   "alike", "friends", "layouts", "ads"] as const;
-const LIFETIME_LINES = ["all", "renews", "devices"];
 
 type Billing = "monthly" | "yearly";
 
@@ -24,7 +23,6 @@ interface Prices {
   state: "ready" | "unavailable";
   monthly: string | null;
   yearly: string | null;
-  lifetime: string | null;
   /** Whether the yearly plan still starts with the free days (the account never had them) */
   trial: boolean;
 }
@@ -86,7 +84,7 @@ export default function Offer({ feature, onClose }: { feature: string | null; on
     };
   }, [waiting, reread]);
 
-  const buy = (period: Billing | "lifetime") => {
+  const buy = (period: Billing) => {
     setBusy(true);
     setMessage(null);
     post<{ url?: string; error?: string }>("/api/premium/checkout", { period })
@@ -106,8 +104,8 @@ export default function Offer({ feature, onClose }: { feature: string | null; on
   };
 
   const ready = prices?.state === "ready";
-  const price = (period: Billing | "lifetime") => (ready && prices?.[period]) || null;
-  const canBuy = (period: Billing | "lifetime") => !premium && !busy && price(period) !== null;
+  const price = (period: Billing) => (ready && prices?.[period]) || null;
+  const canBuy = (period: Billing) => !premium && !busy && price(period) !== null;
   // Before the prices come the yearly plan is shown with its trial, as it is sold to an account that never had one
   const tryFree = billing === "yearly" && (prices?.trial ?? true);
   const terms = billing === "yearly" && !tryFree ? "yearly_paid" : billing;
@@ -157,19 +155,6 @@ export default function Offer({ feature, onClose }: { feature: string | null; on
           </button>
           <span className="offer-and muted">{t("offer.and_more")}</span>
           <Lines prefix="offer.premium" lines={PREMIUM_LINES} marked={feature} open />
-        </section>
-
-        <section className="card offer-box">
-          <div className="offer-name">
-            <h3>{t("offer.lifetime.name")}</h3>
-            <span className="muted">{t("offer.lifetime.about")}</span>
-          </div>
-          <div className="offer-price">
-            <strong>{price("lifetime") ?? t("offer.soon")}</strong><span className="muted">{t("offer.once")}</span>
-          </div>
-          <button className="button offer-button" disabled={!canBuy("lifetime")} onClick={() => buy("lifetime")}
-                  title={ready ? undefined : t("premium.soon")}>{t("offer.lifetime.buy")}</button>
-          <Lines prefix="offer.lifetime" lines={LIFETIME_LINES} open />
         </section>
       </div>
 
