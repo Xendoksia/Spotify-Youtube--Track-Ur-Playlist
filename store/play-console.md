@@ -88,16 +88,15 @@ phone's media information. For this the app asks for notification access and rea
 
 - Simge: `store/icon-512.png`
 - Tanıtım görseli: `store/feature-1024x500.png`
-- Telefon ekran görüntüleri: 2 ile 8 arası. Play en uzun kenarın kısa kenarın iki katını geçmemesini istiyor.
-  Telefonun ekranı 1080×2400 olduğu için görüntüler 1080×2160'a kırpılmalı (üstteki durum çubuğu kesilir).
-  Gerçek kapak ve gerçek sanatçı gösterilmez (kapak kuralı), bu yüzden demo hesabıyla çekilir:
-  1. Ayrı bir e-posta ile yeni bir Songlog hesabı aç.
-  2. `python tools/demo_data.py <klasör>` ile demo geçmişi üret, masaüstünü o klasörle aç
-     (`PLAYLIST_TRACKER_DATA_DIR=<klasör>`), demo hesabıyla giriş yap: eşitleme dinlemeleri hesaba gönderir.
-  3. Telefonda bu hesapla giriş yap (gerçek hesaptan çıkmak gerekir, sonra geri girilir) ve çek.
-     Uydurma albümlerin kapakları kataloglarda yok, telefonda baş harf görünür.
-  Çekim listesi: 1 İstatistik (Ay), 2 şarkı sayfası, 3 aylık özetin bir slaytı, 4 Keşfet, 5 paylaşım kartı
-  (Kapaklar), 6 Arkadaşlar (ikinci bir demo hesapla), 7 bir düzen (Synthwave ya da Kaset), 8 ana ekran widget'ı.
+- Telefon ekran görüntüleri: `store/phone/` içindeki 8 resim (1080×1920, 9:16), sırayla yükle. Her biri indirme
+  sitesinin görünümünde: açık zemin, Geist yazı tipinde Türkçe başlık, telefon çerçevesinde uygulamanın ekranı.
+  Çerçevesiz halleri (1080×2160, Play'in 2:1 sınırında) `store/phone/plain/` içinde, istenirse onlar da yüklenebilir.
+  1 İstatistik (Ay), 2 şarkı sayfası, 3 aylık özet (ay takvimi), 4 Keşfet, 5 Yıl (günün saatleri + keşifler),
+  6 aylık özet (takımyıldız), 7 Synthwave düzeni, 8 Ukiyo düzeni.
+  Gerçek kapak ve sanatçı yok (kapak kuralı, telif): ekranlar `tools/demo_data.py`'nin uydurma geçmişiyle, telefona
+  ve hesaba dokunmadan bilgisayarda çizildi. Yeniden çekmek için adımlar `tools/store_shots.py` içinde (demo veri,
+  export, her ekran için ayrı `flutter test test_store/store_shots_test.dart --plain-name ...`, frame). Paylaşım
+  kartı bu yolla çıkmıyor (yazıları testte kutu görünür), Arkadaşlar ve widget da yok.
 
 **Kategori**: Müzik ve Ses. **İletişim e-postası**: deniz200214@gmail.com.
 
