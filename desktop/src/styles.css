@@ -426,6 +426,11 @@ button {
   color: var(--text);
 }
 
+/* Until it sticks it lets the layout's ground show through, a drawn sun or map too (GroundToolbar) */
+[data-layout] .ground-page > .toolbar:not(.stuck) {
+  background: none;
+}
+
 [data-layout] .ground-page > .toolbar {
   top: calc(-1 * var(--title-bar));
   margin-top: calc(-20px - var(--title-bar));

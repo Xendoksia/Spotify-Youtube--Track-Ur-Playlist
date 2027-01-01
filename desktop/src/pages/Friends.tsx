@@ -10,7 +10,7 @@ import { useDialogs } from "../components/Dialog";
 import Icon, { IconName } from "../components/Icon";
 import Picture from "../components/Picture";
 import { PremiumLock, ShowPremiumContext } from "../components/Premium";
-import LayoutGround from "../components/LayoutGround";
+import LayoutGround, { GroundToolbar } from "../components/LayoutGround";
 import Promo from "../components/Promo";
 import { useTexts } from "../i18n";
 import { PreviewButton } from "./Discover";
@@ -359,11 +359,11 @@ function FriendsPanel({ friends, open, close }: { friends: Friend[]; open: (id: 
 function BackBar({ title, onBack, children }: { title: string; onBack: () => void; children?: ReactNode }) {
   const { t } = useTexts();
   return (
-    <header className="toolbar">
+    <GroundToolbar>
       <button className="icon-button" onClick={onBack} aria-label={t("offer.back")}><Icon name="back" /></button>
       <h1 className="period-title">{title}</h1>
       {children && <div className="toolbar-actions">{children}</div>}
-    </header>
+    </GroundToolbar>
   );
 }
 
@@ -1055,7 +1055,7 @@ export default function Friends({ hidden, editRequest, backToAccount }: {
   return (
     <div className="page friends layout-page ground-page">
       <LayoutGround />
-      <header className="toolbar">
+      <GroundToolbar>
         {profile && editing && (
           <button className="icon-button" onClick={closeForm} aria-label={t("offer.back")}>
             <Icon name="back" />
@@ -1085,7 +1085,7 @@ export default function Friends({ hidden, editRequest, backToAccount }: {
             </button>
           </div>
         )}
-      </header>
+      </GroundToolbar>
       <div className="friends-body">
         {!data.logged_in && <p className="muted friends-message">{t("social.login_needed")}</p>}
         {data.logged_in && data.offline && (

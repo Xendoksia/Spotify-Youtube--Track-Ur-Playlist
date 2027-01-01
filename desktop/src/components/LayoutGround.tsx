@@ -1,3 +1,4 @@
+import { ReactNode } from "react";
 import { useLayout } from "../layouts";
 import { MapGround } from "../layouts/fantazi";
 import { CityGround } from "../layouts/siber";
@@ -5,6 +6,7 @@ import { HallGround } from "../layouts/buyu";
 import { LinesGround } from "../layouts/manga";
 import { EbruGround } from "../layouts/cini";
 import { PrintGround } from "../layouts/ukiyo";
+import { useWashUnder } from "../wash";
 
 /** The grounds the statistics draw behind themselves in some layouts (Overview.tsx), for the other pages a layout
  * dresses whole: the account and the friends. Their page takes the class ground-page, which the layouts' stylesheets
@@ -23,4 +25,11 @@ export default function LayoutGround({ places = [] }: { places?: string[] }) {
       {layout === "ukiyo" && <div className="uk-ground" aria-hidden><PrintGround mood="" /></div>}
     </>
   );
+}
+
+/** The title row of such a page: clear over the layout's ground until the page scrolls under it, then stuck in the
+ * page's color (wash.ts), as the statistics' toolbar */
+export function GroundToolbar({ children }: { children: ReactNode }) {
+  const toolbar = useWashUnder();
+  return <header className="toolbar" ref={toolbar}>{children}</header>;
 }

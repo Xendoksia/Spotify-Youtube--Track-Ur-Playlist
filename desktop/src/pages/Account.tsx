@@ -13,7 +13,7 @@ import { PlanCard, PlanCardData, ShowPremiumContext } from "../components/Premiu
 import { useTexts } from "../i18n";
 import { useOpenFriendsSettings } from "./Friends";
 import { useOpenSettings } from "./Settings";
-import LayoutGround from "../components/LayoutGround";
+import LayoutGround, { GroundToolbar } from "../components/LayoutGround";
 
 export interface AccountData {
   configured: boolean;
@@ -286,7 +286,7 @@ export default function Account({ onLoggedOut }: { onLoggedOut: () => void }) {
   return (
     <div className="page account-page layout-page ground-page">
       <LayoutGround places={data.page?.stats.top_artists.map((artist) => artist.name) ?? []} />
-      <header className="toolbar"><h1 className="period-title">{t("account.title")}</h1></header>
+      <GroundToolbar><h1 className="period-title">{t("account.title")}</h1></GroundToolbar>
       <div className="overview profile">
         {!data.configured && <p className="muted">{t("account.not_configured")}</p>}
         {data.configured && !profile && (
