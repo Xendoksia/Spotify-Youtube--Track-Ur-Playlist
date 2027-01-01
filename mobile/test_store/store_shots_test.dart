@@ -22,6 +22,7 @@ import 'package:playlist_tracker/data/models.dart';
 import 'package:playlist_tracker/data/mood.dart';
 import 'package:playlist_tracker/data/now_playing.dart';
 import 'package:playlist_tracker/data/stats.dart';
+import 'package:playlist_tracker/layouts/layouts.dart';
 import 'package:playlist_tracker/data/years.dart';
 import 'package:playlist_tracker/data/repository.dart';
 import 'package:playlist_tracker/screens/discover_screen.dart';
@@ -119,15 +120,15 @@ List<Play> _plays() => [
     ];
 
 /// Lets the pictures on disk load: they decode outside the test's fake clock
-Future<void> _settle(WidgetTester tester) async {
+Future<void> _settle(WidgetTester tester, {Duration step = const Duration(milliseconds: 400)}) async {
   for (var i = 0; i < 30; i++) {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 120)));
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(step);
   }
 }
 
-Future<void> _save(WidgetTester tester, String name) async {
-  await _settle(tester);
+Future<void> _save(WidgetTester tester, String name, {bool settled = false}) async {
+  if (!settled) await _settle(tester);
   final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(const ValueKey('shot')));
   await tester.runAsync(() async {
     final image = await boundary.toImage(pixelRatio: 3);
@@ -186,7 +187,7 @@ const _playing = Song(
     playing: true, recorded: true);
 
 Future<DataStore> _app(WidgetTester tester, Widget Function(DataStore, ValueNotifier<Mood?>) page,
-    {int tab = 0, Map<String, Object> prefs = const {}}) async {
+    {int tab = 0, Map<String, Object> prefs = const {}, ThemeMode theme = ThemeMode.dark}) async {
   tester.view
     ..physicalSize = const Size(1080, 2160)
     ..devicePixelRatio = 3
@@ -220,7 +221,7 @@ Future<DataStore> _app(WidgetTester tester, Widget Function(DataStore, ValueNoti
         debugShowCheckedModeBanner: false,
         theme: _theme(Brightness.light),
         darkTheme: _theme(Brightness.dark),
-        themeMode: ThemeMode.dark,
+        themeMode: theme,
         locale: const Locale('tr'),
         supportedLocales: const [Locale('en'), Locale('tr')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -248,6 +249,43 @@ Future<void> _lastMonth(WidgetTester tester) async {
 Future<void> _scroll(WidgetTester tester, double by) async {
   await tester.drag(find.byType(Scrollable).first, Offset(0, -by));
   await _settle(tester);
+}
+
+/// The page's own vertical list (not a row of chips or covers)
+Finder _page() => find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first;
+
+/// A picture every screen's height down the page, until it ends (at most [most])
+Future<void> _down(WidgetTester tester, String name, {double by = 560, int most = 14}) async {
+  for (var step = 1; step <= most; step++) {
+    await _save(tester, '$name-${step.toString().padLeft(2, '0')}');
+    final position = tester.state<ScrollableState>(_page()).position;
+    if (position.pixels >= position.maxScrollExtent - 1) return;
+    await tester.drag(_page(), Offset(0, -by));
+    await _settle(tester);
+  }
+}
+
+/// Taps [text] once it is scrolled into view
+Future<void> _open(WidgetTester tester, Finder target) async {
+  await tester.scrollUntilVisible(target, 300, scrollable: _page());
+  await _settle(tester);
+  await tester.tap(target);
+  await _settle(tester);
+}
+
+/// Every slide of a summary, each gone to at once and drawn before its own timer moves on (a tap would land on a star
+/// or a row that takes it)
+Future<void> _slides(WidgetTester tester, String name, DataStore store, DateRange range) async {
+  Navigator.of(tester.element(find.byType(ListeningScreen)))
+      .push(MaterialPageRoute<void>(builder: (_) => WrappedScreen(store: store, month: range)));
+  await _settle(tester, step: const Duration(milliseconds: 60));
+  final pages = tester.widget<PageView>(find.byType(PageView).first).controller!;
+  final count = (pages.position.maxScrollExtent / pages.position.viewportDimension).round() + 1;
+  for (var slide = 0; slide < count; slide++) {
+    pages.jumpToPage(slide);
+    await _settle(tester, step: const Duration(milliseconds: 60));
+    await _save(tester, '$name-${(slide + 1).toString().padLeft(2, '0')}', settled: true);
+  }
 }
 
 /// The demo's Discover answer as the phone keeps it (discover.dart), worked out just now
@@ -332,6 +370,86 @@ void main() {
       await _app(tester, _statistics, prefs: {'LAYOUT': layout});
       await _lastMonth(tester);
       await _save(tester, '07-layout-$layout');
+    });
+  }
+
+  // More pictures to pick from (the whole statistics pages, the detail pages, the summaries, every layout)
+  testWidgets('page week', (tester) async {
+    await _app(tester, _statistics);
+    await _down(tester, '10-week');
+  });
+
+  testWidgets('page month', (tester) async {
+    await _app(tester, _statistics);
+    await _lastMonth(tester);
+    await _down(tester, '11-month', most: 24);
+  });
+
+  testWidgets('page year', (tester) async {
+    await _app(tester, _statistics);
+    await tester.tap(find.text('Yıl'));
+    await _settle(tester);
+    await tester.tap(find.byIcon(Icons.chevron_left).first);
+    await _settle(tester);
+    await _down(tester, '12-year', most: 24);
+  });
+
+  testWidgets('page all', (tester) async {
+    await _app(tester, _statistics);
+    await tester.tap(find.text('Tümü'));
+    await _settle(tester);
+    await _down(tester, '13-all', most: 24);
+  });
+
+  testWidgets('page artist', (tester) async {
+    await _app(tester, _statistics);
+    await _lastMonth(tester);
+    // The top artist's card (its name is also under the top track)
+    await _open(tester, find.text('8 farklı şarkı').first);
+    await _down(tester, '14-artist');
+  });
+
+  testWidgets('page album', (tester) async {
+    await _app(tester, _statistics);
+    await _lastMonth(tester);
+    await tester.tap(find.text('Glass Orchard Lights').first);
+    await _settle(tester);
+    await _open(tester, find.text('Albümü aç'));
+    await _down(tester, '15-album');
+  });
+
+  testWidgets('page top list', (tester) async {
+    await _app(tester, _statistics);
+    await _lastMonth(tester);
+    // The first "see the whole list" is under the top tracks, two screens down
+    await tester.drag(_page(), const Offset(0, -1100));
+    await _settle(tester);
+    await tester.tap(find.text('Tüm listeyi gör').first);
+    await _settle(tester);
+    await _down(tester, '16-toplist', most: 3);
+  });
+
+  testWidgets('slides month', (tester) async {
+    final store = await _app(tester, _statistics);
+    await _slides(tester, '17-summary', store, DateRange(DateTime(2026, 12), DateTime(2027)));
+  });
+
+  testWidgets('slides year', (tester) async {
+    final store = await _app(tester, _statistics);
+    await _slides(tester, '18-yearsummary', store, DateRange(DateTime(2026), DateTime(2027)));
+  });
+
+  testWidgets('page light', (tester) async {
+    await _app(tester, _statistics, theme: ThemeMode.light);
+    await _lastMonth(tester);
+    await _down(tester, '19-light', most: 4);
+  });
+
+  for (final layout in readyLayouts.where((name) => name != classicLayout)) {
+    testWidgets('every layout $layout', (tester) async {
+      await _app(tester, _statistics, prefs: {'LAYOUT': layout});
+      await _lastMonth(tester);
+      await _down(tester, '20-layout-$layout', most: 2, by: 900);
     });
   }
 }
