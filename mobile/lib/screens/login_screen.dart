@@ -98,7 +98,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 10),
                   Text(context.t('consent.needed'), textAlign: TextAlign.center, style: TextStyle(color: muted)),
                 ],
-                if (widget.configured) ...[const SizedBox(height: 28), EmailLogin(enabled: _agreed)],
+                if (widget.configured && emailLoginShown) ...[const SizedBox(height: 28), EmailLogin(enabled: _agreed)],
               ],
             ),
           ),
@@ -107,6 +107,10 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
+
+/// The e-mailed code is left off the login screen until the project has a mail sender of its own (Supabase's built in
+/// one sends only a few mails an hour): Google only for now, the desktop app's EMAIL_LOGIN_SHOWN the same
+const emailLoginShown = false;
 
 /// An address worth sending a code to; Supabase checks the rest
 final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');

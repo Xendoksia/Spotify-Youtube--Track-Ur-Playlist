@@ -116,6 +116,10 @@ function Message() {
 // Supabase sends one code a minute to an address
 const RESEND_SECONDS = 60;
 
+// The e-mailed code is left off the login until the project has a mail sender of its own (Supabase's built in one
+// sends only a few mails an hour): Google only for now, the phone's emailLoginShown the same
+const EMAIL_LOGIN_SHOWN = false;
+
 /** Logging in with a code e-mailed to the address (api/account.py send_code, verify_code): first the address, then
  * the code. An address with no account gets one, the same account as a Google login with that address. */
 function EmailLogin({ remember, enabled }: { remember?: boolean; enabled: boolean }) {
@@ -208,7 +212,7 @@ export function LoginScreen({ onDone }: { onDone: () => void }) {
           <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
           {t("login_screen.remember")}
         </label>
-        <EmailLogin remember={remember} enabled={agreed} />
+        {EMAIL_LOGIN_SHOWN && <EmailLogin remember={remember} enabled={agreed} />}
         <Message />
         <hr />
         <button className="link-button" disabled={data?.busy} onClick={async () => {
@@ -292,7 +296,7 @@ export default function Account({ onLoggedOut }: { onLoggedOut: () => void }) {
               {t("account.login_google")}
             </button>
             {!agreed && <p className="muted consent-needed">{t("consent.needed")}</p>}
-            <EmailLogin enabled={agreed} />
+            {EMAIL_LOGIN_SHOWN && <EmailLogin enabled={agreed} />}
             <Message />
           </section>
         )}

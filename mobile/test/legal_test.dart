@@ -117,14 +117,17 @@ void main() {
         FilledButton google() => tester.widget<FilledButton>(find.byType(FilledButton).first);
         OutlinedButton code() => tester.widget<OutlinedButton>(find.byType(OutlinedButton));
         expect(google().onPressed, isNull);
-        await tester.enterText(find.byType(TextField), 'a@b.co');
-        await tester.pump();
-        expect(code().onPressed, isNull);
+        // The e-mailed code only while the login shows it (emailLoginShown)
+        if (emailLoginShown) {
+          await tester.enterText(find.byType(TextField), 'a@b.co');
+          await tester.pump();
+          expect(code().onPressed, isNull);
+        }
         await _tapBox(tester, find.byType(Checkbox).first);
         expect(google().onPressed, isNull);
         await _tapBox(tester, find.byType(Checkbox).last);
         expect(google().onPressed, isNotNull);
-        expect(code().onPressed, isNotNull);
+        if (emailLoginShown) expect(code().onPressed, isNotNull);
         final prefs = await SharedPreferences.getInstance();
         final pending = jsonDecode(prefs.getString(consentPendingSetting)!) as Map<String, dynamic>;
         expect((pending['versions'] as Map).keys, containsAll(legalDocuments));

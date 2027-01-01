@@ -107,12 +107,10 @@ phone's media information. For this the app asks for notification access and rea
 **Uygulamaya erişim**: Giriş gerekiyor. İnceleme ekibine not:
 
 ```
-Giriş ekranında iki onay kutusunu işaretleyip herhangi bir Google hesabıyla ya da e-posta adresinize gelen
-6 haneli kodla giriş yapabilirsiniz. Yeni hesap ilk girişte açılır. Dinleme kaydı için telefonda bir müzik uygulaması (Spotify, YouTube Music...) ve bildirim erişimi gerekir. Kayıt olmadan da
+Giriş ekranında iki onay kutusunu işaretleyip herhangi bir Google hesabıyla giriş yapabilirsiniz. Yeni hesap ilk girişte açılır. Dinleme kaydı için telefonda bir müzik uygulaması (Spotify, YouTube Music...) ve bildirim erişimi gerekir. Kayıt olmadan da
 istatistik ekranları boş olarak görülebilir.
 
-Tick the two boxes on the login screen and log in with any Google account, or with the 6 digit code sent to your
-e-mail address. An account is created on the first login. Recording plays needs a music app (Spotify, YouTube Music...) and notification access on the phone.
+Tick the two boxes on the login screen and log in with any Google account. An account is created on the first login. Recording plays needs a music app (Spotify, YouTube Music...) and notification access on the phone.
 ```
 
 **Reklamlar**: Evet (ücretsiz planda İstatistik'te tek bir yerel reklam kartı, Google AdMob, Premium'da yok).

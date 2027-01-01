@@ -22,7 +22,7 @@ Future<void> _loadRoboto() async {
   await roboto.load();
 }
 
-Future<void> _pump(WidgetTester tester, String language) async {
+Future<void> _pump(WidgetTester tester, String language, {Widget home = const LoginScreen()}) async {
   await _loadRoboto();
   tester.view.physicalSize = const Size(360 * 3, 760 * 3);
   tester.view.devicePixelRatio = 3;
@@ -39,7 +39,7 @@ Future<void> _pump(WidgetTester tester, String language) async {
         locale: Locale(language),
         supportedLocales: const [Locale('en'), Locale('tr')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: const LoginScreen(),
+        home: home,
       ),
     ),
   );
@@ -48,24 +48,29 @@ Future<void> _pump(WidgetTester tester, String language) async {
 
 void main() {
   for (final language in ['tr', 'en']) {
-    testWidgets('the login offers Google and an e-mailed code on a 360 wide phone ($language)', (tester) async {
+    testWidgets('the login offers only Google on a 360 wide phone for now ($language)', (tester) async {
       await _pump(tester, language);
       expect(tester.takeException(), isNull);
       expect(find.text(language == 'tr' ? 'Google ile giriş yap' : 'Log in with Google'), findsOneWidget);
-      final send = find.widgetWithText(OutlinedButton, language == 'tr' ? 'Bana kod gönder' : 'Send me a code');
+      // The e-mailed code comes back with a mail sender of the project's own (emailLoginShown)
+      expect(find.byType(EmailLogin), emailLoginShown ? findsOneWidget : findsNothing);
+    });
+
+    testWidgets('the e-mailed code asks for an address and the ticked boxes ($language)', (tester) async {
+      Future<Finder> pumpEmail({required bool enabled}) async {
+        await _pump(tester, language, home: Scaffold(body: Center(child: EmailLogin(key: ValueKey(enabled), enabled: enabled))));
+        return find.widgetWithText(OutlinedButton, language == 'tr' ? 'Bana kod gönder' : 'Send me a code');
+      }
+
+      // Nothing is sent before the terms and the consent are ticked (legal_test.dart checks the boxes)
+      var send = await pumpEmail(enabled: false);
+      await tester.enterText(find.byType(TextField), 'deniz@example');
+      await tester.pump();
+      expect(tester.widget<OutlinedButton>(send).onPressed, isNull);
+      send = await pumpEmail(enabled: true);
       // No address, no code to send
       expect(tester.widget<OutlinedButton>(send).onPressed, isNull);
       await tester.enterText(find.byType(TextField), 'deniz@example');
-      await tester.pump();
-      // Nothing is sent before the terms and the consent are ticked (legal_test.dart checks the boxes)
-      expect(tester.widget<OutlinedButton>(send).onPressed, isNull);
-      for (final box in [find.byType(Checkbox).first, find.byType(Checkbox).last]) {
-        await tester.ensureVisible(box);
-        await tester.tap(box);
-        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-        await tester.pump();
-      }
-      await tester.ensureVisible(send);
       await tester.pump();
       await tester.tap(send);
       await tester.pump();
