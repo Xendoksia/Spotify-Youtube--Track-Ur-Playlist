@@ -2,6 +2,8 @@
 /// app's Marker. Only the mark's transform moves.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../layouts/bilet.dart';
@@ -272,63 +274,76 @@ class SlidingNavigationBar extends StatelessWidget {
                   border: Border.all(color: edge),
                   boxShadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 24, offset: Offset(0, 8))],
                 ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              for (final (i, item) in items.indexed)
-                Semantics(
-                  button: true,
-                  selected: i == selected,
-                  label: item.label,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(24),
-                    onTap: () => onSelected(i),
-                    child: AnimatedContainer(
-                      duration: _slide,
-                      curve: _slideCurve,
-                      height: 48,
-                      padding: EdgeInsets.symmetric(horizontal: i == selected ? (crowded ? 12 : 16) : (crowded ? 8 : 13)),
-                      decoration: BoxDecoration(
-                        color: i == selected ? pill : pill.withValues(alpha: 0),
-                        borderRadius: BorderRadius.circular(pixel ? 0 : 24),
-                        border: Border.all(color: i == selected ? edge : edge.withValues(alpha: 0)),
-                      ),
-                      child: AnimatedSize(
+          // What is left for the chosen tab's name once every icon and padding has its room: a wide layout's
+          // letters (the Hi-Fi layout's engraved capitals) are shrunk to it rather than overflow a 360 wide phone
+          child: LayoutBuilder(builder: (context, box) {
+            final icon = pixel ? 20.0 : 22.0;
+            final others = (items.length - 1) * ((crowded ? 8 : 13) * 2 + icon + 2);
+            final room = math.max(0.0, box.maxWidth - others - ((crowded ? 12 : 16) * 2 + icon + 2 + 8) - 2);
+            return Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                for (final (i, item) in items.indexed)
+                  Semantics(
+                    button: true,
+                    selected: i == selected,
+                    label: item.label,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(24),
+                      onTap: () => onSelected(i),
+                      child: AnimatedContainer(
                         duration: _slide,
                         curve: _slideCurve,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (pixel)
-                              PixelIcon(name: item.name, color: i == selected ? color ?? palette.chart : palette.muted)
-                            else
-                              Icon(
-                                i == selected ? item.selectedIcon : item.icon,
-                                color: i == selected ? color ?? palette.chart : palette.muted,
-                                size: 22,
-                              ),
-                            if (i == selected) ...[
-                              const SizedBox(width: 8),
-                              Text(
-                                hifi || bilet || board || patch || synth || space || city ? item.label.toUpperCase() : jazz ? item.label.toLowerCase() : item.label,
-                                maxLines: 1,
-                                style: TextStyle(
-                                  fontFamily: pixel ? pixelFont : kaset ? handFont : hifi ? engraveFont : bilet ? condFont : jukebox ? scriptFont : zine ? markerFont : board ? flapFont : patch ? varsityFont : teletext ? teleFont : jazz ? geoFont : synth ? wideFont : shop ? signFont : space ? crawlFont : book ? capsFont : table ? cardFont : city ? dataFont : hall ? spectralFont : page ? roundFont : tiles ? kufiFont : print ? hinaFont : null,
-                                  fontSize: kaset || bilet || board ? 16 : hifi ? 10 : patch || synth || shop || space ? 12 : teletext ? 19 : book ? 15 : 14,
-                                  letterSpacing: hifi || bilet || city ? 1 : null,
-                                  fontWeight: space || city || page ? FontWeight.w700 : kaset || hifi || jukebox || zine || patch || synth || shop || book ? FontWeight.w400 : bilet ? FontWeight.w700 : board ? FontWeight.w800 : FontWeight.w600,
-                                  color: theme.colorScheme.onSurface,
+                        height: 48,
+                        padding: EdgeInsets.symmetric(horizontal: i == selected ? (crowded ? 12 : 16) : (crowded ? 8 : 13)),
+                        decoration: BoxDecoration(
+                          color: i == selected ? pill : pill.withValues(alpha: 0),
+                          borderRadius: BorderRadius.circular(pixel ? 0 : 24),
+                          border: Border.all(color: i == selected ? edge : edge.withValues(alpha: 0)),
+                        ),
+                        child: AnimatedSize(
+                          duration: _slide,
+                          curve: _slideCurve,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (pixel)
+                                PixelIcon(name: item.name, color: i == selected ? color ?? palette.chart : palette.muted)
+                              else
+                                Icon(
+                                  i == selected ? item.selectedIcon : item.icon,
+                                  color: i == selected ? color ?? palette.chart : palette.muted,
+                                  size: 22,
                                 ),
-                              ),
+                              if (i == selected) ...[
+                                const SizedBox(width: 8),
+                                ConstrainedBox(
+                                  constraints: BoxConstraints(maxWidth: room),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      hifi || bilet || board || patch || synth || space || city ? item.label.toUpperCase() : jazz ? item.label.toLowerCase() : item.label,
+                                      maxLines: 1,
+                                      style: TextStyle(
+                                        fontFamily: pixel ? pixelFont : kaset ? handFont : hifi ? engraveFont : bilet ? condFont : jukebox ? scriptFont : zine ? markerFont : board ? flapFont : patch ? varsityFont : teletext ? teleFont : jazz ? geoFont : synth ? wideFont : shop ? signFont : space ? crawlFont : book ? capsFont : table ? cardFont : city ? dataFont : hall ? spectralFont : page ? roundFont : tiles ? kufiFont : print ? hinaFont : null,
+                                        fontSize: kaset || bilet || board ? 16 : hifi ? 10 : patch || synth || shop || space ? 12 : teletext ? 19 : book ? 15 : 14,
+                                        letterSpacing: hifi || bilet || city ? 1 : null,
+                                        fontWeight: space || city || page ? FontWeight.w700 : kaset || hifi || jukebox || zine || patch || synth || shop || book ? FontWeight.w400 : bilet ? FontWeight.w700 : board ? FontWeight.w800 : FontWeight.w600,
+                                        color: theme.colorScheme.onSurface,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-            ],
-          ),
+              ],
+            );
+          }),
         ),
       ),
     );

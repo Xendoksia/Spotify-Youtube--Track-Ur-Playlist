@@ -132,7 +132,11 @@ ThemeData fantaziTheme(ThemeData base, FantaziColors f) {
   final palette = base.extension<Palette>()!;
   return base.copyWith(
     textTheme: base.textTheme.apply(fontFamily: bookFont, bodyColor: f.ink, displayColor: f.ink),
-    colorScheme: base.colorScheme.copyWith(onSurface: f.ink, surfaceContainer: f.paper2),
+    colorScheme: base.colorScheme.copyWith(
+      onSurface: f.ink,
+      surfaceContainer: f.paper2,
+      surfaceContainerHighest: Color.lerp(f.paper2, f.ink, 0.12),
+    ),
     appBarTheme: base.appBarTheme.copyWith(backgroundColor: f.paper, foregroundColor: f.groundInk, surfaceTintColor: Colors.transparent),
     iconTheme: base.iconTheme.copyWith(color: f.groundInk),
     cardTheme: base.cardTheme.copyWith(

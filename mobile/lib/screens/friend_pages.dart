@@ -17,6 +17,8 @@ import '../widgets/artwork_image.dart';
 import '../widgets/cards.dart';
 import '../widgets/format.dart';
 import '../widgets/premium.dart';
+import '../layouts/area.dart';
+import '../layouts/layouts.dart';
 import 'discover_screen.dart' show PreviewButton;
 
 /// A face's color, the same for a person every time and on both apps (pages/Friends.tsx faceColor)
@@ -249,10 +251,12 @@ class FriendsPanel extends StatelessWidget {
 TextStyle _heading(BuildContext context) =>
     TextStyle(color: Palette.of(context).muted, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1);
 
-Widget _label(BuildContext context, String text) => Padding(
-  padding: const EdgeInsets.only(top: 18, bottom: 8),
-  child: Text(text.toUpperCase(), style: _heading(context)),
-);
+Widget _label(BuildContext context, String text) =>
+    Padding(padding: const EdgeInsets.only(top: 18, bottom: 8), child: groundLabel(text));
+
+/// A section's label right on the page's ground, in the ground's ink (OnGround)
+Widget groundLabel(String text) =>
+    OnGround.builder(builder: (context) => Text(text.toUpperCase(), style: _heading(context)));
 
 /// The rows of a card, a thin line between them
 class _Rows extends StatelessWidget {
@@ -331,6 +335,8 @@ class Podium extends StatelessWidget {
     final palette = Palette.of(context);
     final theme = Theme.of(context);
     const gold = Color(0xFFE3B341);
+    final dressed = LayoutArea.of(context) != classicLayout;
+    final card = theme.cardTheme.color ?? theme.cardColor;
     final places = [for (final (index, row) in board.indexed) (index + 1, row)];
     final steps = [if (places.length > 1) places[1], places[0], if (places.length > 2) places[2]];
     Widget step((int, BoardRow) place) {
@@ -377,8 +383,11 @@ class Podium extends StatelessWidget {
                   : 52,
               alignment: Alignment.center,
               decoration: BoxDecoration(
+                // In a layout mixed from the layout's card, which its colors are made for
                 color: rank == 1
-                    ? Color.lerp(theme.colorScheme.surface, gold, 0.22)
+                    ? Color.lerp(dressed ? card : theme.colorScheme.surface, gold, 0.22)
+                    : dressed
+                    ? Color.lerp(card, theme.colorScheme.onSurface, 0.1)
                     : theme.colorScheme.surfaceContainerHighest,
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(10), bottom: Radius.circular(4)),
               ),
@@ -749,17 +758,19 @@ class _AddFriendsScreenState extends State<AddFriendsScreen> {
             if (requests && _message != null)
               Text(_message!.$1, style: TextStyle(color: _message!.$2 ? palette.added : palette.removed)),
             if (!requests) ...[
-              TextField(
-                controller: _query,
-                autofocus: true,
-                autocorrect: false,
-                enableSuggestions: false,
-                decoration: InputDecoration(
-                  labelText: context.t('social.search.label'),
-                  prefixIcon: const Icon(Icons.search),
-                  prefixText: '@',
+              OnGround(
+                child: TextField(
+                  controller: _query,
+                  autofocus: true,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  decoration: InputDecoration(
+                    labelText: context.t('social.search.label'),
+                    prefixIcon: const Icon(Icons.search),
+                    prefixText: '@',
+                  ),
+                  onChanged: _typed,
                 ),
-                onChanged: _typed,
               ),
               if (_message case (final text, final good)) ...[
                 const SizedBox(height: 10),
@@ -803,7 +814,10 @@ class _AddFriendsScreenState extends State<AddFriendsScreen> {
                       ),
               ],
               const SizedBox(height: 8),
-              Text(context.t('social.search.hint'), style: TextStyle(color: palette.muted, fontSize: 12)),
+              OnGround.builder(
+                builder: (context) =>
+                    Text(context.t('social.search.hint'), style: TextStyle(color: Palette.of(context).muted, fontSize: 12)),
+              ),
               if (_full) ...[
                 const SizedBox(height: 12),
                 PremiumLock(text: context.t('social.full'), feature: 'friends'),
@@ -1063,15 +1077,22 @@ class _FriendScreenState extends State<FriendScreen> {
       children: [
         Center(child: FriendFace(person: page.person, size: 88)),
         const SizedBox(height: 10),
-        Text(
-          page.person.displayName,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
-        ),
-        Text(
-          '@${page.person.username}${page.since == null ? '' : ' · ${context.t('social.since', {'date': context.dayMonth(page.since!)})}'}',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: palette.muted),
+        OnGround.builder(
+          builder: (context) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                page.person.displayName,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              Text(
+                '@${page.person.username}${page.since == null ? '' : ' · ${context.t('social.since', {'date': context.dayMonth(page.since!)})}'}',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Palette.of(context).muted),
+              ),
+            ],
+          ),
         ),
         if (page.now case final now?) ...[
           const SizedBox(height: 16),
@@ -1108,7 +1129,7 @@ class _FriendScreenState extends State<FriendScreen> {
         ],
         if (target != null) ...[
           const SizedBox(height: 10),
-          _ReactRow(key: ValueKey(songKey(target)), friends: _friends, id: widget.id, song: target),
+          OnGround(child: _ReactRow(key: ValueKey(songKey(target)), friends: _friends, id: widget.id, song: target)),
         ],
         if (score != null) ...[
           const SizedBox(height: 12),
@@ -1117,7 +1138,8 @@ class _FriendScreenState extends State<FriendScreen> {
             child: InkWell(
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => CompareScreen(id: widget.id, name: page.person.displayName, friends: widget.friends),
+                  builder: (_) => LayoutScreen(
+                    child: CompareScreen(id: widget.id, name: page.person.displayName, friends: widget.friends)),
                 ),
               ),
               child: Padding(
@@ -1159,12 +1181,14 @@ class _FriendScreenState extends State<FriendScreen> {
         ],
         const SizedBox(height: 14),
         Center(
-          child: _Periods(
-            chosen: _period,
-            onChosen: (period) {
-              setState(() => _period = period);
-              _load();
-            },
+          child: OnGround.builder(
+            builder: (context) => _Periods(
+              chosen: _period,
+              onChosen: (period) {
+                setState(() => _period = period);
+                _load();
+              },
+            ),
           ),
         ),
         if (page.statsHidden)
@@ -1441,12 +1465,14 @@ class _CompareScreenState extends State<CompareScreen> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           Center(
-            child: _Periods(
-              chosen: _period,
-              onChosen: (period) {
-                setState(() => _period = period);
-                _load();
-              },
+            child: OnGround.builder(
+              builder: (context) => _Periods(
+                chosen: _period,
+                onChosen: (period) {
+                  setState(() => _period = period);
+                  _load();
+                },
+              ),
             ),
           ),
           const SizedBox(height: 14),
@@ -1567,7 +1593,7 @@ class _CompareScreenState extends State<CompareScreen> {
               ],
               if ((found['tracks'] as List? ?? const []).isNotEmpty) ...[
                 _label(context, context.t('social.compare.shared_tracks')),
-                Row(
+                OnGround.builder(builder: (context) => Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     for (final (index, track) in (found['tracks'] as List).cast<Map<String, dynamic>>().indexed) ...[
@@ -1596,7 +1622,7 @@ class _CompareScreenState extends State<CompareScreen> {
                                   'me': context.number((track['me'] as num).toInt()),
                                   'them': context.number((track['them'] as num).toInt()),
                                 }),
-                                style: TextStyle(color: palette.muted, fontSize: 11),
+                                style: TextStyle(color: Palette.of(context).muted, fontSize: 11),
                               ),
                             ],
                           ),
@@ -1608,7 +1634,7 @@ class _CompareScreenState extends State<CompareScreen> {
                       const Expanded(child: SizedBox()),
                     ],
                   ],
-                ),
+                )),
               ],
               const SizedBox(height: 14),
               IntrinsicHeight(
@@ -1663,10 +1689,12 @@ class _CompareScreenState extends State<CompareScreen> {
               ),
             ],
             const SizedBox(height: 14),
-            Text(
-              context.t('social.compare.how'),
-              textAlign: TextAlign.center,
-              style: TextStyle(color: palette.muted, fontSize: 12),
+            OnGround.builder(
+              builder: (context) => Text(
+                context.t('social.compare.how'),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Palette.of(context).muted, fontSize: 12),
+              ),
             ),
           ],
         ],

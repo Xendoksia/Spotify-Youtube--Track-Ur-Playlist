@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../data/mood.dart';
 import '../state/app_controller.dart';
+import '../theme/palette.dart';
 import 'bilet.dart';
 import 'buyu.dart';
 import 'caz.dart';
@@ -41,6 +42,107 @@ class LayoutArea extends InheritedWidget {
 
   @override
   bool updateShouldNotify(LayoutArea old) => old.layout != layout;
+}
+
+/// A screen opened over the tabs (a friend's page, the account's data) in the chosen layout: its wash behind a
+/// see-through Scaffold and app bar, as the detail pages lie on theirs. Wrapped round the route's screen, so the
+/// screen reads the layout's theme and palette from its own context.
+class LayoutScreen extends StatelessWidget {
+  final Widget child;
+
+  /// A screen whose words lie on the ground with no card between (the photo credits, the not counted list), all
+  /// taking the ground's ink (OnGround)
+  final bool ground;
+
+  const LayoutScreen({super.key, required this.child, this.ground = false});
+
+  // A page of its own color has none here, so every screen shares one that never changes
+  static final _plain = ValueNotifier<Mood?>(null);
+
+  @override
+  Widget build(BuildContext context) => LayoutWash(
+        mood: _plain,
+        child: Builder(builder: (context) {
+          final theme = Theme.of(context);
+          return Theme(
+            data: theme.copyWith(
+              scaffoldBackgroundColor: Colors.transparent,
+              appBarTheme: theme.appBarTheme.copyWith(
+                backgroundColor: Colors.transparent,
+                surfaceTintColor: Colors.transparent,
+                scrolledUnderElevation: 0,
+                titleTextStyle: switch (groundHalo(context)) {
+                  final halo? => (theme.appBarTheme.titleTextStyle ?? theme.textTheme.titleLarge)?.copyWith(shadows: halo),
+                  null => theme.appBarTheme.titleTextStyle,
+                },
+              ),
+            ),
+            child: ground ? OnGround(child: child) : child,
+          );
+        }),
+      );
+}
+
+/// Words right on a layout's ground between its cards (a page's title, a section's label, a friend's name): the
+/// High fantasy map by night is dark sepia under light parchment cards, so these take the ground's ink there, as
+/// the desktop app's fantazi.css gives its ground-page. Every other layout writes its ground and cards in one ink.
+class OnGround extends StatelessWidget {
+  final WidgetBuilder builder;
+
+  OnGround({super.key, required Widget child}) : builder = ((_) => child);
+
+  /// Built from the ground's theme, for words that read their colors from the context
+  const OnGround.builder({super.key, required this.builder});
+
+  @override
+  Widget build(BuildContext context) {
+    // The Tiles and marbling layout's ebru at the top: a halo of its glaze keeps the words apart from its colors
+    if (groundHalo(context) case final halo?) {
+      return DefaultTextStyle.merge(style: TextStyle(shadows: halo), child: Builder(builder: builder));
+    }
+    final f = FantaziColors.of(context);
+    if (f == null || f.groundInk == f.ink) return builder(context);
+    final theme = Theme.of(context);
+    final palette = Palette.of(context);
+    return Theme(
+      data: theme.copyWith(
+        textTheme: theme.textTheme.apply(bodyColor: f.groundInk, displayColor: f.groundInk),
+        colorScheme: theme.colorScheme.copyWith(
+          onSurface: f.groundInk,
+          onSurfaceVariant: f.groundInk2,
+          surfaceContainer: Color.lerp(f.paper, f.groundInk, 0.08),
+          surfaceContainerHighest: Color.lerp(f.paper, f.groundInk, 0.14),
+        ),
+        iconTheme: theme.iconTheme.copyWith(color: f.groundInk),
+        extensions: [
+          ...theme.extensions.values.where((extension) => extension is! Palette),
+          Palette(
+            muted: f.groundInk2,
+            border: palette.border,
+            chart: palette.chart,
+            added: palette.added,
+            removed: palette.removed,
+            unplayable: palette.unplayable,
+            playable: palette.playable,
+            initial: palette.initial,
+          ),
+        ],
+      ),
+      child: DefaultTextStyle.merge(style: TextStyle(color: f.groundInk), child: Builder(builder: builder)),
+    );
+  }
+}
+
+/// The halo round words on a busy layout ground (the ebru of Tiles and marbling), as the desktop app's cini.css gives
+/// the titles over it; null on the other layouts
+List<Shadow>? groundHalo(BuildContext context) {
+  final cini = CiniColors.of(context);
+  if (cini == null) return null;
+  return [
+    Shadow(color: cini.glaze, blurRadius: 2),
+    Shadow(color: cini.glaze, blurRadius: 8),
+    Shadow(color: cini.glaze, blurRadius: 14),
+  ];
 }
 
 /// A page's wash in the layout chosen in the settings (AppController.shownLayout)

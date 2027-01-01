@@ -151,7 +151,10 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     }
     if (!mounted) return;
     await Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => RecordingSetupScreen(store: _store, nowPlaying: _nowPlaying, ownId: _controller.deviceId),
+      builder: (_) => LayoutScreen(
+        ground: true,
+        child: RecordingSetupScreen(store: _store, nowPlaying: _nowPlaying, ownId: _controller.deviceId),
+      ),
     ));
   }
 
@@ -376,8 +379,9 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
       // The feed and Discover are dressed in the layout too, on its ground without a page color
       LayoutWash(mood: _plain, child: ReleasesScreen(store: _store, onRefresh: refresh, active: _page == 1)),
       LayoutWash(mood: _plain, child: DiscoverScreen(store: _store, onRefresh: refresh, active: _page == 2)),
-      FriendsScreen(store: _store, active: _page == 3),
-      AccountScreen(store: _store, nowPlaying: _nowPlaying),
+      // The friends and the account too, as the desktop app dresses them
+      LayoutWash(mood: _plain, child: FriendsScreen(store: _store, active: _page == 3)),
+      LayoutWash(mood: _plain, child: AccountScreen(store: _store, nowPlaying: _nowPlaying)),
     ];
     return Scaffold(
       // The pages run on behind the floating bottom bar and mini player (their lists pad with pagePadding)

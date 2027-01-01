@@ -27,6 +27,7 @@ import '../widgets/cards.dart';
 import '../widgets/premium.dart';
 import '../widgets/format.dart';
 import '../widgets/open_in_choice.dart';
+import '../layouts/area.dart';
 import 'account_data_screen.dart';
 import 'photo_credits_screen.dart';
 import 'friends_screen.dart';
@@ -117,7 +118,7 @@ class AccountScreen extends StatelessWidget {
                 _Link(
                   title: context.t('social.settings'),
                   onTap: () => Navigator.of(context)
-                      .push(MaterialPageRoute<void>(builder: (_) => const SocialSettingsScreen())),
+                      .push(MaterialPageRoute<void>(builder: (_) => const LayoutScreen(child: SocialSettingsScreen()))),
                 ),
                 _Link(title: context.t('profile.check'), onTap: () => _sheet(context, SyncCard(store: store))),
                 _Link(
@@ -131,23 +132,25 @@ class AccountScreen extends StatelessWidget {
                   title: context.t('trust.ignored_title'),
                   value: controller.ignored.isEmpty ? null : '${controller.ignored.length}',
                   onTap: () => Navigator.of(context)
-                      .push(MaterialPageRoute<void>(builder: (_) => const IgnoredScreen())),
+                      .push(MaterialPageRoute<void>(builder: (_) => const LayoutScreen(ground: true, child: IgnoredScreen()))),
                 ),
                 _Link(
                   title: context.t('discover.hidden_title'),
                   value: controller.hidden.isEmpty ? null : '${controller.hidden.length}',
                   onTap: () => Navigator.of(context)
-                      .push(MaterialPageRoute<void>(builder: (_) => const HiddenScreen())),
+                      .push(MaterialPageRoute<void>(builder: (_) => const LayoutScreen(ground: true, child: HiddenScreen()))),
                 ),
                 _Link(
                   title: context.t('data.title'),
                   onTap: () => Navigator.of(context)
-                      .push(MaterialPageRoute<void>(builder: (_) => const AccountDataScreen())),
+                      .push(MaterialPageRoute<void>(builder: (_) => const LayoutScreen(child: AccountDataScreen()))),
                 ),
                 _Link(
                   title: context.t('credits.title'),
                   onTap: () => Navigator.of(context)
-                      .push(MaterialPageRoute<void>(builder: (_) => PhotoCreditsScreen(store: store))),
+                      .push(MaterialPageRoute<void>(
+                        builder: (_) => LayoutScreen(ground: true, child: PhotoCreditsScreen(store: store)),
+                      )),
                 ),
                 _Link(
                   title: context.t('account.logout'),
@@ -244,9 +247,11 @@ class _ProfileCard extends StatelessWidget {
             ],
           ),
         );
-    return Container(
+    // In a layout the layout's own card, as the desktop app's layouts dress its profile-hero
+    final dressed = LayoutArea.of(context) != classicLayout;
+    final profile = Container(
       padding: const EdgeInsets.fromLTRB(16, 22, 16, 16),
-      decoration: BoxDecoration(
+      decoration: dressed ? null : BoxDecoration(
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: palette.border),
         gradient: RadialGradient(
@@ -330,6 +335,7 @@ class _ProfileCard extends StatelessWidget {
         ],
       ),
     );
+    return dressed ? Card(child: profile) : profile;
   }
 }
 
@@ -613,7 +619,10 @@ class _DevicesCard extends StatelessWidget {
   }
 
   void _openSetup(BuildContext context) => Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => RecordingSetupScreen(store: store, nowPlaying: nowPlaying, ownId: ownId),
+        builder: (_) => LayoutScreen(
+          ground: true,
+          child: RecordingSetupScreen(store: store, nowPlaying: nowPlaying, ownId: ownId),
+        ),
       ));
 }
 

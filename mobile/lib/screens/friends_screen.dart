@@ -14,6 +14,8 @@ import '../widgets/ad_card.dart';
 import '../widgets/artwork_image.dart';
 import '../widgets/cards.dart';
 import '../widgets/format.dart';
+import '../layouts/area.dart';
+import '../layouts/layouts.dart';
 import 'friend_pages.dart';
 
 /// Friends, as the desktop app's pages/Friends.tsx (canvas "Sosyal · arkadaşlar", layout B chosen 2026-12-06). The
@@ -105,8 +107,9 @@ class _FriendsScreenState extends State<FriendsScreen> {
   }
 
   Future<void> _edit() async {
-    final saved = await Navigator.of(context)
-        .push<SocialProfile>(MaterialPageRoute(builder: (_) => SocialSettingsScreen(profile: _profile)));
+    final saved = await Navigator.of(context).push<SocialProfile>(
+      MaterialPageRoute(builder: (_) => LayoutScreen(child: SocialSettingsScreen(profile: _profile))),
+    );
     if (saved == null || !mounted) return;
     setState(() => _profile = saved);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t('social.saved'))));
@@ -120,11 +123,13 @@ class _FriendsScreenState extends State<FriendsScreen> {
   Future<void> _add({bool requests = false}) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => AddFriendsScreen(
-          username: _profile!.username,
-          overview: _overview ?? const FriendsOverview([], [], []),
-          full: _full,
-          requests: requests,
+        builder: (_) => LayoutScreen(
+          child: AddFriendsScreen(
+            username: _profile!.username,
+            overview: _overview ?? const FriendsOverview([], [], []),
+            full: _full,
+            requests: requests,
+          ),
         ),
       ),
     );
@@ -134,7 +139,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
   Future<void> _open(FriendRow friend) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => FriendScreen(id: friend.id, store: widget.store),
+        builder: (_) => LayoutScreen(child: FriendScreen(id: friend.id, store: widget.store)),
       ),
     );
     if (mounted) await _read();
@@ -142,7 +147,6 @@ class _FriendsScreenState extends State<FriendsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final profile = _profile;
     final requests = _overview?.incoming.length ?? 0;
     return RefreshIndicator(
@@ -150,7 +154,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
       child: ListView(
         padding: pagePadding(context),
         children: [
-          Row(
+          OnGround.builder(builder: (context) => Row(
             children: [
               // Four buttons beside it on a 360 wide phone: the title shrinks rather than breaks
               Expanded(
@@ -160,7 +164,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                   child: Text(
                     context.t('social.title'),
                     maxLines: 1,
-                    style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),
               ),
@@ -198,7 +202,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                 ),
               ],
             ],
-          ),
+          )),
           const SizedBox(height: 16),
           if (!_loaded)
             const Padding(
@@ -242,19 +246,14 @@ class FriendsHome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = Palette.of(context);
     final best = overview.best;
     final limit = AppScope.of(context).limits.friends;
-    final heading = TextStyle(color: palette.muted, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (best != null) _BestCard(profile: profile, best: best, onTap: () => open(best)),
         const SizedBox(height: 18),
-        Text(
-          context.t('social.friends_heading').toUpperCase(),
-          style: TextStyle(color: palette.muted, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1),
-        ),
+        groundLabel(context.t('social.friends_heading')),
         const SizedBox(height: 10),
         LayoutBuilder(
           builder: (context, box) {
@@ -275,20 +274,19 @@ class FriendsHome extends StatelessWidget {
         ),
         if (limit != null) ...[
           const SizedBox(height: 12),
-          Text(
-            context.t('social.limit', {'count': context.number(overview.taken), 'limit': context.number(limit)}),
-            textAlign: TextAlign.center,
-            style: TextStyle(color: palette.muted, fontSize: 12),
+          OnGround.builder(
+            builder: (context) => Text(
+              context.t('social.limit', {'count': context.number(overview.taken), 'limit': context.number(limit)}),
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Palette.of(context).muted, fontSize: 12),
+            ),
           ),
         ],
         // The free plan's ad, under the friends
         if (AppScope.of(context).limits.ads) const AdCard(slot: 'friends', gap: SizedBox(height: 18)),
         if (overview.board.length > 1) ...[
           const SizedBox(height: 18),
-          Text(
-            context.t(overview.lastWeek ? 'social.board.last_week' : 'social.board.title').toUpperCase(),
-            style: heading,
-          ),
+          groundLabel(context.t(overview.lastWeek ? 'social.board.last_week' : 'social.board.title')),
           const SizedBox(height: 10),
           Podium(board: overview.board),
         ],
@@ -298,7 +296,7 @@ class FriendsHome extends StatelessWidget {
         ],
         if (overview.reactions.isNotEmpty) ...[
           const SizedBox(height: 18),
-          Text(context.t('social.reactions.title').toUpperCase(), style: heading),
+          groundLabel(context.t('social.reactions.title')),
           const SizedBox(height: 10),
           ReactionsCard(reactions: overview.reactions, names: overview.names),
         ],
@@ -325,17 +323,21 @@ class _BestCard extends StatelessWidget {
     final shown = best.topShared.take(4).toList();
     final more = best.shared - shown.length;
     final me = Person(id: '', username: profile.username, displayName: profile.displayName);
+    // In a layout the layout's own card, as the desktop app's layouts dress its friend-best
+    final dressed = LayoutArea.of(context) != classicLayout;
     return Card(
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: Color.lerp(palette.border, accent, 0.4)!),
-      ),
+      shape: dressed
+          ? null
+          : RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: BorderSide(color: Color.lerp(palette.border, accent, 0.4)!),
+            ),
       child: InkWell(
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
+          decoration: dressed ? null : BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -822,108 +824,118 @@ class _SocialFormState extends State<SocialForm> {
         : _free == null
         ? context.t('social.username.checking')
         : context.t('social.username.rules');
-    final statusColor = _free == true
-        ? palette.added
-        : _free == false
-        ? palette.removed
-        : palette.muted;
     final ready = !_busy && _free == true && _shown.text.trim().isNotEmpty && !empty;
-    final heading = TextStyle(color: palette.muted, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (widget.first) ...[
-          Center(child: SocialFaces(initial: _shown.text.trim())),
-          const SizedBox(height: 12),
-          Text(
-            context.t('social.intro.title'),
-            textAlign: TextAlign.center,
-            style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            context.t('social.intro.lead'),
-            textAlign: TextAlign.center,
-            style: TextStyle(color: palette.muted),
-          ),
-          const SizedBox(height: 20),
-        ],
-        Text(context.t('social.profile.title').toUpperCase(), style: heading),
-        const SizedBox(height: 8),
-        // As friends see the user, changing as it is typed (the desktop app's social-preview)
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: palette.border),
-            color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
-          ),
-          child: Row(
+        // The profile's part lies on the page's ground, the switches in a card
+        OnGround.builder(builder: (context) {
+          final theme = Theme.of(context);
+          final palette = Palette.of(context);
+          final statusColor = _free == true
+              ? palette.added
+              : _free == false
+              ? palette.removed
+              : palette.muted;
+          final heading = TextStyle(color: palette.muted, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
-                width: 52,
-                height: 52,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: theme.colorScheme.primary, shape: BoxShape.circle),
-                child: Text(
-                  _shown.text.trim().isEmpty ? '?' : _shown.text.trim().characters.first.toUpperCase(),
-                  style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w700),
+              if (widget.first) ...[
+                Center(child: SocialFaces(initial: _shown.text.trim())),
+                const SizedBox(height: 12),
+                Text(
+                  context.t('social.intro.title'),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
                 ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(height: 6),
+                Text(
+                  context.t('social.intro.lead'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: palette.muted),
+                ),
+                const SizedBox(height: 20),
+              ],
+              Text(context.t('social.profile.title').toUpperCase(), style: heading),
+              const SizedBox(height: 8),
+              // As friends see the user, changing as it is typed (the desktop app's social-preview)
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: palette.border),
+                  color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                ),
+                child: Row(
                   children: [
-                    Text(
-                      _shown.text.trim().isEmpty ? context.t('social.display_name') : _shown.text.trim(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                    Container(
+                      width: 52,
+                      height: 52,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: theme.colorScheme.primary, shape: BoxShape.circle),
+                      child: Text(
+                        _shown.text.trim().isEmpty ? '?' : _shown.text.trim().characters.first.toUpperCase(),
+                        style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w700),
+                      ),
                     ),
-                    Text(
-                      '@${empty ? '…' : _name.text.trim()}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: palette.muted),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _shown.text.trim().isEmpty ? context.t('social.display_name') : _shown.text.trim(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                          ),
+                          Text(
+                            '@${empty ? '…' : _name.text.trim()}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: palette.muted),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(height: 6),
+              Text(context.t('social.profile.preview'), style: TextStyle(color: palette.muted, fontSize: 12)),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _shown,
+                maxLength: displayNameLength,
+                textCapitalization: TextCapitalization.words,
+                decoration: InputDecoration(labelText: context.t('social.display_name'), counterText: ''),
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: _name,
+                maxLength: 21,
+                autocorrect: false,
+                enableSuggestions: false,
+                decoration: InputDecoration(
+                  labelText: context.t('social.username'),
+                  prefixText: '@',
+                  counterText: '',
+                  suffixIcon: _free == true ? Icon(Icons.check_circle, color: palette.added) : null,
+                  helperText: status,
+                  helperMaxLines: 2,
+                  helperStyle: TextStyle(color: statusColor),
+                  enabledBorder: _free == null ? null : OutlineInputBorder(borderSide: BorderSide(color: statusColor)),
+                ),
+                onChanged: _check,
+              ),
+              const SizedBox(height: 22),
+              Text(context.t('social.sees').toUpperCase(), style: heading),
+              const SizedBox(height: 8),
             ],
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(context.t('social.profile.preview'), style: TextStyle(color: palette.muted, fontSize: 12)),
-        const SizedBox(height: 16),
-        TextField(
-          controller: _shown,
-          maxLength: displayNameLength,
-          textCapitalization: TextCapitalization.words,
-          decoration: InputDecoration(labelText: context.t('social.display_name'), counterText: ''),
-          onChanged: (_) => setState(() {}),
-        ),
-        const SizedBox(height: 14),
-        TextField(
-          controller: _name,
-          maxLength: 21,
-          autocorrect: false,
-          enableSuggestions: false,
-          decoration: InputDecoration(
-            labelText: context.t('social.username'),
-            prefixText: '@',
-            counterText: '',
-            suffixIcon: _free == true ? Icon(Icons.check_circle, color: palette.added) : null,
-            helperText: status,
-            helperMaxLines: 2,
-            helperStyle: TextStyle(color: statusColor),
-            enabledBorder: _free == null ? null : OutlineInputBorder(borderSide: BorderSide(color: statusColor)),
-          ),
-          onChanged: _check,
-        ),
-        const SizedBox(height: 22),
-        Text(context.t('social.sees').toUpperCase(), style: heading),
-        const SizedBox(height: 8),
+          );
+        }),
         Card(
           clipBehavior: Clip.antiAlias,
           child: Column(
@@ -965,27 +977,30 @@ class _SocialFormState extends State<SocialForm> {
           ),
         ),
         const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: palette.border),
-            color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.shield_outlined, size: 20, color: palette.added),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  context.t('social.privacy_note'),
-                  style: TextStyle(color: palette.muted, fontSize: 12, height: 1.45),
+        OnGround.builder(builder: (context) {
+          final palette = Palette.of(context);
+          return Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: palette.border),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.shield_outlined, size: 20, color: palette.added),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    context.t('social.privacy_note'),
+                    style: TextStyle(color: palette.muted, fontSize: 12, height: 1.45),
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ),
+              ],
+            ),
+          );
+        }),
         if (_error != null) ...[const SizedBox(height: 12), Text(_error!, style: TextStyle(color: palette.removed))],
         const SizedBox(height: 18),
         FilledButton(
