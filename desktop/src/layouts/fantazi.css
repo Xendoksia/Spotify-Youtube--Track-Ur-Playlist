@@ -182,7 +182,7 @@
 
 /* The ground lies under the whole page out of its flow, and its map sticks at the window's top inside it, so the
  * page scrolls over it and nothing above the toolbar moves */
-[data-layout="fantazi"] .stats-page > .fz-ground {
+[data-layout="fantazi"] :is(.stats-page, .ground-page) > .fz-ground {
   display: block;
   position: absolute;
   inset: 0;
@@ -190,18 +190,18 @@
   pointer-events: none;
 }
 
-[data-layout="fantazi"] .stats-page > :not(.fz-ground) {
+[data-layout="fantazi"] :is(.stats-page, .ground-page) > :not(.fz-ground, .friends-panel-layer) {
   position: relative;
   z-index: 1;
 }
 
-[data-layout="fantazi"] .stats-page > .toolbar {
+[data-layout="fantazi"] :is(.stats-page, .ground-page) > .toolbar {
   position: sticky;
   z-index: 2;
 }
 
 /* Until it sticks the toolbar shows the map under it */
-[data-layout="fantazi"] .stats-page > .toolbar:not(.stuck) {
+[data-layout="fantazi"] :is(.stats-page, .ground-page) > .toolbar:not(.stuck) {
   background: none;
 }
 
@@ -573,4 +573,18 @@
   font-family: "Alegreya SC", Georgia, serif;
   font-size: 14px;
   letter-spacing: 0.04em;
+}
+
+/* The account and the friends (LayoutGround.tsx) have words right on the map, between their cards: those take the
+ * ground's ink, which by night is light on the dark sepia, and every card, button and field keeps the book's ink */
+[data-layout="fantazi"] .ground-page:is(.stats-page, .layout-page) {
+  --text: var(--ground-ink);
+  --muted: var(--ground-ink-2);
+  color: var(--text);
+}
+
+[data-layout="fantazi"] .ground-page :is(.card, .tile, .hero, .button, .field, .segmented, .friends-panel,
+  .empty-state, .profile-link, .social-preview) {
+  --text: var(--ink);
+  --muted: var(--ink-2);
 }

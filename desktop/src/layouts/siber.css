@@ -148,7 +148,7 @@
   display: none;
 }
 
-[data-layout="siber"] .stats-page > .sb-ground {
+[data-layout="siber"] :is(.stats-page, .ground-page) > .sb-ground {
   display: block;
   position: absolute;
   inset: 0 0 auto;
@@ -158,17 +158,17 @@
   pointer-events: none;
 }
 
-[data-layout="siber"] .stats-page > :not(.sb-ground) {
+[data-layout="siber"] :is(.stats-page, .ground-page) > :not(.sb-ground, .friends-panel-layer) {
   position: relative;
   z-index: 1;
 }
 
-[data-layout="siber"] .stats-page > .toolbar {
+[data-layout="siber"] :is(.stats-page, .ground-page) > .toolbar {
   position: sticky;
   z-index: 2;
 }
 
-[data-layout="siber"] .stats-page > .toolbar:not(.stuck) {
+[data-layout="siber"] :is(.stats-page, .ground-page) > .toolbar:not(.stuck) {
   background: none;
 }
 

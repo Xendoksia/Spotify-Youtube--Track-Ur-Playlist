@@ -127,7 +127,7 @@
   display: none;
 }
 
-[data-layout="cini"] .stats-page > .ci-ground {
+[data-layout="cini"] :is(.stats-page, .ground-page) > .ci-ground {
   display: block;
   position: absolute;
   inset: 0 0 auto;
@@ -137,17 +137,17 @@
   pointer-events: none;
 }
 
-[data-layout="cini"] .stats-page > :not(.ci-ground) {
+[data-layout="cini"] :is(.stats-page, .ground-page) > :not(.ci-ground, .friends-panel-layer) {
   position: relative;
   z-index: 1;
 }
 
-[data-layout="cini"] .stats-page > .toolbar {
+[data-layout="cini"] :is(.stats-page, .ground-page) > .toolbar {
   position: sticky;
   z-index: 2;
 }
 
-[data-layout="cini"] .stats-page > .toolbar:not(.stuck) {
+[data-layout="cini"] :is(.stats-page, .ground-page) > .toolbar:not(.stuck) {
   background: none;
 }
 
@@ -443,4 +443,10 @@
   font-family: "Reem Kufi", sans-serif;
   font-weight: 600;
   font-size: 13px;
+}
+
+/* The account's and the friends' title and a friend's name and line lie on the ebru at the page's top (Friends.tsx
+ * friend-hero): a halo of the ebru's paper keeps them apart from its colors */
+[data-layout="cini"] .ground-page :is(.friend-hero h2, .friend-hero .muted, .toolbar:not(.stuck) .period-title) {
+  text-shadow: 0 0 2px var(--ebru-paper), 0 0 8px var(--ebru-paper), 0 0 14px var(--ebru-paper);
 }

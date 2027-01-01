@@ -10,6 +10,7 @@ import { useDialogs } from "../components/Dialog";
 import Icon, { IconName } from "../components/Icon";
 import Picture from "../components/Picture";
 import { PremiumLock, ShowPremiumContext } from "../components/Premium";
+import LayoutGround from "../components/LayoutGround";
 import Promo from "../components/Promo";
 import { useTexts } from "../i18n";
 import { PreviewButton } from "./Discover";
@@ -513,7 +514,8 @@ function AddView({ data, reload, back, requests }: { data: SocialData; reload: (
   const takeBack = (person: Person) => post("/api/social/remove", { id: person.id }).then(reload, () => {});
   const username = data.profile!.username;
   return (
-    <div className="page friends">
+    <div className="page friends layout-page ground-page">
+      <LayoutGround />
       <BackBar title={t(requests ? "social.requests" : "social.add")} onBack={back} />
       <div className="friends-add">
         {requests && !data.incoming?.length && !data.sent?.length && (
@@ -668,10 +670,11 @@ function FriendView({ id, back, compare, reload }: {
   useEffect(() => {
     get<FriendPage>("/api/social/friend", { id, period }).then(setPage, () => {});
   }, [id, period]);
-  if (!page) return <div className="page friends"><BackBar title="" onBack={back} /></div>;
+  if (!page) return <div className="page friends layout-page ground-page"><LayoutGround /><BackBar title="" onBack={back} /></div>;
   if (page.gone || page.error) {
     return (
-      <div className="page friends">
+      <div className="page friends layout-page ground-page">
+      <LayoutGround />
         <BackBar title="" onBack={back} />
         <p className="muted friends-message">{page.error ?? t("social.answer.not_found")}</p>
       </div>
@@ -685,7 +688,8 @@ function FriendView({ id, back, compare, reload }: {
     back();
   };
   return (
-    <div className="page friends">
+    <div className="page friends layout-page ground-page">
+      <LayoutGround />
       <BackBar title={page.display_name} onBack={back} />
       <div className="friend-page">
         <div className="friend-hero">
@@ -850,7 +854,8 @@ function CompareView({ id, name, back }: { id: string; name: string; back: () =>
     get<ComparePage>("/api/social/compare", { id, period }).then(setPage, () => {});
   }, [id, period]);
   return (
-    <div className="page friends">
+    <div className="page friends layout-page ground-page">
+      <LayoutGround />
       <BackBar title={t("social.compare.title", { name })} onBack={back} />
       <div className="friend-page">
         {page && <Periods periods={page.periods} onChoose={setPeriod} />}
@@ -1048,7 +1053,8 @@ export default function Friends({ hidden, editRequest, backToAccount }: {
     }
   };
   return (
-    <div className="page friends">
+    <div className="page friends layout-page ground-page">
+      <LayoutGround />
       <header className="toolbar">
         {profile && editing && (
           <button className="icon-button" onClick={closeForm} aria-label={t("offer.back")}>

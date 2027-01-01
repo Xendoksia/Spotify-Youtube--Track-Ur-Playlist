@@ -197,7 +197,9 @@ button {
   pointer-events: none;
 }
 
-.main:has(> .content > div:not([hidden]) > .stats-page:not([hidden]))::before {
+.main:has(> .content > div:not([hidden]) > .stats-page:not([hidden]))::before,
+[data-layout] .main:has(> .content > .ground-page)::before,
+[data-layout] .main:has(> .content > div:not([hidden]) > .ground-page)::before {
   display: none;
 }
 
@@ -402,6 +404,29 @@ button {
 
 /* Sticky places it from the scroller's padding, under the title bar: it sticks that much higher, at the window's top */
 .stats-page > .toolbar {
+  top: calc(-1 * var(--title-bar));
+  margin-top: calc(-20px - var(--title-bar));
+  padding-top: calc(20px + var(--title-bar));
+}
+
+/* The account and the friends in a layout (LayoutGround.tsx) lie like the statistics: up behind the title bar, as tall
+ * as the window at least, so a layout's ground fills it on a short page too */
+[data-layout] .ground-page {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  min-height: 100vh;
+  margin-top: calc(-1 * var(--title-bar));
+  padding-top: calc(20px + var(--title-bar));
+}
+
+/* Their cards' words in the layout's ink, as the layouts set it for the page (body keeps the window's own). Weighed as
+ * one class, so a card that writes in its own color (a friend's tile over its cover) keeps it */
+:where([data-layout] .ground-page) :is(.card, .empty-state) {
+  color: var(--text);
+}
+
+[data-layout] .ground-page > .toolbar {
   top: calc(-1 * var(--title-bar));
   margin-top: calc(-20px - var(--title-bar));
   padding-top: calc(20px + var(--title-bar));
@@ -18869,7 +18894,7 @@ button.discover-song-artist:hover {
   border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
   background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 14%, var(--surface)),
                               color-mix(in srgb, var(--series-4) 12%, var(--surface)));
-  color: inherit;
+  color: var(--text);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -19227,7 +19252,7 @@ button.discover-song-artist:hover {
   align-items: center;
   gap: 14px;
   border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
-  color: inherit;
+  color: var(--text);
   font: inherit;
   text-align: left;
   cursor: pointer;

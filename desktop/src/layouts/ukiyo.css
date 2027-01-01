@@ -123,7 +123,7 @@
   display: none;
 }
 
-[data-layout="ukiyo"] .stats-page > .uk-ground {
+[data-layout="ukiyo"] :is(.stats-page, .ground-page) > .uk-ground {
   display: block;
   position: absolute;
   inset: 0 0 auto;
@@ -133,17 +133,17 @@
   pointer-events: none;
 }
 
-[data-layout="ukiyo"] .stats-page > :not(.uk-ground) {
+[data-layout="ukiyo"] :is(.stats-page, .ground-page) > :not(.uk-ground, .friends-panel-layer) {
   position: relative;
   z-index: 1;
 }
 
-[data-layout="ukiyo"] .stats-page > .toolbar {
+[data-layout="ukiyo"] :is(.stats-page, .ground-page) > .toolbar {
   position: sticky;
   z-index: 2;
 }
 
-[data-layout="ukiyo"] .stats-page > .toolbar:not(.stuck) {
+[data-layout="ukiyo"] :is(.stats-page, .ground-page) > .toolbar:not(.stuck) {
   background: none;
 }
 

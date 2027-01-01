@@ -90,7 +90,7 @@
   display: none;
 }
 
-[data-layout="manga"] .stats-page > .mg-ground {
+[data-layout="manga"] :is(.stats-page, .ground-page) > .mg-ground {
   display: block;
   position: absolute;
   inset: 0 0 auto;
@@ -100,17 +100,17 @@
   pointer-events: none;
 }
 
-[data-layout="manga"] .stats-page > :not(.mg-ground) {
+[data-layout="manga"] :is(.stats-page, .ground-page) > :not(.mg-ground, .friends-panel-layer) {
   position: relative;
   z-index: 1;
 }
 
-[data-layout="manga"] .stats-page > .toolbar {
+[data-layout="manga"] :is(.stats-page, .ground-page) > .toolbar {
   position: sticky;
   z-index: 2;
 }
 
-[data-layout="manga"] .stats-page > .toolbar:not(.stuck) {
+[data-layout="manga"] :is(.stats-page, .ground-page) > .toolbar:not(.stuck) {
   background: none;
 }
 
