@@ -2,6 +2,7 @@ package com.songlog.app
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.media.MediaMetadata
 import java.io.File
 import java.util.concurrent.Executors
@@ -35,6 +36,37 @@ object DeviceCovers {
 
     private fun plain(text: String) = text.replace(Regex("[\\t\\r\\n]+"), " ").trim()
 
+    /** The file of an artist's album cover, or of the song's own without an album */
+    private fun fileName(artist: String, album: String, title: String) = hash(
+        PlayRecorder.textKey(artist) + "|" + PlayRecorder.textKey(album) + "|" +
+            (if (album.isEmpty()) PlayRecorder.textKey(title) else "")
+    ) + ".jpg"
+
+    /**
+     * The cover kept for a song played before, for the widget while the music app gives none (Spotify sends a paused
+     * song's picture only once it plays): its album's, else one kept with the song's name, as the app's names for
+     * the album may differ
+     */
+    fun find(context: Context, artist: String, album: String, title: String): Bitmap? {
+        if (!CoverRule.allowed(context, artist, album, title)) return null
+        val folder = File(context.filesDir, FOLDER)
+        fun read(name: String): Bitmap? = try {
+            File(folder, name).takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }
+        } catch (_: Exception) {
+            null
+        }
+        read(fileName(artist, album, title))?.let { return it }
+        val (artistKey, titleKey) = PlayRecorder.textKey(artist) to PlayRecorder.textKey(title)
+        val line = try {
+            File(folder, INDEX).takeIf { it.exists() }?.readLines()
+        } catch (_: Exception) {
+            null
+        }?.map { it.split("\t") }?.lastOrNull {
+            it.size == 4 && PlayRecorder.textKey(it[0]) == artistKey && PlayRecorder.textKey(it[2]) == titleKey
+        } ?: return null
+        return read(line[3])
+    }
+
     fun keep(context: Context, metadata: MediaMetadata, artist: String, album: String, title: String) {
         // None kept while covers are off or this one is blocked (CoverRule)
         if (!CoverRule.allowed(context, artist, album, title)) return
@@ -42,10 +74,7 @@ object DeviceCovers {
             ?: metadata.getBitmap(MediaMetadata.METADATA_KEY_ART)
             ?: return
         if (picture.width < SMALLEST || abs(picture.width - picture.height) > picture.width / 20) return
-        val name = hash(
-            PlayRecorder.textKey(artist) + "|" + PlayRecorder.textKey(album) + "|" +
-                (if (album.isEmpty()) PlayRecorder.textKey(title) else "")
-        ) + ".jpg"
+        val name = fileName(artist, album, title)
         val folder = File(context.filesDir, FOLDER)
         if (File(folder, name).exists()) return
         // Copied here, as the app may recycle its picture once the song changes

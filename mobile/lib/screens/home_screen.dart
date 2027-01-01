@@ -117,6 +117,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
       'yesterdayTop': yesterday.isEmpty ? '' : yesterday.first.title,
       'lastTitle': last.name,
       'lastArtist': last.artist,
+      'lastAlbum': last.album,
       'lastCover': lastCover ?? '',
       'lastAt': last.playedAt.add(Duration(milliseconds: last.msPlayed)).millisecondsSinceEpoch,
       'language': _controller.language,

@@ -264,13 +264,17 @@ object SonglogWidget {
         val at = System.currentTimeMillis()
         val key = PlayRecorder.key(artist, title)
         worker.execute {
+            // No picture from the music app (Spotify gives a paused song's only once it plays): the one kept from an
+            // earlier play of it, the music app's own coming later in its place
+            val found = copy ?: if (coverOf == "$artist|$title" && cover != null) null
+                else DeviceCovers.find(context, artist, album, title)?.let(::square)
             val known = if (video) verdictOf(context, key) else true
             if (known != true) {
                 // A video not known as a song yet waits for the catalog, and one known not to be is never shown. The
                 // song shown before is no longer the one playing.
                 held = if (known == null) {
                     val before = held?.takeIf { PlayRecorder.key(it.artist, it.title) == key }
-                    Held(artist, title, playing, copy ?: before?.cover, before?.at ?: at).also { SongCheck.ask(context, artist, title) }
+                    Held(artist, title, playing, found ?: before?.cover, before?.at ?: at).also { SongCheck.ask(context, artist, title) }
                 } else {
                     null
                 }
@@ -283,7 +287,7 @@ object SonglogWidget {
                 return@execute
             }
             held = null
-            val state = shown(context, load(context), artist, title, playing, copy, at)
+            val state = shown(context, load(context), artist, title, playing, found, at)
             save(context, state)
             draw(context, state)
         }
@@ -351,10 +355,12 @@ object SonglogWidget {
                 layout = look?.get("layout") as? String ?: state.layout,
                 designs = designs ?: state.designs,
             ).also { shown ->
-                // The song shown without its picture (a computer's play, or one whose picture never came): the app's
-                if (lastCover.isNotEmpty() && shown.title == values["lastTitle"] && shown.artist == values["lastArtist"] &&
-                    coverFor(context, shown) == null) {
-                    fetchCover(lastCover)?.let { keepCover(context, songKey(shown), it) }
+                // The song shown without its picture (a computer's play, or one whose picture never came): the one kept
+                // from an earlier play here, else the app's
+                if (shown.title == values["lastTitle"] && shown.artist == values["lastArtist"] && coverFor(context, shown) == null) {
+                    (DeviceCovers.find(context, shown.artist, values["lastAlbum"] as? String ?: "", shown.title)?.let(::square)
+                        ?: lastCover.takeIf { it.isNotEmpty() }?.let(::fetchCover))
+                        ?.let { keepCover(context, songKey(shown), it) }
                 } else if (takeLast && !sameSong) {
                     keepCover(context, songKey(shown), null)
                 }
