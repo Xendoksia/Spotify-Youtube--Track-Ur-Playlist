@@ -70,6 +70,7 @@ export default function App() {
     setFriendsEdit((count) => count + 1);
   }, []);
   const openFriends = useCallback(() => setSection("friends"), []);
+  const openAccount = useCallback(() => setSection("account"), []);
   const [request, setRequest] = useState<OpenRequest | null>(null);
   const [narrow, setNarrowState] = useState(storedNarrow);
   // Chosen in the settings, applied at once
@@ -225,7 +226,7 @@ export default function App() {
             <div hidden={section !== "listening"}><Listening request={request} /></div>
             <Releases hidden={section !== "releases"} openArtist={(key) => openPage("artist_key", key)} />
             <Discover hidden={section !== "discover"} openArtist={(key) => openPage("artist_key", key)} />
-            <Friends hidden={section !== "friends"} editRequest={friendsEdit} />
+            <Friends hidden={section !== "friends"} editRequest={friendsEdit} backToAccount={openAccount} />
             <div hidden={section !== "account"}><Account onLoggedOut={() => setLoginScreen(true)} /></div>
             {section === "help" && <Help />}
             {admin && <Admin hidden={section !== "admin"} />}

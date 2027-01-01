@@ -980,10 +980,14 @@ function Blocked() {
   );
 }
 
-export default function Friends({ hidden, editRequest }: { hidden: boolean; editRequest: number }) {
+export default function Friends({ hidden, editRequest, backToAccount }: {
+  hidden: boolean; editRequest: number; backToAccount: () => void;
+}) {
   const { t } = useTexts();
   const [data, setData] = useState<SocialData | null>(null);
   const [editing, setEditing] = useState(false);
+  // The form was opened from the account page's link, so leaving it goes back there
+  const [fromAccount, setFromAccount] = useState(false);
   const [listOpen, setListOpen] = useState(false);
   const closeList = useCallback(() => setListOpen(false), []);
   const [saved, setSaved] = useState(false);
@@ -998,9 +1002,17 @@ export default function Friends({ hidden, editRequest }: { hidden: boolean; edit
   useEffect(() => {
     if (editRequest) {
       setEditing(true);
+      setFromAccount(true);
       setView({ kind: "home" });
     }
   }, [editRequest]);
+  // Left for another section: the form opened from the account page is not waiting here next time
+  useEffect(() => {
+    if (hidden && fromAccount) {
+      setEditing(false);
+      setFromAccount(false);
+    }
+  }, [hidden, fromAccount]);
   // What friends play changes while the section is open
   useEffect(() => {
     if (hidden) return;
@@ -1028,11 +1040,18 @@ export default function Friends({ hidden, editRequest }: { hidden: boolean; edit
 
   const profile = data.profile;
   const requests = data.incoming?.length ?? 0;
+  const closeForm = () => {
+    setEditing(false);
+    if (fromAccount) {
+      setFromAccount(false);
+      backToAccount();
+    }
+  };
   return (
     <div className="page friends">
       <header className="toolbar">
         {profile && editing && (
-          <button className="icon-button" onClick={() => setEditing(false)} aria-label={t("offer.back")}>
+          <button className="icon-button" onClick={closeForm} aria-label={t("offer.back")}>
             <Icon name="back" />
           </button>
         )}
@@ -1072,11 +1091,11 @@ export default function Friends({ hidden, editRequest }: { hidden: boolean; edit
         {data.logged_in && !data.offline && (!profile || editing) && (
           <>
             <SocialForm key={profile ? "edit" : "first"} data={data} first={!profile}
-                        onCancel={profile ? () => setEditing(false) : undefined}
+                        onCancel={profile ? closeForm : undefined}
                         onSaved={(next) => {
                           setData({ ...data, profile: next });
-                          setEditing(false);
-                          setSaved(Boolean(profile));
+                          setSaved(Boolean(profile) && !fromAccount);
+                          closeForm();
                           load();
                         }}>
               {profile && <Blocked />}

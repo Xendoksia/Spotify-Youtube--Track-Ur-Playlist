@@ -3,7 +3,7 @@
  * plays and syncing, and the account's links. Also the login screen covering the window when it opens without a
  * remembered session. */
 
-import { createContext, CSSProperties, Fragment, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, CSSProperties, Fragment, ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { get, imageUrl, post } from "../api";
 import Icon from "../components/Icon";
 import AccountDataPanel from "../components/AccountData";
@@ -350,12 +350,41 @@ function MembershipCard({ membership }: { membership: Membership }) {
   );
 }
 
+/** A part under a link that slides open and shut, kept in the page while it closes so it can slide */
+function Fold({ open, children }: { open: boolean; children: ReactNode }) {
+  const [kept, setKept] = useState(open);
+  useEffect(() => {
+    if (open) setKept(true);
+  }, [open]);
+  return (
+    <div className={`profile-fold${open ? " open" : ""}`} aria-hidden={!open}
+         onTransitionEnd={(event) => {
+           if (!open && event.target === event.currentTarget) setKept(false);
+         }}>
+      <div>{(open || kept) && children}</div>
+    </div>
+  );
+}
+
 function Profile({ data, page }: { data: AccountData; page: ProfilePage }) {
   const { t } = useTexts();
   const openSettings = useOpenSettings();
   const openFriendsSettings = useOpenFriendsSettings();
   const [checking, setChecking] = useState(false);
   const [dataOpen, setDataOpen] = useState(false);
+  // The devices card stands as tall as the links beside it, but keeps that height while a part of the links is
+  // open, so opening one grows only the links
+  const devicesRef = useRef<HTMLElement>(null);
+  const [held, setHeld] = useState<number | null>(null);
+  const hold = () => {
+    if (held === null && devicesRef.current) setHeld(devicesRef.current.offsetHeight);
+  };
+  useEffect(() => {
+    if (checking || dataOpen || held === null) return;
+    // Let go once the part has slid shut and the links are back to their own height
+    const timer = window.setTimeout(() => setHeld(null), 320);
+    return () => window.clearTimeout(timer);
+  }, [checking, dataOpen, held]);
   const profile = data.profile!;
   const sync = data.sync!;
   return (
@@ -387,7 +416,8 @@ function Profile({ data, page }: { data: AccountData; page: ProfilePage }) {
       {page.membership ? <MembershipCard membership={page.membership} /> : data.plan && <PlanCard card={data.plan} />}
 
       <div className="profile-row">
-        <section className="card profile-devices">
+        <section ref={devicesRef} className="card profile-devices"
+                 style={held === null ? undefined : { minHeight: held, alignSelf: "start" }}>
           <h2 className="card-title">{t("profile.devices")}</h2>
           <div className="device-share" aria-hidden="true">
             {page.devices.map((device) => (
@@ -424,12 +454,13 @@ function Profile({ data, page }: { data: AccountData; page: ProfilePage }) {
           <button className="profile-link" onClick={openFriendsSettings}>
             <span>{t("social.settings")}</span><span /><Icon name="chevron" />
           </button>
-          <button className={`profile-link${checking ? " open" : ""}`} onClick={() => setChecking(!checking)}>
+          <button className={`profile-link${checking ? " open" : ""}`} aria-expanded={checking}
+                  onClick={() => { hold(); setChecking(!checking); }}>
             <span>{t("account.check")}</span>
             <span className={sync.check.same ? "event-added" : "muted"}>{sync.check.same_text || sync.check.at}</span>
             <Icon name="chevron" />
           </button>
-          {checking && (
+          <Fold open={checking}>
             <div className="profile-check">
               {sync.check.lines.map((line) => <span key={line}>{line}</span>)}
               {sync.check.at && <span className="muted">{sync.check.at}</span>}
@@ -437,17 +468,20 @@ function Profile({ data, page }: { data: AccountData; page: ProfilePage }) {
                 {t("account.check_now")}
               </button>
             </div>
-          )}
+          </Fold>
           <button className="profile-link" onClick={() => openSettings()}>
             <span>{t("profile.import")}</span><span /><Icon name="chevron" />
           </button>
           <button className="profile-link" disabled={data.busy} onClick={() => post("/api/account/refresh", {})}>
             <span>{t("account.refresh")}</span><span /><Icon name="sync" />
           </button>
-          <button className={`profile-link${dataOpen ? " open" : ""}`} onClick={() => setDataOpen(!dataOpen)}>
+          <button className={`profile-link${dataOpen ? " open" : ""}`} aria-expanded={dataOpen}
+                  onClick={() => { hold(); setDataOpen(!dataOpen); }}>
             <span>{t("data.title")}</span><span /><Icon name="chevron" />
           </button>
-          {dataOpen && <AccountDataPanel busy={data.busy} premium={Boolean(data.profile?.premium)} manage={manage} />}
+          <Fold open={dataOpen}>
+            <AccountDataPanel busy={data.busy} premium={Boolean(data.profile?.premium)} manage={manage} />
+          </Fold>
           <button className="profile-link danger" disabled={data.busy} onClick={() => post("/api/account/logout", {})}>
             <span>{t("account.logout")}</span>
           </button>

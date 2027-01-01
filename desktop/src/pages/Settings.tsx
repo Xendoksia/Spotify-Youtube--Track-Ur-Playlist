@@ -222,7 +222,10 @@ export default function Settings({ hidden }: { hidden: boolean }) {
   const { t } = useTexts();
   const sidebar = useContext(NarrowContext);
   const [data, setData] = useState<SettingsData | null>(null);
+  // The settings as last read or saved, to tell whether anything waits for Save and to go back to them
+  const [saved, setSaved] = useState<SettingsData | null>(null);
   const [message, setMessage] = useState("");
+  const [saving, setSaving] = useState(false);
   const showPremium = useContext(ShowPremiumContext);
 
   // Read anew from the saved settings each time the page is shown
@@ -231,31 +234,45 @@ export default function Settings({ hidden }: { hidden: boolean }) {
     setMessage("");
     get<SettingsData>("/api/settings").then((answer) => {
       setData(answer);
+      setSaved(answer);
       showBackdrop(answer.backdrop);
       showLayout(answer.layout);
     }, () => {});
   }, [hidden]);
 
-  if (!data) return null;
+  // The saved note stays a moment in the bar, then the bar goes
+  useEffect(() => {
+    if (!message) return;
+    const timer = window.setTimeout(() => setMessage(""), 4000);
+    return () => window.clearTimeout(timer);
+  }, [message]);
+
+  if (!data || !saved) return null;
+  const changed = JSON.stringify(data) !== JSON.stringify(saved);
   const save = async () => {
-    const result = await post<{ message?: string; appearance_changed?: boolean }>("/api/settings", data);
+    setSaving(true);
+    const result = await post<{ message?: string; appearance_changed?: boolean }>("/api/settings", data)
+      .finally(() => setSaving(false));
     // A new language or theme: the window is built again, back on the settings
     if (result.appearance_changed) {
       location.search = "?section=settings";
       return;
     }
     setOpenIn(data.open_in);
+    setSaved(data);
     setMessage(result.message ?? "");
+  };
+  // Back to the saved settings, the previewed layout and backdrop too
+  const discard = () => {
+    setData(saved);
+    showBackdrop(saved.backdrop);
+    showLayout(saved.layout);
   };
 
   return (
-    <div className="page" hidden={hidden}>
-      {/* Save in the title row over the cards' right edge, stuck at the top while the cards scroll */}
+    <div className="page settings-page" hidden={hidden}>
       <header className="toolbar settings-toolbar">
         <h1 className="period-title">{t("settings.title")}</h1>
-        <span className="spacer" />
-        <span className="muted settings-message" aria-live="polite">{message}</span>
-        <button className="button primary" onClick={save}><Icon name="check" />{t("settings.save")}</button>
       </header>
       <div className="settings-cards">
         <Card icon="star" title={t("settings.appearance")} className="settings-card">
@@ -312,6 +329,23 @@ export default function Settings({ hidden }: { hidden: boolean }) {
         <IgnoredCard hidden={hidden} />
         <HiddenCard hidden={hidden} />
       </div>
+      {/* Save comes up at the foot of the cards only while a change waits for it, and says so after saving */}
+      {(changed || message) && (
+        <div className={`card settings-savebar${changed ? "" : " done"}`} role="region" aria-label={t("settings.save")}>
+          {changed ? (
+            <>
+              <span className="settings-savebar-dot" aria-hidden="true" />
+              <span className="settings-savebar-text">{t("settings.unsaved")}</span>
+              <button className="button" disabled={saving} onClick={discard}>{t("settings.discard")}</button>
+              <button className="button primary" disabled={saving} onClick={save}>
+                <Icon name="check" />{t("settings.save")}
+              </button>
+            </>
+          ) : (
+            <span className="settings-savebar-text" aria-live="polite"><Icon name="check" />{message}</span>
+          )}
+        </div>
+      )}
     </div>
   );
 }
