@@ -298,7 +298,16 @@ class FriendsHome extends StatelessWidget {
           const SizedBox(height: 18),
           groundLabel(context.t('social.reactions.title')),
           const SizedBox(height: 10),
-          ReactionsCard(reactions: overview.reactions, names: overview.names),
+          ReactionStrip(
+            reactions: overview.reactions,
+            names: overview.names,
+            open: (id) {
+              // A reaction from someone no longer a friend opens nothing
+              for (final friend in overview.friends) {
+                if (friend.id == id) return open(friend);
+              }
+            },
+          ),
         ],
       ],
     );

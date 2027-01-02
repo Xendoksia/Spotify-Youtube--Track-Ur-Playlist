@@ -185,6 +185,9 @@ class FriendsTest(unittest.TestCase):
         self.assertEqual(found["week_song"]["by"], "3 friends, 31 plays")
         self.assertEqual(found["week_artist"]["name"], "Linkin Park")
         self.assertEqual(found["reactions"][0]["text"], "Ece sent a heart for Numb")
+        # The strip's card: the song's cover, the song and who sent it
+        self.assertEqual(found["reactions"][0]["cover"], "/api/cover?artist=Linkin+Park&album=&name=Numb")
+        self.assertEqual((found["reactions"][0]["song"], found["reactions"][0]["person"]["name"]), ("Numb", "Ece"))
 
     def test_until_two_played_this_week_last_weeks_podium_and_top_show(self):
         this_week, last_week = social.period_key("week"), social.last_week_key()

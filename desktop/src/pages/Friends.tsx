@@ -4,7 +4,7 @@
  * the best match, the friends over the cover of what they play now or last, finding and asking people, a friend's
  * page and the compare page. The phone's screens/friends_screen.dart shows the same. */
 
-import { createContext, CSSProperties, ReactNode, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, CSSProperties, ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { get, post } from "../api";
 import { useDialogs } from "../components/Dialog";
 import Icon, { IconName } from "../components/Icon";
@@ -44,7 +44,10 @@ interface SocialData {
   board?: { id: string; rank: number; me: boolean; display_name: string; initial: string; time: string; share: number }[];
   week_song?: { name: string; artist: string; cover: string; by: string } | null;
   week_artist?: { name: string; photo: string; by: string } | null;
-  reactions?: { id: number; person: { id: string; initial: string }; text: string; kind: string; when: string }[];
+  reactions?: {
+    id: number; person: { id: string; initial: string; name: string }; text: string; kind: string; song: string;
+    artist: string; cover: string; when: string;
+  }[];
 }
 
 interface NameCheck {
@@ -252,6 +255,82 @@ function Podium({ board }: { board: NonNullable<SocialData["board"]> }) {
 }
 
 /** The song and the artist the friends played most this week, or last week while this one has hardly begun */
+/** The last reactions friends sent to the user side by side, as the phone's ReactionStrip: each song's cover with a
+ *  dark chip of the friend's face and the reaction on it, the song, who sent it and when under it. The strip scrolls
+ *  sideways, its arrows and a fade showing only where more cards wait past an end, and a card opens its friend. */
+function ReactionStrip({ data, open }: { data: SocialData; open: (view: View) => void }) {
+  const { t } = useTexts();
+  const strip = useRef<HTMLDivElement>(null);
+  const [ends, setEnds] = useState({ first: true, last: true });
+  const measure = useCallback(() => {
+    const box = strip.current;
+    if (!box) return;
+    const first = box.scrollLeft <= 4;
+    const last = box.scrollLeft + box.clientWidth >= box.scrollWidth - 4;
+    setEnds((was) => (was.first === first && was.last === last ? was : { first, last }));
+  }, []);
+  const reactions = data.reactions ?? [];
+  useEffect(() => {
+    const box = strip.current;
+    if (!box) return;
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [measure, reactions.length]);
+  if (!reactions.length) return null;
+  const friends = new Set((data.friends ?? []).map((friend) => friend.id));
+  // Most of a strip's width at a time, so the card cut at the edge comes in whole
+  const slide = (way: number) => strip.current?.scrollBy({ left: way * strip.current.clientWidth * 0.8, behavior: "smooth" });
+  return (
+    <>
+      <h2 className="social-heading">{t("social.reactions.title")}</h2>
+      <div className={`friend-reactions${ends.first ? "" : " more-before"}${ends.last ? "" : " more-after"}`}>
+        <div className="friend-reactions-strip" ref={strip} onScroll={measure}>
+          {reactions.map((reaction) => {
+            const inside = (
+              <>
+                <span className="friend-reaction-cover">
+                  <Picture src={reaction.cover} alt={reaction.song} />
+                  <span className="friend-reaction-chip" aria-hidden="true">
+                    <Face person={reaction.person} size={27} />
+                    <span>{REACTIONS.find((item) => item.kind === reaction.kind)?.icon}</span>
+                  </span>
+                </span>
+                <strong>{reaction.song}</strong>
+                <span className="friend-reaction-who">{reaction.person.name}</span>
+                {reaction.when && <span className="friend-reaction-when">{reaction.when}</span>}
+              </>
+            );
+            const label = [reaction.text, reaction.when].filter(Boolean).join(", ");
+            // A reaction from someone no longer a friend opens nothing
+            return friends.has(reaction.person.id) ? (
+              <button key={reaction.id} className="card friend-reaction" aria-label={label} title={label}
+                      onClick={() => open({ kind: "friend", id: reaction.person.id })}>
+                {inside}
+              </button>
+            ) : (
+              <div key={reaction.id} className="card friend-reaction" aria-label={label} title={label}>{inside}</div>
+            );
+          })}
+        </div>
+        {!ends.first && (
+          <button className="friend-reactions-arrow before" aria-label={t("social.reactions.newer")}
+                  title={t("social.reactions.newer")} onClick={() => slide(-1)}>
+            <Icon name="chevron_left" />
+          </button>
+        )}
+        {!ends.last && (
+          <button className="friend-reactions-arrow after" aria-label={t("social.reactions.older")}
+                  title={t("social.reactions.older")} onClick={() => slide(1)}>
+            <Icon name="chevron" />
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
 function WeekCards({ data }: { data: SocialData }) {
   const { t } = useTexts();
   if (!data.week_song && !data.week_artist) return null;
@@ -457,25 +536,7 @@ function Home({ data, open, add }: { data: SocialData; open: (view: View) => voi
         </>
       )}
       <WeekCards data={data} />
-      {(data.reactions?.length ?? 0) > 0 && (
-        <>
-          <h2 className="social-heading">{t("social.reactions.title")}</h2>
-          <div className="card friend-rows">
-            {data.reactions!.map((reaction) => (
-              <div key={reaction.id} className="friend-row">
-                <span className="friend-face" style={{ background: faceColor(reaction.person.id), width: 36, height: 36 }}>
-                  {reaction.person.initial}
-                </span>
-                <span className="friend-reaction-icon" aria-hidden="true">
-                  {REACTIONS.find((item) => item.kind === reaction.kind)?.icon}
-                </span>
-                <span className="friend-row-text"><span>{reaction.text}</span></span>
-                <span className="muted">{reaction.when}</span>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
+      <ReactionStrip data={data} open={open} />
     </div>
   );
 }

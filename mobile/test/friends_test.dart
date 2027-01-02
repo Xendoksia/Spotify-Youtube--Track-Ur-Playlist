@@ -278,7 +278,9 @@ void main() {
         // The podium, the week's song and artist and the reactions are under the friends
         expect(find.byType(Podium), findsOneWidget);
         expect(find.byType(WeekCards), findsOneWidget);
-        expect(find.byType(ReactionsCard), findsOneWidget);
+        expect(find.byType(ReactionStrip), findsOneWidget);
+        // The covers the strip looked up are kept by Artwork two seconds later
+        await tester.pump(const Duration(seconds: 3));
       });
 
       testWidgets('the side list shows every friend and opens one ($tag)', (tester) async {

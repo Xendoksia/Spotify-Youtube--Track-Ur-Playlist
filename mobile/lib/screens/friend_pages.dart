@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import '../data/errors.dart';
@@ -522,42 +523,180 @@ class WeekCards extends StatelessWidget {
   }
 }
 
-/// The last reactions friends sent to the user
-class ReactionsCard extends StatelessWidget {
+/// The last reactions friends sent to the user side by side, as the desktop app's friend-reactions: each song's cover
+/// with the friend's face and the reaction on its corner, the song, who sent it and when under it. The strip runs on
+/// to the screen's edges, its first card in line with the page, and a card opens its friend's page ([open]).
+class ReactionStrip extends StatelessWidget {
   final List<Reaction> reactions;
   final Map<String, String> names;
+  final ValueChanged<String>? open;
 
-  const ReactionsCard({super.key, required this.reactions, required this.names});
+  const ReactionStrip({super.key, required this.reactions, required this.names, this.open});
 
   @override
   Widget build(BuildContext context) {
-    final palette = Palette.of(context);
-    return _Rows(
-      children: [
-        for (final reaction in reactions)
-          Row(
-            children: [
-              FriendFace(
-                person: Person(id: reaction.from, username: '', displayName: names[reaction.from] ?? ''),
-                size: 36,
+    final edge = pagePadding(context).left;
+    return _Bleed(
+      edge: edge,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.symmetric(horizontal: edge),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (index, reaction) in reactions.indexed) ...[
+              if (index > 0) const SizedBox(width: 10),
+              _ReactionTile(
+                reaction: reaction,
+                name: names[reaction.from] ?? '',
+                onTap: open == null ? null : () => open!(reaction.from),
               ),
-              const SizedBox(width: 8),
-              Text(reactionIcons[reaction.kind] ?? '', style: const TextStyle(fontSize: 18)),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  noticeText(context, (reaction.kind, names[reaction.from] ?? '', reaction.song)),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Its child [edge] wider on both sides than the room it is given, out over the page's margins, as tall as the child
+class _Bleed extends SingleChildRenderObjectWidget {
+  final double edge;
+
+  const _Bleed({required this.edge, required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderBleed(edge);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderBleed renderObject) => renderObject.edge = edge;
+}
+
+class _RenderBleed extends RenderProxyBox {
+  _RenderBleed(this._edge);
+
+  double _edge;
+
+  set edge(double value) {
+    if (value == _edge) return;
+    _edge = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void performLayout() {
+    final width = constraints.maxWidth;
+    child!.layout(BoxConstraints.tightFor(width: width + _edge * 2), parentUsesSize: true);
+    size = constraints.constrain(Size(width, child!.size.height));
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) => context.paintChild(child!, offset.translate(-_edge, 0));
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) => result.addWithPaintOffset(
+    offset: Offset(-_edge, 0),
+    position: position,
+    hitTest: (result, transformed) => child!.hitTest(result, position: transformed),
+  );
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) => transform.translateByDouble(-_edge, 0, 0, 1);
+}
+
+class _ReactionTile extends StatelessWidget {
+  final Reaction reaction;
+  final String name;
+  final VoidCallback? onTap;
+
+  const _ReactionTile({required this.reaction, required this.name, this.onTap});
+
+  static const width = 136.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = Palette.of(context);
+    final who = name.isEmpty ? context.t('social.someone') : name;
+    final when = reaction.at == null ? '' : context.ago(reaction.at!);
+    return SizedBox(
+      width: width,
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: InkWell(
+          customBorder: theme.cardTheme.shape,
+          onTap: onTap,
+          child: Semantics(
+            label: [noticeText(context, (reaction.kind, name, reaction.song)), if (when.isNotEmpty) when].join(', '),
+            child: ExcludeSemantics(
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Stack(
+                      children: [
+                        ArtworkImage.cover(
+                          artist: reaction.artist,
+                          album: '',
+                          name: reaction.song,
+                          size: width - 16,
+                          corner: 10,
+                        ),
+                        // A dark chip on the cover, the friend's face and the reaction: the same over every
+                        // layout's card, whatever its ground
+                        Positioned(
+                          right: 6,
+                          bottom: 6,
+                          child: Container(
+                            padding: const EdgeInsets.fromLTRB(3, 3, 8, 3),
+                            decoration: BoxDecoration(
+                              color: const Color(0x99000000),
+                              borderRadius: BorderRadius.circular(15),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                FriendFace(
+                                  person: Person(id: reaction.from, username: '', displayName: name),
+                                  size: 24,
+                                ),
+                                const SizedBox(width: 5),
+                                Text(reactionIcons[reaction.kind] ?? '', style: const TextStyle(fontSize: 13, height: 1.15)),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      reaction.song,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      who,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: palette.muted),
+                    ),
+                    if (when.isNotEmpty)
+                      Text(
+                        when,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 11, color: palette.muted),
+                      ),
+                  ],
                 ),
               ),
-              if (reaction.at != null) ...[
-                const SizedBox(width: 8),
-                Text(context.ago(reaction.at!), style: TextStyle(color: palette.muted, fontSize: 12)),
-              ],
-            ],
+            ),
           ),
-      ],
+        ),
+      ),
     );
   }
 }

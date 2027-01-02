@@ -19763,8 +19763,138 @@ button.discover-song-artist:hover {
   font-size: 12px;
 }
 
-.friend-reaction-icon {
-  font-size: 18px;
+/* The reactions to the user side by side, as the phone's ReactionStrip scaled up: the strip scrolls sideways, and the
+   arrows and a fade show only where more cards wait past an end. The cards keep the layout's own card look. */
+.friend-reactions {
+  position: relative;
+}
+
+.friend-reactions-strip {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+  scroll-padding-inline: 2px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.friend-reactions-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.friend-reactions.more-after .friend-reactions-strip {
+  mask-image: linear-gradient(90deg, #000 calc(100% - 64px), transparent);
+}
+
+.friend-reactions.more-before .friend-reactions-strip {
+  mask-image: linear-gradient(90deg, transparent, #000 64px);
+}
+
+.friend-reactions.more-before.more-after .friend-reactions-strip {
+  mask-image: linear-gradient(90deg, transparent, #000 64px, #000 calc(100% - 64px), transparent);
+}
+
+/* Over a layout's own card padding (Pixel's title tab), the card's look left to the layout */
+.friend-reactions .friend-reactions-strip > .card.friend-reaction {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  width: 152px;
+  padding: 9px;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  scroll-snap-align: start;
+}
+
+button.friend-reaction {
+  cursor: pointer;
+}
+
+button.friend-reaction:hover .friend-reaction-cover .picture {
+  filter: brightness(1.08);
+}
+
+.friend-reaction-cover {
+  position: relative;
+  display: block;
+  margin-bottom: 9px;
+}
+
+.friend-reaction-cover .picture {
+  display: block;
+  width: 134px;
+  height: 134px;
+  border-radius: 10px;
+}
+
+/* A dark chip on the cover, the friend's face and the reaction: the same over every layout's card */
+.friend-reaction-chip {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 3px;
+  border-radius: 17px;
+  background: rgb(0 0 0 / 0.6);
+  font-size: 14.5px;
+  line-height: 1;
+}
+
+.friend-reaction strong,
+.friend-reaction-who,
+.friend-reaction-when {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.friend-reaction strong {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.friend-reaction-who {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.friend-reaction-when {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.friend-reactions-arrow {
+  position: absolute;
+  top: 74px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--raised);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.28);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.friend-reactions-arrow:hover {
+  background: var(--surface);
+}
+
+.friend-reactions-arrow.before {
+  left: -10px;
+}
+
+.friend-reactions-arrow.after {
+  right: -10px;
 }
 
 .friend-react {

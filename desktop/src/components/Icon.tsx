@@ -8,7 +8,7 @@ const GLYPHS = {
   list: "", account: "", sync: "", device: "", help: "", settings: "",
   search: "", lock: "", discover: "",
   music: "", check: "", link: "", add: "", download: "", play: "", pause: "", share: "", hide: "", volume: "\ue767", mute: "\ue74f",
-  folder: "\ue8b7", phone: "\ue8ea", laptop: "\ue7f8", chevron: "\ue76c",
+  folder: "\ue8b7", phone: "\ue8ea", laptop: "\ue7f8", chevron: "\ue76c", chevron_left: "\ue76b",
   friends: "\ue716", add_friend: "\ue8fa", more: "\ue712", delete: "\ue74d",
   copy: "", mail: "", admin: "",
 } as const;

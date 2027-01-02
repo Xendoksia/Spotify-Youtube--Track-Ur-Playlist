@@ -452,11 +452,17 @@ def _reaction_text(row: dict, people: dict[str, str]) -> str:
 
 
 def _reactions(client, people: dict[str, str]) -> list[dict]:
-    """The last reactions friends sent to the user."""
+    """The last reactions friends sent to the user, as many as the strip shows (the phone's Friends.received), each
+    with its song's cover."""
     rows = client.rest("GET", f"reactions?to_user=eq.{account.profile()['id']}&select=id,from_user,kind,name,"
-                              "artist,created_at&order=id.desc&limit=5") or []
-    return [{"id": row["id"], "person": {"id": row["from_user"], "initial": _initial(people.get(row["from_user"]))},
-             "text": _reaction_text(row, people), "kind": row["kind"],
+                              "artist,created_at&order=id.desc&limit=10") or []
+    return [{"id": row["id"],
+             "person": {"id": row["from_user"], "initial": _initial(people.get(row["from_user"])),
+                        "name": people.get(row["from_user"]) or t("social.someone")},
+             "text": _reaction_text(row, people),
+             "kind": row["kind"] if row.get("kind") in REACTIONS else "fire",
+             "song": row.get("name") or "", "artist": row.get("artist") or "",
+             "cover": _cover(row.get("artist"), "", row.get("name")),
              "when": _ago(_moment(row["created_at"])) if _moment(row["created_at"]) else ""} for row in rows]
 
 

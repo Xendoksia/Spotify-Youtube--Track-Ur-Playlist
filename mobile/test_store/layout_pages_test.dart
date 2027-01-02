@@ -332,6 +332,12 @@ Object? _answer(http.Request request) {
           'created_at': _iso(const Duration(hours: 1))},
         {'id': 1, 'from_user': 'f2', 'kind': 'same', 'name': _song(3).name, 'artist': _song(3).artist,
           'created_at': _iso(const Duration(days: 1))},
+        {'id': 0, 'from_user': 'f3', 'kind': 'heart', 'name': _song(5).name, 'artist': _song(5).artist,
+          'created_at': _iso(const Duration(days: 2))},
+        {'id': -1, 'from_user': 'f4', 'kind': 'fire', 'name': _song(2).name, 'artist': _song(2).artist,
+          'created_at': _iso(const Duration(days: 3))},
+        {'id': -2, 'from_user': 'f1', 'kind': 'heart', 'name': _song(7).name, 'artist': _song(7).artist,
+          'created_at': _iso(const Duration(days: 5))},
       ];
     case 'social_snapshots':
       return [
@@ -455,6 +461,9 @@ void main() {
       await _save(tester, '$layout-friends-1');
       await _down(tester, 900);
       await _save(tester, '$layout-friends-2');
+      // Down to the reactions strip at the foot
+      await _down(tester, 900);
+      await _save(tester, '$layout-friends-3');
       final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
       navigator.push(MaterialPageRoute<void>(builder: (_) => LayoutScreen(child: FriendScreen(id: 'f1', store: store))));
       await _settle(tester);

@@ -115,15 +115,24 @@ class Reaction {
   final String from;
   final String kind;
   final String song;
+  final String artist;
   final DateTime? at;
 
-  const Reaction({required this.id, required this.from, required this.kind, required this.song, this.at});
+  const Reaction({
+    required this.id,
+    required this.from,
+    required this.kind,
+    required this.song,
+    this.artist = '',
+    this.at,
+  });
 
   factory Reaction.fromRow(Map<String, dynamic> row) => Reaction(
     id: row['id'] as int,
     from: row['from_user'] as String,
     kind: reactionKinds.contains(row['kind']) ? row['kind'] as String : 'fire',
     song: '${row['name'] ?? ''}',
+    artist: '${row['artist'] ?? ''}',
     at: DateTime.tryParse('${row['created_at']}'),
   );
 }
@@ -267,8 +276,8 @@ class Friends {
     );
   }
 
-  /// The last reactions friends sent to the user
-  Future<List<Reaction>> received({int limit = 5}) async {
+  /// The last reactions friends sent to the user, as many as the tab's strip shows
+  Future<List<Reaction>> received({int limit = 10}) async {
     final rows = await _db
         .from('reactions')
         .select('id,from_user,kind,name,artist,created_at')
