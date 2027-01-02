@@ -84,10 +84,9 @@ export const NY_BURSTS: [number, number, number, number, number][] = [
   [0.5, 0.2, 0, 3000, 1], [0.2, 0.3, 1, 3200, 0.8], [0.8, 0.26, 2, 3350, 0.85], [0.34, 0.12, 3, 3700, 0.7],
   [0.68, 0.38, 4, 3900, 0.75], [0.12, 0.16, 0, 4300, 0.65], [0.88, 0.12, 1, 4500, 0.7], [0.5, 0.34, 2, 4900, 0.6],
 ];
-/** How long a rocket rises, the sparks of a burst and how long they glow */
+/** How long a rocket rises and the sparks of a burst */
 export const NY_RISE_MS = 600;
 export const NY_SPARKS = 22;
-export const NY_SPARK_MS = 1500;
 
 /** The intro's fireworks over the whole window, once: rockets go up from below and burst into sparks that fall
  * as they fade */

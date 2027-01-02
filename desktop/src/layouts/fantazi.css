@@ -218,7 +218,7 @@
   color: var(--ground-ink);
 }
 
-[data-layout="fantazi"] :is(.stats-page, .layout-page) :is(.toolbar .icon-button, .detail-toolbar .icon-button) {
+[data-layout="fantazi"] :is(.stats-page, .layout-page) :is(.toolbar .icon-button) {
   color: var(--ground-ink);
 }
 

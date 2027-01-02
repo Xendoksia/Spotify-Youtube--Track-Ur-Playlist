@@ -8,7 +8,7 @@ tests/memories.json holds the cases both are checked against.
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from pathlib import Path
 
 from playlist_tracker.api.overview import artist_url, cover_url, history_floor, picture_colors
@@ -101,7 +101,7 @@ def day_memory(day: date, months: int, plays: list[dict], first: date, today: da
     else:
         words.append(t("memory.day.text", first=begin["name"], start=clock(begin["at"]), last=end["name"],
                        end=clock(end["at"])))
-    top_key, top = tracks[0]
+    _, top = tracks[0]
     if len(top) > 1:
         words.append(t("memory.day.top", name=top[0]["name"], count=number(len(top))))
     return {

@@ -255,12 +255,6 @@
   clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 
-@keyframes px-blink {
-  50% {
-    opacity: 0;
-  }
-}
-
 /* Covers as they are, square in a two pixel frame, and the artists' photos round */
 [data-layout="pixel"] :is(.stats-page, .layout-page) .picture:not(.round) {
   box-shadow: 0 -2px 0 0 var(--px-edge), 0 2px 0 0 var(--px-edge), -2px 0 0 0 var(--px-edge), 2px 0 0 0 var(--px-edge);

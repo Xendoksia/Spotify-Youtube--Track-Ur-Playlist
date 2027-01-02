@@ -81,7 +81,6 @@ function shown(release: Release, filter: Filter) {
 
 function OpenButton({ release }: { release: Release }) {
   const openLabel = useOpenLabel();
-  const { t } = useTexts();
   return (
     <a className="button accent open-in" href={release.link} target="_blank" rel="noreferrer"
        onClick={openSpotify(release.artist, release.title)}>

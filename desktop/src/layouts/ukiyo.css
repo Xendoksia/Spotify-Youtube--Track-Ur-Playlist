@@ -198,7 +198,7 @@
   color: #fbf6ea;
 }
 
-[data-layout="ukiyo"] :is(.stats-page, .layout-page) :is(.toolbar .icon-button, .detail-toolbar .icon-button) {
+[data-layout="ukiyo"] :is(.stats-page, .layout-page) :is(.toolbar .icon-button) {
   color: var(--sumi);
 }
 

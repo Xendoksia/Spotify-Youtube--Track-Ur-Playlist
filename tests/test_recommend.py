@@ -441,10 +441,6 @@ class BecauseTextTest(RecommendTestCase):
         self.assertEqual(recommend_api.spotify_uri("Pop Evil", "Trenches"), "spotify:search:Pop%20Evil%20Trenches")
         self.assertEqual(recommend_api.spotify_uri("Skillet"), "spotify:search:Skillet")
 
-    def test_spotify_search_link(self):
-        self.assertEqual(recommend_api.spotify_search("Papa Roach", "Last Resort"),
-                         "https://open.spotify.com/search/Papa%20Roach%20Last%20Resort")
-
 
 class PreviewTest(RecommendTestCase):
     def setUp(self):

@@ -194,7 +194,7 @@
   box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--gold);
 }
 
-[data-layout="cini"] :is(.stats-page, .layout-page) :is(.toolbar .icon-button, .detail-toolbar .icon-button) {
+[data-layout="cini"] :is(.stats-page, .layout-page) :is(.toolbar .icon-button) {
   color: var(--cobalt);
 }
 

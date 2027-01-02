@@ -115,11 +115,6 @@ export function CassetteCard({ title, spine, image, children }: {
   );
 }
 
-/** The three printed stripes of a cassette's maker, in the page's colors */
-export function CassetteMark() {
-  return <span className="k-mark" aria-hidden><i /><i /><i /></span>;
-}
-
 const SIZE = 260;
 const MIDDLE = SIZE / 2;
 

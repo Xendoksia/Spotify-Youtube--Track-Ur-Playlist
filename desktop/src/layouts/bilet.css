@@ -105,7 +105,7 @@
 }
 
 /* Paper casts a soft shadow, cut out with its notches */
-[data-layout="bilet"] :is(.stats-page, .layout-page) :is(.tiles, .pair, .overview > .card, .detail-grid) {
+[data-layout="bilet"] :is(.stats-page, .layout-page) :is(.tiles, .pair, .overview > .card) {
   filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.12)) drop-shadow(0 6px 8px rgb(0 0 0 / 0.12));
 }
 

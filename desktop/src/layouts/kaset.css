@@ -111,8 +111,7 @@
 }
 
 /* The cassette maker's three slanted stripes in the page's colors, on the stock's corner */
-[data-layout="kaset"] :is(.stats-page, .layout-page) .tile::after,
-.k-mark {
+[data-layout="kaset"] :is(.stats-page, .layout-page) .tile::after {
   content: "";
   width: 24px;
   height: 16px;
@@ -125,15 +124,6 @@
   position: absolute;
   top: 12px;
   right: 16px;
-}
-
-.k-mark {
-  display: inline-block;
-  flex: none;
-}
-
-.k-mark i {
-  display: none;
 }
 
 [data-layout="kaset"] :is(.stats-page, .layout-page) .tile-label {

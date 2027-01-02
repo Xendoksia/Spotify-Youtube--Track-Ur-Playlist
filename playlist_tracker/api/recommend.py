@@ -10,7 +10,6 @@ import os
 import threading
 import time
 import webbrowser
-from datetime import date
 from typing import Callable
 from urllib.parse import quote
 
@@ -43,10 +42,6 @@ def because_text(names: list[str], songs: bool = False) -> str:
         return t("recommend.because_two", first=names[0], second=names[1])
     return t("recommend.because_more_songs" if songs else "recommend.because_more",
              first=names[0], second=names[1], count=number(len(names) - 2))
-
-
-def spotify_search(*words: str) -> str:
-    return "https://open.spotify.com/search/" + quote(" ".join(w for w in words if w))
 
 
 def open_link(*words: str) -> str:

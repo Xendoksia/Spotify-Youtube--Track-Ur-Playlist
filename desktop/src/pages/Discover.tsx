@@ -242,7 +242,6 @@ function TopPick({ artist, onHide, whyTitle }: { artist: Artist; onHide: Hide; w
 
 function ArtistTile({ artist, index, onHide }: { artist: Artist; index: number; onHide: Hide }) {
   const openLabel = useOpenLabel();
-  const { t } = useTexts();
   return (
     <article className="discover-artist" style={{ animationDelay: `${index * 40}ms` }}>
       <HideButton hidden={{ kind: "artist", key: artist.key, name: artist.title }} onHide={onHide} className="corner" />

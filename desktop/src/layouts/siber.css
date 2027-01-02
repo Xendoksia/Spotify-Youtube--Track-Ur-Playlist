@@ -241,7 +241,7 @@
   box-shadow: 0 0 14px var(--neon-a);
 }
 
-[data-layout="siber"] :is(.stats-page, .layout-page) :is(.toolbar .icon-button, .detail-toolbar .icon-button) {
+[data-layout="siber"] :is(.stats-page, .layout-page) :is(.toolbar .icon-button) {
   color: var(--neon-b);
 }
 

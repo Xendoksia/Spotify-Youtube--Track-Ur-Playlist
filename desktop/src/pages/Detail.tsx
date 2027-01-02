@@ -56,7 +56,6 @@ interface Alike {
  * Premium the first few show and the rest stay blurred under a lock that leads to the Premium card */
 function AlikeCard({ data }: { data: Alike }) {
   const openLabel = useOpenLabel();
-  const { t } = useTexts();
   const open = useOpenDetail()!;
   const showPremium = useContext(ShowPremiumContext);
   const round = data.kind === "artist";

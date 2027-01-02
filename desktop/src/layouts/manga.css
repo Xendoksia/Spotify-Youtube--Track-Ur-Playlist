@@ -150,7 +150,7 @@
   color: var(--paper);
 }
 
-[data-layout="manga"] :is(.stats-page, .layout-page) :is(.toolbar .icon-button, .detail-toolbar .icon-button, .card-title .icon) {
+[data-layout="manga"] :is(.stats-page, .layout-page) :is(.toolbar .icon-button, .card-title .icon) {
   color: var(--ink);
 }
 

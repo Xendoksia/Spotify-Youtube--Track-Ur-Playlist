@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from playlist_tracker.api.wrapped_scene import day_of, name_upper, upper
+from playlist_tracker.api.wrapped_scene import name_upper, upper
 from playlist_tracker.core.i18n import number, t
 from playlist_tracker.music import listening, wrapped
 from playlist_tracker.music.text import duration_text, month_name, plays_text

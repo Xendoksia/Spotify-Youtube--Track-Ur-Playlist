@@ -220,14 +220,6 @@ def diversity(period: str, offset: int, start: datetime, end: datetime) -> dict:
 
 # Milestones
 
-def year_back(moment: datetime) -> datetime:
-    """The same moment a year earlier (29 February becomes the 28th)."""
-    try:
-        return moment.replace(year=moment.year - 1)
-    except ValueError:
-        return moment.replace(year=moment.year - 1, day=28)
-
-
 def milestone_date(iso: str) -> str:
     moment = listening.from_utc(iso).astimezone()
     year = f" {moment.year}" if moment.year != datetime.now().year else ""

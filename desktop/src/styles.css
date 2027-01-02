@@ -2379,28 +2379,6 @@ polygon.web-before {
   font-size: 12px;
 }
 
-/* Milestones */
-
-.plain-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.plain-row {
-  display: flex;
-  gap: 12px;
-  padding: 4px 0;
-}
-
-.plain-left {
-  flex: none;
-  width: 84px;
-  color: var(--muted);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
 /* Album collage */
 
 .collage {
@@ -2429,7 +2407,6 @@ polygon.web-before {
   cursor: pointer;
 }
 
-.plain-row.clickable:hover span:last-child,
 .album-card.clickable:hover .album-card-title {
   text-decoration: underline;
 }
@@ -3783,8 +3760,7 @@ body.working * {
 }
 
 .button:focus-visible,
-.field:focus-visible,
-.playlist-card:focus-visible {
+.field:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
@@ -3812,103 +3788,10 @@ select.field {
   font-size: 12px;
 }
 
-.status-line {
-  max-width: 50%;
-  overflow: hidden;
-  padding-bottom: 8px;
-  color: var(--muted);
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Playlist tracking */
-
 .button .icon {
   margin-right: 7px;
   font-size: 12px;
   vertical-align: -1px;
-}
-
-/* One strip for getting playlists in: loading one's own, a link, the account */
-
-.panel-top {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-}
-
-.link-field {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding: 3px 3px 3px 14px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--raised);
-  transition: border-color 150ms;
-}
-
-.link-field:focus-within {
-  border-color: var(--focus);
-}
-
-.link-field > .icon {
-  color: var(--muted);
-}
-
-.link-field input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  outline: none;
-}
-
-.link-field input::placeholder {
-  color: var(--muted);
-}
-
-.link-field .button {
-  padding: 5px 14px;
-}
-
-.login-box {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-left: 10px;
-  border-left: 1px solid var(--border);
-}
-
-/* The selection and the check stay at the bottom of the window while the cards scroll */
-
-.panel-footer {
-  position: sticky;
-  bottom: 12px;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface);
-  box-shadow: var(--shadow), 0 8px 24px rgb(0 0 0 / 0.18);
-}
-
-.panel-footer .button.accent {
-  padding: 9px 20px;
-  font-weight: 600;
 }
 
 .login-text {
@@ -3916,240 +3799,7 @@ select.field {
   margin-right: 4px;
 }
 
-.playlist-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-}
-
-@media (max-width: 1150px) {
-  .playlist-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-.playlist-card {
-  display: flex;
-  gap: 14px;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--surface);
-  cursor: pointer;
-  transition: border-color 150ms, background 150ms;
-}
-
-.playlist-card:hover {
-  border-color: var(--muted);
-}
-
-.playlist-card.tracked.spotify {
-  border-color: color-mix(in srgb, #1aa34a 70%, var(--surface));
-  background: var(--spotify-tint);
-}
-
-.playlist-card.tracked.youtube {
-  border-color: color-mix(in srgb, #e62117 70%, var(--surface));
-  background: var(--youtube-tint);
-}
-
-/* A card's picture: its newest covers, with the tracking mark on its corner */
-
-.playlist-cover {
-  position: relative;
-  display: grid;
-  flex: none;
-  width: 84px;
-  height: 84px;
-  overflow: visible;
-}
-
-.playlist-cover.mosaic {
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-}
-
-.playlist-cover .picture {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 10px;
-}
-
-.playlist-cover.mosaic .picture {
-  border-radius: 0;
-}
-
-.playlist-cover.mosaic .picture:nth-child(1) { border-top-left-radius: 10px; }
-.playlist-cover.mosaic .picture:nth-child(2) { border-top-right-radius: 10px; }
-.playlist-cover.mosaic .picture:nth-child(3) { border-bottom-left-radius: 10px; }
-.playlist-cover.mosaic .picture:nth-child(4) { border-bottom-right-radius: 10px; }
-
-.playlist-cover .placeholder {
-  display: grid;
-  place-items: center;
-  font-size: 30px;
-}
-
-.playlist-card:not(.tracked) .playlist-cover .picture {
-  filter: saturate(0.35);
-  opacity: 0.75;
-  transition: filter 200ms, opacity 200ms;
-}
-
-.playlist-card:not(.tracked):hover .playlist-cover .picture {
-  filter: none;
-  opacity: 1;
-}
-
-.check-mark {
-  position: absolute;
-  top: -6px;
-  left: -6px;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border: 1.5px solid var(--muted);
-  border-radius: 50%;
-  background: var(--surface);
-  box-shadow: 0 0 0 2px var(--surface);
-  color: white;
-  font-size: 11px;
-  transition: background 150ms, border-color 150ms, transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.tracked .check-mark {
-  transform: scale(1.08);
-}
-
-.tracked.spotify .check-mark {
-  border-color: #1aa34a;
-  background: #1aa34a;
-  box-shadow: 0 0 0 2px var(--spotify-tint);
-}
-
-.tracked.youtube .check-mark {
-  border-color: #e62117;
-  background: #e62117;
-  box-shadow: 0 0 0 2px var(--youtube-tint);
-}
-
-/* A card's last month of changes */
-
-.activity {
-  margin-top: 8px;
-}
-
-.activity-head {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 4px;
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.activity-head span + span {
-  font-weight: 700;
-}
-
-.activity-days {
-  display: grid;
-  gap: 2px;
-  height: 34px;
-}
-
-.activity-day {
-  display: grid;
-  grid-template-rows: 1fr 1fr;
-  border-radius: 2px;
-}
-
-.activity-day:hover {
-  background: color-mix(in srgb, var(--text) 8%, transparent);
-}
-
-.activity-half {
-  display: flex;
-  position: relative;
-}
-
-.activity-half.up {
-  align-items: flex-end;
-  border-bottom: 1px solid var(--grid);
-}
-
-.activity-half.down {
-  align-items: flex-start;
-}
-
-.activity-added,
-.activity-removed {
-  width: 100%;
-  transition: height var(--change);
-}
-
-.activity-added {
-  border-radius: 2px 2px 0 0;
-  background: var(--added);
-}
-
-.activity-removed {
-  border-radius: 0 0 2px 2px;
-  background: var(--removed);
-}
-
-/* The card being checked: a light sweeps over it and its mark turns */
-
-.playlist-card {
-  position: relative;
-  overflow: hidden;
-}
-
-.playlist-card.checking::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.09) 50%, transparent 70%);
-  animation: sweep 1.3s ease-in-out infinite;
-  pointer-events: none;
-}
-
-@keyframes sweep {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(100%);
-  }
-}
-
-.playlist-card.checking .check-mark {
-  border: 2.5px solid color-mix(in srgb, var(--text) 18%, transparent);
-  border-top-color: var(--text);
-  background: var(--surface);
-  animation: turn 800ms linear infinite;
-}
-
-.playlist-card.checking.spotify .check-mark {
-  border-top-color: #1aa34a;
-}
-
-.playlist-card.checking.youtube .check-mark {
-  border-top-color: #e62117;
-}
-
-.playlist-card.checking .check-mark .icon {
-  visibility: hidden;
-}
-
-@keyframes turn {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* No playlists yet */
+/* An empty page: its picture, words and action */
 
 .empty-state {
   display: flex;
@@ -4166,234 +3816,10 @@ select.field {
   margin: 0;
 }
 
-.empty-picture {
-  width: 180px;
-  animation: drop-in 500ms cubic-bezier(0.33, 1, 0.68, 1) both;
-}
-
-.empty-picture rect {
-  stroke: var(--border);
-  stroke-width: 1.5;
-}
-
-.empty-picture .back,
-.empty-picture .middle {
-  fill: var(--raised);
-}
-
-.empty-picture .front {
-  fill: var(--surface);
-}
-
-.empty-picture .note {
-  fill: var(--muted);
-}
-
-.playlist-latest {
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.playlist-body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.playlist-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.playlist-name {
-  flex: 1;
-  color: var(--muted);
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.tracked .playlist-name {
-  color: var(--text);
-}
-
-.playlist-open {
-  flex: none;
-  color: var(--focus);
-  text-decoration: none;
-}
-
-.playlist-open:hover {
-  text-decoration: underline;
-}
-
-.playlist-changes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 4px;
-  font-weight: 600;
-}
-
-.playlist-changes .muted {
-  font-weight: 400;
-}
-
 .event-added { color: var(--added); }
 .event-removed { color: var(--removed); }
-.event-unplayable { color: var(--unplayable); }
-.event-playable { color: var(--playable); }
-.event-initial { color: var(--initial); }
-
-.event-badge {
-  display: inline-block;
-  padding: 1px 8px;
-  border-radius: 6px;
-  background: color-mix(in srgb, currentColor 16%, transparent);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.result-playlist + .result-playlist {
-  margin-top: 12px;
-}
-
-.result-head {
-  margin-bottom: 4px;
-}
-
-.result-head strong {
-  margin-right: 8px;
-}
-
-.result-row {
-  display: grid;
-  grid-template-columns: 160px 1fr auto;
-  align-items: center;
-  gap: 12px;
-  padding: 3px 0;
-}
-
-.result-row .event-badge {
-  justify-self: start;
-}
-
-/* History: the changes under a heading for each day */
-
-.history-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-}
-
-.history-filters .segmented {
-  margin-right: 0;
-  background: var(--raised);
-}
-
-.history-filters .field {
-  border-radius: 999px;
-}
-
 .field.wide {
   width: 280px;
-}
-
-.history-day {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  overflow: hidden;
-  animation: fade-in 300ms ease-out both;
-}
-
-.history-day-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 18px;
-  border-bottom: 1px solid var(--grid);
-}
-
-.history-day-head h2 {
-  margin: 0 auto 0 0;
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.history-rows {
-  margin: 0;
-  padding: 4px 0;
-  list-style: none;
-}
-
-.history-row {
-  position: relative;
-  display: grid;
-  grid-template-columns: 44px 40px 1fr auto 110px;
-  align-items: center;
-  gap: 12px;
-  padding: 6px 18px;
-}
-
-.history-row:hover {
-  background: var(--hover);
-}
-
-/* A thin line in the event's color down the row's left edge */
-.history-row::before {
-  content: "";
-  position: absolute;
-  top: 8px;
-  bottom: 8px;
-  left: 0;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: currentColor;
-  opacity: 0.8;
-}
-
-.event-row-added { color: var(--added); }
-.event-row-removed { color: var(--removed); }
-.event-row-unplayable { color: var(--unplayable); }
-.event-row-playable { color: var(--playable); }
-.event-row-initial { color: var(--initial); }
-
-.history-time {
-  color: var(--muted);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-
-.history-picture {
-  width: 40px;
-  height: 40px;
-  border-radius: 6px;
-  object-fit: cover;
-}
-
-.history-picture.placeholder {
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-}
-
-.event-row-removed .history-picture {
-  filter: grayscale(0.8);
-  opacity: 0.7;
 }
 
 .history-text {
@@ -4402,27 +3828,6 @@ select.field {
   min-width: 0;
   color: var(--text);
   user-select: text;
-}
-
-.history-title,
-.history-subtitle {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.history-title {
-  font-weight: 600;
-}
-
-.history-subtitle,
-.history-added {
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.history-row .event-badge {
-  justify-self: end;
 }
 
 /* Dialogs */
@@ -5335,14 +4740,6 @@ select.field {
   margin-top: auto;
 }
 
-/* Settings and help */
-
-.tabs.inline {
-  max-width: none;
-  margin: 0 0 16px;
-  padding: 0;
-}
-
 /* Settings: a card for each group, the setup steps numbered */
 
 .settings-cards {
@@ -5395,26 +4792,6 @@ select.field {
   align-items: start;
   line-height: 1.5;
   white-space: pre-line;
-}
-
-.step-number {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  background: var(--raised);
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.setting-link {
-  align-self: flex-start;
-  margin-top: 4px;
-  color: var(--text);
-  text-decoration: none;
 }
 
 .setting-row {
@@ -5545,20 +4922,6 @@ select.field {
 
 .setting-switch + .setting-switch {
   border-top: 1px solid var(--grid);
-}
-
-.tabs button .setup-dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-left: 8px;
-  border-radius: 50%;
-  background: var(--unplayable);
-  vertical-align: 1px;
-}
-
-.tabs button .setup-dot.ready {
-  background: var(--added);
 }
 
 /* The settings' title row as wide as their cards and centred over them, still stuck at the top while they scroll */
@@ -7488,13 +6851,6 @@ select.field {
   white-space: nowrap;
 }
 
-.discover-top-play {
-  color: var(--muted);
-  font-size: 11px;
-  transition: color 150ms;
-}
-
-.discover-top-tracks a:hover .discover-top-play,
 .discover-tracks a:hover .icon {
   color: var(--accent);
 }
@@ -7901,12 +7257,6 @@ button.discover-song-artist:hover {
   font-weight: 600;
 }
 
-.event-dot-added { background: var(--added); }
-.event-dot-removed { background: var(--removed); }
-.event-dot-unplayable { background: var(--unplayable); }
-.event-dot-playable { background: var(--playable); }
-.event-dot-initial { background: var(--initial); }
-
 .hero-caption.checking {
   color: var(--focus);
 }
@@ -8085,39 +7435,6 @@ button.discover-song-artist:hover {
 
 .discover-note .button {
   margin-left: auto;
-}
-
-.discover-hidden {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.discover-hidden-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--raised);
-  color: var(--text);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-  transition: background 150ms;
-}
-
-.discover-hidden-chip:hover {
-  background: var(--hover);
-}
-
-.discover-hidden-chip .icon {
-  color: var(--muted);
-  font-size: 12px;
 }
 
 /* What each artist or song played added to a suggestion (pages/Discover.tsx) */

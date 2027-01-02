@@ -166,7 +166,6 @@ def delete_page() -> str:
 # filled in from the newest installer the desktop build left (desktop/release), so the page never tells another
 # file's. The installer is uploaded to the site's GitHub release as Songlog-Setup.exe (the page's download link).
 RELEASE = ROOT / "desktop" / "release"
-DOWNLOAD_FIELDS = ("dl-version", "dl-size", "dl-sha")
 
 
 def installer() -> Path | None:
