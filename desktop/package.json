@@ -11,10 +11,6 @@
     "dist": "python ../build.py && npm run build && electron-builder --win nsis"
   },
   "license": "UNLICENSED",
-  "dependencies": {
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
-  },
   "devDependencies": {
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
@@ -23,6 +19,8 @@
     "concurrently": "^10.0.7",
     "electron": "^45.3.2",
     "electron-builder": "^26.18.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
     "wait-on": "^9.5.1"
@@ -31,6 +29,7 @@
   "build": {
     "appId": "com.xendoksia.playlisttracker",
     "productName": "Songlog",
+    "compression": "maximum",
     "directories": {
       "output": "release"
     },

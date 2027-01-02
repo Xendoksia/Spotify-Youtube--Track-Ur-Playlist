@@ -91,6 +91,9 @@ def build_backend() -> None:
         "--workpath", str(BUILD_DIR / "backend-work"),
         "--specpath", str(BUILD_DIR),
         "--collect-submodules", "winrt",
+        # Nothing of the backend uses numpy: only Pillow's type hints name it (PIL._typing, never at run time),
+        # and it would ship about 28 MB
+        "--exclude-module", "numpy",
         # The suggestion models (music/model.py), read from the backend's own folder
         "--add-data", f"{ROOT / 'models'}{os.pathsep}models",
         # The terms, privacy notice and consent the window shows and the login asks for (core/legal.py)
