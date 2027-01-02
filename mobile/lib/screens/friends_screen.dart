@@ -470,15 +470,13 @@ class _FriendTile extends StatelessWidget {
           builder: (context, box) => Stack(
             children: [
               if (song != null)
-                Opacity(
+                ArtworkImage.cover(
+                  artist: song.artist,
+                  album: song.album,
+                  name: song.name,
+                  size: math.max(box.maxWidth, box.maxHeight),
+                  corner: 0,
                   opacity: friend.live ? 0.9 : 0.45,
-                  child: ArtworkImage.cover(
-                    artist: song.artist,
-                    album: song.album,
-                    name: song.name,
-                    size: math.max(box.maxWidth, box.maxHeight),
-                    corner: 0,
-                  ),
                 ),
               const Positioned.fill(
                 child: DecoratedBox(

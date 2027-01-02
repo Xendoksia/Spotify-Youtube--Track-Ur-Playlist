@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 
 import '../data/mood.dart';
 import '../theme/palette.dart';
+import 'painted_once.dart';
 
 const pixelFont = 'PixelifySans';
 
@@ -210,12 +211,10 @@ class PixelPage extends StatelessWidget {
     final made = _themes[colors];
     final theme = made != null && identical(made.$1, base) ? made.$2 : pixelTheme(base, colors);
     _themes[colors] = (base, theme);
-    // The ground is the same frame after frame: kept as a picture the screen caches, so scrolling does not draw
-    // its texture again on every frame
+    // The ground is the same frame after frame: turned into an image once, as the phone's renderer keeps no pictures
+    // and would draw its thousand squares again on every frame of a scroll
     return CustomPaint(
-      painter: PixelGround(colors),
-      isComplex: true,
-      willChange: false,
+      painter: PaintedOnce(PixelGround(colors), key: colors, ratio: MediaQuery.devicePixelRatioOf(context)),
       child: Theme(
         data: theme,
         child: DefaultTextStyle.merge(style: TextStyle(fontFamily: pixelFont, color: colors.ink), child: child),
@@ -229,14 +228,17 @@ class PixelFrame extends StatelessWidget {
   final Widget child;
   final double width;
 
-  const PixelFrame({super.key, required this.child, this.width = 2});
+  /// The frame faded with a faded picture in it
+  final double opacity;
+
+  const PixelFrame({super.key, required this.child, this.width = 2, this.opacity = 1});
 
   @override
   Widget build(BuildContext context) {
     final colors = PixelColors.of(context);
     if (colors == null) return child;
     return CustomPaint(
-      foregroundPainter: _FramePainter(colors.edge, width),
+      foregroundPainter: _FramePainter(opacity < 1 ? colors.edge.withValues(alpha: colors.edge.a * opacity) : colors.edge, width),
       child: Padding(padding: EdgeInsets.all(width), child: child),
     );
   }
@@ -497,12 +499,15 @@ class _IconPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final cell = size.width / 12;
-    final paint = Paint()..color = color;
+    // All the squares in one path, drawn at once: the bar is drawn again on every frame of a scroll, a draw for each
+    // of its some 250 squares cost the Pixel layout's pages their frames
+    final squares = Path();
     for (final (y, row) in rows.indexed) {
       for (var x = 0; x < row.length; x++) {
-        if (row[x] == '#') canvas.drawRect(Rect.fromLTWH(x * cell, y * cell, cell + 0.2, cell + 0.2), paint);
+        if (row[x] == '#') squares.addRect(Rect.fromLTWH(x * cell, y * cell, cell + 0.2, cell + 0.2));
       }
     }
+    canvas.drawPath(squares, Paint()..color = color);
   }
 
   @override

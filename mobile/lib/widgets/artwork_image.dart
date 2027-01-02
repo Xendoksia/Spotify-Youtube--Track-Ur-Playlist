@@ -40,6 +40,10 @@ class ArtworkImage extends StatefulWidget {
   /// The artist whose photo this is, told to a PhotoCreditScope above it for the credit under a saved slide
   final String? photoOf;
 
+  /// Drawn faded (a friend's tile over its cover): the picture is drawn at this strength itself, as an Opacity over
+  /// it would draw it apart first on every frame of a scroll
+  final double opacity;
+
   const ArtworkImage({
     super.key,
     required this.find,
@@ -51,6 +55,7 @@ class ArtworkImage extends StatefulWidget {
     this.corner,
     this.fallback,
     this.photoOf,
+    this.opacity = 1,
   });
 
   /// With [artistFallback] the artist's photo stands in when the catalog has no cover for the song (a suggested song
@@ -63,7 +68,8 @@ class ArtworkImage extends StatefulWidget {
       double size = 44,
       String? hero,
       double? corner,
-      bool artistFallback = false})
+      bool artistFallback = false,
+      double opacity = 1})
       : this(
             key: key,
             find: (a) async =>
@@ -72,7 +78,8 @@ class ArtworkImage extends StatefulWidget {
             name: album.isNotEmpty ? album : name,
             size: size,
             hero: hero,
-            corner: corner);
+            corner: corner,
+            opacity: opacity);
 
   ArtworkImage.album(
       {Key? key, required String artist, required String album, double size = 44, String? hero, double? corner})
@@ -169,14 +176,16 @@ class _ArtworkImageState extends State<ArtworkImage> {
       ),
     );
     final pixel = PixelColors.of(context);
+    final faded = widget.opacity < 1 ? AlwaysStoppedAnimation(widget.opacity) : null;
     // Decoded at full size (the catalogs' are about 500 px) for small and big alike, so the big one is already in memory
     final image = _url == null
-        ? placeholder
+        ? (faded == null ? placeholder : Opacity(opacity: widget.opacity, child: placeholder))
         // A cover the music app gave, kept on the phone (Artwork's device covers)
         : _url!.startsWith('file://')
         ? Image.file(
             File(_url!.substring('file://'.length)),
             fit: BoxFit.cover,
+            opacity: faded,
             errorBuilder: (_, _, _) => widget.fallback ?? placeholder,
           )
         : CachedNetworkImage(
@@ -185,6 +194,9 @@ class _ArtworkImageState extends State<ArtworkImage> {
             // Shown at once, a fade for every picture of a long list cost frames
             fadeInDuration: Duration.zero,
             fadeOutDuration: Duration.zero,
+            imageBuilder: faded == null
+                ? null
+                : (_, provider) => Image(image: provider, fit: BoxFit.cover, opacity: faded, gaplessPlayback: true),
             placeholder: (_, _) => placeholder,
             errorWidget: (_, _, _) => widget.fallback ?? placeholder,
           );
@@ -194,7 +206,7 @@ class _ArtworkImageState extends State<ArtworkImage> {
           ? ClipOval(child: image)
           // The Pixel layout leaves the picture as it is, square in its two pixel frame
           : pixel != null
-          ? PixelFrame(width: widget.size >= 70 ? pixelBlock : 2, child: image)
+          ? PixelFrame(width: widget.size >= 70 ? pixelBlock : 2, opacity: widget.opacity, child: image)
           : ClipRRect(borderRadius: BorderRadius.circular(widget.corner ?? widget.size * 0.12), child: image),
     );
     // The Zine layout frames the pictures of a list in ink, the picture as it is
